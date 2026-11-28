@@ -23,7 +23,8 @@ const APPS = [
   /* Seit CLIE 0.142.0: #agenda öffnet Date Book (kalender) in der Agenda von heute */
   { key: 'agenda', name: 'Agenda', anker: 'agenda', app: 'kalender' },
   { key: 'today', name: 'Today', anker: 'today' },
-  { key: 'deadlines', name: 'Deadlines', anker: 'deadlines' }
+  { key: 'deadlines', name: 'Deadlines', anker: 'deadlines' },
+  { key: 'impact', name: 'Impact', anker: 'impact' }
 ];
 
 let anzOk = 0, anzFail = 0, anzWarn = 0;

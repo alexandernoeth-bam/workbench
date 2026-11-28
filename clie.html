@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.154.1</title>
+<title>CLIE 0.155.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -133,6 +133,27 @@ button:focus-visible{outline:2px dotted var(--px);outline-offset:1px}
 .fu-bz.zu{text-decoration:line-through}
 /* Today (seit 0.149.0): alles im Abschnitt Tag im gleichen Stil, Kästchen vorne */
 .td-leer{visibility:hidden}
+/* Impact (seit 0.155.0) */
+.im-pin{display:flex;flex-direction:column;align-items:center;gap:16px;padding:24px 0}
+.im-pin-titel{font-size:19px;font-weight:600;text-align:center}
+.im-punkte{display:flex;gap:14px}
+.im-punkte span{width:16px;height:16px;border:2px solid var(--px);border-radius:50%}
+.im-punkte span.v{background:var(--px)}
+.im-tasten{display:grid;grid-template-columns:repeat(3,76px);gap:10px}
+.im-tasten button{height:58px;border:2px solid var(--px);border-radius:8px;background:none;font:inherit;font-size:24px;color:inherit}
+.im-tasten button.leer{visibility:hidden}
+.im-e{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-bottom:1px dotted var(--px-zart);padding:8px 0}
+.im-k{display:block;font-size:15.5px;color:var(--px-mitte)}
+.im-t{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3;margin-top:2px;white-space:pre-line}
+.im-w{display:block;margin-top:4px;font-size:16.5px;border-left:3px solid var(--px);padding-left:7px;line-height:1.3;white-space:pre-line}
+.im-bz{display:flex;align-items:baseline;gap:8px;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-bottom:1px dotted var(--px-zart);padding:8px 0}
+.im-bz .n{flex:0 0 66px;font-variant-numeric:tabular-nums;font-size:16.5px}
+.im-bz .t{flex:1 1 auto;min-width:0}
+.im-bz small{display:block;font-size:15.5px;color:var(--px-mitte);overflow-wrap:anywhere}
+.im-balken{display:inline-block;height:8px;background:var(--px);border-radius:2px;vertical-align:middle;margin-left:6px}
+html.schema-wb .im-balken{background:#19525A}
+#imText{min-height:14em}
+#imWirk{min-height:4.5em}
 /* Vorhaben im Memo Pad (seit 0.154.0) */
 .vh-tabs{margin:2px 0 6px}
 .vh-zeile{display:flex;align-items:flex-start;gap:8px;padding:7px 0;border-bottom:1px dotted var(--px-zart)}
@@ -1366,7 +1387,7 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.154.1';
+var APP_VERSION = '0.155.0';
 var DATEINAME   = 'workbench.json';
 var IDB_NAME    = 'clie-speicher';
 var IDB_STORE   = 'handles';
@@ -1430,7 +1451,9 @@ var SAMMLUNGEN = ['aufgaben','ziele','themen','projekte','ablaeufe','durchlaeufe
                   /* seit CLIE 0.144.0: Follow-up, seit 0.147.0 Deadlines — Name der Sammlung bleibt */
                   'followups',
                   /* seit CLIE 0.153.0: Termine aus Outlook, eingelesen (JSON von Copilot) — nur lesen */
-                  'outlooktermine'];
+                  'outlooktermine',
+                  /* seit CLIE 0.155.0: Impact — Logbuch und Veränderungstagebuch (Einträge und der PIN-Prüfwert) */
+                  'impact'];
 
 /* Aus der Workbench: nummerierte Zeilen */
 var NUMMER_MUSTER = /^(\d{1,3})[.)]\s+(.*)$/;
@@ -2410,6 +2433,7 @@ function leereDatenbank() {
     denkpunkte:        [],
     followups:         [],
     outlooktermine:    [],
+    impact:            [],
     grabsteine:        [],
     einstellungen: {
       clientId:      CLIENT_ID,
@@ -3682,8 +3706,9 @@ var CL_APPS = [
      seit 0.149.1 das erste Feld */
   { id: 'today', name: 'Today', stufe: '',
     was: 'Der Tag zum Arbeiten: oben ganztägige Termine, Deadlines und Routinen, darunter „Daran arbeite ich heute …“ mit allem, was auf diesen Tag geplant ist.' },
-  /* Seit 0.109.0: Manifest und Routines unter einem Dach */
-  { id: 'routinen', name: 'Roots', stufe: '',    was: 'Gewohnheiten und Routinen an einem Ort.' },
+  /* Seit 0.155.0: Impact — Logbuch und Veränderungstagebuch, mit PIN (Hülle impact.html); steht im Raster an der Stelle von Roots */
+  { id: 'impact', name: 'Impact', stufe: '',
+    was: 'Logbuch und Veränderungstagebuch: was ich getan und bewirkt habe, je Lebensbereich. Mit PIN.' },
   { id: 'kalender', name: 'Date Book', stufe: '',    was: 'Der Tag mit Uhrzeiten: Termine aus dem Google-Kalender und für heute eingeplante Aufgaben, darunter „Vorgenommen“ und die Routinen zum Abhaken. Dazu Woche und Monat.' },
   /* Seit 0.61 eine App „To Do“; seit 0.71 nur noch Alle, Sammler und Listen */
   { id: 'aufgaben', name: 'To Do List', stufe: '',    was: 'Alle offenen Aufgaben aus Listen und dem Sammler, dazu Eingeplantes aus Memo Pad.' },
@@ -3703,6 +3728,8 @@ var CL_APPS = [
   /* Seit 0.98.1: Fokus steht im Raster; Öffnen startet den Fokus-Dialog */
   { id: 'fokus', name: 'Fokus', stufe: '', was: 'Der Fokus-Timer: fest mit Uhrzeit-Ende oder flexibel als Stoppuhr, mit Overlay.' },
   { id: 'vorlesen', name: 'Reader', stufe: '', was: '' },
+  /* Seit 0.109.0: Manifest und Routines unter einem Dach — seit 0.155.0 nicht mehr im Raster, sondern im Menü ≡ */
+  { id: 'routinen', name: 'Roots', stufe: '',    was: 'Gewohnheiten und Routinen an einem Ort.', raster: false },
   /* Seit 0.127.0 nicht mehr im Raster: Calc gibt es auf jedem Telefon; erreichbar über ≡. */
   { id: 'rechner',  name: 'Calc',  stufe: '',    was: '', raster: false },
   /* Seit 0.72: SOS auf dem Start */
@@ -3749,6 +3776,10 @@ var CL_BILD = {
   thinklist: '<ellipse cx="34" cy="25" rx="17" ry="12" fill="#C9D3B7"/>'
     + '<circle cx="21" cy="42" r="4.5" fill="#C9D3B7"/><circle cx="14" cy="50" r="2.8" fill="#C9D3B7"/>'
     + '<path d="M26 22h16M26 28h11" stroke="#3B4433" stroke-width="3" stroke-linecap="round"/>',
+  /* Impact (seit 0.155.0): eine Spur, die nach oben führt */
+  impact: '<path d="M12 50c8-2 12-10 18-18s12-14 22-16" fill="none" stroke="#C9D3B7" stroke-width="4.5" stroke-linecap="round"/>'
+    + '<path d="M42 12l10 4-6 8" fill="none" stroke="#C9D3B7" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>'
+    + '<path d="M18 55h28" stroke="#C9D3B7" stroke-width="3.5" stroke-linecap="round"/>',
   /* Today (seit 0.149.0): eine Sonne über der Linie */
   today: '<circle cx="32" cy="30" r="10" fill="#C9D3B7"/>'
     + '<path d="M32 10v6M32 44v6M12 30h6M46 30h6M18 16l4 4M46 16l-4 4M18 44l4-4M46 44l-4-4" stroke="#C9D3B7" stroke-width="4" stroke-linecap="round"/>'
@@ -4840,6 +4871,7 @@ function inhaltZeichnen() {
   else if (cl.app === 'verknuepfungen') { el.innerHTML = vkHtml(); }
   else if (cl.app === 'routinen') { el.innerHTML = routinenHtml(); }
   else if (cl.app === 'today') { el.innerHTML = tdHtml(); }
+  else if (cl.app === 'impact') { el.innerHTML = imHtml(); }
   else if (cl.app === 'weekly') { el.innerHTML = wkHtml(); }
   else if (cl.app === 'deadlines') { el.innerHTML = fuHtml(); }
   else if (cl.app === 'sos') { el.innerHTML = sosHtml(); }
@@ -5215,6 +5247,8 @@ function aufklappZeichnen() {
       + '<div class="menue-zeile"><span>CLIE ' + esc(APP_VERSION) + '</span></div>'
       + '<button type="button" class="sos-menue" onclick="menueWahl(\'sos\')">SOS…</button>'
       + '<button type="button" onclick="menueWahl(\'abgleich\')">HotSync…</button>'
+      /* Seit 0.155.0: Roots steht nicht mehr im Raster, aber hier */
+      + '<button type="button" onclick="menueWahl(\'routinen\')">Roots</button>'
       + '<button type="button" onclick="menueWahl(\'drive\')">Drive</button>'
       + '<button type="button" onclick="menueWahl(\'kategorien\')">Categories</button>'
       /* Seit 0.127.0: Calc steht nicht mehr im Raster, aber hier (siehe CL_APPS) */
@@ -5278,6 +5312,7 @@ function fussZeichnen() {
         : (cl.app === 'routinen') ? routinenFussHtml()
         : (cl.app === 'sos') ? sosFussHtml()
         : (cl.app === 'today') ? tdFussHtml()
+        : (cl.app === 'impact') ? imFussHtml()
         : (cl.app === 'weekly') ? wkFussHtml()
         : (cl.app === 'deadlines') ? fuFussHtml()
         : (cl.app === 'sammlungen') ? sammlungenFussHtml()
@@ -5340,6 +5375,8 @@ function oeffne(id) {
   if (id === 'agenda') { cl.kal.ansicht = 'agenda'; cl.kal.datum = ''; id = 'kalender'; }
   /* Day Control und Think List sind ausgebaut — ihre Wege führen seit 0.149.0 nach Today */
   if (id === 'tagessteuerung' || id === 'daycontrol' || id === 'thinklist') { id = 'today'; }
+  /* Impact sperrt, sobald man es verlässt (seit 0.155.0) */
+  if (cl.app === 'impact' && id !== 'impact') { imSperren(); }
   /* Today beginnt von außen immer bei heute */
   if (id === 'today' && cl.app !== 'today') { cl.kal.datum = ''; cl.td.termine = false; }
   /* Das Weekly beginnt von außen immer bei CONTROL (seit 0.143.0) */
@@ -5447,6 +5484,7 @@ function menueWahl(was) {
   if (was === 'drive') { oeffne('drive'); return; }
   if (was === 'kategorien') { oeffne('kategorien'); return; }
   if (was === 'rechner') { oeffne('rechner'); return; }
+  if (was === 'routinen') { oeffne('routinen'); return; }
   if (was === 'verknuepfungen') { oeffne('verknuepfungen'); return; }
   if (was === 'kalender') { clKalenderAuf(); return; }
   if (was === 'termine') { aufklappZeichnen(); clTermineHolen(true); return; }
@@ -26275,6 +26313,12 @@ function start() {
     zeichne();
   });
   document.addEventListener('visibilitychange', rueckkehrPruefen);
+  /* Seit 0.155.0: Impact sperrt beim Verlassen und nach Untätigkeit */
+  document.addEventListener('visibilitychange', imSichtbarkeit);
+  window.addEventListener('pagehide', imSperren);
+  document.addEventListener('pointerdown', imRegung, true);
+  document.addEventListener('keydown', imRegung, true);
+  setInterval(imUntaetigPruefen, 15000);
   document.addEventListener('click', klickErneuern, true);
   window.addEventListener('focus', standZeichnen);
   window.addEventListener('focus', erneuerungPruefen);
@@ -30093,6 +30137,326 @@ function tdDpAlle() {
   melde(n + ' Denkpunkte als Aufgaben übernommen.', 'gut');
   aufklappNeu();
   zeichne();
+}
+
+/* ============================================================
+   Impact (seit 0.155.0)
+
+   Logbuch und Veränderungstagebuch: was ich getan habe — und, wenn es
+   eines gibt, was ich damit bewirkt habe (Wirkung). Je Eintrag Text
+   (Pflicht), Wirkung und Lebensbereich (Kategorien aus CLIE), Datum.
+   Eigene Sammlung „impact“: Einträge { art:'eintrag' } und genau ein
+   PIN-Prüfwert { id:'impact-pin', art:'pin' }. Keine Verbindung zu
+   den übrigen Daten; CLIE zeigt die Einträge nirgends sonst.
+   Die PIN ist ein Sichtschutz, keine Verschlüsselung. Gesperrt wird
+   beim Start, beim Verlassen (App, Bildschirm, andere CLIE-App), nach
+   IM_RUHE ohne Eingabe und mit „Sperren“. Halb Geschriebenes bleibt.
+   ============================================================ */
+
+var IM_RUHE = 3 * 60 * 1000;
+var IM_VERSUCHE = 5;
+var IM_WARTEN = 30 * 1000;
+var IM_ENTWURF_KEY = 'clie-impact-entwurf';
+
+cl.im = { offen: false, pin: '', pin1: '', fehl: 0, bis: 0, letzte: Date.now(), sicht: 'tagebuch', fenster: null,
+          suche: '', sucheAn: false, nurBereich: null, loeschen: false };
+
+function imSaetze() { return Array.isArray(DB.impact) ? DB.impact : []; }
+
+function imEintraege() {
+  return imSaetze().filter(function (x) { return x && x.art === 'eintrag' && x.id && pmIstDatum(x.datum); });
+}
+
+function imPinSatz() { return imSaetze().filter(function (x) { return x && x.id === 'impact-pin' && x.art === 'pin'; })[0] || null; }
+
+/* Ein schlichter Prüfwert (cyrb53) — Sichtschutz, keine Kryptographie */
+function imPruefwert(pin, salz) {
+  var s = String(salz || '') + '|' + String(pin || '');
+  var h1 = 0xdeadbeef, h2 = 0x41c6ce57, i, c;
+  for (i = 0; i < s.length; i++) {
+    c = s.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 2654435761);
+    h2 = Math.imul(h2 ^ c, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
+
+/* ---- Sperre ---- */
+
+function imSperren() {
+  if (!cl.im) { return; }
+  if (cl.im.offen && cl.im.fenster) { imEntwurfLesen(); }
+  cl.im.offen = false;
+  cl.im.pin = '';
+  if (cl.app === 'impact') {
+    if (cl.aufklapp) { cl.aufklapp = ''; aufklappZu(); }
+    zeichne();
+  }
+}
+
+function imSichtbarkeit() {
+  if (document.visibilityState === 'hidden') { imSperren(); }
+}
+
+function imRegung() { if (cl.im) { cl.im.letzte = Date.now(); } }
+
+function imUntaetigPruefen() {
+  if (cl.im && cl.im.offen && Date.now() - cl.im.letzte > IM_RUHE) { imSperren(); }
+}
+
+function imTaste(z) {
+  var jetztMs = Date.now();
+  if (cl.im.bis > jetztMs) { return; }
+  if (z === 'weg') { cl.im.pin = cl.im.pin.slice(0, -1); zeichne(); return; }
+  if (!/^\d$/.test(z) || cl.im.pin.length >= 6) { return; }
+  cl.im.pin += z;
+  var satz = imPinSatz();
+  if (satz && cl.im.pin.length >= 4 && imPruefwert(cl.im.pin, satz.salz) === satz.pruef) {
+    cl.im.offen = true;
+    cl.im.pin = '';
+    cl.im.fehl = 0;
+    cl.im.letzte = jetztMs;
+    imEntwurfHolen();
+  }
+  zeichne();
+}
+
+/* „OK“ auf dem Tastenfeld: beim Festlegen weiter, beim Entsperren ein Fehlversuch */
+function imPinOk() {
+  var satz = imPinSatz();
+  var p = cl.im.pin;
+  if (!satz) {
+    if (p.length < 4) { melde('Die PIN braucht 4 bis 6 Ziffern.', 'warn'); return; }
+    if (!cl.im.pin1) { cl.im.pin1 = p; cl.im.pin = ''; zeichne(); return; }
+    if (cl.im.pin1 !== p) { cl.im.pin1 = ''; cl.im.pin = ''; melde('Die beiden PINs stimmen nicht überein — bitte neu.', 'warn'); zeichne(); return; }
+    var salz = Math.random().toString(36).slice(2, 10);
+    if (!Array.isArray(DB.impact)) { DB.impact = []; }
+    DB.impact.push({ id: 'impact-pin', art: 'pin', salz: salz, pruef: imPruefwert(p, salz), geaendert: jetzt() });
+    spaeterSichern();
+    cl.im.pin1 = '';
+    cl.im.pin = '';
+    cl.im.offen = true;
+    cl.im.letzte = Date.now();
+    melde('PIN festgelegt.', 'gut');
+    zeichne();
+    return;
+  }
+  if (!p) { return; }
+  cl.im.fehl++;
+  cl.im.pin = '';
+  if (cl.im.fehl >= IM_VERSUCHE) { cl.im.fehl = 0; cl.im.bis = Date.now() + IM_WARTEN; melde('Zu viele Versuche — 30 Sekunden warten.', 'warn'); setTimeout(zeichne, IM_WARTEN + 200); }
+  else { melde('Falsche PIN.', 'warn'); }
+  zeichne();
+}
+
+function imPinHtml() {
+  var satz = imPinSatz();
+  var titel = satz ? 'PIN eingeben' : (cl.im.pin1 ? 'PIN wiederholen' : 'PIN festlegen (4–6 Ziffern)');
+  var warten = cl.im.bis > Date.now();
+  var p = '';
+  for (var i = 0; i < Math.max(4, cl.im.pin.length); i++) { p += '<span' + (i < cl.im.pin.length ? ' class="v"' : '') + '></span>'; }
+  var t = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'weg', '0', 'ok'].map(function (z) {
+    if (z === 'weg') { return '<button type="button" onclick="imTaste(\'weg\')" aria-label="löschen">⌫</button>'; }
+    /* OK: beim Festlegen weiter; beim Entsperren zählt es als Versuch (die richtige PIN öffnet schon beim Tippen) */
+    if (z === 'ok') { return '<button type="button" onclick="imPinOk()">OK</button>'; }
+    return '<button type="button" onclick="imTaste(\'' + z + '\')">' + z + '</button>';
+  }).join('');
+  return '<div class="im-pin"><div class="im-pin-titel">' + titel + '</div><div class="im-punkte">' + p + '</div>'
+    + (warten ? '<p class="leise">Zu viele Versuche — bitte kurz warten.</p>' : '<div class="im-tasten">' + t + '</div>')
+    + (satz ? '' : '<p class="leise">Die PIN ist ein Sichtschutz. Sie gilt auf allen Geräten.</p>') + '</div>';
+}
+
+/* ---- Ansichten ---- */
+
+function imHtml() {
+  if (!cl.im.offen) { return imPinHtml(); }
+  if (cl.im.fenster) { return imSchreibenHtml(); }
+  var h = '<div class="pm-tabs vh-tabs">' + [['tagebuch', 'Tagebuch'], ['wirk', 'Wirksamkeit']].map(function (t) {
+    return '<button type="button"' + (cl.im.sicht === t[0] ? ' class="an"' : '') + ' onclick="imSicht(\'' + t[0] + '\')">' + t[1] + '</button>';
+  }).join('') + '</div>';
+  return h + (cl.im.sicht === 'wirk' ? imWirkHtml() : imTagebuchHtml());
+}
+
+function imSicht(s) { cl.im.sicht = s === 'wirk' ? 'wirk' : 'tagebuch'; zeichne(); }
+
+function imPasst(e) {
+  if (cl.im.nurBereich !== null && (e.bereich || '') !== cl.im.nurBereich) { return false; }
+  if (!clPasst(e)) { return false; }
+  var q = String(cl.im.suche || '').trim().toLowerCase();
+  return !q || (String(e.text || '') + ' ' + String(e.wirkung || '')).toLowerCase().indexOf(q) >= 0;
+}
+
+function imReihe(a, b) {
+  var x = a.datum + ' ' + (a.zeit || ''), y = b.datum + ' ' + (b.zeit || '');
+  return x < y ? 1 : (x > y ? -1 : 0);
+}
+
+function imTagebuchHtml() {
+  var h = '';
+  if (cl.im.sucheAn) {
+    h += '<input id="imSuche" class="eingabe" type="search" placeholder="Suchen …" value="' + esc(cl.im.suche) + '" oninput="imSuchen(this.value)">';
+  }
+  if (cl.im.nurBereich !== null) {
+    h += '<p class="leise">Nur ' + esc(cl.im.nurBereich ? (kgName(cl.im.nurBereich) || 'ein Bereich') : 'ohne Bereich')
+      + ' · <button type="button" class="vh-mehr" onclick="imNurBereich(null)">alle zeigen</button></p>';
+  }
+  var l = imEintraege().filter(imPasst).sort(imReihe);
+  if (!l.length) { return h + '<p class="leise">' + (imEintraege().length ? 'Nichts gefunden.' : 'Noch kein Eintrag — „Schreiben“ tippen.') + '</p>'; }
+  return h + l.map(function (e) {
+    return '<button type="button" class="im-e" onclick="imBearbeiten(\'' + esc(e.id) + '\')">'
+      + '<span class="im-k">' + esc(clWt(e.datum) + ' ' + clKurzDatum(e.datum)) + (e.bereich && kgName(e.bereich) ? ' · ' + esc(kgName(e.bereich)) : '') + '</span>'
+      + '<span class="im-t">' + esc(e.text || '') + '</span>'
+      + (String(e.wirkung || '').trim() ? '<span class="im-w">' + esc(e.wirkung) + '</span>' : '') + '</button>';
+  }).join('');
+}
+
+function imSuchen(v) {
+  cl.im.suche = String(v || '');
+  var el = document.getElementById('inhalt');
+  if (!el) { return; }
+  var pos = cl.im.suche.length;
+  el.innerHTML = imHtml();
+  var f = document.getElementById('imSuche');
+  if (f && f.focus) { f.focus(); try { f.setSelectionRange(pos, pos); } catch (e) { /* egal */ } }
+}
+
+function imSucheUm() { cl.im.sucheAn = !cl.im.sucheAn; if (!cl.im.sucheAn) { cl.im.suche = ''; } zeichne(); }
+
+function imNurBereich(b) { cl.im.nurBereich = b; cl.im.sicht = 'tagebuch'; zeichne(); }
+
+/* Wirksamkeit: je Bereich die Einträge mit Wirkung — 4 Wochen | dieses Jahr, dazu die letzte */
+function imWirkHtml() {
+  var heute = isoDatum();
+  var vor4 = tagePlus(heute, -28);
+  var jahr = heute.slice(0, 4);
+  var wirk = imEintraege().filter(function (e) { return String(e.wirkung || '').trim() && clPasst(e); });
+  var bereiche = kgAlle().map(function (b) { return { id: b.id, name: b.name }; }).concat([{ id: '', name: 'ohne Bereich' }]);
+  var zeilen = bereiche.map(function (b) {
+    var l = wirk.filter(function (e) { return (e.bereich || '') === b.id; }).sort(imReihe);
+    return { b: b, n4: l.filter(function (e) { return e.datum >= vor4; }).length, nj: l.filter(function (e) { return e.datum.slice(0, 4) === jahr; }).length, letzte: l[0] || null };
+  }).filter(function (z) { return z.letzte; });
+  if (!zeilen.length) { return '<p class="leise">Noch keine Wirkung notiert — beim Schreiben das Feld „Wirkung“ füllen.</p>'; }
+  var max = Math.max.apply(null, zeilen.map(function (z) { return z.n4; }).concat([1]));
+  return '<p class="leise">Wirkungen · letzte 4 Wochen | dieses Jahr</p>' + zeilen.map(function (z) {
+    var e = z.letzte;
+    var still = Math.round((ausIso(heute) - ausIso(e.datum)) / 86400000);
+    return '<button type="button" class="im-bz" onclick="imNurBereich(\'' + esc(z.b.id) + '\')"><span class="n">' + z.n4 + ' | ' + z.nj + '</span>'
+      + '<span class="t">' + esc(z.b.name) + (z.n4 ? '<span class="im-balken" style="width:' + Math.max(6, Math.round(70 * z.n4 / max)) + 'px"></span>' : '')
+      + '<small>zuletzt ' + esc(clWt(e.datum) + ' ' + clKurzDatum(e.datum)) + (z.n4 ? ': ' + esc(String(e.wirkung).slice(0, 80)) + (String(e.wirkung).length > 80 ? ' …' : '') : (still >= 14 ? ' — seit ' + Math.floor(still / 7) + ' Wochen still' : '')) + '</small></span></button>';
+  }).join('');
+}
+
+/* ---- Schreiben ---- */
+
+function imNeu() {
+  var j = new Date();
+  cl.im.fenster = { id: '', datum: isoDatum(), zeit: zwei(j.getHours()) + ':' + zwei(j.getMinutes()), text: '', wirkung: '', bereich: cl.im.nurBereich || clNeuBereich() || '' };
+  cl.im.loeschen = false;
+  zeichne();
+  var t = document.getElementById('imText');
+  if (t && t.focus) { t.focus(); }
+}
+
+function imBearbeiten(id) {
+  var e = imEintraege().filter(function (x) { return x.id === id; })[0];
+  if (!e) { return; }
+  cl.im.fenster = { id: e.id, datum: e.datum, zeit: e.zeit || '', text: e.text || '', wirkung: e.wirkung || '', bereich: e.bereich || '' };
+  cl.im.loeschen = false;
+  zeichne();
+}
+
+function imSchreibenHtml() {
+  var f = cl.im.fenster;
+  return '<label for="imDatum">' + (f.id ? 'Eintrag vom' : 'Neuer Eintrag') + ':</label>'
+    + '<input id="imDatum" class="eingabe" type="date" value="' + esc(f.datum) + '">'
+    + '<label for="imText">Was ist passiert, was habe ich getan?</label>'
+    + '<textarea id="imText" class="eingabe" rows="10">' + esc(f.text) + '</textarea>'
+    + '<label for="imWirk">Wirkung — was hat sich dadurch verändert? (optional)</label>'
+    + '<textarea id="imWirk" class="eingabe" rows="3">' + esc(f.wirkung) + '</textarea>'
+    + katPrivatHtml('im', f.bereich || '', false, true)
+    + (cl.im.loeschen ? '<p class="leise">Diesen Eintrag wirklich löschen? <button type="button" class="knopf" onclick="imLoeschen()">Ja, löschen</button></p>' : '');
+}
+
+function imEntwurfLesen() {
+  var f = cl.im.fenster;
+  if (!f) { return null; }
+  var wert = function (id) { var e = document.getElementById(id); return (e && typeof e.value === 'string') ? e.value : null; };
+  var x = wert('imText'); if (x !== null) { f.text = x; }
+  x = wert('imWirk'); if (x !== null) { f.wirkung = x; }
+  x = wert('imDatum'); if (x !== null && pmIstDatum(x)) { f.datum = x; }
+  katPrivatLesen('im', f);
+  try { window.localStorage.setItem(IM_ENTWURF_KEY, JSON.stringify(f)); } catch (e) { /* nur im Speicher */ }
+  return f;
+}
+
+/* Nach dem Entsperren: ein halb geschriebener Eintrag ist wieder da */
+function imEntwurfHolen() {
+  if (cl.im.fenster) { return; }
+  var f = null;
+  try { f = JSON.parse(window.localStorage.getItem(IM_ENTWURF_KEY) || 'null'); } catch (e) { f = null; }
+  if (f && typeof f === 'object' && pmIstDatum(f.datum)) { cl.im.fenster = f; }
+}
+
+function imEntwurfWeg() {
+  try { window.localStorage.removeItem(IM_ENTWURF_KEY); } catch (e) { /* egal */ }
+}
+
+function imSpeichern() {
+  var f = imEntwurfLesen();
+  if (!f) { return; }
+  var text = String(f.text || '').trim();
+  if (!text) { melde('Bitte etwas schreiben — der Text ist das Einzige, was sein muss.', 'warn'); return; }
+  if (!Array.isArray(DB.impact)) { DB.impact = []; }
+  var e = f.id ? imEintraege().filter(function (x) { return x.id === f.id; })[0] : null;
+  if (!e) { e = { id: 'im-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), art: 'eintrag', zeit: f.zeit || '' }; DB.impact.push(e); }
+  e.datum = pmIstDatum(f.datum) ? f.datum : isoDatum();
+  e.text = text.slice(0, 20000);
+  var w = String(f.wirkung || '').trim();
+  if (w) { e.wirkung = w.slice(0, 5000); } else { delete e.wirkung; }
+  katPrivatSchreiben(e, { bereich: f.bereich || '' });
+  e.geaendert = jetzt();
+  spaeterSichern();
+  cl.im.fenster = null;
+  imEntwurfWeg();
+  melde('Eingetragen.', 'gut');
+  zeichne();
+}
+
+function imAbbrechen() {
+  cl.im.fenster = null;
+  cl.im.loeschen = false;
+  imEntwurfWeg();
+  zeichne();
+}
+
+function imLoeschenFrage() { imEntwurfLesen(); cl.im.loeschen = true; zeichne(); }
+
+function imLoeschen() {
+  var f = cl.im.fenster;
+  if (f && f.id) {
+    DB.impact = imSaetze().filter(function (x) { return !(x && x.id === f.id); });
+    grabsteinSetzen('impact', f.id);
+    spaeterSichern();
+    melde('Gelöscht.', null);
+  }
+  cl.im.fenster = null;
+  cl.im.loeschen = false;
+  imEntwurfWeg();
+  zeichne();
+}
+
+function imFussHtml() {
+  if (!cl.im.offen) { return ''; }
+  if (cl.im.fenster) {
+    return '<button type="button" class="knopf voll" onclick="imSpeichern()">OK</button>'
+      + '<button type="button" class="knopf" onclick="imAbbrechen()">Abbrechen</button>'
+      + (cl.im.fenster.id ? '<button type="button" class="knopf" onclick="imLoeschenFrage()">Löschen…</button>' : '');
+  }
+  return '<button type="button" class="knopf voll" onclick="imNeu()">Schreiben</button>'
+    + (cl.im.sicht === 'tagebuch' ? '<button type="button" class="knopf' + (cl.im.sucheAn ? ' an' : '') + '" onclick="imSucheUm()">Suchen</button>' : '')
+    + '<button type="button" class="knopf" onclick="imSperren()">Sperren</button>';
 }
 
 /* ============================================================

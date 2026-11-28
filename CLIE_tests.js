@@ -478,7 +478,7 @@ function uebersichtTest() {
   pruefe(!/class="zahl"/.test(h) && !/class="app" onclick="oeffne\('heute'\)"/.test(h) && typeof CL.clAppZahl === 'undefined',
     '„Heute“ nicht mehr im Raster (seit 0.28), keine Zahlen an den Symbolen');
   pruefe(CL.clTermineRest().length === 1, 'heute noch kommende Termine — Vergangenes zählt nicht');
-  pruefe((h.match(/class="app"/g) || []).length === 12 && CL.CL_APPS.length === 34, 'zwölf Felder im Raster (seit 0.149.0 Today statt Think List), (seit 0.141.0 ohne Casestudies und Desk, seit 0.142.0 Think List statt Day Control, Agenda und seit 0.143.0 Weekly außerhalb), Lesezeichen in der Leiste, die Spiele im Ordner Games');
+  pruefe((h.match(/class="app"/g) || []).length === 12 && CL.CL_APPS.length === 35, 'zwölf Felder im Raster (seit 0.155.0 Impact statt Roots, 0.149.0 Today statt Think List), (seit 0.141.0 ohne Casestudies und Desk, seit 0.142.0 Think List statt Day Control, Agenda und seit 0.143.0 Weekly außerhalb), Lesezeichen in der Leiste, die Spiele im Ordner Games');
   /* Seit 0.1.2 gewünscht: „Jeden Tag im Blick“ gehört in den Tag der Workbench, nicht auf das Handy. */
   pruefe(!/Erst das Wichtige/.test(h) && !/class="blick"/.test(h) && !/function blickHtml\(/.test(SKRIPT),
     '„Jeden Tag im Blick“ erscheint in CLIE nicht — auch wenn Leitsätze gepflegt sind');
@@ -609,9 +609,9 @@ function palmTest() {
   CL.zeichne();
   const h = inhalt();
   /* Seit 0.127.0: Desk kam dazu, Calc ging ins Menü ≡ — zwölf bleiben zwölf. */
-  pruefe(JSON.stringify(CL.CL_APPS.filter(a => a.raster !== false).map(a => a.id)) === '["today","routinen","kalender","aufgaben","deadlines","memo","sammlungen","fokus","vorlesen","kategorien","lernkartei","spiele"]'
+  pruefe(JSON.stringify(CL.CL_APPS.filter(a => a.raster !== false).map(a => a.id)) === '["today","impact","kalender","aufgaben","deadlines","memo","sammlungen","fokus","vorlesen","kategorien","lernkartei","spiele"]'
     && !CL.clApp('heute') && !CL.clApp('coach') && !CL.clApp('manifest') && !CL.clApp('desk') && !CL.clApp('casestudies'),
-    'Start (seit 0.149.1): Today, Roots, Date Book / To Do List, Deadlines, Memo Pad / Collections, Fokus, Reader / Categories, Flashcards, Games ▸');
+    'Start (seit 0.155.0): Today, Impact, Date Book / To Do List, Deadlines, Memo Pad / Collections, Fokus, Reader / Categories, Flashcards, Games ▸');
   pruefe(!/oeffne\('(listen|woche|kurs|projekte|ziele)'\)/.test(h) && />Memo Pad</.test(h) && />Date Book</.test(h), 'Projekte und Ziele seit 0.71 im Memo Pad; englische Namen unter den Symbolen');
   pruefe(!/unterz/.test(h) && !/unterz/.test(QUELLE), 'keine Unterzeile unter den Apps');
   const syms = (h.match(/<span class="sym"><svg viewBox="0 0 64 64"[^>]*><circle cx="32" cy="32" r="30" fill="#3B4433"/g) || []).length;
@@ -2593,7 +2593,7 @@ function memoPadTest() {
   S.DB.gedanken.push({ id: 'kv', titel: 'Packliste Urlaub', text: '[] Pass', kontext: 'privat', checkliste: 'vorlage', ordnung: 6, geaendert: 1 });
   /* Start und Namen */
   const raster = S.CL_APPS.filter(a => a.raster !== false).map(a => a.id);
-  pruefe(raster.join(',') === 'today,routinen,kalender,aufgaben,deadlines,memo,sammlungen,fokus,vorlesen,kategorien,lernkartei,spiele', 'Start: zwölf Felder (seit 0.149.1 Today vorne, statt Think List), SOS und Calc nur im Menü');
+  pruefe(raster.join(',') === 'today,impact,kalender,aufgaben,deadlines,memo,sammlungen,fokus,vorlesen,kategorien,lernkartei,spiele', 'Start: zwölf Felder (seit 0.155.0 Impact statt Roots), SOS, Calc und Roots im Menü');
   pruefe(S.clApp('kalender').name === 'Date Book' && S.clApp('aufgaben').name === 'To Do List' && S.clApp('memo').name === 'Memo Pad' && S.clApp('rechner').name === 'Calc',
     'Icon-Namen englisch wie am Palm');
   /* Das ▼ */
@@ -6519,7 +6519,7 @@ function startOrdnerTest() {
   /* „agenda“ seit 0.142.0 als eigene App (Hülle agenda.html) und über #agenda */
   /* „weekly“ seit 0.143.0 über die Think List und #weekly — seit 0.149.0 nur noch über #weekly */
   /* „thinklist“ seit 0.149.0 ausgebaut — der Eintrag bleibt nur, damit #thinklist nach Today führt */
-  const leiste = ['lesezeichen', 'abgleich', 'kurs', 'checklisten', 'kategorien', 'projekte', 'ziele', 'coach', 'drive', 'sos', 'dock', 'rechner', 'verknuepfungen', 'agenda', 'weekly', 'thinklist'];
+  const leiste = ['lesezeichen', 'abgleich', 'kurs', 'checklisten', 'kategorien', 'projekte', 'ziele', 'coach', 'drive', 'sos', 'dock', 'rechner', 'verknuepfungen', 'agenda', 'weekly', 'thinklist', 'routinen'];
   const weg = S.CL_APPS.map(a => a.id).filter(id => !S.CL_ORDNER[id] && raster.indexOf(id) < 0 && imOrdner.indexOf(id) < 0 && leiste.indexOf(id) < 0);
   pruefe(weg.length === 0, 'jede App ist erreichbar: im Raster, in einem Ordner oder in der Leiste' + (weg.length ? ' — fehlt: ' + weg.join(', ') : ''));
   const doppelt = imOrdner.filter((id, i) => imOrdner.indexOf(id) !== i || raster.indexOf(id) >= 0);
@@ -6527,7 +6527,7 @@ function startOrdnerTest() {
   pruefe(raster.length === 12 && Object.keys(S.CL_ORDNER).join(',') === 'spiele' && raster.indexOf('spiele') >= 0 && S.CL_BILD.spiele, 'ein Ordner im Raster (Games), mit eigenem Symbol');
   S.oeffne('uebersicht');
   pruefe((inhalt().match(/class="ord">▸/g) || []).length === 1, 'Ordner am ▸ erkennbar');
-  pruefe(/class="sym"/.test(inhalt()) && /oeffne\('routinen'\)/.test(inhalt()) && !/oeffne\('sos'\)/.test(inhalt()) && /oeffne\('fokus'\)/.test(inhalt()) && !/oeffne\('drive'\)/.test(inhalt()) && !/oeffne\('gemini'\)/.test(inhalt()), 'Routines (seit 0.72) auf dem Start, Fokus statt SOS (seit 0.98.1), Drive und Coach nicht mehr im Raster');
+  pruefe(/class="sym"/.test(inhalt()) && /oeffne\('impact'\)/.test(inhalt()) && !/oeffne\('sos'\)/.test(inhalt()) && /oeffne\('fokus'\)/.test(inhalt()) && !/oeffne\('drive'\)/.test(inhalt()) && !/oeffne\('gemini'\)/.test(inhalt()), 'Impact (seit 0.155.0, Roots im Menü) auf dem Start, Fokus statt SOS (seit 0.98.1), Drive und Coach nicht mehr im Raster');
   [['spiele', ['sudoku', 'poker']]].forEach(([o, apps]) => {
     S.oeffne(o);
     const h = S.document.getElementById('aufklapp').innerHTML;
@@ -8451,7 +8451,7 @@ function raster35Test() {
      hat nur noch ein Feld. Das ist eine bewusste Abweichung, keine Panne,
      und steht hier, damit sie nicht unbemerkt wieder kippt. */
   pruefe(raster.length === 12, 'zwölf Felder in drei Spalten — 3×4 voll (0.144.0)');
-  pruefe(['routinen', 'lernkartei'].every(id => raster.indexOf(id) >= 0 && !S.clOrdnerVon(id)), 'Roots und Flashcards direkt auf dem Start');
+  pruefe(['impact', 'lernkartei'].every(id => raster.indexOf(id) >= 0 && !S.clOrdnerVon(id)), 'Impact (seit 0.155.0 statt Roots) und Flashcards direkt auf dem Start');
   pruefe(!S.CL_ORDNER.planung && !S.CL_ORDNER.lernen && raster.indexOf('planung') < 0 && raster.indexOf('lernen') < 0, 'keine Ordner Planning und Learning mehr');
   const fehlt = [];
   Object.keys(S.CL_ORDNER).forEach(k => S.CL_ORDNER[k].apps.forEach(id => { if (!S.clApp(id) || raster.indexOf(id) >= 0) { fehlt.push(k + ':' + id); } }));
@@ -10753,7 +10753,7 @@ function leuchtturmTest() {
   /* Roots ist geblieben, Manifest und Umprogrammierung sind weg */
   pruefe(!S.clApp('manifest') && S.clApp('routinen').name === 'Roots', 'Roots gibt es, das Manifest nicht');
   const raster = S.CL_APPS.filter((a) => a.raster !== false);
-  pruefe(raster.length === 12 && raster[0].id === 'today' && raster[1].id === 'routinen', 'Today steht seit 0.149.1 als erste App im Raster, Roots als zweite');
+  pruefe(raster.length === 12 && raster[0].id === 'today' && raster[1].id === 'impact' && S.clApp('routinen').raster === false, 'Today steht als erste App im Raster, seit 0.155.0 Impact als zweite — Roots im Menü');
   pruefe(!S.CL_BILD.manifest && /M16 23H23C31 23 31 33 39 39/.test(S.CL_BILD.routinen), 'und trägt das Bänder-Symbol');
 
   /* Das ▼ kennt nur noch drei Sichten */
@@ -13085,7 +13085,7 @@ function outlookTest() {
   S.olEinlesen();
   pruefe(!S.cl.aufklapp && S.olAlle().length === 2, 'Einlesen ersetzt den Zeitraum und schließt das Fenster');
   S.document.getElementById('olText').value = '';
-  pruefe(/'outlooktermine'\]/.test(SKRIPT) && Array.isArray(S.DB.outlooktermine), 'eigene Sammlung „outlooktermine“ — wird abgeglichen');
+  pruefe(/'outlooktermine'[,\]]/.test(SKRIPT) && Array.isArray(S.DB.outlooktermine), 'eigene Sammlung „outlooktermine“ — wird abgeglichen');
   S.oeffne('uebersicht');
 }
 
@@ -13291,8 +13291,120 @@ function vorhabenNotizenTest() {
     pruefe(/Hybrider Workflowtest/.test(h) && !/Arbeitszimmer umgestalten/.test(h), 'der Filter ▼ wirkt im Reiter Vorhaben');
     S.katSetzen('alle');
   }
-  pruefe(/<title>CLIE 0\.154\.1<\/title>/.test(QUELLE) && /APP_VERSION = '0\.154\.1'/.test(SKRIPT), 'Fassung 0.154.1 im Titel und in APP_VERSION');
   S.cl.vh.reiter = 'memos';
+  S.oeffne('uebersicht');
+}
+
+
+function impactTest() {
+  console.log('\n0.155.0 Impact — Logbuch und Veränderungstagebuch mit PIN-Sichtschutz');
+  if (!CL) { return; }
+  /* Fehlerarten: Einträge sind ohne PIN zu sehen; die PIN steht im Klartext
+     in der Datei; die App bleibt offen, wenn man sie verlässt oder liegen
+     lässt; Fehlversuche lassen sich endlos probieren; halb Geschriebenes
+     geht beim Sperren verloren; Einträge tauchen in anderen Teilen von
+     CLIE auf; Roots ist nach dem Umzug ins Menü nicht mehr erreichbar. */
+  const S = pmFrisch();
+  const heute = S.isoDatum();
+  S.DB.impact = [];
+  S.cl.im.offen = false; S.cl.im.pin = ''; S.cl.im.pin1 = ''; S.cl.im.fenster = null; S.cl.im.bis = 0; S.cl.im.fehl = 0;
+  try { S.localStorage.removeItem('clie-impact-entwurf'); } catch (e) { /* egal */ }
+  /* App und Menü */
+  pruefe(!!S.clApp('impact') && S.clApp('impact').name === 'Impact' && typeof S.CL_BILD.impact === 'string', 'App „Impact“ mit Symbol (Spur nach oben)');
+  S.cl.aufklapp = 'menue'; S.aufklappZeichnen();
+  pruefe(/menueWahl\('routinen'\)">Roots/.test(S.document.getElementById('aufklapp').innerHTML), 'Roots steht im Menü ≡');
+  S.menueWahl('routinen');
+  pruefe(S.cl.app === 'routinen', 'und öffnet von dort');
+  const fs = require('fs');
+  pruefe(fs.existsSync(path.join(ORDNER, 'impact.html')) && /src="\.\/clie\.html#impact"/.test(fs.readFileSync(path.join(ORDNER, 'impact.html'), 'utf8')), 'Hülle impact.html als eigene App');
+  /* PIN festlegen */
+  S.oeffne('impact');
+  let h = inhalt();
+  pruefe(/PIN festlegen/.test(h) && /imTaste\('7'\)/.test(h) && !/Schreiben/.test(S.document.getElementById('fuss').innerHTML), 'erstes Öffnen: PIN festlegen, sonst nichts');
+  const tippe = p => p.split('').forEach(z => S.imTaste(z));
+  tippe('12'); S.imPinOk();
+  pruefe(!S.imPinSatz() && S.cl.im.pin1 === '', 'zu kurz: keine PIN');
+  S.cl.im.pin = '';
+  tippe('4711'); S.imPinOk();
+  pruefe(/PIN wiederholen/.test(inhalt()), 'dann wiederholen');
+  tippe('4712'); S.imPinOk();
+  pruefe(!S.imPinSatz() && /PIN festlegen/.test(inhalt()), 'nicht gleich: von vorn');
+  tippe('4711'); S.imPinOk(); tippe('4711'); S.imPinOk();
+  const ps = S.imPinSatz();
+  pruefe(ps && ps.pruef && ps.salz && ps.pruef !== '4711' && !JSON.stringify(S.DB.impact).includes('"4711"') && S.cl.im.offen, 'PIN festgelegt — als Prüfwert, nicht im Klartext; offen');
+  /* Schreiben */
+  S.imNeu();
+  pruefe(/id="imText"/.test(inhalt()) && /id="imWirk"/.test(inhalt()) && /id="imKat"/.test(inhalt()) && /id="imDatum"[^>]*value="/.test(inhalt()), 'Schreiben: Datum, Text, Wirkung, Lebensbereich');
+  S.document.getElementById('imText').value = '   ';
+  S.imSpeichern();
+  pruefe(S.imEintraege().length === 0 && !!S.cl.im.fenster, 'ohne Text wird nichts eingetragen');
+  S.document.getElementById('imText').value = 'Im Jour fixe den DFÜ-Abruftest vor den Freigabetermin gezogen.';
+  S.document.getElementById('imWirk').value = 'Ab Dezember weniger Nacharbeit.';
+  S.document.getElementById('imDatum').value = heute;
+  S.document.getElementById('imKat').value = '';
+  S.imSpeichern();
+  S.imNeu();
+  S.document.getElementById('imText').value = 'Unruhiger Tag, abends gelesen.';
+  S.document.getElementById('imWirk').value = '';
+  S.document.getElementById('imDatum').value = S.tagePlus(heute, -1);
+  S.imSpeichern();
+  const l = S.imEintraege();
+  pruefe(l.length === 2 && l.every(e => /^im-/.test(e.id) && e.art === 'eintrag' && e.geaendert) && l.filter(e => e.wirkung).length === 1, 'zwei Einträge — einer mit Wirkung');
+  h = inhalt();
+  pruefe(h.indexOf('Jour fixe') < h.indexOf('Unruhiger Tag') && /<span class="im-w">Ab Dezember weniger Nacharbeit\.<\/span>/.test(h), 'Tagebuch: neueste oben, Wirkung abgesetzt');
+  pruefe(/imNeu\(\)">Schreiben/.test(S.document.getElementById('fuss').innerHTML) && /imSperren\(\)">Sperren/.test(S.document.getElementById('fuss').innerHTML), 'unten: Schreiben, Suchen, Sperren');
+  S.imSucheUm(); S.imSuchen('jour');
+  pruefe(/Jour fixe/.test(inhalt()) && !/Unruhiger Tag/.test(inhalt()), 'Suchen findet in Text und Wirkung');
+  S.imSucheUm();
+  S.imSicht('wirk');
+  h = inhalt();
+  pruefe(/<span class="n">1 \| 1<\/span><span class="t">ohne Bereich/.test(h) && /Ab Dezember weniger/.test(h), 'Wirksamkeit: je Bereich 4 Wochen | Jahr, dazu die letzte Wirkung');
+  S.imNurBereich('');
+  pruefe(S.cl.im.sicht === 'tagebuch' && /Nur ohne Bereich/.test(inhalt()), 'ein Tipp zeigt die Einträge des Bereichs');
+  S.imNurBereich(null);
+  /* Sperre */
+  S.imSperren();
+  h = inhalt();
+  pruefe(!S.cl.im.offen && /PIN eingeben/.test(h) && !/Jour fixe|Unruhiger/.test(h) && S.document.getElementById('fuss').innerHTML === '', '„Sperren“: nur noch das PIN-Feld — kein Eintrag zu sehen');
+  tippe('1234'); S.imPinOk();
+  pruefe(!S.cl.im.offen && S.cl.im.fehl === 1, 'falsche PIN: bleibt zu, zählt');
+  for (let i = 0; i < 4; i++) { tippe('0000'); S.imPinOk(); }
+  pruefe(S.cl.im.bis > Date.now() && /bitte kurz warten/.test(inhalt()), 'nach 5 Fehlversuchen: warten');
+  tippe('4711');
+  pruefe(!S.cl.im.offen, 'während des Wartens öffnet auch die richtige PIN nicht');
+  S.cl.im.bis = 0;
+  tippe('4711');
+  pruefe(S.cl.im.offen && S.cl.im.pin === '', 'die richtige PIN öffnet schon beim Tippen');
+  /* Entwurf bleibt */
+  S.imNeu();
+  S.document.getElementById('imText').value = 'Halb geschrieben …';
+  S.imSperren();
+  S.cl.im.fenster = null;
+  tippe('4711');
+  pruefe(S.cl.im.fenster && S.cl.im.fenster.text === 'Halb geschrieben …', 'halb Geschriebenes ist nach dem Entsperren wieder da');
+  S.imAbbrechen();
+  /* Untätigkeit, Verlassen */
+  S.cl.im.letzte = Date.now() - 4 * 60 * 1000;
+  S.imUntaetigPruefen();
+  pruefe(!S.cl.im.offen, 'nach 3 Minuten ohne Eingabe gesperrt');
+  tippe('4711');
+  S.oeffne('today');
+  pruefe(!S.cl.im.offen, 'eine andere App öffnen sperrt');
+  pruefe(/addEventListener\('visibilitychange', imSichtbarkeit\)/.test(SKRIPT) && /addEventListener\('pagehide', imSperren\)/.test(SKRIPT) && /setInterval\(imUntaetigPruefen/.test(SKRIPT), 'Verlassen des Bildschirms und Untätigkeit sperren');
+  /* Bearbeiten, Löschen */
+  S.oeffne('impact'); tippe('4711');
+  const e2 = S.imEintraege().filter(e => /Unruhiger/.test(e.text))[0];
+  S.imBearbeiten(e2.id);
+  S.imLoeschenFrage();
+  pruefe(/imLoeschen\(\)">Ja, löschen/.test(inhalt()), 'Löschen fragt nach');
+  S.imLoeschen();
+  pruefe(S.imEintraege().length === 1 && S.DB.grabsteine.some(g => g.s === 'impact' && g.id === e2.id), 'gelöscht — mit Grabstein');
+  /* Abgeschottet */
+  S.oeffne('today');
+  pruefe(!/Jour fixe/.test(inhalt()) && S.CL_ABGL_SAMMLUNGEN.indexOf('impact') < 0, 'die Einträge erscheinen nirgends sonst in CLIE');
+  pruefe(/'impact'\]/.test(SKRIPT), 'eigene Sammlung „impact“ — wird abgeglichen');
+  pruefe(/<title>CLIE 0\.155\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.155\.0'/.test(SKRIPT), 'Fassung 0.155.0 im Titel und in APP_VERSION');
+  S.cl.im.offen = false;
   S.oeffne('uebersicht');
 }
 
@@ -13606,6 +13718,7 @@ function huellenTest() {
   try { saDiaFilterTest(); } catch (e) { fail('0.153.2 Diagramm-Filter warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { vorhabenTest(); } catch (e) { fail('0.154.0 Vorhaben warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { vorhabenNotizenTest(); } catch (e) { fail('0.154.1 Notizen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { impactTest(); } catch (e) { fail('0.155.0 Impact warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
 
   /* ============================================================
      ERGEBNIS
