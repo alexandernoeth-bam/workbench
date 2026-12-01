@@ -75,13 +75,15 @@ function sandbox(start) {
     return antwort(404, 'unbekannt');
   };
   const ctx = {
-    console, JSON, Math, Date, Object, Array, String, Number, RegExp, Promise, Error, encodeURIComponent,
+    navigator: {}, console, JSON, Math, Date, Object, Array, String, Number, RegExp, Promise, Error, encodeURIComponent,
     MAPPEN_TEST: true,
     setTimeout: () => 0, clearTimeout: () => {}, setInterval: () => 0,
     fetch,
     localStorage: { getItem: k => (k in speicher ? speicher[k] : null), setItem: (k, v) => { speicher[k] = String(v); }, removeItem: k => { delete speicher[k]; } },
     sessionStorage: { getItem: k => (k in sitzung ? sitzung[k] : null), setItem: (k, v) => { sitzung[k] = String(v); }, removeItem: k => { delete sitzung[k]; } },
-    document: { getElementById: id => sb.el(id), hidden: false, addEventListener: () => {}, createElement: () => ({}), head: { appendChild: () => {} } },
+    document: { getElementById: id => sb.el(id), hidden: false, addEventListener: () => {}, createElement: () => ({}), head: { appendChild: () => {} },
+      body: { klassen: new Set(), classList: { toggle(k, an) { if (an) { ctx.document.body.klassen.add(k); } else { ctx.document.body.klassen.delete(k); } } } },
+      fullscreenEnabled: false, fullscreenElement: null, documentElement: {} },
     open: () => {}, location: { href: '' }, scrollTo: () => {}
   };
   ctx.window = ctx;
@@ -738,7 +740,71 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(!/Vorschaubilder erlauben/.test(inhalt(sb)) && sb.S.hatMetaRecht(), 'mit Leserecht: keine Rückfrage mehr, Auflisten geht auch');
     sb.S.ansichtSetzen('liste');
     pruefe(/class="datei"/.test(inhalt(sb)) && sb.speicher['mappen-ansicht'] === 'liste', 'zurück zur Liste');
-    pruefe(/<title>Mappen 0\.3\.1<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.3\.1'/.test(SKRIPT), 'Fassung 0.3.1 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n14. Querformat am PC (0.4.0)');
+  {
+    /* Fehlerarten: das iPad im Hochformat bekommt das Querformat; quer fehlt
+       das Deckblatt neben dem Trennblatt; Bretter oder Seitenleiste fehlen;
+       der Vollbild-Knopf erscheint, wo es kein Vollbild gibt; ein Wechsel
+       der Fensterbreite zeichnet nicht neu. */
+    const ORD = '1AbCdEfGhIjKlMnOp';
+    const b = bestand();
+    b.mappen = [{ id: 'mp-p-pv', art: 'projekt', projektId: 'p-pv', zielzustand: 'Anlage läuft.', ablage: 'https://drive.google.com/drive/folders/' + ORD, dokumente: [{ id: 'dok-1', name: 'Vertrag ZEO', typ: 'vertrag', link: 'https://x/1' }], geaendert: 10 },
+                { id: 'mp-dok-a', art: 'dokumente', name: 'Hausunterlagen', bereich: 'kb-haus', ablage: 'https://drive.google.com/drive/folders/' + ORD, dokumente: [{ id: 'dok-k', name: 'Kaufvertrag', typ: 'vertrag', link: 'https://x/k' }], geaendert: 10 }];
+    const sb = mitBestand(b);
+    sb.S.innerWidth = 820; sb.S.zeichne();
+    let h = inhalt(sb);
+    pruefe(!sb.S.istQuer() && !sb.S.document.body.klassen.has('quer') && /class="regalwand"/.test(h), 'iPad hochkant (820 px): kein Querformat');
+    sb.S.mappeOeffnen('p-pv');
+    pruefe(/class="ordner"/.test(inhalt(sb)) && !/class="spread"/.test(inhalt(sb)) && (inhalt(sb).match(/reiterWahl\(/g) || []).length >= 3, 'hochkant: ein Blatt mit drei Trennblättern wie bisher');
+    /* breiter Bildschirm */
+    sb.S.innerWidth = 1600;
+    sb.S.groesseGeaendert();
+    h = inhalt(sb);
+    pruefe(sb.S.istQuer() && sb.S.document.body.klassen.has('quer'), 'ab 1200 px: Querformat, Fensterbreite wird beachtet');
+    const links = h.slice(h.indexOf('class="blatt links"'), h.indexOf('class="bund"'));
+    const rechts = h.slice(h.indexOf('class="blatt rechts"'));
+    pruefe(/class="spread"/.test(h) && /Zielzustand/.test(links) && /Verlauf/.test(links) && /class="verweis"/.test(links), 'Doppelseite: links das Deckblatt');
+    pruefe(/Aufgaben · /.test(rechts) && /Montagetermin|Keine offenen Aufgaben|Angebot unterschreiben/.test(rechts) && /reiterWahl\('aufgaben'\)/.test(rechts) && /reiterWahl\('dokumente'\)/.test(rechts) && !/reiterWahl\('deckblatt'\)/.test(rechts), 'rechts Aufgaben, Trennblätter nur Aufgaben | Dokumente');
+    sb.S.reiterWahl('dokumente');
+    h = inhalt(sb);
+    pruefe(/Zielzustand/.test(h.slice(0, h.indexOf('class="bund"'))) && /Schlüsseldokumente/.test(h.slice(h.indexOf('class="blatt rechts"'))) && /class="t2 an"[^>]*>Dokumente/.test(h), 'Trennblatt Dokumente rechts — das Deckblatt bleibt links stehen');
+    sb.S.mappeOeffnen('mp-plan');
+    h = inhalt(sb);
+    pruefe(/class="spread"/.test(h) && /Meilensteine/.test(h.slice(0, h.indexOf('class="bund"'))) && /Schlüsseldokumente/.test(h.slice(h.indexOf('class="blatt rechts"'))), 'Plan als Doppelseite: Deckblatt und Dokumente');
+    sb.S.mappeOeffnen('mp-ziele');
+    pruefe(/class="spread"/.test(inhalt(sb)), 'Private Ziele als Doppelseite');
+    sb.S.mappeOeffnen('mp-dok-a');
+    h = inhalt(sb);
+    pruefe(/class="spread"/.test(h) && /Kaufvertrag/.test(h.slice(0, h.indexOf('class="bund"'))) && /Inhalt der Ablage/.test(h.slice(h.indexOf('class="blatt rechts"'))) && !/Inhalt der Ablage/.test(h.slice(0, h.indexOf('class="bund"'))), 'Dokumentenordner: links Schlüsseldokumente, rechts Inhalt der Ablage');
+    sb.S.zumRegal();
+    h = inhalt(sb);
+    pruefe(/<div class="regalwand"><div class="bretter"><section class="fach">/.test(h) && /<aside class="seite">[\s\S]*Vor der Buchstütze/.test(h) && (h.match(/<section class="fach">/g) || []).length >= 4, 'Regal: Bretter als Fächer, Seitenleiste mit Karten und Archiv');
+    pruefe(/body\.quer \.bretter\{[^}]*grid-template-columns:repeat\(2/.test(QUELLE) && /body\.quer \.seite\{[^}]*flex:0 0 360px/.test(QUELLE), 'quer: zwei Spalten Bretter, 360 px Seitenleiste');
+    /* Vollbild */
+    pruefe(!/vollbildUm/.test(sb.el('leiste').innerHTML), 'ohne Vollbild-Möglichkeit (iPad-Browser): kein Knopf');
+    let angefragt = 0, beendet = 0;
+    sb.S.document.fullscreenEnabled = true;
+    sb.S.document.documentElement = { requestFullscreen: () => { angefragt++; sb.S.document.fullscreenElement = {}; return Promise.resolve(); } };
+    sb.S.document.exitFullscreen = () => { beendet++; sb.S.document.fullscreenElement = null; return Promise.resolve(); };
+    sb.S.zeichne();
+    pruefe(/class="vollbild" onclick="vollbildUm\(\)">⛶ Vollbild/.test(sb.el('leiste').innerHTML), 'am PC: Knopf „Vollbild“');
+    sb.S.vollbildUm();
+    await fertig(Promise.resolve());
+    pruefe(angefragt === 1 && /Vollbild beenden/.test(sb.el('leiste').innerHTML), 'Vollbild an, Knopf heißt jetzt „Vollbild beenden“');
+    sb.S.vollbildUm();
+    await fertig(Promise.resolve());
+    pruefe(beendet === 1 && /⛶ Vollbild/.test(sb.el('leiste').innerHTML), 'und wieder aus');
+    pruefe(/addEventListener\('resize', groesseGeaendert\)/.test(SKRIPT) && /addEventListener\('fullscreenchange', zeichne\)/.test(SKRIPT), 'reagiert auf Fenstergröße und Esc im Vollbild');
+    sb.S.matchMedia = () => ({ matches: true });
+    sb.S.zeichne();
+    pruefe(!/vollbildUm/.test(sb.el('leiste').innerHTML), 'als installierte App (Home-Bildschirm): kein Vollbild-Knopf');
+    sb.S.matchMedia = undefined;
+    sb.S.innerWidth = 1000; sb.S.groesseGeaendert();
+    pruefe(!sb.S.document.body.klassen.has('quer'), 'Fenster schmaler gezogen: zurück ins Hochformat');
+    pruefe(/<title>Mappen 0\.4\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.4\.0'/.test(SKRIPT), 'Fassung 0.4.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
