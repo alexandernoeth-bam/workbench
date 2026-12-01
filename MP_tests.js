@@ -145,11 +145,12 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
 
   /* ============================================================ */
   console.log('\n1. Fassung, Syntax, Aufbau');
-  pruefe(/<title>Mappen 0\.1\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.1\.0'/.test(SKRIPT), 'Fassung 0.1.0 im Titel und in APP_VERSION');
+  /* die Fassung selbst prüft die jüngste Kategorie */
+  pruefe(/<title>Mappen \d+\.\d+\.\d+<\/title>/.test(QUELLE), 'Fassung steht im Titel');
   pruefe((QUELLE.match(/<div/g) || []).length === (QUELLE.match(/<\/div/g) || []).length, 'div-Balance stimmt');
   {
     const sb = mitBestand();
-    pruefe(/Mappen<small>0\.1\.0<\/small>/.test(sb.el('leiste').innerHTML), 'Fassung steht im Hauptfenster');
+    pruefe(new RegExp('Mappen<small>' + sb.S.APP_VERSION.replace(/\./g, '\\.') + '</small>').test(sb.el('leiste').innerHTML), 'Fassung steht im Hauptfenster');
     /* Alle Aufrufe aus onclick= sind definierte Funktionen */
     const namen = new Set([...SKRIPT.matchAll(/onclick="(?:\\')?([a-zA-Z_]\w*)\(/g)].map(m => m[1]).concat([...SKRIPT.matchAll(/onclick=\\?"([a-zA-Z_]\w*)\(/g)].map(m => m[1])));
     const fehlend = [...namen].filter(n => typeof sb.S[n] !== 'function');
@@ -464,6 +465,44 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const gemerkt = sb.speicher['mappen-offen'];
     const sb2 = sandbox(x => { x.speicher['mappen-roh'] = JSON.stringify(bestand()); x.speicher['mappen-offen'] = gemerkt; x.S.lokalLaden(); });
     pruefe(sb2.S.finde('aufgaben', 'a1').status === 'erledigt' && sb2.S.mappeSatz('mp-p-lauf').vorgezogen && sb2.S.OFFEN['aufgaben|a1'], 'nach dem Neuladen sind die Änderungen wieder da und offen');
+  }
+
+  /* ============================================================ */
+  console.log('\n10. Rückenschild (0.1.1) — Ordnerrücken lesbar');
+  {
+    /* Fehlerart: lange Projektnamen waren auf dem Rücken nicht lesbar —
+       mittig gesetzt und an beiden Enden abgeschnitten. */
+    const lang = 'KONTROLLIERTE UMGEBUNGEN - EINE LÖSUNG FINDEN FÜR DAS PROBLEM';
+    const b = bestand();
+    b.projekte.filter(p => p.id === 'p-smax')[0].name = lang;
+    const sb = mitBestand(b);
+    let h = inhalt(sb);
+    const r = (h.match(new RegExp('<button type="button" class="ruecken[^"]*"[^>]*title="' + lang + '">[\\s\\S]*?</button>')) || [''])[0];
+    pruefe(/<span class="schild"><span>KONTROLLIERTE UMGEBUNGEN/.test(r), 'ohne Rückentext: der volle Name, von oben gesetzt (Variante A)');
+    pruefe(/\.ruecken \.schild\{[^}]*bottom:44px/.test(QUELLE) && !/\.ruecken \.schild\{[^}]*justify-content:center/.test(QUELLE), 'Schild über fast den ganzen Rücken, Text von oben statt mittig');
+    const k3 = sb.S.rueckenKuerzen(lang, 3), k2 = sb.S.rueckenKuerzen(lang, 2);
+    pruefe(k3.length <= 42 && /…$/.test(k3) && k3.indexOf('KONTROLLIERTE') === 0 && k2.length <= 28 && /…$/.test(k2), 'lange Namen: an einer Wortgrenze gekürzt, mit „…“ (3 Zeilen, schmal 2)');
+    pruefe(sb.S.rueckenKuerzen('SOLAR EINBAUEN LASSEN', 3) === 'SOLAR EINBAUEN LASSEN', 'was passt, bleibt ganz');
+    pruefe(r.indexOf('>' + k3 + '<') > 0 || r.indexOf('>' + k2 + '<') > 0, 'auf dem Rücken steht der gekürzte Name');
+    sb.S.mappeBearbeiten('p-smax');
+    pruefe(/id="fRuecken"[^>]*maxlength="30"/.test(fenster(sb)), 'Bearbeiten: Feld „Rückenschild“, höchstens 30 Zeichen');
+    sb.el('fRuecken').value = '  Kontroll. Umgeb.  ';
+    sb.S.mappeOk('p-smax');
+    const m = sb.S.mappeSatz('mp-p-smax');
+    pruefe(m && m.ruecken === 'Kontroll. Umgeb.', 'Rückentext gespeichert, in der Mappe (getrimmt)');
+    pruefe(sb.S.finde('projekte', 'p-smax').name === lang && sb.S.finde('projekte', 'p-smax').geaendert === 10, 'der Projektname in CLIE bleibt unverändert');
+    h = inhalt(sb);
+    pruefe(/<span class="schild eigen lang"><span>Kontroll\. Umgeb\.<\/span>/.test(h) && new RegExp('title="' + lang + '"').test(h), 'Rücken zeigt den eigenen Text; der volle Name bleibt im Tooltip');
+    sb.S.mappeBearbeiten('p-smax');
+    sb.el('fRuecken').value = 'SMAX';
+    sb.S.mappeOk('p-smax');
+    pruefe(/<span class="schild eigen"><span>SMAX<\/span>/.test(inhalt(sb)), 'kurzer Text: groß und einzeilig');
+    sb.S.mappeBearbeiten('p-smax');
+    sb.el('fRuecken').value = '';
+    sb.S.mappeOk('p-smax');
+    pruefe(!('ruecken' in sb.S.mappeSatz('mp-p-smax')) && /<span class="schild"><span>KONTROLLIERTE/.test(inhalt(sb)), 'leer: zurück zum Projektnamen');
+    pruefe(/class="ruecken breit mitjahr"[^>]*title="12-Monats-Plan"/.test(inhalt(sb)), 'Plan und Ziele: Jahr unter dem Schild, nicht darüber');
+    pruefe(/<title>Mappen 0\.1\.1<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.1\.1'/.test(SKRIPT), 'Fassung 0.1.1 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');

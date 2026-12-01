@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.1.0</title>
+<title>Mappen 0.1.1</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -40,13 +40,20 @@ main{max-width:900px;margin:0 auto;padding:20px 22px 40px}
 .lbl2{font:600 12.5px "Segoe UI",sans-serif;letter-spacing:.9px;text-transform:uppercase;color:#6d6457;margin:14px 0 6px 6px}
 .brett{position:relative;display:flex;align-items:flex-end;gap:5px;padding:0 10px;min-height:178px;margin-bottom:12px;overflow-x:auto;overflow-y:hidden}
 .brettboden{height:14px;background:linear-gradient(var(--brett1),var(--brett2));border-radius:2px;box-shadow:0 4px 6px rgba(0,0,0,.2);margin:-12px 0 8px}
-.ruecken{flex:0 0 58px;height:172px;border-radius:3px 3px 1px 1px;position:relative;border:0;padding:0;cursor:pointer;box-shadow:inset -4px 0 0 rgba(0,0,0,.12),1px 2px 3px rgba(0,0,0,.25)}
+.ruecken{flex:0 0 64px;height:172px;border-radius:3px 3px 1px 1px;position:relative;border:0;padding:0;cursor:pointer;box-shadow:inset -4px 0 0 rgba(0,0,0,.12),1px 2px 3px rgba(0,0,0,.25)}
 .ruecken.breit{flex-basis:72px}
-.ruecken.schmal{flex-basis:44px}
+.ruecken.schmal{flex-basis:56px}
 .ruecken.ruht{opacity:.62}
-.ruecken .schild{position:absolute;left:7px;right:7px;top:14px;height:96px;background:var(--papier);border:1px solid rgba(0,0,0,.2);border-radius:2px;writing-mode:vertical-rl;transform:rotate(180deg);font:600 12.5px/1.15 Georgia,serif;display:flex;align-items:center;justify-content:center;padding:4px 0;text-align:center;overflow:hidden;color:var(--tinte)}
-.ruecken .loch{position:absolute;left:50%;bottom:22px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:rgba(0,0,0,.28);box-shadow:inset 0 2px 3px rgba(0,0,0,.4)}
-.ruecken .jahr{position:absolute;left:0;right:0;top:116px;text-align:center;font:600 11px "Segoe UI",sans-serif;color:rgba(0,0,0,.55)}
+/* Seit 0.1.1: großes Schild über fast den ganzen Rücken. Eigener Rückentext (kurz) groß und
+   einzeilig bzw. zweizeilig; sonst der Projektname von oben, bis zu drei Zeilen, mit „…“. */
+.ruecken .schild{position:absolute;left:6px;right:6px;top:8px;bottom:44px;background:var(--papier);border:1px solid rgba(0,0,0,.2);border-radius:2px;padding:5px 1px;overflow:hidden;color:var(--tinte);text-align:start}
+.ruecken.mitjahr .schild{bottom:60px}
+.ruecken .schild span{display:block;overflow:hidden;writing-mode:vertical-rl;transform:rotate(180deg);height:100%;font:600 12px/1.15 "Segoe UI",system-ui,sans-serif;overflow-wrap:anywhere}
+.ruecken .schild.eigen{display:flex;align-items:center;justify-content:center;padding:4px 2px}
+.ruecken .schild.eigen span{display:block;height:auto;max-height:100%;font:600 16px/1.1 Georgia,serif;white-space:nowrap;text-overflow:ellipsis;text-align:center}
+.ruecken .schild.eigen.lang span{white-space:normal;font-size:13.5px;text-overflow:clip}
+.ruecken .loch{position:absolute;left:50%;bottom:16px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:rgba(0,0,0,.28);box-shadow:inset 0 2px 3px rgba(0,0,0,.4)}
+.ruecken .jahr{position:absolute;left:0;right:0;bottom:42px;text-align:center;font:600 11px "Segoe UI",sans-serif;color:rgba(0,0,0,.55)}
 .stuetze{position:relative;flex:0 0 8px;height:172px;margin:0 4px 0 2px}
 .stuetze i{position:absolute;left:3px;bottom:0;width:2px;height:172px;background:#8f8a80;border-radius:1px 1px 0 0}
 .stuetze b{position:absolute;left:0;bottom:0;width:8px;height:2px;background:#8f8a80;border-radius:1px}
@@ -140,7 +147,7 @@ main{max-width:900px;margin:0 auto;padding:20px 22px 40px}
 <script>
 'use strict';
 /* ============================================================
-   Mappen 0.1.0 — Projektmappen als Ordnerregal
+   Mappen 0.1.1 — Projektmappen als Ordnerregal
 
    Eigene App für PC und iPad (Hochformat). Sie arbeitet auf derselben
    workbench.json in Google Drive wie CLIE:
@@ -150,7 +157,8 @@ main{max-width:900px;margin:0 auto;padding:20px 22px 40px}
      Datensätze wie in CLIE.
    - Was nur die Mappe braucht, steht in der eigenen Sammlung „mappen“:
      { id:'mp-<projektId>', art:'projekt', projektId, zielzustand,
-       ablage, leitdoc, dokumente[], imPlan, zielId, vorgezogen, archiv }.
+       ablage, leitdoc, dokumente[], imPlan, zielId, vorgezogen, archiv,
+       ruecken (seit 0.1.1: kurzer Rückentext) }.
      Dazu zwei feste Mappen: 'mp-plan' (12-Monats-Plan) und 'mp-ziele'
      (Private Ziele, Inhalt aus DB.ziele).
    - Abgleich datensatzweise: Vor dem Hochladen wird der frische
@@ -159,7 +167,7 @@ main{max-width:900px;margin:0 auto;padding:20px 22px 40px}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.1.0';
+var APP_VERSION = '0.1.1';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 var GIS_URL = 'https://accounts.google.com/gsi/client';
@@ -675,9 +683,26 @@ function zumRegal() { mp.sicht = 'regal'; mp.id = ''; mp.jahr = ''; zeichne(); }
 /* ============================================================
    Anzeige: Regal
    ============================================================ */
-function rueckenHtml(titel, farbe, ruf, klassen, jahr) {
-  return '<button type="button" class="ruecken ' + (klassen || '') + '" style="background:' + farbe + '" onclick="' + ruf + '" title="' + esc(titel) + '">'
-    + '<span class="schild">' + esc(titel) + '</span>' + (jahr ? '<span class="jahr">' + esc(jahr) + '</span>' : '') + '<span class="loch"></span></button>';
+/* Was aufs Schild passt: höchstens „zeilen“ Zeilen zu RUECKEN_ZEICHEN — sonst an einer
+   Wortgrenze gekürzt und mit „…“. Der Browser kürzt senkrechten Text nicht zuverlässig. */
+var RUECKEN_ZEICHEN = 14;
+function rueckenKuerzen(text, zeilen) {
+  var t = String(text || '').replace(/\s+/g, ' ').trim();
+  var max = zeilen * RUECKEN_ZEICHEN;
+  if (t.length <= max) { return t; }
+  var schnitt = t.slice(0, max - 1);
+  var wort = schnitt.lastIndexOf(' ');
+  if (wort > max * 0.6) { schnitt = schnitt.slice(0, wort); }
+  return schnitt.replace(/[\s\-–,.:;]+$/, '') + '…';
+}
+
+/* Rücken: „eigen“ ist ein kurzer, selbst gewählter Rückentext (0.1.1); der volle Name steht im title */
+function rueckenHtml(titel, farbe, ruf, klassen, jahr, eigen, voll) {
+  var lang = String(titel).length > 11;
+  var schild = 'schild' + (eigen ? ' eigen' + (lang ? ' lang' : '') : '');
+  titel = eigen ? rueckenKuerzen(titel, lang ? 2 : 1) : rueckenKuerzen(titel, /schmal/.test(klassen || '') ? 2 : 3);
+  return '<button type="button" class="ruecken ' + (klassen || '') + (jahr ? ' mitjahr' : '') + '" style="background:' + farbe + '" onclick="' + ruf + '" title="' + esc(voll || titel) + '">'
+    + '<span class="' + schild + '"><span>' + esc(titel) + '</span></span>' + (jahr ? '<span class="jahr">' + esc(jahr) + '</span>' : '') + '<span class="loch"></span></button>';
 }
 function stuetzeHtml() { return '<span class="stuetze" aria-hidden="true"><i></i><b></b></span>'; }
 function brettHtml(inhalt) { return '<div class="brett">' + inhalt + '</div><div class="brettboden"></div>'; }
@@ -689,16 +714,19 @@ function rueckenBreite(p) {
   return n >= 12 ? 'breit' : (n <= 2 ? 'schmal' : '');
 }
 
+function rueckenText(p) { var m = mappeVon(p); return (m && String(m.ruecken || '').trim()) || ''; }
+
 function projektRueckenHtml(p) {
-  return rueckenHtml(p.name || 'ohne Namen', farbeVon(projektBereich(p)), 'mappeOeffnen(\'' + esc(p.id) + '\')',
-    rueckenBreite(p) + (p.status === 'ruht' ? ' ruht' : ''), '');
+  var eigen = rueckenText(p);
+  return rueckenHtml(eigen || p.name || 'ohne Namen', farbeVon(projektBereich(p)), 'mappeOeffnen(\'' + esc(p.id) + '\')',
+    rueckenBreite(p) + (p.status === 'ruht' ? ' ruht' : ''), '', !!eigen, p.name);
 }
 
 function regalHtml() {
   var h = '<div class="lbl2">Plan &amp; Ziele</div>';
   var plan = sonderMappe(PLAN_ID), ziele = sonderMappe(ZIELE_ID);
-  h += brettHtml(rueckenHtml(plan.name || '12-Monats-Plan', 'var(--grau)', 'mappeOeffnen(\'' + PLAN_ID + '\')', 'breit', plan.jahr || '')
-    + (mp.filter === 'beruf' ? '' : rueckenHtml(ziele.name || 'Private Ziele', 'var(--sand)', 'mappeOeffnen(\'' + ZIELE_ID + '\')', 'breit', ziele.jahr || '')));
+  h += brettHtml(rueckenHtml(plan.name || '12-Monats-Plan', 'var(--grau)', 'mappeOeffnen(\'' + PLAN_ID + '\')', 'breit', plan.jahr || '', true)
+    + (mp.filter === 'beruf' ? '' : rueckenHtml(ziele.name || 'Private Ziele', 'var(--sand)', 'mappeOeffnen(\'' + ZIELE_ID + '\')', 'breit', ziele.jahr || '', true)));
   var aktiv = aktiveMappen();
   var gruppen = bereiche().map(function (b) { return { id: b.id, name: b.name, l: [] }; });
   var ohne = { id: '', name: 'Ohne Bereich', l: [] };
@@ -1081,6 +1109,7 @@ function mappeBearbeiten(id) {
   var m = mappeLesen(p);
   fensterAuf('<h3>Mappe bearbeiten</h3>'
     + '<label for="fName">Name des Projekts</label><input id="fName" type="text" maxlength="200" value="' + esc(p.name) + '">'
+    + '<label for="fRuecken">Rückenschild — kurz, wie auf einem echten Ordner (optional)</label><input id="fRuecken" type="text" maxlength="30" placeholder="z. B. Carport" value="' + esc(m.ruecken || '') + '">'
     + '<label for="fBereich">Lebensbereich</label>' + bereichAuswahl('fBereich', projektBereich(p))
     + '<label for="fZustand">Zustand</label><select id="fZustand">' + ZUSTAENDE.map(function (z) {
       return '<option value="' + z[0] + '"' + ((p.status === 'ruht' ? 'ruht' : 'laufend') === z[0] ? ' selected' : '') + '>' + z[1] + '</option>';
@@ -1117,6 +1146,8 @@ function mappeOk(id) {
   if (!linksLesen(m)) { return; }
   var ziel = feld('fZiel').trim();
   if (ziel) { m.zielzustand = ziel.slice(0, 4000); } else { delete m.zielzustand; }
+  var ruecken = feld('fRuecken').trim();
+  if (ruecken) { m.ruecken = ruecken.slice(0, 30); } else { delete m.ruecken; }
   if (haken('fPlan')) { m.imPlan = true; } else { delete m.imPlan; }
   var zid = feld('fZielId');
   if (zid && finde('ziele', zid)) { m.zielId = zid; } else { delete m.zielId; }
