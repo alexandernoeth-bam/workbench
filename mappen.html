@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.3.0</title>
+<title>Mappen 0.3.1</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -149,6 +149,27 @@ main{max-width:900px;margin:0 auto;padding:20px 22px 40px}
 .datei .d{flex:0 0 auto;color:var(--leise);font-size:12.5px;font-variant-numeric:tabular-nums}
 .datei .k{flex:0 0 26px;height:24px;border:1px solid #c8bfae;background:#fff;border-radius:4px;font-size:12px;padding:0;cursor:pointer}
 .datei .k.an{background:var(--brett2);border-color:var(--brett2);color:#fff}
+/* 0.3.1: Verweis auf das Trennblatt Dokumente; Vorschau als Kacheln */
+.verweis{display:flex;gap:12px;align-items:center;width:100%;border:1px solid var(--linie);border-radius:8px;padding:10px 14px;background:#fffdf8;text-align:left;cursor:pointer}
+.verweis .ord{flex:0 0 34px;height:26px;background:var(--kraft);border-radius:3px;position:relative}
+.verweis .ord:before{content:"";position:absolute;left:3px;top:-5px;width:14px;height:6px;background:var(--kraft);border-radius:3px 3px 0 0}
+.verweis small{display:block;color:var(--leise);font-size:13px}
+.verweis .pf{margin-left:auto;color:var(--leise);white-space:nowrap}
+.umsch{display:inline-flex;border:1px solid #b9b09f;border-radius:6px;overflow:hidden;vertical-align:middle;margin-right:8px}
+.umsch button{border:0;background:#fff;padding:2px 9px;font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:var(--tinte);cursor:pointer}
+.umsch button.an{background:var(--tinte);color:#fff}
+.kacheln{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:6px}
+@media (max-width:640px){.kacheln{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kachel{background:#fff;border:1px solid #e4dccb;border-radius:6px;overflow:hidden;font-size:13px;display:flex;flex-direction:column}
+.kachel .bild{height:150px;background:#eee8dc;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;border:0;padding:0;width:100%}
+.kachel .bild img{width:100%;height:100%;object-fit:cover;object-position:top center;display:block}
+.kachel .bild .ic{transform:scale(1.8)}
+.kachel .unter{padding:6px 8px}
+.kachel .n{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px;cursor:pointer}
+.kachel .n.stern:after{content:" ★";color:var(--brett2);font-size:11px}
+.kachel .kom{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:italic 12px Georgia,serif;color:#5a5348}
+.kachel .fuss2{display:flex;align-items:center;gap:4px;margin-top:4px}
+.kachel .fuss2 .d{margin-right:auto;color:var(--leise);font-size:12px}
 
 /* ---------- Fenster ---------- */
 .schleier{position:fixed;inset:0;background:rgba(30,26,22,.45);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:60px 16px 16px;overflow:auto}
@@ -173,7 +194,7 @@ main{max-width:900px;margin:0 auto;padding:20px 22px 40px}
 <script>
 'use strict';
 /* ============================================================
-   Mappen 0.3.0 — Projektmappen als Ordnerregal
+   Mappen 0.3.1 — Projektmappen als Ordnerregal
 
    Eigene App für PC und iPad (Hochformat). Sie arbeitet auf derselben
    workbench.json in Google Drive wie CLIE:
@@ -192,6 +213,10 @@ main{max-width:900px;margin:0 auto;padding:20px 22px 40px}
      Archiv. Beim Archivieren einer Projektmappe kann sie „übergegangen in“
      einen Dokumentenordner sein (archiv.dokOrdner); ihre Schlüsseldokumente
      wandern auf Wunsch als Abschrift mit (dokument.herkunft).
+   - Seit 0.3.1 verweist das Deckblatt nur noch auf das Trennblatt
+     „Dokumente“; dort lässt sich der Inhalt der Ablage als Liste oder mit
+     Vorschaubildern (Googles thumbnailLink) zeigen. Gibt Google die Bilder
+     nur mit Leserecht heraus (drive.readonly), fragt die App einmal danach.
    - Seit 0.2.0 zeigt das Trennblatt „Dokumente“ den Inhalt einer Ablage
      in Google Drive. Dafür braucht die App einmal das Recht
      drive.metadata.readonly (Namen und Eckdaten lesen, keine Inhalte,
@@ -204,12 +229,16 @@ main{max-width:900px;margin:0 auto;padding:20px 22px 40px}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.3.0';
+var APP_VERSION = '0.3.1';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
 var DRIVE_META = 'https://www.googleapis.com/auth/drive.metadata.readonly';
 var LS_META = 'mappen-meta';
+/* Seit 0.3.1: Vorschaubilder — falls Google sie nur mit Leserecht auf Inhalte herausgibt */
+var DRIVE_LESEN = 'https://www.googleapis.com/auth/drive.readonly';
+var LS_LESEN = 'mappen-lesen';
+var LS_ANSICHT = 'mappen-ansicht';
 var GIS_URL = 'https://accounts.google.com/gsi/client';
 var DRIVE_DATEI = 'workbench.json';
 var LS_ROH = 'mappen-roh';
@@ -241,7 +270,7 @@ var STEINE = [];       /* hier gelöscht, noch nicht hochgeladen: { s, id, z } *
 var mp = { sicht: 'regal', id: '', reiter: 'deckblatt', jahr: '', filter: 'alle', fenster: null, neuArt: 'projekt', loeschFrage: '' };
 var sync = { token: '', ablauf: 0, rechte: '', dateiId: '', stand: '', laeuft: false, fehler: '', zuletzt: 0, uhr: null, klient: null };
 /* Inhalt der Ablage (0.2.0): je Drive-Ordner die zuletzt geholte Liste; pfad = geöffnete Unterordner */
-var ablage = { cache: {}, laedt: {}, fehler: {}, pfad: [], fuer: '' };
+var ablage = { cache: {}, laedt: {}, fehler: {}, pfad: [], fuer: '', ansicht: 'liste', bilder: {} };
 
 /* ============================================================
    Kleinigkeiten
@@ -537,11 +566,17 @@ function gisLaden() {
 function metaGewuenscht() {
   try { return window.localStorage.getItem(LS_META) === '1'; } catch (e) { return false; }
 }
-function hatMetaRecht() { return tokenGueltig() && String(sync.rechte || '').indexOf(DRIVE_META) >= 0; }
+function hatMetaRecht() { return tokenGueltig() && (String(sync.rechte || '').indexOf(DRIVE_META) >= 0 || hatLeseRecht()); }
+function leseGewuenscht() {
+  try { return window.localStorage.getItem(LS_LESEN) === '1'; } catch (e) { return false; }
+}
+function hatLeseRecht() { return tokenGueltig() && String(sync.rechte || '').indexOf(DRIVE_LESEN) >= 0; }
 
 /* mitMeta: zusätzlich das Recht, Ordner aufzulisten (einmal von Hand, danach jedes Mal mit) */
-function anmelden(mitMeta) {
+/* mitLesen (0.3.1): dazu das Leserecht für Vorschaubilder — ebenfalls einmal von Hand */
+function anmelden(mitMeta, mitLesen) {
   var meta = mitMeta === true || metaGewuenscht();
+  var lesen = mitLesen === true || leseGewuenscht();
   return gisLaden().then(function () {
     return new Promise(function (fertig) {
       if (!sync.klient) {
@@ -553,6 +588,7 @@ function anmelden(mitMeta) {
           sync.ablauf = Date.now() + (Number(a.expires_in) || 3600) * 1000;
           sync.rechte = String(a.scope || '');
           if (sync.rechte.indexOf(DRIVE_META) >= 0) { try { window.localStorage.setItem(LS_META, '1'); } catch (e) { /* egal */ } }
+          if (sync.rechte.indexOf(DRIVE_LESEN) >= 0) { try { window.localStorage.setItem(LS_LESEN, '1'); } catch (e) { /* egal */ } }
           try { window.sessionStorage.setItem(SS_TOKEN, JSON.stringify({ t: sync.token, a: sync.ablauf, r: sync.rechte })); } catch (e) { /* egal */ }
           try { window.localStorage.setItem(LS_ANGEMELDET, '1'); } catch (e) { /* egal */ }
           fertig(true);
@@ -564,12 +600,17 @@ function anmelden(mitMeta) {
       sync.klient.error_callback = function () { melde('Anmeldung nicht abgeschlossen.', 'warn'); fertig(false); };
       var warSchon = false;
       try { warSchon = window.localStorage.getItem(LS_ANGEMELDET) === '1'; } catch (e) { warSchon = false; }
-      var anfrage = { prompt: (warSchon && !(mitMeta === true && !metaGewuenscht())) ? '' : 'consent' };
-      if (meta) { anfrage.scope = SCOPES + ' ' + DRIVE_META; anfrage.include_granted_scopes = true; }
+      var neuesRecht = (mitMeta === true && !metaGewuenscht()) || (mitLesen === true && !leseGewuenscht());
+      var anfrage = { prompt: (warSchon && !neuesRecht) ? '' : 'consent' };
+      if (meta || lesen) {
+        anfrage.scope = SCOPES + (meta ? ' ' + DRIVE_META : '') + (lesen ? ' ' + DRIVE_LESEN : '');
+        anfrage.include_granted_scopes = true;
+      }
       sync.klient.requestAccessToken(anfrage);
     });
   }).then(function (gut) {
     if (gut) { abgleichen(); }
+    if (gut && mitLesen === true) { ablageNeuLaden(); }
     zeichne();
     return gut;
   }).catch(function (f) { melde(f.message, 'warn'); return false; });
@@ -974,6 +1015,21 @@ function ablageHtml(m) {
   return '<button type="button" class="ablage" onclick="linkOeffnen(\'' + esc(m.ablage) + '\')"><span class="ord"></span><span><b>Ablage öffnen</b><small>'
     + esc(ablageText(m.ablage)) + '</small></span></button>';
 }
+/* Deckblatt (0.3.1): kein „Ablage öffnen“, nur der Weg zum Trennblatt Dokumente */
+function dokVerweisHtml(m) {
+  var l = (Array.isArray(m.dokumente) ? m.dokumente : []).filter(function (d) { return d && d.id; });
+  var typen = [];
+  l.forEach(function (d) {
+    var x = DOK_TYPEN.filter(function (t) { return t[0] === d.typ; })[0];
+    var n = x ? x[1] : 'Sonstiges';
+    if (typen.indexOf(n) < 0) { typen.push(n); }
+  });
+  var titel = l.length ? l.length + (l.length === 1 ? ' Schlüsseldokument' : ' Schlüsseldokumente') : 'Noch keine Schlüsseldokumente';
+  var unter = (typen.length ? typen.join(', ') + ' · ' : '') + (linkOk(m.ablage) ? 'Ablage in ' + ablageText(m.ablage) : 'keine Ablage verbunden');
+  return '<button type="button" class="verweis" onclick="reiterWahl(\'dokumente\')"><span class="ord"></span><span><b>' + esc(titel) + '</b><small>'
+    + esc(unter) + '</small></span><span class="pf">Dokumente ›</span></button>';
+}
+
 function ablageText(l) {
   if (/^onenote:/i.test(l)) { return 'OneNote'; }
   if (/drive\.google\.com/i.test(l)) { return 'Google Drive'; }
@@ -1010,8 +1066,7 @@ function deckblattHtml(p) {
     + (String(m.zielzustand || '').trim() ? '<div class="ziel">' + esc(m.zielzustand) + '</div>' : '<div class="ziel leer">Noch nicht beschrieben — „Bearbeiten …“</div>');
   h += '<div class="lbl">Verlauf</div>' + zeitstrahlHtml(p, 'projekte');
   h += '<div class="lbl">Gehört zu</div>' + gehoertZuHtml(m);
-  h += '<div class="lbl">Ablage</div>' + ablageHtml(m);
-  if (linkOk(m.leitdoc)) { h += '<button type="button" class="knopf" onclick="linkOeffnen(\'' + esc(m.leitdoc) + '\')">Leit-Doc ›</button>'; }
+  h += '<div class="lbl">Dokumente</div>' + dokVerweisHtml(m);
   h += '<div class="knopfreihe">';
   if (istArchiviert(p)) {
     h += '<button type="button" class="knopf voll" onclick="zurueckInsRegal(\'' + esc(p.id) + '\')">Zurück ins Regal</button>';
@@ -1068,6 +1123,7 @@ function dokumenteHtml(m, titel, ohneKopf) {
   });
   var typName = function (t) { var x = DOK_TYPEN.filter(function (d) { return d[0] === t; })[0]; return x ? x[1] : 'Sonstiges'; };
   return (ohneKopf ? '' : '<div class="lbl" style="margin-top:0">Dokumente · ' + esc(titel) + '</div>') + ablageHtml(m)
+    + (linkOk(m.leitdoc) ? '<button type="button" class="knopf" onclick="linkOeffnen(\'' + esc(m.leitdoc) + '\')">Leit-Doc ›</button>' : '')
     + '<div class="lbl">Schlüsseldokumente</div>'
     + (l.length ? l.map(function (d) {
       return '<div class="zeile"><span class="typ">' + esc(typName(d.typ)) + '</span><span class="t" onclick="dokumentOeffnen(\'' + esc(m.id) + '\',\'' + esc(d.id) + '\')">' + esc(d.name) + (d.herkunft && d.herkunft.name ? '<span class="herkunft">aus ' + esc(d.herkunft.name) + '</span>' : '') + '</span>'
@@ -1112,8 +1168,11 @@ function ablageInhaltHtml(m) {
   var wurzel = ordnerIdAus(m.ablage);
   if (!wurzel) { return '<p class="hinweis">Ein Dokument ist ein Link mit Name, Typ und Datum. Die Datei selbst bleibt in Drive oder OneNote — alles Übrige liegt in der Ablage.</p>'; }
   var id = ablageAktuell(m);
+  var vorschau = ablage.ansicht === 'vorschau';
   var h = '<div class="lbl inhalt-kopf"><span>Inhalt der Ablage' + (ablage.cache[id] ? ' · ' + ablage.cache[id].length : '') + '</span>'
-    + (hatMetaRecht() ? '<button type="button" onclick="ablageNeuLaden()">↻ neu laden</button>' : '') + '</div>';
+    + (hatMetaRecht() ? '<span><span class="umsch"><button type="button"' + (vorschau ? '' : ' class="an"') + ' onclick="ansichtSetzen(\'liste\')">Liste</button>'
+      + '<button type="button"' + (vorschau ? ' class="an"' : '') + ' onclick="ansichtSetzen(\'vorschau\')">Vorschau</button></span>'
+      + '<button type="button" onclick="ablageNeuLaden()">↻ neu laden</button></span>' : '') + '</div>';
   if (ablage.pfad.length) {
     h += '<div class="pfad"><button type="button" onclick="ablageHoch(0)">Ablage</button>' + ablage.pfad.map(function (o, i) {
       return ' › ' + (i === ablage.pfad.length - 1 ? '<b>' + esc(o.name) + '</b>' : '<button type="button" onclick="ablageHoch(' + (i + 1) + ')">' + esc(o.name) + '</button>');
@@ -1131,6 +1190,7 @@ function ablageInhaltHtml(m) {
   var kom = (m.kommentare && typeof m.kommentare === 'object') ? m.kommentare : {};
   var schluessel = {};
   (Array.isArray(m.dokumente) ? m.dokumente : []).forEach(function (d) { if (d && d.driveId) { schluessel[d.driveId] = true; } });
+  if (vorschau) { return h + vorschauHtml(m, l, kom, schluessel); }
   return h + l.map(function (f) {
     var art = dateiArt(f);
     var datum = String(f.modifiedTime || '').slice(0, 10);
@@ -1148,12 +1208,74 @@ function ablageInhaltHtml(m) {
   }).join('');
 }
 
+/* ---------- Vorschau (0.3.1) ---------- */
+function ansichtLesen() {
+  try { return window.localStorage.getItem(LS_ANSICHT) === 'vorschau' ? 'vorschau' : 'liste'; } catch (e) { return 'liste'; }
+}
+function ansichtSetzen(a) {
+  ablage.ansicht = a === 'vorschau' ? 'vorschau' : 'liste';
+  try { window.localStorage.setItem(LS_ANSICHT, ablage.ansicht); } catch (e) { /* nur jetzt */ }
+  zeichne();
+}
+
+function vorschauHtml(m, l, kom, schluessel) {
+  /* Liefert Google keine Bildadresse, obwohl es ein Bild gäbe, fehlt das Leserecht */
+  var ohneRecht = !hatLeseRecht() && l.some(function (f) { return f.hasThumbnail && !f.thumbnailLink; });
+  var h = ohneRecht ? '<p class="hinweis">Google gibt die Vorschaubilder nur mit Leserecht auf die Dateiinhalte heraus. Ändern oder löschen kann die App damit weiterhin nichts. '
+    + '<button type="button" class="knopf" onclick="anmelden(true, true)">Vorschaubilder erlauben …</button></p>' : '';
+  return h + '<div class="kacheln">' + l.map(function (f) {
+    var art = dateiArt(f);
+    var datum = String(f.modifiedTime || '').slice(0, 10);
+    if (art[0] === 'ord') {
+      return '<div class="kachel"><button type="button" class="bild" onclick="ablageUnterordner(\'' + esc(f.id) + '\')"><span class="datei" style="border:0"><span class="ic ord"></span></span></button>'
+        + '<div class="unter"><span class="n" onclick="ablageUnterordner(\'' + esc(f.id) + '\')">' + esc(f.name) + '</span><div class="fuss2"><span class="d">Ordner ›</span></div></div></div>';
+    }
+    var k = String(kom[f.id] || '').trim();
+    return '<div class="kachel"><button type="button" class="bild" onclick="dateiOeffnen(\'' + esc(f.id) + '\')">' + bildHtml(f, art) + '</button>'
+      + '<div class="unter"><span class="n' + (schluessel[f.id] ? ' stern' : '') + '" onclick="dateiOeffnen(\'' + esc(f.id) + '\')">' + esc(f.name) + '</span>'
+      + (k ? '<span class="kom">' + esc(k) + '</span>' : '')
+      + '<div class="fuss2"><span class="d">' + (istDatum(datum) ? esc(kurzDatum(datum) + datum.slice(2, 4)) : '') + '</span>'
+      + '<button type="button" class="k" title="Kommentar" onclick="kommentarFenster(\'' + esc(m.id) + '\',\'' + esc(f.id) + '\')">✎</button>'
+      + '<button type="button" class="k' + (schluessel[f.id] ? ' an' : '') + '" title="Schlüsseldokument" onclick="dateiStern(\'' + esc(m.id) + '\',\'' + esc(f.id) + '\')">★</button></div></div></div>';
+  }).join('') + '</div>';
+}
+
+/* Ein Vorschaubild: erst mit Anmeldung holen (Blob), sonst die Adresse direkt; ohne Bild das große Icon */
+function bildAdresse(f) { return String(f.thumbnailLink || '').replace(/=s\d+$/, '=s400'); }
+function bildHtml(f, art) {
+  var symbol = '<span class="datei" style="border:0"><span class="ic ' + art[0] + '">' + esc(art[1]) + '</span></span>';
+  if (!f.thumbnailLink) { return symbol; }
+  var b = ablage.bilder[f.id];
+  if (b === undefined) { bildLaden(f); return symbol; }
+  if (b === 'laedt' || b === 'fehlt') { return symbol; }
+  if (b === 'direkt') { return '<img alt="" loading="lazy" referrerpolicy="no-referrer" src="' + esc(bildAdresse(f)) + '" onerror="bildFehlt(\'' + esc(f.id) + '\')">'; }
+  return '<img alt="" src="' + esc(b) + '">';
+}
+function bildLaden(f) {
+  ablage.bilder[f.id] = 'laedt';
+  var direkt = function () { ablage.bilder[f.id] = 'direkt'; zeichne(); };
+  if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') { direkt(); return Promise.resolve(false); }
+  return window.fetch(bildAdresse(f), { headers: kopf() }).then(function (a) {
+    if (!a.ok) { throw new Error('kein Bild'); }
+    return a.blob();
+  }).then(function (blob) {
+    ablage.bilder[f.id] = URL.createObjectURL(blob);
+    zeichne();
+    return true;
+  }).catch(function () { direkt(); return false; });
+}
+function bildFehlt(id) {
+  if (ablage.bilder[id] === 'fehlt') { return; }
+  ablage.bilder[id] = 'fehlt';
+  zeichne();
+}
+
 function ablageLaden(id) {
   if (!id || ablage.laedt[id] || !hatMetaRecht()) { return Promise.resolve(false); }
   ablage.laedt[id] = true;
   delete ablage.fehler[id];
   var url = 'https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent("'" + id + "' in parents and trashed=false")
-    + '&fields=' + encodeURIComponent('files(id,name,mimeType,modifiedTime,size,webViewLink)')
+    + '&fields=' + encodeURIComponent('files(id,name,mimeType,modifiedTime,size,webViewLink,hasThumbnail,thumbnailLink)')
     + '&orderBy=' + encodeURIComponent('folder,modifiedTime desc') + '&pageSize=200&supportsAllDrives=true&includeItemsFromAllDrives=true';
   return window.fetch(url, { headers: kopf() }).then(pruefen).then(function (a) { return a.json(); }).then(function (d) {
     ablage.cache[id] = ((d && d.files) || []).filter(function (f) { return f && f.id; });
@@ -1169,6 +1291,7 @@ function ablageLaden(id) {
 }
 function ablageNeuLaden() {
   Object.keys(ablage.cache).forEach(function (k) { delete ablage.cache[k]; });
+  ablage.bilder = {};
   ablage.fehler = {};
   zeichne();
 }
@@ -1258,8 +1381,7 @@ function planHtml() {
       var erreicht = ms.filter(function (x) { return x.erreicht; }).length;
       return '<button type="button" class="z1" onclick="mappeOeffnen(\'' + esc(p.id) + '\')"><span>' + esc(p.name) + '</span><span>' + (ms.length ? erreicht + ' von ' + ms.length + ' Meilensteinen' : 'ohne Meilensteine') + '</span></button>';
     }).join('') : '<p class="hinweis">Noch keine Mappe im Plan — im Deckblatt einer Mappe unter „Bearbeiten …“ zuordnen.</p>')
-    + '<div class="lbl">Ablage</div>' + ablageHtml(m)
-    + (linkOk(m.leitdoc) ? '<button type="button" class="knopf" onclick="linkOeffnen(\'' + esc(m.leitdoc) + '\')">Leit-Doc ›</button>' : '')
+    + '<div class="lbl">Dokumente</div>' + dokVerweisHtml(m)
     + '<div class="knopfreihe"><button type="button" class="knopf" onclick="meilensteinFenster(\'mappen\',\'' + PLAN_ID + '\',\'\')">+ Meilenstein</button>'
     + '<button type="button" class="knopf" onclick="mappeBearbeiten(\'' + PLAN_ID + '\')">Bearbeiten …</button></div>';
   return ordnerRahmen(h, true, reiter, 'var(--grau)');
@@ -1282,7 +1404,7 @@ function zieleHtml() {
         + (mappen.length ? '<br><small style="color:var(--leise)">Mappen: ' + mappen.map(function (p) { return esc(p.name); }).join(', ') + '</small>' : '')
         + '</span><span class="r">' + (istDatum(x.zieltermin) ? 'bis ' + esc(langDatum(x.zieltermin)) : '') + '</span></div>';
     }).join('') : '<p class="hinweis">Noch keine privaten Ziele.</p>')
-    + '<div class="lbl">Ablage</div>' + ablageHtml(m)
+    + '<div class="lbl">Dokumente</div>' + dokVerweisHtml(m)
     + '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="zielFenster(\'\')">+ Ziel</button>'
     + '<button type="button" class="knopf" onclick="mappeBearbeiten(\'' + ZIELE_ID + '\')">Bearbeiten …</button></div>';
   return ordnerRahmen(h, true, reiter, 'var(--sand)');
@@ -1762,6 +1884,7 @@ function zurueckInsRegal(pid) {
    ============================================================ */
 function start() {
   lokalLaden();
+  ablage.ansicht = ansichtLesen();
   tokenAusSitzung();
   zeichne();
   if (tokenGueltig()) { abgleichen(); }

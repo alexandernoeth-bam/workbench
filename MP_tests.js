@@ -208,7 +208,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.S.mappeOeffnen('p-pv');
     let h = inhalt(sb);
     pruefe(/<h2>PV, Speicher, Wallbox<\/h2>/.test(h) && /LÄUFT/.test(h) && /Haus &amp; Projekte · privat/.test(h), 'Deckblatt: Name, Stempel, Bereich');
-    pruefe(/Noch nicht beschrieben/.test(h) && /Ablage verbinden/.test(h), 'ohne Mappen-Daten: Zielzustand und Ablage fehlen sichtbar');
+    pruefe(/Noch nicht beschrieben/.test(h) && /keine Ablage verbunden/.test(h), 'ohne Mappen-Daten: Zielzustand und Ablage fehlen sichtbar');
     pruefe(h.indexOf('Vertrag') < h.indexOf('Verkabelung') && /class="ms ok"/.test(h) && /class="ms jetzt"/.test(h), 'Verlauf als Zeitstrahl, erreicht und nächster');
     pruefe(/class="trenn"/.test(h) && /reiterWahl\('aufgaben'\)/.test(h) && /reiterWahl\('dokumente'\)/.test(h), 'Trennblätter Deckblatt, Aufgaben, Dokumente');
     /* Bearbeiten ohne Änderung legt nichts an */
@@ -227,7 +227,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(m.ablage === 'onenote:https://d.docs.live.net/x/PV.one#Abschnitt&end', 'aus dem OneNote-Text wird genau der onenote:-Link');
     pruefe(sb.S.finde('projekte', 'p-pv').geaendert === 10, 'das Projekt selbst bleibt unberührt, wenn nur Mappen-Felder sich ändern');
     h = inhalt(sb);
-    pruefe(/Ablage öffnen/.test(h) && /OneNote/.test(h) && /12-Monats-Plan/.test(h) && /Ziel: 78 kg/.test(h), 'Deckblatt zeigt Ablage und „Gehört zu“');
+    pruefe(/Ablage in OneNote/.test(h) && /12-Monats-Plan/.test(h) && /Ziel: 78 kg/.test(h), 'Deckblatt zeigt Ablage und „Gehört zu“');
     sb.S.mappeBearbeiten('p-pv');
     sb.el('fAblage').value = 'kein Link';
     sb.S.mappeOk('p-pv');
@@ -662,7 +662,83 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(!sb.S.mappeSatz(dm.id) && sb.S.STEINE.some(g => g.s === 'mappen' && g.id === dm.id) && sb.drive.schreibAnzahl === schreib, 'entfernt — mit Grabstein, nichts in Drive angefasst');
     sb.S.mappeOeffnen('p-pv');
     pruefe(/übergegangen/.test(inhalt(sb)), 'die archivierte Mappe bleibt lesbar, auch wenn der Ordner fehlt');
-    pruefe(/<title>Mappen 0\.3\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.3\.0'/.test(SKRIPT), 'Fassung 0.3.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n13. Deckblatt verweist auf Dokumente, Vorschaubilder (0.3.1)');
+  {
+    /* Fehlerarten: das Deckblatt öffnet die Ablage selbst statt aufs
+       Trennblatt zu verweisen; das Leit-Doc verschwindet; die Vorschau
+       lädt Bilder ohne Anmeldung, lädt bei jedem Zeichnen neu oder bricht
+       ohne Bild; nach dem Leserecht wird ohne Rückfrage gefragt. */
+    const ORD = '1AbCdEfGhIjKlMnOp';
+    const b = bestand();
+    b.mappen = [{ id: 'mp-p-pv', art: 'projekt', projektId: 'p-pv', ablage: 'https://drive.google.com/drive/folders/' + ORD, leitdoc: 'https://docs.google.com/document/d/leit',
+      dokumente: [{ id: 'dok-1', name: 'Vertrag ZEO', typ: 'vertrag', datum: '2026-10-20', link: 'https://x/1' }, { id: 'dok-2', name: 'Konzept', typ: 'leitdoc', link: 'https://x/2' }, { id: 'dok-3', name: 'Vertrag 2', typ: 'vertrag', link: 'https://x/3' }], geaendert: 10 }];
+    const sb = mitBestand(b);
+    sb.S.mappeOeffnen('p-pv');
+    let h = inhalt(sb);
+    pruefe(!/Ablage öffnen/.test(h) && !/class="ablage/.test(h), 'Deckblatt: kein „Ablage öffnen“ mehr');
+    pruefe(/class="verweis" onclick="reiterWahl\('dokumente'\)"><span class="ord"><\/span><span><b>3 Schlüsseldokumente<\/b><small>Vertrag, Leit-Doc · Ablage in Google Drive<\/small>/.test(h) && /Dokumente ›/.test(h), 'stattdessen der Verweis: Zahl, Typen (je einmal), Ablage');
+    sb.S.reiterWahl('dokumente');
+    h = inhalt(sb);
+    pruefe(sb.S.mp.reiter === 'dokumente' && /Ablage öffnen/.test(h) && /Leit-Doc ›/.test(h), 'ein Tipp blättert zu Dokumente — dort Ablage und Leit-Doc');
+    sb.S.mappeOeffnen('mp-plan');
+    pruefe(/class="verweis"/.test(inhalt(sb)) && /Noch keine Schlüsseldokumente/.test(inhalt(sb)) && !/class="ablage/.test(inhalt(sb)), 'Plan: ebenso nur der Verweis');
+    sb.S.mappeOeffnen('mp-ziele');
+    pruefe(/class="verweis"/.test(inhalt(sb)) && !/class="ablage/.test(inhalt(sb)), 'Private Ziele: ebenso nur der Verweis');
+    /* Vorschau */
+    let thumbAbrufe = 0;
+    sb.S.URL = { createObjectURL: () => 'blob:bild-' + (++thumbAbrufe) };
+    const altFetch = sb.S.fetch;
+    let thumbFehler = false;
+    sb.S.fetch = (url, opt) => {
+      if (/lh3\.example/.test(url)) {
+        if (thumbFehler) { return Promise.reject(new Error('CORS')); }
+        return Promise.resolve({ ok: /=s400$/.test(url) && opt && opt.headers && /Bearer t/.test(opt.headers.Authorization), blob: () => Promise.resolve({}) });
+      }
+      return altFetch(url, opt);
+    };
+    sb.S.window.fetch = sb.S.fetch;
+    sb.drive.ordner[ORD] = [
+      { id: 'o1', name: 'Fotos', mimeType: 'application/vnd.google-apps.folder', modifiedTime: '2026-11-25T10:00:00Z' },
+      { id: 'f1', name: 'Vertrag.pdf', mimeType: 'application/pdf', modifiedTime: '2026-10-20T10:00:00Z', hasThumbnail: true, thumbnailLink: 'https://lh3.example/abc=s220' },
+      { id: 'f2', name: 'Notiz.txt', mimeType: 'text/plain', modifiedTime: '2026-10-21T10:00:00Z', hasThumbnail: false }];
+    sb.S.sync.token = 't'; sb.S.sync.ablauf = Date.now() + 3600000; sb.S.sync.rechte = 'https://www.googleapis.com/auth/drive.metadata.readonly';
+    sb.S.mappeOeffnen('p-pv', 'dokumente');
+    await fertig(Promise.resolve());
+    h = inhalt(sb);
+    pruefe(/class="umsch"><button type="button" class="an" onclick="ansichtSetzen\('liste'\)">Liste/.test(h) && /class="datei"/.test(h) && !/class="kacheln"/.test(h), 'Standard: kompakte Liste, Umschalter Liste | Vorschau');
+    sb.S.ansichtSetzen('vorschau');
+    await fertig(Promise.resolve());
+    h = inhalt(sb);
+    pruefe(/class="kacheln"/.test(h) && (h.match(/class="kachel"/g) || []).length === 3 && sb.speicher['mappen-ansicht'] === 'vorschau', 'Vorschau: Kacheln, die Wahl merkt sich das Gerät');
+    pruefe(/<img alt="" src="blob:bild-1">/.test(h) && thumbAbrufe === 1, 'Vorschaubild mit Anmeldung geholt, in mittlerer Größe (=s400)');
+    sb.S.zeichne(); sb.S.zeichne();
+    pruefe(thumbAbrufe === 1, 'erneutes Zeichnen holt das Bild nicht noch einmal');
+    pruefe(/<span class="ic sonst">TXT<\/span>/.test(h) && /onclick="ablageUnterordner\('o1'\)"/.test(h), 'ohne Vorschau: großes Datei-Icon; Ordner bleiben öffenbar');
+    pruefe(/kommentarFenster\('mp-p-pv','f1'\)/.test(h) && /dateiStern\('mp-p-pv','f1'\)/.test(h), '✎ und ★ auch in der Vorschau');
+    pruefe(!/Vorschaubilder erlauben/.test(h), 'Bilder kamen ohne neues Recht — keine Rückfrage');
+    /* Fallback: Bild nicht per fetch zu holen → direkt, bei Fehler Icon */
+    thumbFehler = true;
+    sb.S.ablageNeuLaden();
+    await fertig(Promise.resolve());
+    h = inhalt(sb);
+    pruefe(/<img alt="" loading="lazy" referrerpolicy="no-referrer" src="https:\/\/lh3\.example\/abc=s400" onerror="bildFehlt\('f1'\)">/.test(h), 'geht der Abruf nicht, wird die Bildadresse direkt versucht');
+    sb.S.bildFehlt('f1');
+    pruefe(/<span class="ic pdf">PDF<\/span>/.test(inhalt(sb)) && !/<img/.test(inhalt(sb)), 'scheitert auch das, steht das Icon da');
+    /* Google liefert kein Bild ohne Leserecht */
+    sb.drive.ordner[ORD][1] = { id: 'f1', name: 'Vertrag.pdf', mimeType: 'application/pdf', modifiedTime: '2026-10-20T10:00:00Z', hasThumbnail: true };
+    sb.S.ablageNeuLaden();
+    await fertig(Promise.resolve());
+    h = inhalt(sb);
+    pruefe(/Vorschaubilder erlauben …/.test(h) && /anmelden\(true, true\)/.test(h) && /nichts/.test(h), 'ohne Bildadresse: einmal um das Leserecht bitten, mit Erklärung');
+    sb.S.sync.rechte = 'https://www.googleapis.com/auth/drive.readonly';
+    sb.S.zeichne();
+    pruefe(!/Vorschaubilder erlauben/.test(inhalt(sb)) && sb.S.hatMetaRecht(), 'mit Leserecht: keine Rückfrage mehr, Auflisten geht auch');
+    sb.S.ansichtSetzen('liste');
+    pruefe(/class="datei"/.test(inhalt(sb)) && sb.speicher['mappen-ansicht'] === 'liste', 'zurück zur Liste');
+    pruefe(/<title>Mappen 0\.3\.1<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.3\.1'/.test(SKRIPT), 'Fassung 0.3.1 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
