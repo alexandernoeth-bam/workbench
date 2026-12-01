@@ -1,0 +1,1379 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mappen 0.1.0</title>
+<link rel="manifest" href="./mappen.webmanifest">
+<link rel="apple-touch-icon" href="./mappen-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mappen">
+<meta name="theme-color" content="#3a3631">
+<style>
+/* Mappen — Projektmappen als Ordnerregal (PC und iPad, Hochformat).
+   Bewusst nicht im CLIE-Stil: Papier, Karton, Regalbretter. */
+:root{
+  --wand:#d8d0c1; --papier:#fbf8f1; --papier2:#f3eee2; --linie:#d8cfbd; --tinte:#2b2a27; --leise:#6f695e;
+  --brett1:#a88d6b; --brett2:#8a7152; --leiste:#3a3631; --leiste-text:#efe8da;
+  --kraft:#c9a46b; --salbei:#9fb39a; --schiefer:#8ea3b5; --ziegel:#c98a6b; --sand:#ddcc9c; --grau:#b8b4aa;
+  --pflaume:#a99ab3; --moos:#a9ae7e; --tuerkis:#8fb3ae;
+  --rot:#b0322a; --gruen:#4d7a4a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--wand);font:16px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif;color:var(--tinte);-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit}
+.leiste{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px 18px;padding-top:calc(10px + env(safe-area-inset-top));background:var(--leiste);color:var(--leiste-text);flex-wrap:wrap}
+.logo{font:600 19px Georgia,serif;letter-spacing:.3px;white-space:nowrap}
+.logo small{font:400 12px "Segoe UI",sans-serif;opacity:.7;margin-left:4px}
+.zurueck{background:none;border:0;color:#cfc6b6;padding:4px 6px;cursor:pointer}
+.filter{display:flex;gap:2px}
+.filter button{background:none;border:0;color:var(--leiste-text);padding:4px 11px;border-radius:13px;cursor:pointer;font-size:14.5px}
+.filter button.an{background:var(--leiste-text);color:var(--leiste)}
+.luecke{flex:1}
+.stand{background:none;border:1px solid #6d665c;border-radius:14px;color:var(--leiste-text);padding:3px 12px;font-size:13.5px;cursor:pointer;white-space:nowrap}
+.stand.warn{border-color:#d9a06b;color:#f3c99a}
+.knopfL{background:var(--leiste-text);border:0;color:var(--leiste);border-radius:6px;padding:5px 12px;font-size:14.5px;cursor:pointer}
+main{max-width:900px;margin:0 auto;padding:20px 22px 40px}
+
+/* ---------- Regal ---------- */
+.lbl2{font:600 12.5px "Segoe UI",sans-serif;letter-spacing:.9px;text-transform:uppercase;color:#6d6457;margin:14px 0 6px 6px}
+.brett{position:relative;display:flex;align-items:flex-end;gap:5px;padding:0 10px;min-height:178px;margin-bottom:12px;overflow-x:auto;overflow-y:hidden}
+.brettboden{height:14px;background:linear-gradient(var(--brett1),var(--brett2));border-radius:2px;box-shadow:0 4px 6px rgba(0,0,0,.2);margin:-12px 0 8px}
+.ruecken{flex:0 0 58px;height:172px;border-radius:3px 3px 1px 1px;position:relative;border:0;padding:0;cursor:pointer;box-shadow:inset -4px 0 0 rgba(0,0,0,.12),1px 2px 3px rgba(0,0,0,.25)}
+.ruecken.breit{flex-basis:72px}
+.ruecken.schmal{flex-basis:44px}
+.ruecken.ruht{opacity:.62}
+.ruecken .schild{position:absolute;left:7px;right:7px;top:14px;height:96px;background:var(--papier);border:1px solid rgba(0,0,0,.2);border-radius:2px;writing-mode:vertical-rl;transform:rotate(180deg);font:600 12.5px/1.15 Georgia,serif;display:flex;align-items:center;justify-content:center;padding:4px 0;text-align:center;overflow:hidden;color:var(--tinte)}
+.ruecken .loch{position:absolute;left:50%;bottom:22px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:rgba(0,0,0,.28);box-shadow:inset 0 2px 3px rgba(0,0,0,.4)}
+.ruecken .jahr{position:absolute;left:0;right:0;top:116px;text-align:center;font:600 11px "Segoe UI",sans-serif;color:rgba(0,0,0,.55)}
+.stuetze{position:relative;flex:0 0 8px;height:172px;margin:0 4px 0 2px}
+.stuetze i{position:absolute;left:3px;bottom:0;width:2px;height:172px;background:#8f8a80;border-radius:1px 1px 0 0}
+.stuetze b{position:absolute;left:0;bottom:0;width:8px;height:2px;background:#8f8a80;border-radius:1px}
+.archiv{display:flex;align-items:flex-end;gap:10px;padding:0 10px;min-height:92px;overflow-x:auto}
+.karton{flex:0 0 118px;height:78px;background:linear-gradient(#d9c29a,#c8ae83);border-radius:2px;position:relative;border:0;padding:0;cursor:pointer;box-shadow:1px 2px 3px rgba(0,0,0,.25)}
+.karton:before{content:"";position:absolute;left:0;right:0;top:0;height:12px;background:rgba(0,0,0,.08);border-bottom:1px solid rgba(0,0,0,.12)}
+.karton .etikett{position:absolute;left:16px;right:16px;top:22px;background:var(--papier);border:1px solid rgba(0,0,0,.18);font:600 13px/1.2 Georgia,serif;text-align:center;padding:3px 0}
+.karton .etikett small{display:block;font:400 11px "Segoe UI",sans-serif;color:var(--leise)}
+.karton .griff{position:absolute;left:50%;bottom:9px;width:26px;height:8px;margin-left:-13px;border-radius:4px;background:rgba(0,0,0,.3)}
+.karton.an{outline:3px solid var(--leiste);outline-offset:3px}
+.leer{color:var(--leise);font-size:14.5px;padding:10px 6px}
+.unten{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:26px}
+@media (max-width:640px){.unten{grid-template-columns:1fr}}
+.karte{background:var(--papier);border-radius:8px;padding:14px 16px;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.karte h3{font:600 16px Georgia,serif;margin:0 0 8px}
+.z1{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--linie);font-size:14.5px;background:none;border-left:0;border-right:0;border-top:0;width:100%;text-align:left;cursor:pointer}
+.z1:last-child{border-bottom:0}
+.z1 span:last-child{color:var(--leise);white-space:nowrap}
+
+/* ---------- Ordner ---------- */
+.ordner{position:relative;margin:4px 30px 0 0;background:var(--schiefer);border-radius:6px 10px 10px 6px;padding:14px 14px 14px 46px;box-shadow:0 8px 18px rgba(0,0,0,.25);min-height:calc(100vh - 120px)}
+.ordner .mech{position:absolute;left:14px;top:14px;bottom:14px;width:22px;background:linear-gradient(90deg,rgba(0,0,0,.18),rgba(255,255,255,.12));border-radius:3px}
+.ordner .ring{position:absolute;left:24px;width:34px;height:20px;border:4px solid #bdbdbd;border-left:0;border-radius:0 12px 12px 0;z-index:3;box-shadow:1px 1px 2px rgba(0,0,0,.3)}
+.papier{position:relative;min-height:calc(100vh - 148px);background:var(--papier);border-radius:2px 4px 4px 2px;padding:26px 30px 30px 44px;box-shadow:inset 6px 0 10px -6px rgba(0,0,0,.2)}
+.papier.deck{background:var(--papier2)}
+.papier .loch2{position:absolute;left:14px;width:14px;height:14px;border-radius:50%;background:var(--wand);box-shadow:inset 0 1px 2px rgba(0,0,0,.35)}
+.trenn{position:absolute;right:-26px;top:40px;display:flex;flex-direction:column;gap:5px;z-index:4}
+.trenn button{display:block;width:30px;height:100px;writing-mode:vertical-rl;padding:10px 0;text-align:center;font:600 12.5px Georgia,serif;border:0;border-radius:0 5px 5px 0;box-shadow:1px 1px 3px rgba(0,0,0,.25);cursor:pointer;color:var(--tinte)}
+.trenn button.an{width:38px;margin-left:-6px}
+.t0{background:#f7f3ea}.t1{background:#f4e3b5}.t2{background:#d6e6cc}.t3{background:#d3dfeb}
+.kopf2{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.kopf2 h2{font:600 26px/1.2 Georgia,serif;margin:0}
+.meta{color:var(--leise);font-size:13.5px;margin:4px 0 14px}
+.stempel{display:inline-block;border:2px solid var(--gruen);color:var(--gruen);font:700 12px "Segoe UI",sans-serif;letter-spacing:1px;padding:1px 7px;border-radius:3px;transform:rotate(-3deg)}
+.stempel.ruht{border-color:#8a7f6c;color:#8a7f6c}
+.stempel.archiv{border-color:var(--rot);color:var(--rot)}
+.lbl{font:600 11.5px "Segoe UI",sans-serif;letter-spacing:.9px;text-transform:uppercase;color:var(--leise);margin:18px 0 6px}
+.ziel{font:16px/1.5 Georgia,serif;border-left:3px solid var(--brett2);padding:2px 0 2px 12px;margin:6px 0 8px;white-space:pre-line}
+.ziel.leer{color:var(--leise);font-style:italic}
+.zeitstrahl{position:relative;margin:6px 0 4px;padding-left:16px}
+.zeitstrahl:before{content:"";position:absolute;left:5px;top:8px;bottom:8px;width:2px;background:var(--linie)}
+.ms{position:relative;display:flex;gap:6px;align-items:baseline;width:100%;padding:4px 0 4px 8px;font-size:14.5px;background:none;border:0;text-align:left;cursor:pointer}
+.ms:before{content:"";position:absolute;left:-15px;top:9px;width:10px;height:10px;border-radius:50%;background:var(--papier);border:2px solid var(--brett2)}
+.ms.ok:before{background:var(--brett2)}
+.ms.ok{color:var(--leise)}
+.ms.ue b{color:var(--rot)}
+.ms b{font-variant-numeric:tabular-nums;font-weight:600;flex:0 0 54px}
+.ms.jetzt{font-weight:600}
+.knopf{display:inline-flex;align-items:center;gap:6px;border:1px solid #a39a88;background:#fff;border-radius:6px;padding:6px 12px;font-size:14px;margin:0 6px 6px 0;cursor:pointer}
+.knopf.voll{background:var(--tinte);color:#fff;border-color:var(--tinte)}
+.knopf.rot{border-color:var(--rot);color:var(--rot)}
+.knopfreihe{margin-top:16px}
+.zeile{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px solid #ece5d7;font-size:15px}
+.zeile .typ{flex:0 0 74px;font-size:11.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--leise)}
+.zeile .r{margin-left:auto;color:var(--leise);font-size:13px;white-space:nowrap}
+.zeile .r.ue{color:var(--rot);font-weight:600}
+.zeile .t{flex:1;min-width:0;cursor:pointer}
+.zeile.erl .t{color:var(--leise)}
+.box{width:17px;height:17px;border:1.5px solid #444;border-radius:2px;flex:0 0 17px;position:relative;top:3px;background:#fff;padding:0;cursor:pointer}
+.box.h:after{content:"✓";position:absolute;left:1px;top:-6px;color:var(--rot);font-weight:700;font-size:17px}
+.mini{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--linie);border-radius:6px;padding:6px 10px;background:#fff;font-size:14px;margin:0 8px 8px 0;cursor:pointer}
+.mini .ic{width:22px;height:15px;border-radius:2px 2px 1px 1px;position:relative}
+.mini .ic:before{content:"";position:absolute;left:2px;top:-4px;width:10px;height:5px;border-radius:2px 2px 0 0;background:inherit}
+.ablage{display:flex;gap:12px;align-items:center;border:2px dashed #c9bfa9;border-radius:8px;padding:12px 14px;margin:4px 0 8px;background:#fffdf8;width:100%;text-align:left;cursor:pointer}
+.ablage .ord{flex:0 0 42px;height:32px;background:var(--kraft);border-radius:3px;position:relative}
+.ablage .ord:before{content:"";position:absolute;left:3px;top:-6px;width:16px;height:7px;background:var(--kraft);border-radius:3px 3px 0 0}
+.ablage small{display:block;color:var(--leise);font-size:13px;overflow-wrap:anywhere}
+.ablage.fehlt{border-color:#d9b08f}
+.hinweis{color:var(--leise);font-size:13.5px;margin:10px 0 0}
+
+/* ---------- Fenster ---------- */
+.schleier{position:fixed;inset:0;background:rgba(30,26,22,.45);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:60px 16px 16px;overflow:auto}
+.fenster{background:var(--papier);border-radius:10px;box-shadow:0 12px 30px rgba(0,0,0,.3);width:100%;max-width:560px;padding:20px 22px}
+.fenster h3{font:600 19px Georgia,serif;margin:0 0 12px}
+.fenster label{display:block;font-size:13.5px;color:var(--leise);margin:12px 0 4px}
+.fenster label.haken{display:flex;gap:8px;align-items:center;color:var(--tinte);font-size:15px}
+.fenster input[type=text],.fenster input[type=date],.fenster input[type=url],.fenster select,.fenster textarea{width:100%;font:inherit;font-size:16px;padding:8px 10px;border:1px solid #b9b09f;border-radius:6px;background:#fff;color:var(--tinte)}
+.fenster textarea{min-height:110px;resize:vertical}
+.fenster .knopfreihe{display:flex;flex-wrap:wrap;gap:0;margin-top:18px}
+.fenster .knopfreihe .luecke{flex:1}
+.meldung{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--leiste);color:var(--leiste-text);padding:10px 16px;border-radius:8px;box-shadow:0 6px 16px rgba(0,0,0,.3);z-index:60;max-width:90vw;font-size:14.5px;white-space:pre-line}
+.meldung.warn{background:#7a2e22}
+.meldung[hidden]{display:none}
+</style>
+</head>
+<body>
+<header class="leiste" id="leiste"></header>
+<main id="inhalt"></main>
+<div id="fenster"></div>
+<div id="meldung" class="meldung" hidden></div>
+<script>
+'use strict';
+/* ============================================================
+   Mappen 0.1.0 — Projektmappen als Ordnerregal
+
+   Eigene App für PC und iPad (Hochformat). Sie arbeitet auf derselben
+   workbench.json in Google Drive wie CLIE:
+   - Jedes Projekt (DB.projekte) ist eine Mappe. Name, Zustand,
+     Kategorie, Meilensteine (Format der Workbench: id, titel, datum,
+     erreicht) und Aufgaben (DB.aufgaben mit projektId) sind dieselben
+     Datensätze wie in CLIE.
+   - Was nur die Mappe braucht, steht in der eigenen Sammlung „mappen“:
+     { id:'mp-<projektId>', art:'projekt', projektId, zielzustand,
+       ablage, leitdoc, dokumente[], imPlan, zielId, vorgezogen, archiv }.
+     Dazu zwei feste Mappen: 'mp-plan' (12-Monats-Plan) und 'mp-ziele'
+     (Private Ziele, Inhalt aus DB.ziele).
+   - Abgleich datensatzweise: Vor dem Hochladen wird der frische
+     Serverstand geholt; nur die hier geänderten Datensätze werden
+     eingesetzt (der jüngere Stempel „geaendert“ gewinnt), Löschungen als
+     Grabstein. Alles andere in der Datei bleibt, wie es ist.
+   ============================================================ */
+
+var APP_VERSION = '0.1.0';
+var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
+var SCOPES = 'https://www.googleapis.com/auth/drive.file';
+var GIS_URL = 'https://accounts.google.com/gsi/client';
+var DRIVE_DATEI = 'workbench.json';
+var LS_ROH = 'mappen-roh';
+var LS_OFFEN = 'mappen-offen';
+var LS_ANGEMELDET = 'mappen-angemeldet';
+var SS_TOKEN = 'mappen-zugriff';
+var VORZIEH_TAGE = 14;
+var ABGLEICH_VERZUG = 1500;
+var HOLEN_TAKT = 60000;
+var PLAN_ID = 'mp-plan';
+var ZIELE_ID = 'mp-ziele';
+var ARBEIT = 'kb-arbeit';
+/* Wie in CLIE, falls die Datei noch keine Lebensbereiche hat */
+var STANDARD_BEREICHE = [['kb-gesundheit', 'Gesundheit'], ['kb-beziehungen', 'Beziehungen & Familie'], ['kb-arbeit', 'Arbeit'],
+                         ['kb-haus', 'Haus & Projekte'], ['kb-geist', 'Geist & Lernen'], ['kb-freizeit', 'Freizeit'], ['kb-finanzen', 'Finanzen']];
+var FARBEN = { 'kb-haus': 'var(--kraft)', 'kb-gesundheit': 'var(--salbei)', 'kb-arbeit': 'var(--schiefer)', 'kb-freizeit': 'var(--ziegel)',
+               'kb-beziehungen': 'var(--pflaume)', 'kb-geist': 'var(--tuerkis)', 'kb-finanzen': 'var(--moos)' };
+var FARBEN_REIHE = ['var(--kraft)', 'var(--salbei)', 'var(--schiefer)', 'var(--ziegel)', 'var(--pflaume)', 'var(--tuerkis)', 'var(--moos)'];
+var DOK_TYPEN = [['leitdoc', 'Leit-Doc'], ['vertrag', 'Vertrag'], ['angebot', 'Angebot'], ['plan', 'Plan'], ['rechnung', 'Rechnung'],
+                 ['formular', 'Formular'], ['beleg', 'Beleg'], ['sonstiges', 'Sonstiges']];
+var ABSCHLUSS = [['erreicht', 'erreicht'], ['beendet', 'beendet'], ['verworfen', 'verworfen'], ['uebergegangen', 'übergegangen in …']];
+var ZUSTAENDE = [['laufend', 'läuft'], ['ruht', 'ruht']];
+
+/* ---------- Zustand ---------- */
+var ROH = {};          /* die workbench.json, wie zuletzt geholt — mit den eigenen Änderungen darin */
+var OFFEN = {};        /* 's|id' → true: hier geändert, noch nicht hochgeladen */
+var STEINE = [];       /* hier gelöscht, noch nicht hochgeladen: { s, id, z } */
+var mp = { sicht: 'regal', id: '', reiter: 'deckblatt', jahr: '', filter: 'alle', fenster: null };
+var sync = { token: '', ablauf: 0, dateiId: '', stand: '', laeuft: false, fehler: '', zuletzt: 0, uhr: null, klient: null };
+
+/* ============================================================
+   Kleinigkeiten
+   ============================================================ */
+function esc(t) {
+  return String(t === undefined || t === null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function zwei(n) { return (n < 10 ? '0' : '') + n; }
+function jetzt() { return Date.now(); }
+function neueKennung() { return 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function istDatum(t) { return /^\d{4}-\d{2}-\d{2}$/.test(String(t || '')); }
+function isoDatum(d) { d = d || new Date(); return d.getFullYear() + '-' + zwei(d.getMonth() + 1) + '-' + zwei(d.getDate()); }
+function ausIso(t) { var p = String(t).split('-'); return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])); }
+function tagePlus(t, n) { var d = ausIso(t); d.setDate(d.getDate() + n); return isoDatum(d); }
+function kurzDatum(t) { return istDatum(t) ? t.slice(8, 10) + '.' + t.slice(5, 7) + '.' : ''; }
+function langDatum(t) { return istDatum(t) ? kurzDatum(t) + t.slice(0, 4) : ''; }
+function linkOk(t) { var x = String(t || '').trim(); return /^https:\/\/\S+$/i.test(x) || /^onenote:\S/i.test(x); }
+function feld(id) { var e = document.getElementById(id); return (e && typeof e.value === 'string') ? e.value : ''; }
+function haken(id) { var e = document.getElementById(id); return !!(e && e.checked); }
+
+/* OneNote „Link zur Seite kopieren“ liefert Titel, onenote:-Link und Webansicht in einem Text —
+   herausgeholt wird genau ein Link (wie in CLIE 0.148.1) */
+function linkAusText(t) {
+  var x = String(t || '').trim();
+  var on = x.match(/onenote:[^\s)\]]+/i);
+  if (on) { return on[0].replace(/[\]>"'.,;]+$/, ''); }
+  var h = x.match(/https:\/\/[^\s)\]]+/i);
+  return h ? h[0].replace(/[\]>"'.,;]+$/, '') : x;
+}
+
+/* ============================================================
+   Daten: Lesen
+   ============================================================ */
+function liste(s) { return Array.isArray(ROH[s]) ? ROH[s] : []; }
+function finde(s, id) { return liste(s).filter(function (x) { return x && x.id === id; })[0] || null; }
+
+function bereiche() {
+  var l = liste('kurs').filter(function (b) { return b && b.typ === 'bereich' && !b.aus && b.id; }).sort(function (a, b) {
+    return (Number(a.rang) || 99) - (Number(b.rang) || 99) || String(a.name).localeCompare(String(b.name));
+  });
+  if (!l.length) { return STANDARD_BEREICHE.map(function (b) { return { id: b[0], name: b[1] }; }); }
+  return l.map(function (b) { return { id: b.id, name: b.name }; });
+}
+function bereichName(id) { var b = bereiche().filter(function (x) { return x.id === id; })[0]; return b ? b.name : ''; }
+/* Wie clIstArbeit in CLIE: „Arbeit“ und Kategorien, die mit „Arbeit“ beginnen */
+function istArbeit(id) {
+  if (!id) { return false; }
+  if (id === ARBEIT) { return true; }
+  var n = String(bereichName(id) || '').trim().toLowerCase();
+  return n.indexOf('arbeit') === 0 && !/[a-zäöüß]/.test(n.charAt(6));
+}
+function farbeVon(bereich) {
+  if (FARBEN[bereich]) { return FARBEN[bereich]; }
+  var i = bereiche().map(function (b) { return b.id; }).indexOf(bereich);
+  return i >= 0 ? FARBEN_REIHE[i % FARBEN_REIHE.length] : 'var(--grau)';
+}
+
+function projektBereich(p) {
+  if (p.bereich && bereichName(p.bereich)) { return p.bereich; }
+  return p.kontext === 'beruflich' ? ARBEIT : '';
+}
+function istBeruflich(p) { return istArbeit(projektBereich(p)) || p.kontext === 'beruflich'; }
+function passtFilter(p) {
+  if (mp.filter === 'alle') { return true; }
+  return (mp.filter === 'beruf') === istBeruflich(p);
+}
+
+function mappeSatz(id) { return finde('mappen', id); }
+function mappeVon(p) { return mappeSatz('mp-' + p.id); }
+/* Was die Mappe braucht — ohne sie schon anzulegen */
+function mappeLesen(p) { return mappeVon(p) || { id: 'mp-' + p.id, art: 'projekt', projektId: p.id }; }
+
+function istArchiviert(p) {
+  var m = mappeVon(p);
+  return !!(m && m.archiv) || p.status === 'abgeschlossen';
+}
+function archivJahr(p) {
+  var m = mappeVon(p);
+  if (m && m.archiv && istDatum(m.archiv.datum)) { return m.archiv.datum.slice(0, 4); }
+  if (istDatum(p.ende)) { return p.ende.slice(0, 4); }
+  return String(new Date(p.geaendert || jetzt()).getFullYear());
+}
+
+function aufgabenVon(pid) {
+  return liste('aufgaben').filter(function (a) { return a && a.projektId === pid && !a.wiederholung; });
+}
+/* Die eine Deadline einer Aufgabe (CLIE 0.147.0): die früheste offene */
+function deadlineVon(aid) {
+  var l = liste('followups').filter(function (x) { return x && x.aufgabeId === aid && x.status !== 'erledigt' && istDatum(x.datum); })
+    .sort(function (a, b) { return a.datum < b.datum ? -1 : 1; });
+  return l[0] || null;
+}
+function aufgabeDatum(a) { return istDatum(a.planung) ? a.planung : ''; }
+
+function meilensteine(satz) {
+  return (Array.isArray(satz.meilensteine) ? satz.meilensteine : []).filter(function (m) { return m && m.id; }).slice().sort(function (a, b) {
+    var x = istDatum(a.datum) ? a.datum : '9999', y = istDatum(b.datum) ? b.datum : '9999';
+    return x < y ? -1 : (x > y ? 1 : 0);
+  });
+}
+function naechsterMeilenstein(satz) { return meilensteine(satz).filter(function (m) { return !m.erreicht; })[0] || null; }
+
+/* Was als Nächstes fällig ist: Meilenstein oder Deadline einer offenen Aufgabe */
+function faelligVon(p) {
+  var kand = [];
+  meilensteine(p).forEach(function (m) { if (!m.erreicht && istDatum(m.datum)) { kand.push({ datum: m.datum, text: m.titel, art: 'meilenstein' }); } });
+  aufgabenVon(p.id).forEach(function (a) {
+    if (a.status === 'erledigt') { return; }
+    var d = deadlineVon(a.id);
+    if (d) { kand.push({ datum: d.datum, text: a.titel, art: 'deadline' }); }
+  });
+  kand.sort(function (a, b) { return a.datum < b.datum ? -1 : 1; });
+  return kand[0] || null;
+}
+function istVorgezogen(p) {
+  var m = mappeVon(p);
+  if (m && m.vorgezogen) { return true; }
+  var f = faelligVon(p);
+  return !!f && f.datum <= tagePlus(isoDatum(), VORZIEH_TAGE);
+}
+
+function aktiveMappen() {
+  return liste('projekte').filter(function (p) { return p && p.id && !istArchiviert(p) && passtFilter(p); });
+}
+function archivierteMappen() {
+  return liste('projekte').filter(function (p) { return p && p.id && istArchiviert(p) && passtFilter(p); });
+}
+
+function privateZiele() {
+  return liste('ziele').filter(function (z) {
+    return z && z.id && z.status !== 'abgeschlossen' && z.kontext !== 'beruflich' && !istArbeit(z.bereich);
+  });
+}
+
+/* ============================================================
+   Daten: Ändern — jede Änderung stempelt und merkt sich den Datensatz
+   ============================================================ */
+function merken(s, satz) {
+  satz.geaendert = jetzt();
+  if (!Array.isArray(ROH[s])) { ROH[s] = []; }
+  if (ROH[s].indexOf(satz) < 0) {
+    ROH[s] = ROH[s].filter(function (x) { return !(x && x.id === satz.id); });
+    ROH[s].push(satz);
+  }
+  OFFEN[s + '|' + satz.id] = true;
+  lokalSichern();
+  abgleichPlanen();
+}
+
+function entfernen(s, id) {
+  ROH[s] = liste(s).filter(function (x) { return !(x && x.id === id); });
+  delete OFFEN[s + '|' + id];
+  STEINE.push({ s: s, id: id, z: jetzt() });
+  lokalSichern();
+  abgleichPlanen();
+}
+
+/* Die Mappe zu einem Projekt — angelegt erst, wenn etwas an ihr geändert wird */
+function mappeZumAendern(p) {
+  var m = mappeVon(p);
+  if (m) { return m; }
+  m = { id: 'mp-' + p.id, art: 'projekt', projektId: p.id, dokumente: [] };
+  if (!Array.isArray(ROH.mappen)) { ROH.mappen = []; }
+  ROH.mappen.push(m);
+  return m;
+}
+function sonderMappeZumAendern(id) {
+  var m = mappeSatz(id);
+  if (m) { return m; }
+  m = id === PLAN_ID ? { id: PLAN_ID, art: 'plan', name: '12-Monats-Plan', jahr: '26/27', meilensteine: [], dokumente: [] }
+                     : { id: ZIELE_ID, art: 'ziele', name: 'Private Ziele', jahr: '2027', dokumente: [] };
+  if (!Array.isArray(ROH.mappen)) { ROH.mappen = []; }
+  ROH.mappen.push(m);
+  return m;
+}
+function sonderMappe(id) {
+  return mappeSatz(id) || (id === PLAN_ID ? { id: PLAN_ID, art: 'plan', name: '12-Monats-Plan', jahr: '26/27' }
+                                         : { id: ZIELE_ID, art: 'ziele', name: 'Private Ziele', jahr: '2027' });
+}
+
+/* ============================================================
+   Lokal sichern — damit nichts verloren geht, wenn das Netz fehlt
+   ============================================================ */
+function lokalSichern() {
+  var offen = [];
+  Object.keys(OFFEN).forEach(function (k) {
+    var t = k.split('|');
+    var satz = finde(t[0], t.slice(1).join('|'));
+    if (satz) { offen.push({ s: t[0], satz: satz }); }
+  });
+  try { window.localStorage.setItem(LS_OFFEN, JSON.stringify({ saetze: offen, steine: STEINE })); } catch (e) { /* nur im Speicher */ }
+}
+
+function rohSichern() {
+  try { window.localStorage.setItem(LS_ROH, JSON.stringify(ROH)); } catch (e) { /* zu groß: dann nur online */ }
+}
+
+function lokalLaden() {
+  var roh = null, offen = null;
+  try { roh = JSON.parse(window.localStorage.getItem(LS_ROH) || 'null'); } catch (e) { roh = null; }
+  try { offen = JSON.parse(window.localStorage.getItem(LS_OFFEN) || 'null'); } catch (e) { offen = null; }
+  ROH = (roh && typeof roh === 'object') ? roh : {};
+  OFFEN = {};
+  STEINE = [];
+  if (offen && typeof offen === 'object') {
+    (Array.isArray(offen.saetze) ? offen.saetze : []).forEach(function (o) {
+      if (!o || !o.s || !o.satz || !o.satz.id) { return; }
+      if (!Array.isArray(ROH[o.s])) { ROH[o.s] = []; }
+      ROH[o.s] = ROH[o.s].filter(function (x) { return !(x && x.id === o.satz.id); });
+      ROH[o.s].push(o.satz);
+      OFFEN[o.s + '|' + o.satz.id] = true;
+    });
+    STEINE = (Array.isArray(offen.steine) ? offen.steine : []).filter(function (g) { return g && g.s && g.id; });
+    STEINE.forEach(function (g) { ROH[g.s] = liste(g.s).filter(function (x) { return !(x && x.id === g.id); }); });
+  }
+}
+
+/* Die eigenen Änderungen auf einen Serverstand legen. Der jüngere Stempel gewinnt;
+   ein Grabstein auf dem Server, der jünger ist, auch. Gibt die Zahl der Konflikte zurück. */
+function eigeneEinsetzen(f) {
+  var konflikte = 0;
+  var steine = Array.isArray(f.grabsteine) ? f.grabsteine : [];
+  var totSeit = function (s, id) {
+    var z = 0;
+    steine.forEach(function (g) { if (g && g.s === s && g.id === id) { z = Math.max(z, g.z || 0); } });
+    return z;
+  };
+  Object.keys(OFFEN).forEach(function (k) {
+    var t = k.split('|');
+    var s = t[0], id = t.slice(1).join('|');
+    var unser = finde(s, id);
+    if (!unser) { return; }
+    if (!Array.isArray(f[s])) { f[s] = []; }
+    var tot = totSeit(s, id);
+    if (tot && tot >= (unser.geaendert || 0)) { konflikte++; return; }
+    var i, stelle = -1;
+    for (i = 0; i < f[s].length; i++) { if (f[s][i] && f[s][i].id === id) { stelle = i; break; } }
+    if (stelle < 0) { f[s].push(unser); return; }
+    if ((f[s][stelle].geaendert || 0) > (unser.geaendert || 0)) { konflikte++; return; }
+    f[s][stelle] = unser;
+  });
+  STEINE.forEach(function (g) {
+    if (Array.isArray(f[g.s])) {
+      f[g.s] = f[g.s].filter(function (x) { return !(x && x.id === g.id && (x.geaendert || 0) <= g.z); });
+    }
+    if (!Array.isArray(f.grabsteine)) { f.grabsteine = []; }
+    f.grabsteine.push({ s: g.s, id: g.id, z: g.z });
+  });
+  return konflikte;
+}
+
+/* ============================================================
+   Google: Anmelden und Drive
+   ============================================================ */
+function tokenGueltig() { return !!sync.token && sync.ablauf > Date.now(); }
+
+function tokenAusSitzung() {
+  try {
+    var w = JSON.parse(window.sessionStorage.getItem(SS_TOKEN) || 'null');
+    if (w && w.t && w.a > Date.now()) { sync.token = w.t; sync.ablauf = w.a; return true; }
+  } catch (e) { /* egal */ }
+  return false;
+}
+
+function gisLaden() {
+  if (window.google && window.google.accounts && window.google.accounts.oauth2) { return Promise.resolve(); }
+  return new Promise(function (fertig, fehler) {
+    var s = document.createElement('script');
+    s.src = GIS_URL;
+    s.async = true;
+    s.onload = function () { fertig(); };
+    s.onerror = function () { fehler(new Error('Die Google-Anmeldung ließ sich nicht laden.')); };
+    document.head.appendChild(s);
+  });
+}
+
+function anmelden() {
+  return gisLaden().then(function () {
+    return new Promise(function (fertig) {
+      if (!sync.klient) {
+        sync.klient = window.google.accounts.oauth2.initTokenClient({ client_id: CLIENT_ID, scope: SCOPES, callback: function () { return null; } });
+      }
+      sync.klient.callback = function (a) {
+        if (a && a.access_token) {
+          sync.token = a.access_token;
+          sync.ablauf = Date.now() + (Number(a.expires_in) || 3600) * 1000;
+          try { window.sessionStorage.setItem(SS_TOKEN, JSON.stringify({ t: sync.token, a: sync.ablauf })); } catch (e) { /* egal */ }
+          try { window.localStorage.setItem(LS_ANGEMELDET, '1'); } catch (e) { /* egal */ }
+          fertig(true);
+        } else {
+          melde('Anmeldung nicht abgeschlossen.', 'warn');
+          fertig(false);
+        }
+      };
+      sync.klient.error_callback = function () { melde('Anmeldung nicht abgeschlossen.', 'warn'); fertig(false); };
+      var warSchon = false;
+      try { warSchon = window.localStorage.getItem(LS_ANGEMELDET) === '1'; } catch (e) { warSchon = false; }
+      sync.klient.requestAccessToken({ prompt: warSchon ? '' : 'consent' });
+    });
+  }).then(function (gut) {
+    if (gut) { abgleichen(); }
+    zeichne();
+    return gut;
+  }).catch(function (f) { melde(f.message, 'warn'); return false; });
+}
+
+function kopf(extra) {
+  var k = { 'Authorization': 'Bearer ' + sync.token };
+  Object.keys(extra || {}).forEach(function (n) { k[n] = extra[n]; });
+  return k;
+}
+function pruefen(a) {
+  if (a.ok) { return a; }
+  if (a.status === 401) { sync.token = ''; sync.ablauf = 0; throw new Error('Die Anmeldung ist abgelaufen. Bitte neu verbinden.'); }
+  return a.text().then(function (t) { throw new Error('Drive antwortete mit ' + a.status + ': ' + String(t).slice(0, 160)); });
+}
+function dateiSuchen() {
+  if (sync.dateiId) { return Promise.resolve(sync.dateiId); }
+  var url = 'https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent("name='" + DRIVE_DATEI + "' and trashed=false")
+          + '&fields=' + encodeURIComponent('files(id,modifiedTime)') + '&pageSize=10';
+  return window.fetch(url, { headers: kopf() }).then(pruefen).then(function (a) { return a.json(); }).then(function (d) {
+    var l = (d && d.files) || [];
+    if (!l.length) { throw new Error('Die workbench.json wurde in Drive nicht gefunden. Es wurde nichts geschrieben.'); }
+    sync.dateiId = l[0].id;
+    return sync.dateiId;
+  });
+}
+function serverStand() {
+  return dateiSuchen().then(function (id) {
+    return window.fetch('https://www.googleapis.com/drive/v3/files/' + id + '?fields=modifiedTime', { headers: kopf() });
+  }).then(pruefen).then(function (a) { return a.json(); }).then(function (d) { return (d && d.modifiedTime) || ''; });
+}
+function serverHolen() {
+  return dateiSuchen().then(function (id) {
+    return window.fetch('https://www.googleapis.com/drive/v3/files/' + id + '?alt=media', { headers: kopf() });
+  }).then(pruefen).then(function (a) { return a.text(); }).then(function (t) {
+    var f;
+    try { f = JSON.parse(t); } catch (e) { f = null; }
+    if (!f || typeof f !== 'object' || Array.isArray(f)) { throw new Error('Der Stand auf dem Server ist nicht lesbar. Es wurde nichts geschrieben.'); }
+    return f;
+  });
+}
+function serverSchreiben(f) {
+  return dateiSuchen().then(function (id) {
+    return window.fetch('https://www.googleapis.com/upload/drive/v3/files/' + id + '?uploadType=media&fields=id,modifiedTime', {
+      method: 'PATCH', headers: kopf({ 'Content-Type': 'application/json' }), body: JSON.stringify(f, null, 2)
+    });
+  }).then(pruefen).then(function (a) { return a.json(); }).then(function (d) { sync.stand = (d && d.modifiedTime) || ''; return true; });
+}
+
+function hatOffenes() { return Object.keys(OFFEN).length > 0 || STEINE.length > 0; }
+
+/* Holen, eigene Änderungen einsetzen, prüfen ob inzwischen jemand geschrieben hat, hochladen */
+function abgleichen(versuch) {
+  var n = versuch || 0;
+  if (!tokenGueltig()) { return Promise.resolve(false); }
+  if (sync.laeuft && !n) { abgleichPlanen(); return Promise.resolve(false); }
+  sync.laeuft = true;
+  standZeichnen();
+  var gesehen = '';
+  var konflikte = 0;
+  var fremd = null;
+  /* Was jetzt hochgeht — Änderungen, die während des Abgleichs kommen, bleiben offen */
+  var schnapp = {};
+  var steineZahl = 0;
+  return serverStand().then(function (s) {
+    gesehen = s;
+    return serverHolen();
+  }).then(function (f) {
+    fremd = f;
+    schnapp = {};
+    Object.keys(OFFEN).forEach(function (k) {
+      var t = k.split('|');
+      var satz = finde(t[0], t.slice(1).join('|'));
+      schnapp[k] = satz ? (satz.geaendert || 0) : -1;
+    });
+    steineZahl = STEINE.length;
+    if (!hatOffenes()) { return 'nichts'; }
+    konflikte = eigeneEinsetzen(fremd);
+    return serverStand().then(function (s2) {
+      if (s2 !== gesehen) {
+        if (n < 2) { return 'nochmal'; }
+        throw new Error('Die Datei wurde während des Abgleichs mehrfach geändert. Nichts geschrieben — bitte gleich noch einmal.');
+      }
+      return serverSchreiben(fremd).then(function () { return 'geschrieben'; });
+    });
+  }).then(function (was) {
+    if (was === 'nochmal') { sync.laeuft = false; return abgleichen(n + 1); }
+    /* Was seit dem Schnappschuss neu geändert wurde, bleibt offen und liegt auch im neuen Stand obenauf */
+    var bleibt = {};
+    Object.keys(OFFEN).forEach(function (k) {
+      var t = k.split('|');
+      var s = t[0], id = t.slice(1).join('|');
+      var satz = finde(s, id);
+      if (!satz) { return; }
+      if (Object.prototype.hasOwnProperty.call(schnapp, k) && schnapp[k] === (satz.geaendert || 0)) { return; }
+      bleibt[k] = true;
+      if (!Array.isArray(fremd[s])) { fremd[s] = []; }
+      fremd[s] = fremd[s].filter(function (x) { return !(x && x.id === id); });
+      fremd[s].push(satz);
+    });
+    var neueSteine = STEINE.slice(steineZahl);
+    neueSteine.forEach(function (g) { fremd[g.s] = (Array.isArray(fremd[g.s]) ? fremd[g.s] : []).filter(function (x) { return !(x && x.id === g.id); }); });
+    ROH = fremd;
+    OFFEN = bleibt;
+    STEINE = neueSteine;
+    rohSichern();
+    lokalSichern();
+    if (hatOffenes()) { abgleichPlanen(); }
+    if (was === 'nichts') { sync.stand = gesehen; }
+    sync.fehler = '';
+    sync.zuletzt = Date.now();
+    sync.laeuft = false;
+    if (konflikte) { melde(konflikte + (konflikte === 1 ? ' Änderung war' : ' Änderungen waren') + ' auf einem anderen Gerät jünger — dort gilt der neuere Stand.', 'warn'); }
+    zeichne();
+    return true;
+  }).catch(function (f) {
+    sync.fehler = f ? f.message : 'unbekannter Fehler';
+    sync.laeuft = false;
+    standZeichnen();
+    return false;
+  });
+}
+
+function abgleichPlanen() {
+  if (sync.uhr) { window.clearTimeout(sync.uhr); }
+  standZeichnen();
+  if (!tokenGueltig()) { return; }
+  sync.uhr = window.setTimeout(function () { sync.uhr = null; abgleichen(); }, ABGLEICH_VERZUG);
+}
+
+/* Im Takt: hat sich die Datei geändert, frisch holen (ohne eigene Änderungen zu verlieren) */
+function taktHolen() {
+  if (!tokenGueltig() || sync.laeuft || document.hidden || mp.fenster) { return; }
+  serverStand().then(function (s) {
+    if (s && s !== sync.stand) { abgleichen(); }
+  }).catch(function () { return null; });
+}
+
+/* ============================================================
+   Anzeige: Kopfleiste
+   ============================================================ */
+function standText() {
+  if (!tokenGueltig()) { return hatOffenes() ? 'Verbinden · ' + Object.keys(OFFEN).length + ' offen' : 'Mit Google verbinden'; }
+  if (sync.laeuft) { return 'gleiche ab …'; }
+  if (sync.fehler) { return 'Abgleich gestört'; }
+  if (hatOffenes()) { return 'wird gesichert …'; }
+  return 'gesichert';
+}
+function standZeichnen() {
+  var b = document.getElementById('standKnopf');
+  if (!b) { return; }
+  b.textContent = standText();
+  b.className = 'stand' + ((!tokenGueltig() || sync.fehler) ? ' warn' : '');
+}
+function standTippen() {
+  if (!tokenGueltig()) { anmelden(); return; }
+  if (sync.fehler) { melde(sync.fehler, 'warn'); }
+  abgleichen();
+}
+
+function leisteHtml() {
+  var h = '';
+  if (mp.sicht === 'regal') {
+    h += '<span class="logo">Mappen<small>' + APP_VERSION + '</small></span>'
+      + '<span class="filter">' + [['alle', 'Alle'], ['privat', 'Privat'], ['beruf', 'Beruf']].map(function (f) {
+        return '<button type="button"' + (mp.filter === f[0] ? ' class="an"' : '') + ' onclick="filterSetzen(\'' + f[0] + '\')">' + f[1] + '</button>';
+      }).join('') + '</span>';
+  } else {
+    h += '<span class="logo">Mappen<small>' + APP_VERSION + '</small></span><button type="button" class="zurueck" onclick="zumRegal()">‹ Regal</button>';
+  }
+  h += '<span class="luecke"></span>';
+  if (mp.sicht === 'regal') { h += '<button type="button" class="knopfL" onclick="mappeNeuFenster()">+ Mappe</button>'; }
+  h += '<button type="button" id="standKnopf" class="stand" onclick="standTippen()"></button>';
+  return h;
+}
+
+function filterSetzen(f) { mp.filter = (f === 'privat' || f === 'beruf') ? f : 'alle'; zeichne(); }
+function zumRegal() { mp.sicht = 'regal'; mp.id = ''; mp.jahr = ''; zeichne(); }
+
+/* ============================================================
+   Anzeige: Regal
+   ============================================================ */
+function rueckenHtml(titel, farbe, ruf, klassen, jahr) {
+  return '<button type="button" class="ruecken ' + (klassen || '') + '" style="background:' + farbe + '" onclick="' + ruf + '" title="' + esc(titel) + '">'
+    + '<span class="schild">' + esc(titel) + '</span>' + (jahr ? '<span class="jahr">' + esc(jahr) + '</span>' : '') + '<span class="loch"></span></button>';
+}
+function stuetzeHtml() { return '<span class="stuetze" aria-hidden="true"><i></i><b></b></span>'; }
+function brettHtml(inhalt) { return '<div class="brett">' + inhalt + '</div><div class="brettboden"></div>'; }
+
+/* Breite nach Inhalt: viel Inhalt → breiter Rücken */
+function rueckenBreite(p) {
+  var m = mappeVon(p);
+  var n = aufgabenVon(p.id).length + meilensteine(p).length + ((m && Array.isArray(m.dokumente)) ? m.dokumente.length : 0);
+  return n >= 12 ? 'breit' : (n <= 2 ? 'schmal' : '');
+}
+
+function projektRueckenHtml(p) {
+  return rueckenHtml(p.name || 'ohne Namen', farbeVon(projektBereich(p)), 'mappeOeffnen(\'' + esc(p.id) + '\')',
+    rueckenBreite(p) + (p.status === 'ruht' ? ' ruht' : ''), '');
+}
+
+function regalHtml() {
+  var h = '<div class="lbl2">Plan &amp; Ziele</div>';
+  var plan = sonderMappe(PLAN_ID), ziele = sonderMappe(ZIELE_ID);
+  h += brettHtml(rueckenHtml(plan.name || '12-Monats-Plan', 'var(--grau)', 'mappeOeffnen(\'' + PLAN_ID + '\')', 'breit', plan.jahr || '')
+    + (mp.filter === 'beruf' ? '' : rueckenHtml(ziele.name || 'Private Ziele', 'var(--sand)', 'mappeOeffnen(\'' + ZIELE_ID + '\')', 'breit', ziele.jahr || '')));
+  var aktiv = aktiveMappen();
+  var gruppen = bereiche().map(function (b) { return { id: b.id, name: b.name, l: [] }; });
+  var ohne = { id: '', name: 'Ohne Bereich', l: [] };
+  aktiv.forEach(function (p) {
+    var b = projektBereich(p);
+    var g = gruppen.filter(function (x) { return x.id === b; })[0] || ohne;
+    g.l.push(p);
+  });
+  gruppen.concat([ohne]).forEach(function (g) {
+    if (!g.l.length) { return; }
+    var nachName = function (a, b) { return String(a.name || '').localeCompare(String(b.name || '')); };
+    var vorn = g.l.filter(istVorgezogen).sort(function (a, b) {
+      var fa = faelligVon(a), fb = faelligVon(b);
+      return (fa ? fa.datum : '9999') < (fb ? fb.datum : '9999') ? -1 : 1;
+    });
+    var rest = g.l.filter(function (p) { return !istVorgezogen(p); }).sort(function (a, b) {
+      return (a.status === 'ruht' ? 1 : 0) - (b.status === 'ruht' ? 1 : 0) || nachName(a, b);
+    });
+    h += '<div class="lbl2">' + esc(g.name) + '</div>'
+      + brettHtml(vorn.map(projektRueckenHtml).join('') + (vorn.length ? stuetzeHtml() : '') + rest.map(projektRueckenHtml).join(''));
+  });
+  if (!aktiv.length) { h += '<p class="leer">Noch keine Projekte' + (mp.filter !== 'alle' ? ' in dieser Auswahl' : '') + ' — „+ Mappe“ legt eins an.</p>'; }
+  h += archivRegalHtml();
+  h += '<div class="unten">' + vorStuetzeKarteHtml(aktiv) + zuletztKarteHtml() + '</div>';
+  return h;
+}
+
+function archivJahre() {
+  var j = {};
+  archivierteMappen().forEach(function (p) { var y = archivJahr(p); j[y] = (j[y] || 0) + 1; });
+  return Object.keys(j).sort().reverse().map(function (y) { return { jahr: y, n: j[y] }; });
+}
+function kartonHtml(k, an) {
+  return '<button type="button" class="karton' + (an ? ' an' : '') + '" onclick="archivOeffnen(\'' + esc(k.jahr) + '\')"><span class="etikett">' + esc(k.jahr)
+    + '<small>' + k.n + (k.n === 1 ? ' Ordner' : ' Ordner') + '</small></span><span class="griff"></span></button>';
+}
+function archivRegalHtml() {
+  var j = archivJahre();
+  if (!j.length) { return ''; }
+  return '<div class="lbl2">Archiv</div><div class="archiv">' + j.map(function (k) { return kartonHtml(k, false); }).join('') + '</div><div class="brettboden"></div>';
+}
+
+function vorStuetzeKarteHtml(aktiv) {
+  var l = aktiv.filter(istVorgezogen).map(function (p) { return { p: p, f: faelligVon(p) }; }).sort(function (a, b) {
+    return (a.f ? a.f.datum : '9999') < (b.f ? b.f.datum : '9999') ? -1 : 1;
+  });
+  return '<div class="karte"><h3>Vor der Buchstütze</h3>' + (l.length ? l.map(function (x) {
+    var heute = isoDatum();
+    return '<button type="button" class="z1" onclick="mappeOeffnen(\'' + esc(x.p.id) + '\')"><span>' + esc(x.p.name) + (x.f ? ' · ' + esc(x.f.text) : '') + '</span>'
+      + '<span' + (x.f && x.f.datum < heute ? ' style="color:var(--rot)"' : '') + '>' + (x.f ? esc(kurzDatum(x.f.datum)) : 'von Hand') + '</span></button>';
+  }).join('') : '<p class="leer">In den nächsten ' + VORZIEH_TAGE + ' Tagen ist nichts fällig.</p>') + '</div>';
+}
+
+function alleDokumente() {
+  var l = [];
+  liste('mappen').forEach(function (m) {
+    (Array.isArray(m.dokumente) ? m.dokumente : []).forEach(function (d) { if (d && d.id) { l.push({ m: m, d: d }); } });
+  });
+  return l.sort(function (a, b) { return (b.d.angelegt || 0) - (a.d.angelegt || 0); });
+}
+function mappenName(m) {
+  if (m.art === 'plan' || m.art === 'ziele') { return m.name || (m.art === 'plan' ? '12-Monats-Plan' : 'Private Ziele'); }
+  var p = finde('projekte', m.projektId);
+  return p ? p.name : '–';
+}
+function mappenOeffnenId(m) { return (m.art === 'plan' || m.art === 'ziele') ? m.id : m.projektId; }
+function zuletztKarteHtml() {
+  var l = alleDokumente().slice(0, 4);
+  return '<div class="karte"><h3>Zuletzt abgelegt</h3>' + (l.length ? l.map(function (x) {
+    return '<button type="button" class="z1" onclick="mappeOeffnen(\'' + esc(mappenOeffnenId(x.m)) + '\',\'dokumente\')"><span>' + esc(x.d.name) + '</span><span>' + esc(mappenName(x.m)) + '</span></button>';
+  }).join('') : '<p class="leer">Noch keine Dokumente in den Mappen.</p>') + '</div>';
+}
+
+/* ============================================================
+   Anzeige: Archiv
+   ============================================================ */
+function archivOeffnen(jahr) { mp.sicht = 'archiv'; mp.jahr = String(jahr || ''); zeichne(); }
+
+function archivHtml() {
+  var j = archivJahre();
+  if (!j.length) { return '<p class="leer">Das Archiv ist leer.</p>'; }
+  if (!j.some(function (k) { return k.jahr === mp.jahr; })) { mp.jahr = j[0].jahr; }
+  var l = archivierteMappen().filter(function (p) { return archivJahr(p) === mp.jahr; }).sort(function (a, b) {
+    var x = (mappeVon(a) && mappeVon(a).archiv) ? mappeVon(a).archiv.datum : '', y = (mappeVon(b) && mappeVon(b).archiv) ? mappeVon(b).archiv.datum : '';
+    return x < y ? 1 : -1;
+  });
+  return '<div class="archiv" style="margin-bottom:6px">' + j.map(function (k) { return kartonHtml(k, k.jahr === mp.jahr); }).join('') + '</div><div class="brettboden"></div>'
+    + '<div class="karte" style="margin-top:22px"><h3>Archivkarton ' + esc(mp.jahr) + '</h3>' + l.map(function (p) {
+      var m = mappeVon(p);
+      var a = (m && m.archiv) || null;
+      var grund = a ? abschlussText(a) : 'abgeschlossen';
+      return '<button type="button" class="z1" onclick="mappeOeffnen(\'' + esc(p.id) + '\')"><span><span style="display:inline-block;width:10px;height:14px;border-radius:2px;margin-right:8px;vertical-align:-2px;background:'
+        + farbeVon(projektBereich(p)) + '"></span><b>' + esc(p.name) + '</b><br><small style="color:var(--leise)">'
+        + esc(bereichName(projektBereich(p)) || 'ohne Bereich') + (a && istDatum(a.datum) ? ' · archiviert ' + esc(langDatum(a.datum)) : '') + ' · <i>' + esc(grund) + '</i></small></span><span>ansehen ›</span></button>';
+    }).join('') + '</div>';
+}
+function abschlussText(a) {
+  var g = ABSCHLUSS.filter(function (x) { return x[0] === a.grund; })[0];
+  var t = a.grund === 'uebergegangen' ? 'übergegangen' + (a.wohin ? ' in „' + a.wohin + '“' : '') : (g ? g[1] : 'abgeschlossen');
+  return t + (a.satz ? ' — ' + a.satz : '');
+}
+
+/* ============================================================
+   Anzeige: Ordner
+   ============================================================ */
+function mappeOeffnen(id, reiter) {
+  mp.sicht = 'ordner';
+  mp.id = String(id || '');
+  mp.reiter = reiter || 'deckblatt';
+  zeichne();
+  if (typeof window.scrollTo === 'function') { try { window.scrollTo(0, 0); } catch (e) { /* egal */ } }
+}
+function reiterWahl(r) { mp.reiter = r; zeichne(); }
+
+function ordnerRahmen(inner, deck, reiter, farbe) {
+  var tabs = reiter.map(function (r, i) {
+    return '<button type="button" class="t' + (i % 4) + (mp.reiter === r[0] ? ' an' : '') + '" onclick="reiterWahl(\'' + r[0] + '\')">' + r[1] + '</button>';
+  }).join('');
+  return '<div class="ordner" style="background:' + (farbe || 'var(--schiefer)') + '"><div class="mech"></div><span class="ring" style="top:180px"></span><span class="ring" style="top:560px"></span>'
+    + '<div class="papier' + (deck ? ' deck' : '') + '"><i class="loch2" style="top:182px"></i><i class="loch2" style="top:562px"></i>' + inner + '</div>'
+    + '<div class="trenn">' + tabs + '</div></div>';
+}
+
+function ordnerHtml() {
+  if (mp.id === PLAN_ID) { return planHtml(); }
+  if (mp.id === ZIELE_ID) { return zieleHtml(); }
+  var p = finde('projekte', mp.id);
+  if (!p) { return '<p class="leer">Diese Mappe gibt es nicht mehr. <button type="button" class="knopf" onclick="zumRegal()">Zum Regal</button></p>'; }
+  var reiter = [['deckblatt', 'Deckblatt'], ['aufgaben', 'Aufgaben'], ['dokumente', 'Dokumente']];
+  if (!reiter.some(function (r) { return r[0] === mp.reiter; })) { mp.reiter = 'deckblatt'; }
+  var inner = mp.reiter === 'aufgaben' ? aufgabenHtml(p) : (mp.reiter === 'dokumente' ? dokumenteHtml(mappeLesen(p), p.name) : deckblattHtml(p));
+  return ordnerRahmen(inner, mp.reiter === 'deckblatt', reiter, farbeVon(projektBereich(p)));
+}
+
+function stempelHtml(p) {
+  if (istArchiviert(p)) { return '<span class="stempel archiv">ARCHIV</span>'; }
+  return p.status === 'ruht' ? '<span class="stempel ruht">RUHT</span>' : '<span class="stempel">LÄUFT</span>';
+}
+
+function ablageHtml(m) {
+  if (!linkOk(m.ablage)) {
+    return '<button type="button" class="ablage fehlt" onclick="mappeBearbeiten(\'' + esc(mp.id) + '\')"><span class="ord"></span><span><b>Ablage verbinden</b><small>Link zum Drive-Ordner oder OneNote-Abschnitt hinterlegen</small></span></button>';
+  }
+  return '<button type="button" class="ablage" onclick="linkOeffnen(\'' + esc(m.ablage) + '\')"><span class="ord"></span><span><b>Ablage öffnen</b><small>'
+    + esc(ablageText(m.ablage)) + '</small></span></button>';
+}
+function ablageText(l) {
+  if (/^onenote:/i.test(l)) { return 'OneNote'; }
+  if (/drive\.google\.com/i.test(l)) { return 'Google Drive'; }
+  if (/docs\.google\.com/i.test(l)) { return 'Google Docs'; }
+  if (/sharepoint\.com/i.test(l)) { return 'SharePoint'; }
+  return String(l).replace(/^https:\/\//, '').split('/')[0];
+}
+function linkOeffnen(l) {
+  if (!linkOk(l)) { return; }
+  if (/^onenote:/i.test(l)) { window.location.href = l; return; }
+  window.open(l, '_blank', 'noopener');
+}
+
+function zeitstrahlHtml(satz, sammlung) {
+  var heute = isoDatum();
+  var naechst = naechsterMeilenstein(satz);
+  var l = meilensteine(satz);
+  if (!l.length) { return '<p class="hinweis">Noch keine Meilensteine.</p>'; }
+  return '<div class="zeitstrahl">' + l.map(function (m) {
+    var k = 'ms' + (m.erreicht ? ' ok' : '') + (naechst && naechst.id === m.id ? ' jetzt' : '') + (!m.erreicht && istDatum(m.datum) && m.datum < heute ? ' ue' : '');
+    return '<button type="button" class="' + k + '" onclick="meilensteinFenster(\'' + sammlung + '\',\'' + esc(satz.id) + '\',\'' + esc(m.id) + '\')"><b>'
+      + (istDatum(m.datum) ? esc(kurzDatum(m.datum)) : '–') + '</b><span>' + esc(m.titel || '') + '</span></button>';
+  }).join('') + '</div>';
+}
+
+function deckblattHtml(p) {
+  var m = mappeLesen(p);
+  var b = projektBereich(p);
+  var h = '<div class="kopf2"><h2>' + esc(p.name) + '</h2>' + stempelHtml(p) + '</div>'
+    + '<div class="meta">' + esc(bereichName(b) || 'ohne Bereich') + ' · ' + (istBeruflich(p) ? 'beruflich' : 'privat')
+    + (istDatum(p.ende) ? ' · Ende ' + esc(langDatum(p.ende)) : '') + '</div>';
+  if (istArchiviert(p) && m.archiv) { h += '<p class="ziel">Archiviert ' + esc(langDatum(m.archiv.datum)) + ': ' + esc(abschlussText(m.archiv)) + '</p>'; }
+  h += '<div class="lbl">Zielzustand</div>'
+    + (String(m.zielzustand || '').trim() ? '<div class="ziel">' + esc(m.zielzustand) + '</div>' : '<div class="ziel leer">Noch nicht beschrieben — „Bearbeiten …“</div>');
+  h += '<div class="lbl">Verlauf</div>' + zeitstrahlHtml(p, 'projekte');
+  h += '<div class="lbl">Gehört zu</div>' + gehoertZuHtml(m);
+  h += '<div class="lbl">Ablage</div>' + ablageHtml(m);
+  if (linkOk(m.leitdoc)) { h += '<button type="button" class="knopf" onclick="linkOeffnen(\'' + esc(m.leitdoc) + '\')">Leit-Doc ›</button>'; }
+  h += '<div class="knopfreihe">';
+  if (istArchiviert(p)) {
+    h += '<button type="button" class="knopf voll" onclick="zurueckInsRegal(\'' + esc(p.id) + '\')">Zurück ins Regal</button>';
+  } else {
+    h += '<button type="button" class="knopf" onclick="meilensteinFenster(\'projekte\',\'' + esc(p.id) + '\',\'\')">+ Meilenstein</button>'
+      + '<button type="button" class="knopf" onclick="mappeBearbeiten(\'' + esc(p.id) + '\')">Bearbeiten …</button>'
+      + '<button type="button" class="knopf" onclick="vorziehenUm(\'' + esc(p.id) + '\')">' + ((mappeVon(p) && mappeVon(p).vorgezogen) ? 'Zurückstellen' : 'Vor die Stütze') + '</button>'
+      + '<button type="button" class="knopf" onclick="archivFenster(\'' + esc(p.id) + '\')">Archivieren …</button>';
+  }
+  return h + '</div>';
+}
+
+function gehoertZuHtml(m) {
+  var teile = [];
+  if (m.imPlan) { teile.push('<button type="button" class="mini" onclick="mappeOeffnen(\'' + PLAN_ID + '\')"><span class="ic" style="background:var(--grau)"></span>' + esc(sonderMappe(PLAN_ID).name) + '</button>'); }
+  var z = m.zielId ? finde('ziele', m.zielId) : null;
+  if (z) { teile.push('<button type="button" class="mini" onclick="mappeOeffnen(\'' + ZIELE_ID + '\')"><span class="ic" style="background:var(--sand)"></span>Ziel: ' + esc(z.name) + '</button>'); }
+  return teile.length ? '<div>' + teile.join('') + '</div>' : '<p class="hinweis">Keinem Ziel und nicht dem Plan zugeordnet.</p>';
+}
+
+function aufgabenHtml(p) {
+  var heute = isoDatum();
+  var l = aufgabenVon(p.id);
+  var offen = l.filter(function (a) { return a.status !== 'erledigt'; }).sort(function (a, b) {
+    var da = deadlineVon(a.id), db = deadlineVon(b.id);
+    var x = da ? da.datum : (aufgabeDatum(a) || '9999'), y = db ? db.datum : (aufgabeDatum(b) || '9999');
+    return x < y ? -1 : (x > y ? 1 : 0);
+  });
+  var erl = l.filter(function (a) { return a.status === 'erledigt'; }).sort(function (a, b) { return String(b.erledigtAm || '') < String(a.erledigtAm || '') ? -1 : 1; });
+  var zeile = function (a) {
+    var d = deadlineVon(a.id);
+    var plan = aufgabeDatum(a);
+    var r = '';
+    if (a.status === 'erledigt') { r = istDatum(a.erledigtAm) ? kurzDatum(a.erledigtAm) : ''; }
+    else if (d) { r = '<span class="r' + (d.datum < heute ? ' ue' : '') + '">bis ' + esc(kurzDatum(d.datum)) + '</span>'; }
+    else if (plan) { r = plan === heute ? 'heute geplant' : (plan < heute ? 'heute geplant' : 'geplant ' + kurzDatum(plan)); }
+    if (r && r.indexOf('<span') !== 0) { r = '<span class="r">' + esc(r) + '</span>'; }
+    return '<div class="zeile' + (a.status === 'erledigt' ? ' erl' : '') + '"><button type="button" class="box' + (a.status === 'erledigt' ? ' h' : '')
+      + '" onclick="aufgabeHaken(\'' + esc(a.id) + '\')" aria-label="erledigt"></button><span class="t" onclick="aufgabeFenster(\'' + esc(p.id) + '\',\'' + esc(a.id) + '\')">'
+      + esc(a.titel || '') + '</span>' + r + '</div>';
+  };
+  return '<div class="lbl" style="margin-top:0">Aufgaben · ' + esc(p.name) + '</div>'
+    + (offen.length ? offen.map(zeile).join('') : '<p class="hinweis">Keine offenen Aufgaben.</p>')
+    + (istArchiviert(p) ? '' : '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="aufgabeFenster(\'' + esc(p.id) + '\',\'\')">+ Aufgabe</button></div>')
+    + (erl.length ? '<div class="lbl">Erledigt</div>' + erl.slice(0, 15).map(zeile).join('') : '')
+    + '<p class="hinweis">Das sind dieselben Aufgaben wie in CLIE. Mit „Planen am“ heute erscheint eine Aufgabe in Today.</p>';
+}
+
+function dokumenteHtml(m, titel) {
+  var l = (Array.isArray(m.dokumente) ? m.dokumente : []).filter(function (d) { return d && d.id; }).slice().sort(function (a, b) {
+    if (a.typ === 'leitdoc') { return -1; }
+    if (b.typ === 'leitdoc') { return 1; }
+    return String(b.datum || '') < String(a.datum || '') ? -1 : 1;
+  });
+  var typName = function (t) { var x = DOK_TYPEN.filter(function (d) { return d[0] === t; })[0]; return x ? x[1] : 'Sonstiges'; };
+  return '<div class="lbl" style="margin-top:0">Dokumente · ' + esc(titel) + '</div>' + ablageHtml(m)
+    + '<div class="lbl">Schlüsseldokumente</div>'
+    + (l.length ? l.map(function (d) {
+      return '<div class="zeile"><span class="typ">' + esc(typName(d.typ)) + '</span><span class="t" onclick="dokumentOeffnen(\'' + esc(m.id) + '\',\'' + esc(d.id) + '\')">' + esc(d.name) + '</span>'
+        + '<button type="button" class="knopf" style="margin:0" onclick="dokumentFenster(\'' + esc(m.id) + '\',\'' + esc(d.id) + '\')">✎</button>'
+        + '<span class="r">' + (istDatum(d.datum) ? esc(langDatum(d.datum)) : '') + '</span></div>';
+    }).join('') : '<p class="hinweis">Noch keine Schlüsseldokumente.</p>')
+    + '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="dokumentFenster(\'' + esc(m.id) + '\',\'\')">+ Dokument</button></div>'
+    + '<p class="hinweis">Ein Dokument ist ein Link mit Name, Typ und Datum. Die Datei selbst bleibt in Drive oder OneNote — alles Übrige liegt in der Ablage.</p>';
+}
+
+/* ---------- 12-Monats-Plan ---------- */
+function planHtml() {
+  var m = sonderMappe(PLAN_ID);
+  var reiter = [['deckblatt', 'Deckblatt'], ['dokumente', 'Dokumente']];
+  if (!reiter.some(function (r) { return r[0] === mp.reiter; })) { mp.reiter = 'deckblatt'; }
+  if (mp.reiter === 'dokumente') { return ordnerRahmen(dokumenteHtml(m, m.name), false, reiter, 'var(--grau)'); }
+  var drin = liste('projekte').filter(function (p) { var x = mappeVon(p); return x && x.imPlan && !istArchiviert(p); });
+  var h = '<div class="kopf2"><h2>' + esc(m.name) + '</h2><span class="stempel">LÄUFT</span></div><div class="meta">' + esc(m.jahr || '') + ' · Reviews als Meilensteine</div>'
+    + '<div class="lbl">Zielzustand</div>' + (String(m.zielzustand || '').trim() ? '<div class="ziel">' + esc(m.zielzustand) + '</div>' : '<div class="ziel leer">Noch nicht beschrieben — „Bearbeiten …“</div>')
+    + '<div class="lbl">Meilensteine</div>' + zeitstrahlHtml(m, 'mappen')
+    + '<div class="lbl">Mappen im Plan · ' + drin.length + '</div>'
+    + (drin.length ? drin.map(function (p) {
+      var ms = meilensteine(p);
+      var erreicht = ms.filter(function (x) { return x.erreicht; }).length;
+      return '<button type="button" class="z1" onclick="mappeOeffnen(\'' + esc(p.id) + '\')"><span>' + esc(p.name) + '</span><span>' + (ms.length ? erreicht + ' von ' + ms.length + ' Meilensteinen' : 'ohne Meilensteine') + '</span></button>';
+    }).join('') : '<p class="hinweis">Noch keine Mappe im Plan — im Deckblatt einer Mappe unter „Bearbeiten …“ zuordnen.</p>')
+    + '<div class="lbl">Ablage</div>' + ablageHtml(m)
+    + (linkOk(m.leitdoc) ? '<button type="button" class="knopf" onclick="linkOeffnen(\'' + esc(m.leitdoc) + '\')">Leit-Doc ›</button>' : '')
+    + '<div class="knopfreihe"><button type="button" class="knopf" onclick="meilensteinFenster(\'mappen\',\'' + PLAN_ID + '\',\'\')">+ Meilenstein</button>'
+    + '<button type="button" class="knopf" onclick="mappeBearbeiten(\'' + PLAN_ID + '\')">Bearbeiten …</button></div>';
+  return ordnerRahmen(h, true, reiter, 'var(--grau)');
+}
+
+/* ---------- Private Ziele ---------- */
+function zieleHtml() {
+  var m = sonderMappe(ZIELE_ID);
+  var reiter = [['deckblatt', 'Deckblatt'], ['dokumente', 'Dokumente']];
+  if (!reiter.some(function (r) { return r[0] === mp.reiter; })) { mp.reiter = 'deckblatt'; }
+  if (mp.reiter === 'dokumente') { return ordnerRahmen(dokumenteHtml(m, m.name), false, reiter, 'var(--sand)'); }
+  var z = privateZiele().sort(function (a, b) { return String(a.zieltermin || '9999') < String(b.zieltermin || '9999') ? -1 : 1; });
+  var h = '<div class="kopf2"><h2>' + esc(m.name) + '</h2></div><div class="meta">' + z.length + (z.length === 1 ? ' Ziel' : ' Ziele') + ' · dieselben wie in CLIE</div>'
+    + (String(m.zielzustand || '').trim() ? '<div class="ziel">' + esc(m.zielzustand) + '</div>' : '')
+    + '<div class="lbl">Ziele</div>'
+    + (z.length ? z.map(function (x) {
+      var mappen = liste('projekte').filter(function (p) { var mm = mappeVon(p); return mm && mm.zielId === x.id && !istArchiviert(p); });
+      return '<div class="zeile"><span class="t" onclick="zielFenster(\'' + esc(x.id) + '\')"><b>' + esc(x.name) + '</b>'
+        + (String(x.beschreibung || '').trim() ? '<br><small style="color:var(--leise)">' + esc(String(x.beschreibung).slice(0, 160)) + '</small>' : '')
+        + (mappen.length ? '<br><small style="color:var(--leise)">Mappen: ' + mappen.map(function (p) { return esc(p.name); }).join(', ') + '</small>' : '')
+        + '</span><span class="r">' + (istDatum(x.zieltermin) ? 'bis ' + esc(langDatum(x.zieltermin)) : '') + '</span></div>';
+    }).join('') : '<p class="hinweis">Noch keine privaten Ziele.</p>')
+    + '<div class="lbl">Ablage</div>' + ablageHtml(m)
+    + '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="zielFenster(\'\')">+ Ziel</button>'
+    + '<button type="button" class="knopf" onclick="mappeBearbeiten(\'' + ZIELE_ID + '\')">Bearbeiten …</button></div>';
+  return ordnerRahmen(h, true, reiter, 'var(--sand)');
+}
+
+/* ============================================================
+   Zeichnen und Meldungen
+   ============================================================ */
+function zeichne() {
+  var l = document.getElementById('leiste');
+  if (l) { l.innerHTML = leisteHtml(); }
+  var i = document.getElementById('inhalt');
+  if (i) { i.innerHTML = mp.sicht === 'ordner' ? ordnerHtml() : (mp.sicht === 'archiv' ? archivHtml() : regalHtml()); }
+  fensterZeichnen();
+  standZeichnen();
+}
+
+var meldeUhr = null;
+function melde(text, art) {
+  var m = document.getElementById('meldung');
+  if (!m) { return; }
+  m.textContent = text;
+  m.className = 'meldung' + (art === 'warn' ? ' warn' : '');
+  m.hidden = false;
+  if (meldeUhr) { window.clearTimeout(meldeUhr); }
+  meldeUhr = window.setTimeout(function () { m.hidden = true; }, art === 'warn' ? 6000 : 2600);
+}
+
+/* ============================================================
+   Fenster
+   ============================================================ */
+function fensterZeichnen() {
+  var f = document.getElementById('fenster');
+  if (!f) { return; }
+  if (!mp.fenster) { f.innerHTML = ''; return; }
+  f.innerHTML = '<div class="schleier"><div class="fenster" role="dialog">' + mp.fenster.html + '</div></div>';
+}
+function fensterAuf(html) { mp.fenster = { html: html }; fensterZeichnen(); }
+function fensterZu() { mp.fenster = null; fensterZeichnen(); }
+function knopfreihe(ok, extra) {
+  return '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="' + ok + '">OK</button>'
+    + '<button type="button" class="knopf" onclick="fensterZu()">Abbrechen</button><span class="luecke"></span>' + (extra || '') + '</div>';
+}
+function bereichAuswahl(id, gewaehlt) {
+  return '<select id="' + id + '"><option value="">– ohne –</option>' + bereiche().map(function (b) {
+    return '<option value="' + esc(b.id) + '"' + (b.id === gewaehlt ? ' selected' : '') + '>' + esc(b.name) + '</option>';
+  }).join('') + '</select>';
+}
+/* Kategorie und Kontext wie katPrivatSchreiben in CLIE */
+function bereichSchreiben(satz, bereich) {
+  if (bereich && bereichName(bereich)) { satz.bereich = bereich; } else { delete satz.bereich; }
+  if (satz.kontext !== '' || satz.bereich) { satz.kontext = istArbeit(satz.bereich) ? 'beruflich' : (satz.bereich ? 'privat' : (satz.kontext || 'privat')); }
+}
+
+/* ---------- Neue Mappe = neues Projekt ---------- */
+function mappeNeuFenster() {
+  fensterAuf('<h3>Neue Mappe</h3><label for="fName">Name des Projekts</label><input id="fName" type="text" maxlength="200">'
+    + '<label for="fBereich">Lebensbereich</label>' + bereichAuswahl('fBereich', mp.filter === 'beruf' ? ARBEIT : '')
+    + '<label for="fZiel">Zielzustand (optional)</label><textarea id="fZiel"></textarea>'
+    + knopfreihe('mappeNeuOk()'));
+}
+function mappeNeuOk() {
+  var name = feld('fName').trim();
+  if (!name) { melde('Bitte einen Namen eingeben.', 'warn'); return; }
+  var p = { id: neueKennung(), name: name.slice(0, 200), kontext: 'privat', beschreibung: '', start: isoDatum(), ende: '', status: 'laufend',
+            meilensteine: [], zielzustaende: [], anlagen: [], flaeche: '' };
+  bereichSchreiben(p, feld('fBereich'));
+  merken('projekte', p);
+  var z = feld('fZiel').trim();
+  if (z) { var m = mappeZumAendern(p); m.zielzustand = z.slice(0, 4000); merken('mappen', m); }
+  fensterZu();
+  mappeOeffnen(p.id);
+  melde('Mappe angelegt.');
+}
+
+/* ---------- Mappe bearbeiten ---------- */
+function mappeBearbeiten(id) {
+  if (id === PLAN_ID || id === ZIELE_ID) {
+    var s = sonderMappe(id);
+    fensterAuf('<h3>' + esc(s.name) + ' bearbeiten</h3>'
+      + '<label for="fName">Name</label><input id="fName" type="text" maxlength="120" value="' + esc(s.name) + '">'
+      + '<label for="fJahr">Jahr auf dem Rücken</label><input id="fJahr" type="text" maxlength="12" value="' + esc(s.jahr || '') + '">'
+      + '<label for="fZiel">' + (id === PLAN_ID ? 'Zielzustand' : 'Worum es in diesen Zielen geht') + '</label><textarea id="fZiel">' + esc(s.zielzustand || '') + '</textarea>'
+      + linkFelderHtml(s) + knopfreihe('sonderMappeOk(\'' + id + '\')'));
+    return;
+  }
+  var p = finde('projekte', id);
+  if (!p) { return; }
+  var m = mappeLesen(p);
+  fensterAuf('<h3>Mappe bearbeiten</h3>'
+    + '<label for="fName">Name des Projekts</label><input id="fName" type="text" maxlength="200" value="' + esc(p.name) + '">'
+    + '<label for="fBereich">Lebensbereich</label>' + bereichAuswahl('fBereich', projektBereich(p))
+    + '<label for="fZustand">Zustand</label><select id="fZustand">' + ZUSTAENDE.map(function (z) {
+      return '<option value="' + z[0] + '"' + ((p.status === 'ruht' ? 'ruht' : 'laufend') === z[0] ? ' selected' : '') + '>' + z[1] + '</option>';
+    }).join('') + '</select>'
+    + '<label for="fEnde">Ende geplant</label><input id="fEnde" type="date" value="' + esc(istDatum(p.ende) ? p.ende : '') + '">'
+    + '<label for="fZiel">Zielzustand</label><textarea id="fZiel">' + esc(m.zielzustand || '') + '</textarea>'
+    + linkFelderHtml(m)
+    + '<label class="haken"><input id="fPlan" type="checkbox"' + (m.imPlan ? ' checked' : '') + '> gehört zum 12-Monats-Plan</label>'
+    + '<label for="fZielId">Gehört zum Ziel</label><select id="fZielId"><option value="">– keinem –</option>' + liste('ziele').filter(function (z) { return z && z.id && z.status !== 'abgeschlossen'; }).map(function (z) {
+      return '<option value="' + esc(z.id) + '"' + (m.zielId === z.id ? ' selected' : '') + '>' + esc(z.name) + '</option>';
+    }).join('') + '</select>'
+    + knopfreihe('mappeOk(\'' + esc(p.id) + '\')'));
+}
+function linkFelderHtml(m) {
+  return '<label for="fAblage">Ablage (Drive-Ordner oder OneNote-Abschnitt)</label><input id="fAblage" type="url" inputmode="url" spellcheck="false" placeholder="https://… oder onenote:…" value="' + esc(m.ablage || '') + '">'
+    + '<label for="fLeit">Leit-Doc (optional)</label><input id="fLeit" type="url" inputmode="url" spellcheck="false" placeholder="https://docs.google.com/…" value="' + esc(m.leitdoc || '') + '">';
+}
+function linksLesen(m) {
+  var a = linkAusText(feld('fAblage')), l = linkAusText(feld('fLeit'));
+  if (a && !linkOk(a)) { melde('Die Ablage braucht einen Link, der mit https:// oder onenote: beginnt.', 'warn'); return false; }
+  if (l && !linkOk(l)) { melde('Das Leit-Doc braucht einen Link, der mit https:// beginnt.', 'warn'); return false; }
+  if (a) { m.ablage = a; } else { delete m.ablage; }
+  if (l) { m.leitdoc = l; } else { delete m.leitdoc; }
+  return true;
+}
+function mappeOk(id) {
+  var p = finde('projekte', id);
+  if (!p) { fensterZu(); return; }
+  var name = feld('fName').trim();
+  if (!name) { melde('Bitte einen Namen eingeben.', 'warn'); return; }
+  /* Erst auf einer Abschrift ändern — angelegt wird die Mappe nur, wenn sich etwas ändert */
+  var alt = mappeLesen(p);
+  var m = JSON.parse(JSON.stringify(alt));
+  if (!linksLesen(m)) { return; }
+  var ziel = feld('fZiel').trim();
+  if (ziel) { m.zielzustand = ziel.slice(0, 4000); } else { delete m.zielzustand; }
+  if (haken('fPlan')) { m.imPlan = true; } else { delete m.imPlan; }
+  var zid = feld('fZielId');
+  if (zid && finde('ziele', zid)) { m.zielId = zid; } else { delete m.zielId; }
+  if (JSON.stringify(m) !== JSON.stringify(alt)) {
+    var echt = mappeZumAendern(p);
+    Object.keys(echt).forEach(function (k) { if (k !== 'id') { delete echt[k]; } });
+    Object.keys(m).forEach(function (k) { echt[k] = m[k]; });
+    if (!Array.isArray(echt.dokumente)) { echt.dokumente = []; }
+    merken('mappen', echt);
+  }
+  var neuStatus = feld('fZustand') === 'ruht' ? 'ruht' : 'laufend';
+  var nb = feld('fBereich');
+  var neuEnde = istDatum(feld('fEnde')) ? feld('fEnde') : '';
+  if (p.name !== name || p.status !== neuStatus || projektBereich(p) !== nb || (p.ende || '') !== neuEnde) {
+    p.name = name.slice(0, 200);
+    p.status = neuStatus;
+    p.ende = neuEnde;
+    bereichSchreiben(p, nb);
+    merken('projekte', p);
+  }
+  fensterZu();
+  zeichne();
+}
+function sonderMappeOk(id) {
+  var m = sonderMappeZumAendern(id);
+  var name = feld('fName').trim();
+  if (!name) { melde('Bitte einen Namen eingeben.', 'warn'); return; }
+  if (!linksLesen(m)) { return; }
+  m.name = name.slice(0, 120);
+  m.jahr = feld('fJahr').trim().slice(0, 12);
+  var z = feld('fZiel').trim();
+  if (z) { m.zielzustand = z.slice(0, 4000); } else { delete m.zielzustand; }
+  merken('mappen', m);
+  fensterZu();
+  zeichne();
+}
+
+/* ---------- Meilensteine (Format der Workbench) ---------- */
+function meilensteinTraeger(sammlung, id, anlegen) {
+  if (sammlung === 'mappen') { return anlegen ? sonderMappeZumAendern(id) : sonderMappe(id); }
+  return finde('projekte', id);
+}
+function meilensteinFenster(sammlung, id, msId) {
+  var t = meilensteinTraeger(sammlung, id, false);
+  if (!t) { return; }
+  var m = msId ? (Array.isArray(t.meilensteine) ? t.meilensteine : []).filter(function (x) { return x && x.id === msId; })[0] : null;
+  fensterAuf('<h3>' + (m ? 'Meilenstein' : 'Neuer Meilenstein') + '</h3>'
+    + '<label for="fTitel">Was ist dann erreicht?</label><input id="fTitel" type="text" maxlength="200" value="' + esc(m ? m.titel : '') + '">'
+    + '<label for="fDatum">Datum</label><input id="fDatum" type="date" value="' + esc(m && istDatum(m.datum) ? m.datum : '') + '">'
+    + (m ? '<label class="haken"><input id="fErreicht" type="checkbox"' + (m.erreicht ? ' checked' : '') + '> erreicht</label>' : '')
+    + knopfreihe('meilensteinOk(\'' + sammlung + '\',\'' + esc(id) + '\',\'' + esc(msId || '') + '\')',
+      m ? '<button type="button" class="knopf rot" onclick="meilensteinWeg(\'' + sammlung + '\',\'' + esc(id) + '\',\'' + esc(msId) + '\')">Löschen</button>' : ''));
+}
+function meilensteinOk(sammlung, id, msId) {
+  var titel = feld('fTitel').trim();
+  if (!titel) { melde('Bitte beschreiben, was erreicht ist.', 'warn'); return; }
+  var t = meilensteinTraeger(sammlung, id, true);
+  if (!t) { fensterZu(); return; }
+  if (!Array.isArray(t.meilensteine)) { t.meilensteine = []; }
+  var m = msId ? t.meilensteine.filter(function (x) { return x && x.id === msId; })[0] : null;
+  if (!m) { m = { id: 'ms-' + neueKennung(), titel: '', datum: '', erreicht: false }; t.meilensteine.push(m); }
+  m.titel = titel.slice(0, 200);
+  m.datum = istDatum(feld('fDatum')) ? feld('fDatum') : '';
+  if (msId) { m.erreicht = haken('fErreicht'); }
+  merken(sammlung, t);
+  fensterZu();
+  zeichne();
+}
+function meilensteinWeg(sammlung, id, msId) {
+  var t = meilensteinTraeger(sammlung, id, true);
+  if (!t || !Array.isArray(t.meilensteine)) { fensterZu(); return; }
+  t.meilensteine = t.meilensteine.filter(function (x) { return !(x && x.id === msId); });
+  merken(sammlung, t);
+  fensterZu();
+  zeichne();
+}
+
+/* ---------- Aufgaben (dieselbe Gestalt wie in CLIE) ---------- */
+function aufgabeFenster(pid, aid) {
+  var a = aid ? finde('aufgaben', aid) : null;
+  fensterAuf('<h3>' + (a ? 'Aufgabe' : 'Neue Aufgabe') + '</h3>'
+    + '<label for="fTitel">Was ist zu tun?</label><input id="fTitel" type="text" maxlength="300" value="' + esc(a ? a.titel : '') + '">'
+    + '<label for="fDatum">Planen am (optional — heute heißt: in Today)</label><input id="fDatum" type="date" value="' + esc(a && istDatum(a.planung) ? a.planung : '') + '">'
+    + knopfreihe('aufgabeOk(\'' + esc(pid) + '\',\'' + esc(aid || '') + '\')'));
+}
+function aufgabeOk(pid, aid) {
+  var titel = feld('fTitel').trim();
+  if (!titel) { melde('Bitte die Aufgabe beschreiben.', 'warn'); return; }
+  var p = finde('projekte', pid);
+  var a = aid ? finde('aufgaben', aid) : null;
+  if (!a) {
+    a = { id: neueKennung(), titel: '', beschreibung: '', kontext: 'privat', projektId: pid, frist: '', planung: 'backlog', uhrzeit: '',
+          art: 'haupt', wiederholung: null, status: 'offen', erledigtAm: null, zuletztErledigt: null, ablaufSchritt: null, ab: '' };
+    if (p) { bereichSchreiben(a, projektBereich(p)); if (!a.bereich) { a.kontext = p.kontext === 'beruflich' ? 'beruflich' : 'privat'; } }
+  }
+  a.titel = titel.slice(0, 300);
+  var d = feld('fDatum');
+  a.planung = istDatum(d) ? d : (istDatum(a.planung) ? 'backlog' : (a.planung || 'backlog'));
+  merken('aufgaben', a);
+  fensterZu();
+  zeichne();
+}
+function aufgabeHaken(aid) {
+  var a = finde('aufgaben', aid);
+  if (!a || a.wiederholung) { return; }
+  if (a.status === 'erledigt') { a.status = 'offen'; a.erledigtAm = null; }
+  else { a.status = 'erledigt'; a.erledigtAm = isoDatum(); }
+  merken('aufgaben', a);
+  zeichne();
+}
+
+/* ---------- Dokumente ---------- */
+function dokumentTraeger(mid, anlegen) {
+  if (mid === PLAN_ID || mid === ZIELE_ID) { return anlegen ? sonderMappeZumAendern(mid) : sonderMappe(mid); }
+  var p = finde('projekte', String(mid).replace(/^mp-/, ''));
+  if (!p) { return null; }
+  return anlegen ? mappeZumAendern(p) : mappeLesen(p);
+}
+function dokumentFenster(mid, did) {
+  var m = dokumentTraeger(mid, false);
+  if (!m) { return; }
+  var d = did ? (m.dokumente || []).filter(function (x) { return x && x.id === did; })[0] : null;
+  fensterAuf('<h3>' + (d ? 'Dokument' : 'Neues Schlüsseldokument') + '</h3>'
+    + '<label for="fName">Name</label><input id="fName" type="text" maxlength="160" value="' + esc(d ? d.name : '') + '">'
+    + '<label for="fTyp">Typ</label><select id="fTyp">' + DOK_TYPEN.map(function (t) {
+      return '<option value="' + t[0] + '"' + ((d ? d.typ : 'vertrag') === t[0] ? ' selected' : '') + '>' + t[1] + '</option>';
+    }).join('') + '</select>'
+    + '<label for="fDatum">Datum</label><input id="fDatum" type="date" value="' + esc(d && istDatum(d.datum) ? d.datum : isoDatum()) + '">'
+    + '<label for="fLink">Link (Drive, OneNote, SharePoint …)</label><input id="fLink" type="url" inputmode="url" spellcheck="false" placeholder="https://…" value="' + esc(d ? d.link : '') + '">'
+    + knopfreihe('dokumentOk(\'' + esc(mid) + '\',\'' + esc(did || '') + '\')',
+      d ? '<button type="button" class="knopf rot" onclick="dokumentWeg(\'' + esc(mid) + '\',\'' + esc(did) + '\')">Löschen</button>' : ''));
+}
+function dokumentOk(mid, did) {
+  var name = feld('fName').trim();
+  var link = linkAusText(feld('fLink'));
+  if (!name) { melde('Bitte dem Dokument einen Namen geben.', 'warn'); return; }
+  if (!linkOk(link)) { melde('Der Link muss mit https:// oder onenote: beginnen.', 'warn'); return; }
+  var m = dokumentTraeger(mid, true);
+  if (!m) { fensterZu(); return; }
+  if (!Array.isArray(m.dokumente)) { m.dokumente = []; }
+  var d = did ? m.dokumente.filter(function (x) { return x && x.id === did; })[0] : null;
+  if (!d) { d = { id: 'dok-' + neueKennung(), angelegt: jetzt() }; m.dokumente.push(d); }
+  d.name = name.slice(0, 160);
+  var typ = feld('fTyp');
+  d.typ = DOK_TYPEN.some(function (t) { return t[0] === typ; }) ? typ : 'sonstiges';
+  d.datum = istDatum(feld('fDatum')) ? feld('fDatum') : '';
+  d.link = link;
+  merken('mappen', m);
+  fensterZu();
+  zeichne();
+}
+function dokumentWeg(mid, did) {
+  var m = dokumentTraeger(mid, true);
+  if (!m) { fensterZu(); return; }
+  m.dokumente = (m.dokumente || []).filter(function (x) { return !(x && x.id === did); });
+  merken('mappen', m);
+  fensterZu();
+  zeichne();
+}
+function dokumentOeffnen(mid, did) {
+  var m = dokumentTraeger(mid, false);
+  var d = m ? (m.dokumente || []).filter(function (x) { return x && x.id === did; })[0] : null;
+  if (d) { linkOeffnen(d.link); }
+}
+
+/* ---------- Ziele (DB.ziele — dieselben wie in CLIE) ---------- */
+function zielFenster(zid) {
+  var z = zid ? finde('ziele', zid) : null;
+  fensterAuf('<h3>' + (z ? 'Ziel' : 'Neues privates Ziel') + '</h3>'
+    + '<label for="fName">Ziel</label><input id="fName" type="text" maxlength="200" value="' + esc(z ? z.name : '') + '">'
+    + '<label for="fDatum">Bis wann</label><input id="fDatum" type="date" value="' + esc(z && istDatum(z.zieltermin) ? z.zieltermin : '') + '">'
+    + '<label for="fBereich">Lebensbereich</label>' + bereichAuswahl('fBereich', z ? (z.bereich || '') : '')
+    + '<label for="fBesch">Beschreibung</label><textarea id="fBesch">' + esc(z ? (z.beschreibung || '') : '') + '</textarea>'
+    + knopfreihe('zielOk(\'' + esc(zid || '') + '\')'));
+}
+function zielOk(zid) {
+  var name = feld('fName').trim();
+  if (!name) { melde('Bitte das Ziel benennen.', 'warn'); return; }
+  var z = zid ? finde('ziele', zid) : null;
+  if (!z) { z = { id: neueKennung(), name: '', kontext: 'privat', beschreibung: '', zieltermin: '', status: 'laufend', zielzustaende: [], einzahler: [], anlagen: [], flaeche: '' }; }
+  z.name = name.slice(0, 200);
+  z.zieltermin = istDatum(feld('fDatum')) ? feld('fDatum') : '';
+  z.beschreibung = feld('fBesch').trim().slice(0, 4000);
+  bereichSchreiben(z, feld('fBereich'));
+  if (istArbeit(z.bereich)) { melde('Ein Ziel im Bereich Arbeit steht nicht bei den privaten Zielen.', 'warn'); }
+  merken('ziele', z);
+  fensterZu();
+  zeichne();
+}
+
+/* ---------- Vor die Stütze, Archiv ---------- */
+function vorziehenUm(pid) {
+  var p = finde('projekte', pid);
+  if (!p) { return; }
+  var m = mappeZumAendern(p);
+  if (m.vorgezogen) { delete m.vorgezogen; } else { m.vorgezogen = true; }
+  merken('mappen', m);
+  zeichne();
+  melde(m.vorgezogen ? 'Steht jetzt vor der Buchstütze.' : 'Steht wieder bei den anderen — es sei denn, etwas ist bald fällig.');
+}
+function archivFenster(pid) {
+  var p = finde('projekte', pid);
+  if (!p) { return; }
+  var offen = aufgabenVon(pid).filter(function (a) { return a.status !== 'erledigt'; }).length;
+  fensterAuf('<h3>„' + esc(p.name) + '“ archivieren</h3>'
+    + '<label for="fGrund">Abschluss</label><select id="fGrund">' + ABSCHLUSS.map(function (a) { return '<option value="' + a[0] + '">' + a[1] + '</option>'; }).join('') + '</select>'
+    + '<label for="fWohin">Übergegangen in (nur bei „übergegangen in …“)</label><input id="fWohin" type="text" maxlength="120">'
+    + '<label for="fSatz">Ein Satz zum Abschluss</label><input id="fSatz" type="text" maxlength="300">'
+    + (offen ? '<p class="hinweis">' + offen + (offen === 1 ? ' Aufgabe ist' : ' Aufgaben sind') + ' noch offen. Sie bleiben in CLIE stehen.</p>' : '')
+    + knopfreihe('archivOk(\'' + esc(pid) + '\')'));
+}
+function archivOk(pid) {
+  var p = finde('projekte', pid);
+  if (!p) { fensterZu(); return; }
+  var grund = feld('fGrund');
+  if (!ABSCHLUSS.some(function (a) { return a[0] === grund; })) { grund = 'beendet'; }
+  var m = mappeZumAendern(p);
+  m.archiv = { datum: isoDatum(), grund: grund, satz: feld('fSatz').trim().slice(0, 300) };
+  if (grund === 'uebergegangen' && feld('fWohin').trim()) { m.archiv.wohin = feld('fWohin').trim().slice(0, 120); }
+  delete m.vorgezogen;
+  merken('mappen', m);
+  p.status = 'abgeschlossen';
+  merken('projekte', p);
+  fensterZu();
+  mp.sicht = 'archiv';
+  mp.jahr = m.archiv.datum.slice(0, 4);
+  zeichne();
+  melde('Archiviert — im Karton ' + mp.jahr + '.');
+}
+function zurueckInsRegal(pid) {
+  var p = finde('projekte', pid);
+  if (!p) { return; }
+  var m = mappeVon(p);
+  if (m && m.archiv) { delete m.archiv; merken('mappen', m); }
+  p.status = 'laufend';
+  merken('projekte', p);
+  zeichne();
+  melde('Steht wieder im Regal.');
+}
+
+/* ============================================================
+   Start
+   ============================================================ */
+function start() {
+  lokalLaden();
+  tokenAusSitzung();
+  zeichne();
+  if (tokenGueltig()) { abgleichen(); }
+  window.setInterval(taktHolen, HOLEN_TAKT);
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && hatOffenes() && tokenGueltig()) { abgleichen(); }
+    else if (!document.hidden) { taktHolen(); }
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && mp.fenster) { fensterZu(); } });
+}
+
+if (!window.MAPPEN_TEST) { start(); }
+</script>
+</body>
+</html>

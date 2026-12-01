@@ -13334,34 +13334,28 @@ function impactTest() {
   pruefe(ps && ps.pruef && ps.salz && ps.pruef !== '4711' && !JSON.stringify(S.DB.impact).includes('"4711"') && S.cl.im.offen, 'PIN festgelegt — als Prüfwert, nicht im Klartext; offen');
   /* Schreiben */
   S.imNeu();
-  pruefe(/id="imText"/.test(inhalt()) && /id="imWirk"/.test(inhalt()) && /id="imKat"/.test(inhalt()) && /id="imDatum"[^>]*value="/.test(inhalt()), 'Schreiben: Datum, Text, Wirkung, Lebensbereich');
+  /* seit 0.156.0: statt Freitext „Wirkung“ und Kategorie die Zuordnung zu einer Wirkung (imZu) */
+  pruefe(/id="imText"/.test(inhalt()) && /id="imZu"/.test(inhalt()) && /id="imDatum"[^>]*value="/.test(inhalt()), 'Schreiben: Datum, Text, Zuordnung zur Wirkung');
   S.document.getElementById('imText').value = '   ';
   S.imSpeichern();
   pruefe(S.imEintraege().length === 0 && !!S.cl.im.fenster, 'ohne Text wird nichts eingetragen');
   S.document.getElementById('imText').value = 'Im Jour fixe den DFÜ-Abruftest vor den Freigabetermin gezogen.';
-  S.document.getElementById('imWirk').value = 'Ab Dezember weniger Nacharbeit.';
   S.document.getElementById('imDatum').value = heute;
-  S.document.getElementById('imKat').value = '';
+  S.document.getElementById('imZu').value = '';
   S.imSpeichern();
   S.imNeu();
   S.document.getElementById('imText').value = 'Unruhiger Tag, abends gelesen.';
-  S.document.getElementById('imWirk').value = '';
   S.document.getElementById('imDatum').value = S.tagePlus(heute, -1);
   S.imSpeichern();
   const l = S.imEintraege();
-  pruefe(l.length === 2 && l.every(e => /^im-/.test(e.id) && e.art === 'eintrag' && e.geaendert) && l.filter(e => e.wirkung).length === 1, 'zwei Einträge — einer mit Wirkung');
+  pruefe(l.length === 2 && l.every(e => /^im-/.test(e.id) && e.art === 'eintrag' && e.geaendert), 'zwei Einträge');
+  S.imSicht('tagebuch');
   h = inhalt();
-  pruefe(h.indexOf('Jour fixe') < h.indexOf('Unruhiger Tag') && /<span class="im-w">Ab Dezember weniger Nacharbeit\.<\/span>/.test(h), 'Tagebuch: neueste oben, Wirkung abgesetzt');
+  pruefe(h.indexOf('Jour fixe') < h.indexOf('Unruhiger Tag'), 'Logbuch: neueste oben');
   pruefe(/imNeu\(\)">Schreiben/.test(S.document.getElementById('fuss').innerHTML) && /imSperren\(\)">Sperren/.test(S.document.getElementById('fuss').innerHTML), 'unten: Schreiben, Suchen, Sperren');
   S.imSucheUm(); S.imSuchen('jour');
-  pruefe(/Jour fixe/.test(inhalt()) && !/Unruhiger Tag/.test(inhalt()), 'Suchen findet in Text und Wirkung');
+  pruefe(/Jour fixe/.test(inhalt()) && !/Unruhiger Tag/.test(inhalt()), 'Suchen findet im Text');
   S.imSucheUm();
-  S.imSicht('wirk');
-  h = inhalt();
-  pruefe(/<span class="n">1 \| 1<\/span><span class="t">ohne Bereich/.test(h) && /Ab Dezember weniger/.test(h), 'Wirksamkeit: je Bereich 4 Wochen | Jahr, dazu die letzte Wirkung');
-  S.imNurBereich('');
-  pruefe(S.cl.im.sicht === 'tagebuch' && /Nur ohne Bereich/.test(inhalt()), 'ein Tipp zeigt die Einträge des Bereichs');
-  S.imNurBereich(null);
   /* Sperre */
   S.imSperren();
   h = inhalt();
@@ -13403,7 +13397,112 @@ function impactTest() {
   S.oeffne('today');
   pruefe(!/Jour fixe/.test(inhalt()) && S.CL_ABGL_SAMMLUNGEN.indexOf('impact') < 0, 'die Einträge erscheinen nirgends sonst in CLIE');
   pruefe(/'impact'\]/.test(SKRIPT), 'eigene Sammlung „impact“ — wird abgeglichen');
-  pruefe(/<title>CLIE 0\.155\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.155\.0'/.test(SKRIPT), 'Fassung 0.155.0 im Titel und in APP_VERSION');
+  S.cl.im.offen = false;
+  S.oeffne('uebersicht');
+}
+
+function impactWirkungenTest() {
+  console.log('\n0.156.0 Impact — Wirkungen je Lebensbereich, Einträge optional zugeordnet');
+  if (!CL) { return; }
+  /* Fehlerarten: Bereiche ohne Wirkung bieten kein „+ Wirkung“; eine
+     Wirkung ohne Titel wird angelegt; der Eintrag merkt sich die
+     Zuordnung nicht oder sein Bereich folgt der Wirkung nicht; die
+     Zählung 4 Wochen | Jahr stimmt nicht; abgelegte Wirkungen stehen
+     weiter in der Auswahl; beim Löschen einer Wirkung hängen Einträge
+     an einer Kennung, die es nicht mehr gibt; der alte Freitext
+     „wirkung“ geht beim Bearbeiten verloren (keine Reparatur von außen). */
+  const S = pmFrisch();
+  const heute = S.isoDatum();
+  const b1 = S.katNeuAnlegen('Gesundheit');
+  const b2 = S.katNeuAnlegen('Familie');
+  pruefe(!!b1 && !!b2, 'zwei Lebensbereiche vorhanden');
+  S.DB.impact = [{ id: 'impact-pin', art: 'pin', salz: 'x', pruef: S.imPruefwert('4711', 'x') },
+    { id: 'im-alt', art: 'eintrag', datum: S.tagePlus(heute, -40), text: 'Alter Eintrag', wirkung: 'Freitext von früher', bereich: b2.id, kontext: 'privat' }];
+  S.cl.im.fenster = null; S.cl.im.wfenster = null; S.cl.im.wirkung = ''; S.cl.im.sicht = 'wirk';
+  try { S.localStorage.removeItem('clie-impact-entwurf'); } catch (e) { /* egal */ }
+  S.oeffne('impact');
+  '4711'.split('').forEach(z => S.imTaste(z));
+  pruefe(S.cl.im.offen, 'entsperrt');
+  let h = inhalt();
+  pruefe(/class="an" onclick="imSicht\('wirk'\)">Wirkungen/.test(h) && /imSicht\('tagebuch'\)">Logbuch/.test(h), 'Reiter Wirkungen | Logbuch — Wirkungen zuerst');
+  pruefe(h.indexOf('Gesundheit') >= 0 && h.indexOf('Familie') >= 0 && (h.match(/imWNeu\(/g) || []).length >= 2, 'jeder Bereich mit „+ Wirkung“, auch ohne Wirkung');
+  /* anlegen */
+  S.imWNeu(b1.id);
+  h = inhalt();
+  pruefe(/id="imWTitel"/.test(h) && /id="imWBesch"/.test(h) && new RegExp('value="' + b1.id + '" selected').test(h), 'neue Wirkung: Titel, Beschreibung, Bereich vorbelegt');
+  S.document.getElementById('imWTitel').value = '  ';
+  S.imWSpeichern();
+  pruefe(S.imWirkungen().length === 0 && !!S.cl.im.wfenster, 'ohne Titel keine Wirkung');
+  S.document.getElementById('imWTitel').value = 'Fit für den Halbmarathon';
+  S.document.getElementById('imWBesch').value = 'Drei Läufe pro Woche.';
+  S.document.getElementById('imWKat').value = b1.id;
+  S.imWSpeichern();
+  const w = S.imWirkungen()[0];
+  pruefe(w && /^iw-/.test(w.id) && w.art === 'wirkung' && w.bereich === b1.id && w.beschreibung === 'Drei Läufe pro Woche.' && w.geaendert, 'Wirkung angelegt — in der Sammlung „impact“');
+  h = inhalt();
+  pruefe(/<span class="n">0 \| 0<\/span><span class="t"><b>Fit für den Halbmarathon<\/b><small>Drei Läufe/.test(h), 'steht unter ihrem Bereich mit 0 | 0 und Beschreibung');
+  /* öffnen, schreiben */
+  S.imWOeffnen(w.id);
+  h = inhalt();
+  pruefe(/im-wtitel">Fit für den Halbmarathon/.test(h) && /im-wbesch">Drei Läufe/.test(h) && /Noch kein Eintrag zu dieser Wirkung/.test(h), 'Wirkung geöffnet: Beschreibung, noch keine Einträge');
+  const fuss = S.document.getElementById('fuss').innerHTML;
+  pruefe(/imNeu\(\)">Schreiben/.test(fuss) && /imWBearbeiten\(cl\.im\.wirkung\)">Bearbeiten…/.test(fuss) && /imWZurueck\(\)">Fertig/.test(fuss), 'unten: Schreiben, Bearbeiten…, Fertig');
+  S.imNeu();
+  pruefe(S.cl.im.fenster.wirkungId === w.id && new RegExp('<option value="' + w.id + '" selected>').test(inhalt()) && /<optgroup label="Gesundheit">/.test(inhalt()), 'aus der Wirkung heraus: Zuordnung vorbelegt, nach Bereich gruppiert');
+  S.document.getElementById('imText').value = '12 km ohne Pause.';
+  S.document.getElementById('imDatum').value = heute;
+  S.document.getElementById('imZu').value = w.id;
+  S.imSpeichern();
+  const e1 = S.imEintraege().filter(e => /12 km/.test(e.text))[0];
+  pruefe(e1 && e1.wirkungId === w.id && e1.bereich === b1.id, 'Eintrag zugeordnet — sein Bereich folgt der Wirkung');
+  h = inhalt();
+  pruefe(/12 km ohne Pause/.test(h) && /1 Eintrag in 4 Wochen · 1 dieses Jahr/.test(h) && !/im-chip/.test(h), 'in der Wirkung: der Eintrag, Zählung 1 | 1');
+  S.imWZurueck();
+  pruefe(/<span class="n">1 \| 1<\/span>/.test(inhalt()), 'Übersicht zählt mit');
+  S.imSicht('tagebuch');
+  h = inhalt();
+  pruefe(/<span class="im-chip">Fit für den Halbmarathon<\/span>/.test(h), 'Logbuch: Wirkung klein unter dem Eintrag');
+  pruefe(/<span class="im-w">Freitext von früher<\/span>/.test(h), 'alter Freitext „wirkung“ wird weiter gezeigt');
+  /* alter Eintrag: Freitext bleibt beim Bearbeiten */
+  S.imBearbeiten('im-alt');
+  pruefe(/Früher notierte Wirkung/.test(inhalt()), 'beim Bearbeiten steht der alte Freitext da');
+  S.document.getElementById('imZu').value = '';
+  S.imSpeichern();
+  const alt = S.imEintraege().filter(e => e.id === 'im-alt')[0];
+  pruefe(alt.wirkung === 'Freitext von früher' && alt.bereich === b2.id && !alt.wirkungId, 'gespeichert: Freitext und Bereich bleiben, keine Zuordnung');
+  /* Bereich der Wirkung wechseln: Einträge ziehen mit */
+  S.imWBearbeiten(w.id);
+  S.document.getElementById('imWKat').value = b2.id;
+  S.imWSpeichern();
+  pruefe(S.imWirkung(w.id).bereich === b2.id && S.imEintraege().filter(e => e.id === e1.id)[0].bereich === b2.id, 'Bereich gewechselt — zugeordnete Einträge ziehen mit');
+  /* ablegen */
+  S.imWBearbeiten(w.id);
+  S.document.getElementById('imWAb').checked = true;
+  S.imWSpeichern();
+  S.cl.im.wirkung = ''; S.imSicht('wirk');
+  h = inhalt();
+  pruefe(S.imWirkung(w.id).erledigt === true && !/<b>Fit für den Halbmarathon/.test(h) && /Abgelegte Wirkungen \(1\) zeigen/.test(h), 'abgelegt: aus der Übersicht, unten „Abgelegte zeigen“');
+  S.imNeu();
+  pruefe(!new RegExp('value="' + w.id + '"').test(inhalt()), 'abgelegte Wirkung nicht in der Auswahl für Neues');
+  S.imAbbrechen();
+  S.imBearbeiten(e1.id);
+  pruefe(new RegExp('value="' + w.id + '" selected').test(inhalt()), '… wohl aber bei einem Eintrag, der ihr schon gehört');
+  S.imAbbrechen();
+  /* löschen */
+  S.imWBearbeiten(w.id);
+  S.imWLoeschenFrage();
+  pruefe(/Ihre 1 Eintrag bleibt im Logbuch/.test(inhalt()) && /imWLoeschen\(\)">Ja, löschen/.test(inhalt()), 'Löschen fragt nach und sagt, was mit den Einträgen passiert');
+  S.imWLoeschen();
+  const e1n = S.imEintraege().filter(e => e.id === e1.id)[0];
+  pruefe(!S.imWirkung(w.id) && e1n && !e1n.wirkungId && S.DB.grabsteine.some(g => g.s === 'impact' && g.id === w.id), 'gelöscht — mit Grabstein, Einträge bleiben ohne Zuordnung');
+  /* Sperren mit offenem Wirkungsfenster */
+  S.imWNeu(b1.id);
+  S.document.getElementById('imWTitel').value = 'Halb';
+  S.imSperren();
+  pruefe(!S.cl.im.offen && !/Halb/.test(inhalt()) && S.cl.im.wfenster && S.cl.im.wfenster.titel === 'Halb', 'Sperren mit offenem Wirkungsfenster: nichts zu sehen, Eingabe bleibt');
+  S.cl.im.wfenster = null;
+  pruefe(!/function imNurBereich\(/.test(SKRIPT) && !/id="imWirk"/.test(SKRIPT), 'alte Bereichsansicht und Freitextfeld ausgebaut');
+  pruefe(/<title>CLIE 0\.156\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.156\.0'/.test(SKRIPT), 'Fassung 0.156.0 im Titel und in APP_VERSION');
   S.cl.im.offen = false;
   S.oeffne('uebersicht');
 }
@@ -13423,7 +13522,14 @@ function huellenTest() {
         erst beim Installieren, hier sofort.
      2. Eine Hülle, die auf eine App zeigt, die es nicht (mehr) gibt — dann
         landet man in einem leeren CLIE, ohne dass irgendetwas warnt. */
-  const alle = fs.readdirSync(ORDNER).filter(d => /\.webmanifest$/.test(d) && d !== 'clie.webmanifest');
+  /* Seit Mappen 0.1.0: Eigenständige Apps im selben Ordner (Schreibtisch, Workbench,
+     Wochenkompass, Mappen) haben auch ein Manifest, sind aber keine Hüllen von CLIE.
+     Hülle ist nur, was clie.html#<app> einbettet. */
+  const alle = fs.readdirSync(ORDNER).filter(d => {
+    if (!/\.webmanifest$/.test(d) || d === 'clie.webmanifest') { return false; }
+    const seite = path.join(ORDNER, d.replace(/\.webmanifest$/, '.html'));
+    return !fs.existsSync(seite) || /clie\.html#/.test(fs.readFileSync(seite, 'utf8'));
+  });
   if (!alle.length) {
     warn('keine Hüllen erzeugt — node huellen.js <app> legt welche an');
     return;
@@ -13719,6 +13825,7 @@ function huellenTest() {
   try { vorhabenTest(); } catch (e) { fail('0.154.0 Vorhaben warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { vorhabenNotizenTest(); } catch (e) { fail('0.154.1 Notizen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { impactTest(); } catch (e) { fail('0.155.0 Impact warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { impactWirkungenTest(); } catch (e) { fail('0.156.0 Impact-Wirkungen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
 
   /* ============================================================
      ERGEBNIS
