@@ -64,6 +64,13 @@ function sandbox(start) {
       const id = decodeURIComponent(url).match(/'([^']+)' in parents/)[1];
       return antwort(200, JSON.stringify({ files: drive.ordner[id] || [] }));
     }
+    const einzel = url.match(/drive\/v3\/files\/([^?]+)\?fields=id/);
+    if (einzel) {
+      const id = decodeURIComponent(einzel[1]);
+      const alle = Object.values(drive.ordner).flat().concat(Object.values(drive.einzeln || {}));
+      const f = alle.filter(x => x.id === id)[0];
+      return f ? antwort(200, JSON.stringify(f)) : antwort(404, 'not found');
+    }
     if (/drive\/v3\/files\?q=/.test(url)) { return antwort(200, JSON.stringify({ files: drive.gefunden ? [{ id: 'f1', modifiedTime: stamp() }] : [] })); }
     if (/fields=modifiedTime/.test(url)) { return antwort(200, JSON.stringify({ modifiedTime: stamp() })); }
     if (/alt=media/.test(url)) { return antwort(200, drive.datei); }
@@ -764,21 +771,25 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.S.groesseGeaendert();
     h = inhalt(sb);
     pruefe(sb.S.istQuer() && sb.S.document.body.klassen.has('quer'), 'ab 1200 px: Querformat, Fensterbreite wird beachtet');
+    /* seit 0.5.0: links der Aktendeckel, rechts die Blätter (Deckblatt zuerst) */
     const links = h.slice(h.indexOf('class="blatt links"'), h.indexOf('class="bund"'));
     const rechts = h.slice(h.indexOf('class="blatt rechts"'));
-    pruefe(/class="spread"/.test(h) && /Zielzustand/.test(links) && /Verlauf/.test(links) && /class="verweis"/.test(links), 'Doppelseite: links das Deckblatt');
-    pruefe(/Aufgaben · /.test(rechts) && /Montagetermin|Keine offenen Aufgaben|Angebot unterschreiben/.test(rechts) && /reiterWahl\('aufgaben'\)/.test(rechts) && /reiterWahl\('dokumente'\)/.test(rechts) && !/reiterWahl\('deckblatt'\)/.test(rechts), 'rechts Aufgaben, Trennblätter nur Aufgaben | Dokumente');
+    pruefe(/class="spread"/.test(h) && /class="deckel"/.test(links) && /Zielzustand/.test(rechts) && /Verlauf/.test(rechts) && /class="verweis"/.test(rechts), 'Doppelseite: links Aktendeckel, rechts zuerst das Deckblatt');
+    pruefe(/reiterWahl\('deckblatt'\)/.test(rechts) && /reiterWahl\('aufgaben'\)/.test(rechts) && /reiterWahl\('dokumente'\)/.test(rechts), 'rechts die Trennblätter Deckblatt | Aufgaben | Dokumente');
+    sb.S.reiterWahl('aufgaben');
+    h = inhalt(sb);
+    pruefe(/Aufgaben · /.test(h.slice(h.indexOf('class="blatt rechts"'))) && /class="deckel"/.test(h.slice(0, h.indexOf('class="bund"'))), 'Aufgaben rechts — der Aktendeckel bleibt links');
     sb.S.reiterWahl('dokumente');
     h = inhalt(sb);
-    pruefe(/Zielzustand/.test(h.slice(0, h.indexOf('class="bund"'))) && /Schlüsseldokumente/.test(h.slice(h.indexOf('class="blatt rechts"'))) && /class="t2 an"[^>]*>Dokumente/.test(h), 'Trennblatt Dokumente rechts — das Deckblatt bleibt links stehen');
+    pruefe(/class="deckel"/.test(h.slice(0, h.indexOf('class="bund"'))) && /Schlüsseldokumente/.test(h.slice(h.indexOf('class="blatt rechts"'))) && /class="t2 an"[^>]*>Dokumente/.test(h), 'Trennblatt Dokumente rechts — der Aktendeckel bleibt links');
     sb.S.mappeOeffnen('mp-plan');
     h = inhalt(sb);
-    pruefe(/class="spread"/.test(h) && /Meilensteine/.test(h.slice(0, h.indexOf('class="bund"'))) && /Schlüsseldokumente/.test(h.slice(h.indexOf('class="blatt rechts"'))), 'Plan als Doppelseite: Deckblatt und Dokumente');
+    pruefe(/class="spread"/.test(h) && /class="deckel"/.test(h.slice(0, h.indexOf('class="bund"'))) && /Meilensteine/.test(h.slice(h.indexOf('class="blatt rechts"'))), 'Plan als Doppelseite: Aktendeckel und Deckblatt');
     sb.S.mappeOeffnen('mp-ziele');
     pruefe(/class="spread"/.test(inhalt(sb)), 'Private Ziele als Doppelseite');
     sb.S.mappeOeffnen('mp-dok-a');
     h = inhalt(sb);
-    pruefe(/class="spread"/.test(h) && /Kaufvertrag/.test(h.slice(0, h.indexOf('class="bund"'))) && /Inhalt der Ablage/.test(h.slice(h.indexOf('class="blatt rechts"'))) && !/Inhalt der Ablage/.test(h.slice(0, h.indexOf('class="bund"'))), 'Dokumentenordner: links Schlüsseldokumente, rechts Inhalt der Ablage');
+    pruefe(/class="spread"/.test(h) && /class="deckel"/.test(h.slice(0, h.indexOf('class="bund"'))) && /Kaufvertrag/.test(h.slice(h.indexOf('class="blatt rechts"'))) && /Inhalt der Ablage/.test(h.slice(h.indexOf('class="blatt rechts"'))), 'Dokumentenordner: links Aktendeckel, rechts Schlüsseldokumente und Inhalt der Ablage');
     sb.S.zumRegal();
     h = inhalt(sb);
     pruefe(/<div class="regalwand"><div class="bretter"><section class="fach">/.test(h) && /<aside class="seite">[\s\S]*Vor der Buchstütze/.test(h) && (h.match(/<section class="fach">/g) || []).length >= 4, 'Regal: Bretter als Fächer, Seitenleiste mit Karten und Archiv');
@@ -804,7 +815,77 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.S.matchMedia = undefined;
     sb.S.innerWidth = 1000; sb.S.groesseGeaendert();
     pruefe(!sb.S.document.body.klassen.has('quer'), 'Fenster schmaler gezogen: zurück ins Hochformat');
-    pruefe(/<title>Mappen 0\.4\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.4\.0'/.test(SKRIPT), 'Fassung 0.4.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n15. Aktendeckel mit angehefteten Fotos (0.5.0)');
+  {
+    /* Fehlerarten: die rechte Seite wird von langen Namen aus dem Bild
+       gedrückt; der Deckel lädt ohne Recht oder in einer Schleife; mehr als
+       sechs angeheftet; angeheftete Dateien aus Unterordnern fehlen;
+       Anheften schreibt in Drive. */
+    const ORD = '1AbCdEfGhIjKlMnOp';
+    const b = bestand();
+    b.mappen = [{ id: 'mp-p-pv', art: 'projekt', projektId: 'p-pv', ablage: 'https://drive.google.com/drive/folders/' + ORD, kommentare: { f2: 'Dach Süd, Montage' }, dokumente: [], geaendert: 10 },
+                { id: 'mp-p-lauf', art: 'projekt', projektId: 'p-lauf', ablage: 'onenote:https://x', dokumente: [], geaendert: 10 }];
+    const sb = mitBestand(b);
+    sb.S.innerWidth = 1600;
+    pruefe(/\.spread \.papier\{[^}]*min-width:0/.test(QUELLE), 'Fehler aus 0.4.0 behoben: die rechte Seite schrumpft mit (min-width:0)');
+    sb.S.mappeOeffnen('p-pv');
+    let deckel = () => { const h = inhalt(sb); return h.slice(h.indexOf('class="deckel"'), h.indexOf('class="bund"')); };
+    pruefe(/Mit Google verbinden, um die angehefteten Fotos/.test(deckel()) && sb.drive.listAnzahl === 0, 'nicht verbunden: Hinweis, keine Abfrage');
+    sb.S.mappeOeffnen('p-lauf');
+    pruefe(/Mit einer Ablage in Google Drive lassen sich hier Fotos/.test(deckel()), 'OneNote-Ablage: Hinweis, keine Fotos');
+    sb.drive.ordner[ORD] = [
+      { id: 'sub', name: 'Fotos Bau', mimeType: 'application/vnd.google-apps.folder', modifiedTime: '2026-11-30T10:00:00Z' },
+      { id: 'f1', name: 'Rechnung.pdf', mimeType: 'application/pdf', modifiedTime: '2026-11-29T10:00:00Z' },
+      { id: 'f2', name: 'PXL_1 Dach.jpg', mimeType: 'image/jpeg', modifiedTime: '2026-11-28T10:00:00Z' },
+      { id: 'f3', name: 'PXL_2.jpg', mimeType: 'image/jpeg', modifiedTime: '2026-11-27T10:00:00Z' },
+      { id: 'f4', name: 'PXL_3.jpg', mimeType: 'image/jpeg', modifiedTime: '2026-11-26T10:00:00Z' },
+      { id: 'f5', name: 'PXL_4.jpg', mimeType: 'image/jpeg', modifiedTime: '2026-11-25T10:00:00Z' },
+      { id: 'f6', name: 'PXL_5.jpg', mimeType: 'image/jpeg', modifiedTime: '2026-11-24T10:00:00Z' },
+      { id: 'f7', name: 'PXL_6.jpg', mimeType: 'image/jpeg', modifiedTime: '2026-11-23T10:00:00Z' }];
+    sb.S.sync.token = 't'; sb.S.sync.ablauf = Date.now() + 3600000; sb.S.sync.rechte = 'https://www.googleapis.com/auth/drive.metadata.readonly';
+    sb.S.mappeOeffnen('p-pv');
+    await fertig(Promise.resolve());
+    let d = deckel();
+    pruefe((d.match(/class="foto"/g) || []).length === 4 && /neuesten Fotos aus der Ablage/.test(d) && !/Rechnung/.test(d), 'ohne Auswahl: die vier neuesten Fotos, keine PDFs');
+    pruefe(/class="klammer"/.test(d) && /rotate\(-3deg\)/.test(d) && /<span class="unterschrift">Dach Süd, Montage<\/span>/.test(d) && /<span class="unterschrift">PXL_2<\/span>/.test(d), 'Fotoabzüge mit Büroklammer, schräg; Unterschrift = Kommentar, sonst Name ohne Endung');
+    const n = sb.drive.listAnzahl;
+    sb.S.zeichne(); sb.S.zeichne();
+    pruefe(sb.drive.listAnzahl === n, 'erneutes Zeichnen lädt nicht neu');
+    pruefe(/anheftenFenster\('mp-p-pv'\)">📎 anheften …/.test(d), 'oben: „📎 anheften …“');
+    /* Auswahl */
+    sb.S.anheftenFenster('mp-p-pv');
+    let fh = fenster(sb);
+    pruefe(/Rechnung\.pdf/.test(fh) && !/Fotos Bau/.test(fh) && /höchstens 6/.test(fh), 'Auswahl: Dateien der Ablage (ohne Ordner), höchstens 6');
+    sb.S.anheftenUm('mp-p-pv', 'f1');
+    let m = sb.S.mappeSatz('mp-p-pv');
+    pruefe(m.angeheftet.length === 1 && m.angeheftet[0].id === 'f1' && m.angeheftet[0].name === 'Rechnung.pdf' && sb.S.OFFEN['mappen|mp-p-pv'], 'angeheftet — in der Mappe gemerkt');
+    pruefe(/class="k heft an"[^>]*anheftenUm\('mp-p-pv','f1'\)/.test(fenster(sb)), 'das Fenster zeigt es sofort');
+    d = deckel();
+    pruefe((d.match(/class="foto"/g) || []).length === 1 && /1 angeheftet/.test(d) && /<span class="ic pdf">PDF<\/span>/.test(d), 'eigene Auswahl ersetzt die neuesten Fotos; PDF ohne Bild mit großem Icon');
+    ['f2', 'f3', 'f4', 'f5', 'f6'].forEach(id => sb.S.anheftenUm('mp-p-pv', id));
+    sb.S.anheftenUm('mp-p-pv', 'f7');
+    pruefe(sb.S.mappeSatz('mp-p-pv').angeheftet.length === 6 && /Platz für 6/.test(sb.el('meldung').textContent), 'höchstens sechs — beim siebten ein Hinweis');
+    sb.S.anheftenUm('mp-p-pv', 'f1');
+    pruefe(!sb.S.istAngeheftet(sb.S.mappeSatz('mp-p-pv'), 'f1') && sb.S.mappeSatz('mp-p-pv').angeheftet.length === 5, 'noch einmal 📎 nimmt es ab');
+    sb.S.fensterZu();
+    /* 📎 auch in der Dokumente-Liste */
+    sb.S.reiterWahl('dokumente');
+    await fertig(Promise.resolve());
+    pruefe(/class="k heft an"[^>]*anheftenUm\('mp-p-pv','f2'\)/.test(inhalt(sb)) && /class="k heft"[^>]*anheftenUm\('mp-p-pv','f1'\)/.test(inhalt(sb)), 'in der Dokumente-Liste: 📎 neben ✎ und ★');
+    /* Datei aus einem Unterordner: einzeln geholt */
+    sb.drive.einzeln = { x9: { id: 'x9', name: 'Dach aus Unterordner.jpg', mimeType: 'image/jpeg' } };
+    const m2 = sb.S.mappeSatz('mp-p-pv');
+    m2.angeheftet = [{ id: 'x9', name: 'Dach aus Unterordner.jpg' }];
+    sb.S.reiterWahl('deckblatt');
+    await fertig(Promise.resolve());
+    pruefe(/Dach aus Unterordner/.test(deckel()) && sb.S.ablage.einzeln.x9 && sb.S.ablage.einzeln.x9.id === 'x9', 'angeheftete Datei aus einem Unterordner wird einzeln geholt');
+    pruefe(sb.drive.schreibAnzahl === 0, 'Anheften schreibt nichts in Drive');
+    sb.S.innerWidth = 820; sb.S.zeichne();
+    pruefe(!/class="deckel"/.test(inhalt(sb)), 'hochkant: kein Aktendeckel, alles wie bisher');
+    pruefe(/<title>Mappen 0\.5\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.5\.0'/.test(SKRIPT), 'Fassung 0.5.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.4.0</title>
+<title>Mappen 0.5.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -198,7 +198,24 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 .spread .blatt{position:relative;flex:1 1 0;min-width:0;display:flex}
 .spread .blatt.links{border-radius:8px 0 0 8px;padding:14px 0 14px 14px;box-shadow:0 8px 18px rgba(0,0,0,.25)}
 .spread .blatt.rechts{border-radius:0 8px 8px 0;padding:14px 14px 14px 0;box-shadow:0 8px 18px rgba(0,0,0,.25)}
-.spread .papier{flex:1;min-height:0}
+.spread .papier{flex:1;min-height:0;min-width:0}
+/* Aktendeckel (0.5.0): Innenseite aus Karton, Fotos mit Büroklammern */
+.spread .deckel{flex:1;min-width:0;border-radius:4px 0 0 4px;position:relative;padding:24px 28px 40px;
+  background:#d7b77f;background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 2px,rgba(0,0,0,.025) 2px 4px),radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.18),transparent 60%);
+  box-shadow:inset -12px 0 16px -10px rgba(0,0,0,.3)}
+.deckel .aufdruck{display:flex;justify-content:space-between;align-items:center;gap:10px;font:600 13px Georgia,serif;color:rgba(70,45,15,.6);letter-spacing:1px;text-transform:uppercase}
+.deckel .aufdruck span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.deckel .mini2{background:none;border:1px solid rgba(70,45,15,.35);border-radius:12px;padding:2px 10px;font:12.5px "Segoe UI",sans-serif;letter-spacing:0;text-transform:none;color:rgba(60,40,15,.85);cursor:pointer;white-space:nowrap}
+.deckel .hinweis{color:rgba(60,40,15,.75)}
+.deckel .fotos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 30px;padding:34px 10px 10px}
+.foto{position:relative;background:#fff;padding:9px 9px 30px;box-shadow:2px 4px 10px rgba(0,0,0,.28);border:0;cursor:pointer;text-align:left;font:inherit;width:100%}
+.foto .abzug{display:flex;align-items:center;justify-content:center;aspect-ratio:4/3;background:#eee8dc;overflow:hidden}
+.foto .abzug img{width:100%;height:100%;object-fit:cover;display:block}
+.foto .abzug .ic{transform:scale(2)}
+.foto .unterschrift{position:absolute;left:9px;right:9px;bottom:7px;font:italic 13px Georgia,serif;color:#4a4238;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.foto .klammer{position:absolute;top:-24px;left:30px;width:22px;height:62px;z-index:2;pointer-events:none}
+.deckel .fuss3{position:absolute;right:28px;bottom:12px;font-size:13px;color:rgba(70,45,15,.7)}
+.k.heft{font-size:11px}
 .spread .links .papier{border-radius:4px 0 0 4px;box-shadow:inset -10px 0 14px -10px rgba(0,0,0,.25);padding:26px 32px}
 .spread .rechts .papier{border-radius:0 4px 4px 0;box-shadow:inset 10px 0 14px -10px rgba(0,0,0,.18);padding:26px 32px 26px 36px}
 .spread .rechts .papier > .inhalt-kopf:first-child{margin-top:0}
@@ -214,7 +231,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 <script>
 'use strict';
 /* ============================================================
-   Mappen 0.4.0 — Projektmappen als Ordnerregal
+   Mappen 0.5.0 — Projektmappen als Ordnerregal
 
    Eigene App für PC und iPad (Hochformat). Sie arbeitet auf derselben
    workbench.json in Google Drive wie CLIE:
@@ -240,6 +257,10 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
    - Seit 0.4.0 Querformat ab QUER_AB Pixel Breite (PC): Bretter in zwei
      Spalten mit Seitenleiste, Ordner als Doppelseite (links Deckblatt,
      rechts Aufgaben oder Dokumente), dazu „Vollbild“ (Fullscreen-API).
+   - Seit 0.5.0 liegt quer links der Aktendeckel: Fotoabzüge mit
+     Büroklammern aus der Ablage (m.angeheftet [{id,name}], höchstens 6;
+     ohne Auswahl die neuesten Fotos). Rechts die Blätter mit Deckblatt,
+     Aufgaben und Dokumenten.
    - Seit 0.2.0 zeigt das Trennblatt „Dokumente“ den Inhalt einer Ablage
      in Google Drive. Dafür braucht die App einmal das Recht
      drive.metadata.readonly (Namen und Eckdaten lesen, keine Inhalte,
@@ -252,7 +273,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.4.0';
+var APP_VERSION = '0.5.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -295,7 +316,9 @@ var STEINE = [];       /* hier gelöscht, noch nicht hochgeladen: { s, id, z } *
 var mp = { sicht: 'regal', id: '', reiter: 'deckblatt', jahr: '', filter: 'alle', fenster: null, neuArt: 'projekt', loeschFrage: '' };
 var sync = { token: '', ablauf: 0, rechte: '', dateiId: '', stand: '', laeuft: false, fehler: '', zuletzt: 0, uhr: null, klient: null };
 /* Inhalt der Ablage (0.2.0): je Drive-Ordner die zuletzt geholte Liste; pfad = geöffnete Unterordner */
-var ablage = { cache: {}, laedt: {}, fehler: {}, pfad: [], fuer: '', ansicht: 'liste', bilder: {} };
+var ablage = { cache: {}, laedt: {}, fehler: {}, pfad: [], fuer: '', ansicht: 'liste', bilder: {}, einzeln: {} };
+var DECKEL_MAX = 6;
+var DECKEL_AUTO = 4;
 
 /* ============================================================
    Kleinigkeiten
@@ -1021,14 +1044,14 @@ function ordnerRahmen(inner, deck, reiter, farbe) {
 }
 
 /* Doppelseite (0.4.0): links das Deckblatt, rechts das aufgeschlagene Trennblatt */
-function ordnerDoppel(links, rechts, reiter, aktiv, farbe) {
+function ordnerDoppel(deckel, rechts, reiter, aktiv, farbe) {
   var tabs = reiter.map(function (r, i) {
-    return '<button type="button" class="t' + ((i + 1) % 4) + (aktiv === r[0] ? ' an' : '') + '" onclick="reiterWahl(\'' + r[0] + '\')">' + r[1] + '</button>';
+    return '<button type="button" class="t' + (i % 4) + (aktiv === r[0] ? ' an' : '') + '" onclick="reiterWahl(\'' + r[0] + '\')">' + r[1] + '</button>';
   }).join('');
   var f = farbe || 'var(--schiefer)';
-  return '<div class="spread"><div class="blatt links" style="background:' + f + '"><div class="papier deck">' + links + '</div></div>'
+  return '<div class="spread"><div class="blatt links" style="background:' + f + '"><div class="deckel">' + deckel + '</div></div>'
     + '<div class="bund" style="background-color:' + f + '"><i style="top:180px"></i><i style="top:560px"></i></div>'
-    + '<div class="blatt rechts" style="background:' + f + '"><div class="papier">' + rechts + '</div>'
+    + '<div class="blatt rechts" style="background:' + f + '"><div class="papier' + (aktiv === 'deckblatt' ? ' deck' : '') + '">' + rechts + '</div>'
     + (tabs ? '<div class="trenn">' + tabs + '</div>' : '') + '</div></div>';
 }
 
@@ -1041,9 +1064,8 @@ function ordnerHtml() {
   var reiter = [['deckblatt', 'Deckblatt'], ['aufgaben', 'Aufgaben'], ['dokumente', 'Dokumente']];
   if (!reiter.some(function (r) { return r[0] === mp.reiter; })) { mp.reiter = 'deckblatt'; }
   if (istQuer()) {
-    var rechts = mp.reiter === 'dokumente' ? 'dokumente' : 'aufgaben';
-    return ordnerDoppel(deckblattHtml(p), rechts === 'dokumente' ? dokumenteHtml(mappeLesen(p), p.name) : aufgabenHtml(p),
-      [['aufgaben', 'Aufgaben'], ['dokumente', 'Dokumente']], rechts, farbeVon(projektBereich(p)));
+    var rechts = mp.reiter === 'aufgaben' ? aufgabenHtml(p) : (mp.reiter === 'dokumente' ? dokumenteHtml(mappeLesen(p), p.name) : deckblattHtml(p));
+    return ordnerDoppel(deckelHtml(mappeLesen(p), p.name), rechts, reiter, mp.reiter, farbeVon(projektBereich(p)));
   }
   var inner = mp.reiter === 'aufgaben' ? aufgabenHtml(p) : (mp.reiter === 'dokumente' ? dokumenteHtml(mappeLesen(p), p.name) : deckblattHtml(p));
   return ordnerRahmen(inner, mp.reiter === 'deckblatt', reiter, farbeVon(projektBereich(p)));
@@ -1056,14 +1078,14 @@ function dokOrdnerHtml() {
   var quer = istQuer();
   var h = '<div class="kopf2"><h2>' + esc(m.name) + '</h2><span class="stempel dok">DOKUMENTE</span></div>'
     + '<div class="meta">' + esc(bereichName(dokOrdnerBereich(m)) || 'ohne Bereich') + ' · Dokumentenordner</div>'
-    + (quer ? dokListeHtml(m, m.name, true) : dokumenteHtml(m, m.name, true));
+    + dokumenteHtml(m, m.name, true);
   var her = dokHerkunft(m.id);
   if (her.length) {
     h += '<div class="lbl">Aus abgeschlossenen Mappen</div>' + her.map(function (p) {
       return '<button type="button" class="z1" onclick="mappeOeffnen(\'' + esc(p.id) + '\')"><span>' + esc(p.name) + '</span><span>Archiv ' + esc(archivJahr(p)) + ' ›</span></button>';
     }).join('');
   }
-  if (quer) { return ordnerDoppel(h, ablageInhaltHtml(m), [], '', '#4a4743'); }
+  if (quer) { return ordnerDoppel(deckelHtml(m, m.name), h, [], 'deckblatt', '#4a4743'); }
   return '<div class="ordner" style="background:#4a4743"><div class="mech"></div><span class="ring" style="top:180px"></span><span class="ring" style="top:560px"></span>'
     + '<div class="papier deck"><i class="loch2" style="top:182px"></i><i class="loch2" style="top:562px"></i>' + h + '</div></div>';
 }
@@ -1271,7 +1293,8 @@ function ablageInhaltHtml(m) {
       + (k ? '<span class="kom">' + esc(k) + '</span>' : '') + '</span>'
       + '<span class="d">' + (istDatum(datum) ? esc(kurzDatum(datum) + datum.slice(2, 4)) : '') + '</span>'
       + '<button type="button" class="k" title="Kommentar" onclick="kommentarFenster(\'' + esc(m.id) + '\',\'' + esc(f.id) + '\')">✎</button>'
-      + '<button type="button" class="k' + (schluessel[f.id] ? ' an' : '') + '" title="Schlüsseldokument" onclick="dateiStern(\'' + esc(m.id) + '\',\'' + esc(f.id) + '\')">★</button></div>';
+      + '<button type="button" class="k' + (schluessel[f.id] ? ' an' : '') + '" title="Schlüsseldokument" onclick="dateiStern(\'' + esc(m.id) + '\',\'' + esc(f.id) + '\')">★</button>'
+      + heftKnopfHtml(m, f.id) + '</div>';
   }).join('');
 }
 
@@ -1303,7 +1326,8 @@ function vorschauHtml(m, l, kom, schluessel) {
       + (k ? '<span class="kom">' + esc(k) + '</span>' : '')
       + '<div class="fuss2"><span class="d">' + (istDatum(datum) ? esc(kurzDatum(datum) + datum.slice(2, 4)) : '') + '</span>'
       + '<button type="button" class="k" title="Kommentar" onclick="kommentarFenster(\'' + esc(m.id) + '\',\'' + esc(f.id) + '\')">✎</button>'
-      + '<button type="button" class="k' + (schluessel[f.id] ? ' an' : '') + '" title="Schlüsseldokument" onclick="dateiStern(\'' + esc(m.id) + '\',\'' + esc(f.id) + '\')">★</button></div></div></div>';
+      + '<button type="button" class="k' + (schluessel[f.id] ? ' an' : '') + '" title="Schlüsseldokument" onclick="dateiStern(\'' + esc(m.id) + '\',\'' + esc(f.id) + '\')">★</button>'
+      + heftKnopfHtml(m, f.id) + '</div></div></div>';
   }).join('') + '</div>';
 }
 
@@ -1337,6 +1361,111 @@ function bildFehlt(id) {
   zeichne();
 }
 
+/* ============================================================
+   Aktendeckel (0.5.0)
+   ============================================================ */
+function angeheftet(m) { return (Array.isArray(m.angeheftet) ? m.angeheftet : []).filter(function (x) { return x && x.id; }); }
+function istAngeheftet(m, fid) { return angeheftet(m).some(function (x) { return x.id === fid; }); }
+function heftKnopfHtml(m, fid) {
+  return '<button type="button" class="k heft' + (istAngeheftet(m, fid) ? ' an' : '') + '" title="auf den Aktendeckel heften" onclick="anheftenUm(\'' + esc(m.id) + '\',\'' + esc(fid) + '\')">📎</button>';
+}
+
+/* Was auf dem Deckel liegt: die angehefteten Dateien, sonst die neuesten Fotos der Ablage. null = lädt noch */
+function deckelStuecke(m) {
+  var wurzel = ordnerIdAus(m.ablage);
+  var eigene = angeheftet(m);
+  if (eigene.length) {
+    return eigene.slice(0, DECKEL_MAX).map(function (x) {
+      var f = ablageDatei(x.id);
+      if (!f) { einzelnHolen(x.id); return { id: x.id, name: x.name || '…' }; }
+      return f;
+    });
+  }
+  var l = ablage.cache[wurzel];
+  if (!l) { ablageLaden(wurzel); return null; }
+  return l.filter(function (f) { return /^image\//.test(String(f.mimeType || '')); }).slice(0, DECKEL_AUTO);
+}
+
+function einzelnHolen(id) {
+  if (ablage.einzeln[id] !== undefined || !hatMetaRecht()) { return Promise.resolve(false); }
+  ablage.einzeln[id] = 'laedt';
+  var url = 'https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id)
+    + '?fields=' + encodeURIComponent('id,name,mimeType,modifiedTime,webViewLink,hasThumbnail,thumbnailLink') + '&supportsAllDrives=true';
+  return window.fetch(url, { headers: kopf() }).then(pruefen).then(function (a) { return a.json(); }).then(function (f) {
+    ablage.einzeln[id] = (f && f.id) ? f : { id: id, name: '(nicht gefunden)' };
+    zeichne();
+    return true;
+  }).catch(function () {
+    ablage.einzeln[id] = { id: id, name: '(nicht gefunden)' };
+    zeichne();
+    return false;
+  });
+}
+
+var DECKEL_DREHUNG = [-3, 2.5, 1.5, -2, 2, -1.5];
+var KLAMMER_SVG = '<svg class="klammer" viewBox="0 0 22 62" aria-hidden="true"><path d="M6 40 V8 a5 5 0 0 1 10 0 V48 a7 7 0 0 1 -14 0 V14" fill="none" stroke="#9aa0a6" stroke-width="2.6" stroke-linecap="round"/>'
+  + '<path d="M6 40 V8 a5 5 0 0 1 10 0 V48 a7 7 0 0 1 -14 0 V14" fill="none" stroke="#e8ecef" stroke-width="1" stroke-linecap="round"/></svg>';
+
+function deckelHtml(m, titel) {
+  var wurzel = ordnerIdAus(m.ablage);
+  var kann = !!wurzel && hatMetaRecht();
+  var h = '<div class="aufdruck"><span>' + esc(titel) + '</span>'
+    + (kann ? '<button type="button" class="mini2" onclick="anheftenFenster(\'' + esc(m.id) + '\')">📎 anheften …</button>' : '') + '</div>';
+  if (!wurzel) { return h + '<p class="hinweis">Mit einer Ablage in Google Drive lassen sich hier Fotos und Dokumente anheften.</p>'; }
+  if (!tokenGueltig()) { return h + '<p class="hinweis">Mit Google verbinden, um die angehefteten Fotos zu sehen.</p>'; }
+  if (!hatMetaRecht()) { return h + '<p class="hinweis">Für die Fotos braucht die App das Recht, Namen und Eckdaten deiner Drive-Dateien zu lesen.</p><button type="button" class="mini2" onclick="anmelden(true)">Inhalt anzeigen …</button>'; }
+  var stuecke = deckelStuecke(m);
+  if (stuecke === null) { return h + '<p class="hinweis">lädt …</p>'; }
+  if (!stuecke.length) { return h + '<p class="hinweis">Noch nichts angeheftet — „📎 anheften …“ oder Fotos in die Ablage legen.</p>'; }
+  var kom = (m.kommentare && typeof m.kommentare === 'object') ? m.kommentare : {};
+  var eigene = angeheftet(m).length;
+  return h + '<div class="fotos">' + stuecke.map(function (f, i) {
+    var unter = String(kom[f.id] || '').trim() || String(f.name || '').replace(/\.[a-z0-9]{2,4}$/i, '');
+    return '<button type="button" class="foto" style="transform:rotate(' + DECKEL_DREHUNG[i % DECKEL_DREHUNG.length] + 'deg)" onclick="dateiOeffnen(\'' + esc(f.id) + '\')">'
+      + KLAMMER_SVG + '<span class="abzug">' + bildHtml(f, dateiArt(f)) + '</span><span class="unterschrift">' + esc(unter) + '</span></button>';
+  }).join('') + '</div><span class="fuss3">' + (eigene ? eigene + ' angeheftet' : 'die neuesten Fotos aus der Ablage') + '</span>';
+}
+
+/* Auswahl: bis zu sechs Dateien der Ablage */
+function anheftenFenster(mid) {
+  var m = dokumentTraeger(mid, false);
+  if (!m) { return; }
+  var wurzel = ordnerIdAus(m.ablage);
+  var l = ablage.cache[wurzel];
+  var h = '<h3>Auf den Aktendeckel heften</h3><p class="hinweis" style="margin:0 0 10px">Bilder und Dokumente aus der Ablage — höchstens ' + DECKEL_MAX + '. Ohne Auswahl liegen die neuesten Fotos obenauf.</p>';
+  if (!l) {
+    h += '<p class="hinweis">lädt …</p>';
+    ablageLaden(wurzel).then(function () { if (mp.fenster && mp.fenster.anheften === mid) { anheftenFenster(mid); } });
+  } else {
+    var zeilen = l.filter(function (f) { return dateiArt(f)[0] !== 'ord'; });
+    angeheftet(m).forEach(function (x) { if (!zeilen.some(function (f) { return f.id === x.id; })) { zeilen.push(ablageDatei(x.id) || { id: x.id, name: x.name }); } });
+    h += zeilen.length ? zeilen.map(function (f) {
+      var art = dateiArt(f);
+      return '<div class="datei"><span class="ic ' + art[0] + '">' + esc(art[1]) + '</span><span class="t"><span class="n">' + esc(f.name) + '</span></span>' + heftKnopfHtml(m, f.id) + '</div>';
+    }).join('') : '<p class="hinweis">In der Ablage liegen noch keine Dateien.</p>';
+  }
+  h += '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="fensterZu()">Fertig</button></div>';
+  mp.fenster = { html: h, anheften: mid };
+  fensterZeichnen();
+}
+
+function anheftenUm(mid, fid) {
+  var m = dokumentTraeger(mid, true);
+  var f = ablageDatei(fid);
+  if (!m) { return; }
+  var l = angeheftet(m);
+  if (l.some(function (x) { return x.id === fid; })) {
+    m.angeheftet = l.filter(function (x) { return x.id !== fid; });
+  } else {
+    if (l.length >= DECKEL_MAX) { melde('Auf dem Deckel ist Platz für ' + DECKEL_MAX + ' — erst eins abnehmen.', 'warn'); return; }
+    l.push({ id: fid, name: f ? String(f.name || '').slice(0, 160) : '' });
+    m.angeheftet = l;
+  }
+  merken('mappen', m);
+  if (mp.fenster && mp.fenster.anheften === mid) { anheftenFenster(mid); }
+  zeichne();
+}
+
 function ablageLaden(id) {
   if (!id || ablage.laedt[id] || !hatMetaRecht()) { return Promise.resolve(false); }
   ablage.laedt[id] = true;
@@ -1365,6 +1494,7 @@ function ablageNeuLaden() {
 function ablageDatei(id) {
   var f = null;
   Object.keys(ablage.cache).forEach(function (k) { (ablage.cache[k] || []).forEach(function (x) { if (x.id === id) { f = x; } }); });
+  if (!f && ablage.einzeln[id] && typeof ablage.einzeln[id] === 'object') { f = ablage.einzeln[id]; }
   return f;
 }
 function ablageUnterordner(id) {
@@ -1437,7 +1567,10 @@ function planHtml() {
   var m = sonderMappe(PLAN_ID);
   var reiter = [['deckblatt', 'Deckblatt'], ['dokumente', 'Dokumente']];
   if (!reiter.some(function (r) { return r[0] === mp.reiter; })) { mp.reiter = 'deckblatt'; }
-  if (mp.reiter === 'dokumente' && !istQuer()) { return ordnerRahmen(dokumenteHtml(m, m.name), false, reiter, 'var(--grau)'); }
+  if (mp.reiter === 'dokumente') {
+    return istQuer() ? ordnerDoppel(deckelHtml(m, m.name), dokumenteHtml(m, m.name), reiter, 'dokumente', 'var(--grau)')
+                     : ordnerRahmen(dokumenteHtml(m, m.name), false, reiter, 'var(--grau)');
+  }
   var drin = liste('projekte').filter(function (p) { var x = mappeVon(p); return x && x.imPlan && !istArchiviert(p); });
   var h = '<div class="kopf2"><h2>' + esc(m.name) + '</h2><span class="stempel">LÄUFT</span></div><div class="meta">' + esc(m.jahr || '') + ' · Reviews als Meilensteine</div>'
     + '<div class="lbl">Zielzustand</div>' + (String(m.zielzustand || '').trim() ? '<div class="ziel">' + esc(m.zielzustand) + '</div>' : '<div class="ziel leer">Noch nicht beschrieben — „Bearbeiten …“</div>')
@@ -1451,7 +1584,7 @@ function planHtml() {
     + '<div class="lbl">Dokumente</div>' + dokVerweisHtml(m)
     + '<div class="knopfreihe"><button type="button" class="knopf" onclick="meilensteinFenster(\'mappen\',\'' + PLAN_ID + '\',\'\')">+ Meilenstein</button>'
     + '<button type="button" class="knopf" onclick="mappeBearbeiten(\'' + PLAN_ID + '\')">Bearbeiten …</button></div>';
-  if (istQuer()) { return ordnerDoppel(h, dokumenteHtml(m, m.name), [['dokumente', 'Dokumente']], 'dokumente', 'var(--grau)'); }
+  if (istQuer()) { return ordnerDoppel(deckelHtml(m, m.name), h, reiter, 'deckblatt', 'var(--grau)'); }
   return ordnerRahmen(h, true, reiter, 'var(--grau)');
 }
 
@@ -1460,7 +1593,10 @@ function zieleHtml() {
   var m = sonderMappe(ZIELE_ID);
   var reiter = [['deckblatt', 'Deckblatt'], ['dokumente', 'Dokumente']];
   if (!reiter.some(function (r) { return r[0] === mp.reiter; })) { mp.reiter = 'deckblatt'; }
-  if (mp.reiter === 'dokumente' && !istQuer()) { return ordnerRahmen(dokumenteHtml(m, m.name), false, reiter, 'var(--sand)'); }
+  if (mp.reiter === 'dokumente') {
+    return istQuer() ? ordnerDoppel(deckelHtml(m, m.name), dokumenteHtml(m, m.name), reiter, 'dokumente', 'var(--sand)')
+                     : ordnerRahmen(dokumenteHtml(m, m.name), false, reiter, 'var(--sand)');
+  }
   var z = privateZiele().sort(function (a, b) { return String(a.zieltermin || '9999') < String(b.zieltermin || '9999') ? -1 : 1; });
   var h = '<div class="kopf2"><h2>' + esc(m.name) + '</h2></div><div class="meta">' + z.length + (z.length === 1 ? ' Ziel' : ' Ziele') + ' · dieselben wie in CLIE</div>'
     + (String(m.zielzustand || '').trim() ? '<div class="ziel">' + esc(m.zielzustand) + '</div>' : '')
@@ -1475,7 +1611,7 @@ function zieleHtml() {
     + '<div class="lbl">Dokumente</div>' + dokVerweisHtml(m)
     + '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="zielFenster(\'\')">+ Ziel</button>'
     + '<button type="button" class="knopf" onclick="mappeBearbeiten(\'' + ZIELE_ID + '\')">Bearbeiten …</button></div>';
-  if (istQuer()) { return ordnerDoppel(h, dokumenteHtml(m, m.name), [['dokumente', 'Dokumente']], 'dokumente', 'var(--sand)'); }
+  if (istQuer()) { return ordnerDoppel(deckelHtml(m, m.name), h, reiter, 'deckblatt', 'var(--sand)'); }
   return ordnerRahmen(h, true, reiter, 'var(--sand)');
 }
 
