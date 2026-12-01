@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.5.1</title>
+<title>Mappen 0.5.2</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -55,12 +55,14 @@ main{max-width:900px;margin:0 auto;padding:20px 22px 40px}
 .wahl2 b{display:block;font:600 15px Georgia,serif;margin-bottom:2px}
 /* Seit 0.1.1: großes Schild über fast den ganzen Rücken. Eigener Rückentext (kurz) groß und
    einzeilig bzw. zweizeilig; sonst der Projektname von oben, bis zu drei Zeilen, mit „…“. */
-.ruecken .schild{position:absolute;left:6px;right:6px;top:8px;bottom:44px;background:var(--papier);border:1px solid rgba(0,0,0,.2);border-radius:2px;padding:5px 1px;overflow:hidden;color:var(--tinte);text-align:start}
-.ruecken.mitjahr .schild{bottom:60px}
-.ruecken .schild span{display:block;overflow:hidden;writing-mode:vertical-rl;transform:rotate(180deg);height:100%;font:600 12px/1.15 "Segoe UI",system-ui,sans-serif;overflow-wrap:anywhere}
-.ruecken .schild.eigen{display:flex;align-items:center;justify-content:center;padding:4px 2px}
-.ruecken .schild.eigen span{display:block;height:auto;max-height:100%;font:600 16px/1.1 Georgia,serif;white-space:nowrap;text-overflow:ellipsis;text-align:center}
-.ruecken .schild.eigen.lang span{white-space:normal;font-size:13.5px;text-overflow:clip}
+.ruecken .schild{position:absolute;left:6px;right:6px;top:8px;bottom:44px;background:var(--papier);border:1px solid rgba(0,0,0,.2);border-radius:2px;overflow:hidden;color:var(--tinte);--sh:118px;--sw:50px}
+.ruecken.breit .schild{--sw:58px}
+.ruecken.schmal .schild{--sw:42px}
+.ruecken.mitjahr .schild{bottom:60px;--sh:102px}
+/* 0.5.2: waagerechter Text in festem Kasten, als Ganzes gedreht — kein writing-mode (Safari/iPad zeigte ihn mit 0 px Breite) */
+.ruecken .schild span{position:absolute;left:50%;top:50%;box-sizing:border-box;width:var(--sh);height:var(--sw);margin:calc(var(--sw) / -2) 0 0 calc(var(--sh) / -2);padding:2px 6px;transform:rotate(-90deg);display:flex;align-items:center;justify-content:flex-start;text-align:start;overflow:hidden;font:600 12px/1.15 "Segoe UI",system-ui,sans-serif;overflow-wrap:anywhere}
+.ruecken .schild.eigen span{justify-content:center;text-align:center;font:600 16px/1.1 Georgia,serif;white-space:nowrap}
+.ruecken .schild.eigen.lang span{white-space:normal;overflow-wrap:normal;font-size:13.5px}
 .ruecken .loch{position:absolute;left:50%;bottom:16px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:rgba(0,0,0,.28);box-shadow:inset 0 2px 3px rgba(0,0,0,.4)}
 .ruecken .jahr{position:absolute;left:0;right:0;bottom:42px;text-align:center;font:600 11px "Segoe UI",sans-serif;color:rgba(0,0,0,.55)}
 .stuetze{position:relative;flex:0 0 8px;height:172px;margin:0 4px 0 2px}
@@ -231,7 +233,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 <script>
 'use strict';
 /* ============================================================
-   Mappen 0.5.1 — Projektmappen als Ordnerregal
+   Mappen 0.5.2 — Projektmappen als Ordnerregal
 
    Eigene App für PC und iPad (Hochformat). Sie arbeitet auf derselben
    workbench.json in Google Drive wie CLIE:
@@ -273,7 +275,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.5.1';
+var APP_VERSION = '0.5.2';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */

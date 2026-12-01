@@ -903,7 +903,27 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.S.innerWidth = 1180; sb.S.innerHeight = 820; sb.S.groesseGeaendert();
     pruefe(sb.S.document.body.klassen.has('quer'), 'Drehen zeichnet neu im Querformat');
     pruefe(/addEventListener\('orientationchange', groesseGeaendert\)/.test(SKRIPT), 'reagiert auch auf das Drehen selbst');
-    pruefe(/<title>Mappen 0\.5\.1<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.5\.1'/.test(SKRIPT), 'Fassung 0.5.1 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n17. Rückenschilder auf dem iPad (0.5.2)');
+  {
+    /* Fehlerart: senkrechter Text per writing-mode bekam in Safari/iPad 0 px Breite —
+       die Rücken waren leer, nur eigene Rückenschilder (anders gebaut) waren lesbar;
+       „12-Monats-Plan“ wurde nicht umbrochen und abgeschnitten. */
+    const sb = mitBestand();
+    sb.S.innerWidth = 820; sb.S.innerHeight = 1180; sb.S.zumRegal();
+    const html = inhalt(sb);
+    const schilder = [...html.matchAll(/<span class="schild[^"]*"><span>([^<]*)<\/span><\/span>/g)].map(x => x[1]);
+    const ruecken = (html.match(/class="ruecken /g) || []).length;
+    pruefe(ruecken > 0 && schilder.length === ruecken, 'jeder Rücken hat ein Schild (' + schilder.length + ' von ' + ruecken + ')');
+    pruefe(schilder.every(t => t.trim().length > 0), 'kein Rückenschild ist leer');
+    const css = (QUELLE.match(/<style>[\s\S]*?<\/style>/) || [''])[0];
+    const schildRegeln = css.replace(/\/\*[\s\S]*?\*\//g, '').split('}').filter(r => /\.ruecken[^{]*\.schild/.test(r));
+    pruefe(schildRegeln.length > 0 && schildRegeln.every(r => !/writing-mode/.test(r)), 'Rückenschilder ohne writing-mode');
+    pruefe(schildRegeln.some(r => /rotate\(-90deg\)/.test(r) && /width:var\(--sh\)/.test(r) && /height:var\(--sw\)/.test(r)), 'Schildtext liegt in einem Kasten fester Größe und wird gedreht');
+    pruefe(schildRegeln.some(r => /\.eigen\.lang/.test(r) && /white-space:normal/.test(r)), 'lange eigene Schilder (z. B. „12-Monats-Plan“) werden umbrochen');
+    pruefe(/<title>Mappen 0\.5\.2<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.5\.2'/.test(SKRIPT), 'Fassung 0.5.2 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
