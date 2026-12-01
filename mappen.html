@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.1.1</title>
+<title>Mappen 0.3.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -44,6 +44,15 @@ main{max-width:900px;margin:0 auto;padding:20px 22px 40px}
 .ruecken.breit{flex-basis:72px}
 .ruecken.schmal{flex-basis:56px}
 .ruecken.ruht{opacity:.62}
+/* Dokumentenordner (0.3.0): grau marmoriert, unten ein Band in der Farbe des Bereichs */
+.ruecken.marmor{background-color:#4a4743 !important;background-image:radial-gradient(ellipse at 20% 30%,rgba(255,255,255,.18) 0 18%,transparent 19%),radial-gradient(ellipse at 70% 60%,rgba(255,255,255,.12) 0 22%,transparent 23%),radial-gradient(ellipse at 40% 85%,rgba(255,255,255,.15) 0 15%,transparent 16%) !important;background-size:30px 46px !important}
+.ruecken .band{position:absolute;left:0;right:0;bottom:40px;height:6px}
+.stempel.dok{border-color:#4a4743;color:#4a4743}
+.herkunft{font-size:12px;color:var(--leise);margin-left:6px}
+.wahl2{display:flex;gap:10px;margin:6px 0 4px}
+.wahl2 button{flex:1;display:flex;flex-direction:column;justify-content:flex-start;text-align:left;border:2px solid #b9b09f;border-radius:8px;padding:10px 12px;background:#fff;font-size:14px;cursor:pointer;line-height:1.35}
+.wahl2 button.an{border-color:var(--tinte);box-shadow:0 0 0 1px var(--tinte)}
+.wahl2 b{display:block;font:600 15px Georgia,serif;margin-bottom:2px}
 /* Seit 0.1.1: großes Schild über fast den ganzen Rücken. Eigener Rückentext (kurz) groß und
    einzeilig bzw. zweizeilig; sonst der Projektname von oben, bis zu drei Zeilen, mit „…“. */
 .ruecken .schild{position:absolute;left:6px;right:6px;top:8px;bottom:44px;background:var(--papier);border:1px solid rgba(0,0,0,.2);border-radius:2px;padding:5px 1px;overflow:hidden;color:var(--tinte);text-align:start}
@@ -123,6 +132,23 @@ main{max-width:900px;margin:0 auto;padding:20px 22px 40px}
 .ablage small{display:block;color:var(--leise);font-size:13px;overflow-wrap:anywhere}
 .ablage.fehlt{border-color:#d9b08f}
 .hinweis{color:var(--leise);font-size:13.5px;margin:10px 0 0}
+/* Inhalt der Ablage (0.2.0): eine Zeile je Datei, Kommentar klein darunter */
+.inhalt-kopf{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.inhalt-kopf button{background:none;border:0;color:var(--leise);font-size:13px;cursor:pointer;padding:0}
+.pfad{font-size:13px;color:var(--leise);margin:0 0 4px}
+.pfad button{background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer;font-size:13px}
+.datei{display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid #efe9dc;min-height:32px}
+.datei .ic{flex:0 0 20px;height:24px;border-radius:2px;font:700 7.5px/1 "Segoe UI",sans-serif;color:#fff;display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px;letter-spacing:.2px}
+.datei .ic.pdf{background:#c0473b}.datei .ic.doc{background:#4a7bd0}.datei .ic.xls{background:#3f8f5a}.datei .ic.ppt{background:#d0843a}
+.datei .ic.bild{background:#6aa07a}.datei .ic.sonst{background:#8c867b}.datei .ic.ord{background:var(--kraft);height:16px;margin-top:2px;position:relative}
+.datei .ic.ord:before{content:"";position:absolute;left:2px;top:-4px;width:9px;height:4px;border-radius:2px 2px 0 0;background:inherit}
+.datei .t{flex:1;min-width:0;cursor:pointer}
+.datei .n{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14.5px}
+.datei .n.stern:after{content:" ★";color:var(--brett2);font-size:12px}
+.datei .kom{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:italic 13px/1.3 Georgia,serif;color:#5a5348}
+.datei .d{flex:0 0 auto;color:var(--leise);font-size:12.5px;font-variant-numeric:tabular-nums}
+.datei .k{flex:0 0 26px;height:24px;border:1px solid #c8bfae;background:#fff;border-radius:4px;font-size:12px;padding:0;cursor:pointer}
+.datei .k.an{background:var(--brett2);border-color:var(--brett2);color:#fff}
 
 /* ---------- Fenster ---------- */
 .schleier{position:fixed;inset:0;background:rgba(30,26,22,.45);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:60px 16px 16px;overflow:auto}
@@ -147,7 +173,7 @@ main{max-width:900px;margin:0 auto;padding:20px 22px 40px}
 <script>
 'use strict';
 /* ============================================================
-   Mappen 0.1.1 — Projektmappen als Ordnerregal
+   Mappen 0.3.0 — Projektmappen als Ordnerregal
 
    Eigene App für PC und iPad (Hochformat). Sie arbeitet auf derselben
    workbench.json in Google Drive wie CLIE:
@@ -158,7 +184,18 @@ main{max-width:900px;margin:0 auto;padding:20px 22px 40px}
    - Was nur die Mappe braucht, steht in der eigenen Sammlung „mappen“:
      { id:'mp-<projektId>', art:'projekt', projektId, zielzustand,
        ablage, leitdoc, dokumente[], imPlan, zielId, vorgezogen, archiv,
-       ruecken (seit 0.1.1: kurzer Rückentext) }.
+       ruecken (seit 0.1.1: kurzer Rückentext),
+       kommentare { <Drive-Datei-Id>: Text } (seit 0.2.0) }.
+   - Seit 0.3.0 Dokumentenordner: reine Ablage ohne Ende, nur in „mappen“
+     { id:'mp-dok-…', art:'dokumente', name, ruecken, bereich, ablage,
+       dokumente[], kommentare }. Kein Projekt, also nicht in CLIE, nie im
+     Archiv. Beim Archivieren einer Projektmappe kann sie „übergegangen in“
+     einen Dokumentenordner sein (archiv.dokOrdner); ihre Schlüsseldokumente
+     wandern auf Wunsch als Abschrift mit (dokument.herkunft).
+   - Seit 0.2.0 zeigt das Trennblatt „Dokumente“ den Inhalt einer Ablage
+     in Google Drive. Dafür braucht die App einmal das Recht
+     drive.metadata.readonly (Namen und Eckdaten lesen, keine Inhalte,
+     nichts ändern). Kommentare zu Dateien stehen in der Mappe, nicht in Drive.
      Dazu zwei feste Mappen: 'mp-plan' (12-Monats-Plan) und 'mp-ziele'
      (Private Ziele, Inhalt aus DB.ziele).
    - Abgleich datensatzweise: Vor dem Hochladen wird der frische
@@ -167,9 +204,12 @@ main{max-width:900px;margin:0 auto;padding:20px 22px 40px}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.1.1';
+var APP_VERSION = '0.3.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
+/* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
+var DRIVE_META = 'https://www.googleapis.com/auth/drive.metadata.readonly';
+var LS_META = 'mappen-meta';
 var GIS_URL = 'https://accounts.google.com/gsi/client';
 var DRIVE_DATEI = 'workbench.json';
 var LS_ROH = 'mappen-roh';
@@ -180,6 +220,7 @@ var VORZIEH_TAGE = 14;
 var ABGLEICH_VERZUG = 1500;
 var HOLEN_TAKT = 60000;
 var PLAN_ID = 'mp-plan';
+var DOK_PREFIX = 'mp-dok-';
 var ZIELE_ID = 'mp-ziele';
 var ARBEIT = 'kb-arbeit';
 /* Wie in CLIE, falls die Datei noch keine Lebensbereiche hat */
@@ -197,8 +238,10 @@ var ZUSTAENDE = [['laufend', 'läuft'], ['ruht', 'ruht']];
 var ROH = {};          /* die workbench.json, wie zuletzt geholt — mit den eigenen Änderungen darin */
 var OFFEN = {};        /* 's|id' → true: hier geändert, noch nicht hochgeladen */
 var STEINE = [];       /* hier gelöscht, noch nicht hochgeladen: { s, id, z } */
-var mp = { sicht: 'regal', id: '', reiter: 'deckblatt', jahr: '', filter: 'alle', fenster: null };
-var sync = { token: '', ablauf: 0, dateiId: '', stand: '', laeuft: false, fehler: '', zuletzt: 0, uhr: null, klient: null };
+var mp = { sicht: 'regal', id: '', reiter: 'deckblatt', jahr: '', filter: 'alle', fenster: null, neuArt: 'projekt', loeschFrage: '' };
+var sync = { token: '', ablauf: 0, rechte: '', dateiId: '', stand: '', laeuft: false, fehler: '', zuletzt: 0, uhr: null, klient: null };
+/* Inhalt der Ablage (0.2.0): je Drive-Ordner die zuletzt geholte Liste; pfad = geöffnete Unterordner */
+var ablage = { cache: {}, laedt: {}, fehler: {}, pfad: [], fuer: '' };
 
 /* ============================================================
    Kleinigkeiten
@@ -326,6 +369,21 @@ function aktiveMappen() {
 }
 function archivierteMappen() {
   return liste('projekte').filter(function (p) { return p && p.id && istArchiviert(p) && passtFilter(p); });
+}
+
+/* ---------- Dokumentenordner (0.3.0) ---------- */
+function istDokId(id) { return String(id || '').indexOf(DOK_PREFIX) === 0; }
+function dokOrdnerAlle() {
+  return liste('mappen').filter(function (m) { return m && m.art === 'dokumente' && istDokId(m.id) && String(m.name || '').trim(); });
+}
+function dokOrdnerBereich(m) { return (m.bereich && bereichName(m.bereich)) ? m.bereich : ''; }
+function dokPasstFilter(m) {
+  if (mp.filter === 'alle') { return true; }
+  return (mp.filter === 'beruf') === istArbeit(dokOrdnerBereich(m));
+}
+/* Welche archivierten Projektmappen in diesen Dokumentenordner übergegangen sind */
+function dokHerkunft(id) {
+  return liste('projekte').filter(function (p) { var m = mappeVon(p); return m && m.archiv && m.archiv.dokOrdner === id; });
 }
 
 function privateZiele() {
@@ -459,7 +517,7 @@ function tokenGueltig() { return !!sync.token && sync.ablauf > Date.now(); }
 function tokenAusSitzung() {
   try {
     var w = JSON.parse(window.sessionStorage.getItem(SS_TOKEN) || 'null');
-    if (w && w.t && w.a > Date.now()) { sync.token = w.t; sync.ablauf = w.a; return true; }
+    if (w && w.t && w.a > Date.now()) { sync.token = w.t; sync.ablauf = w.a; sync.rechte = w.r || ''; return true; }
   } catch (e) { /* egal */ }
   return false;
 }
@@ -476,7 +534,14 @@ function gisLaden() {
   });
 }
 
-function anmelden() {
+function metaGewuenscht() {
+  try { return window.localStorage.getItem(LS_META) === '1'; } catch (e) { return false; }
+}
+function hatMetaRecht() { return tokenGueltig() && String(sync.rechte || '').indexOf(DRIVE_META) >= 0; }
+
+/* mitMeta: zusätzlich das Recht, Ordner aufzulisten (einmal von Hand, danach jedes Mal mit) */
+function anmelden(mitMeta) {
+  var meta = mitMeta === true || metaGewuenscht();
   return gisLaden().then(function () {
     return new Promise(function (fertig) {
       if (!sync.klient) {
@@ -486,7 +551,9 @@ function anmelden() {
         if (a && a.access_token) {
           sync.token = a.access_token;
           sync.ablauf = Date.now() + (Number(a.expires_in) || 3600) * 1000;
-          try { window.sessionStorage.setItem(SS_TOKEN, JSON.stringify({ t: sync.token, a: sync.ablauf })); } catch (e) { /* egal */ }
+          sync.rechte = String(a.scope || '');
+          if (sync.rechte.indexOf(DRIVE_META) >= 0) { try { window.localStorage.setItem(LS_META, '1'); } catch (e) { /* egal */ } }
+          try { window.sessionStorage.setItem(SS_TOKEN, JSON.stringify({ t: sync.token, a: sync.ablauf, r: sync.rechte })); } catch (e) { /* egal */ }
           try { window.localStorage.setItem(LS_ANGEMELDET, '1'); } catch (e) { /* egal */ }
           fertig(true);
         } else {
@@ -497,7 +564,9 @@ function anmelden() {
       sync.klient.error_callback = function () { melde('Anmeldung nicht abgeschlossen.', 'warn'); fertig(false); };
       var warSchon = false;
       try { warSchon = window.localStorage.getItem(LS_ANGEMELDET) === '1'; } catch (e) { warSchon = false; }
-      sync.klient.requestAccessToken({ prompt: warSchon ? '' : 'consent' });
+      var anfrage = { prompt: (warSchon && !(mitMeta === true && !metaGewuenscht())) ? '' : 'consent' };
+      if (meta) { anfrage.scope = SCOPES + ' ' + DRIVE_META; anfrage.include_granted_scopes = true; }
+      sync.klient.requestAccessToken(anfrage);
     });
   }).then(function (gut) {
     if (gut) { abgleichen(); }
@@ -728,16 +797,15 @@ function regalHtml() {
   h += brettHtml(rueckenHtml(plan.name || '12-Monats-Plan', 'var(--grau)', 'mappeOeffnen(\'' + PLAN_ID + '\')', 'breit', plan.jahr || '', true)
     + (mp.filter === 'beruf' ? '' : rueckenHtml(ziele.name || 'Private Ziele', 'var(--sand)', 'mappeOeffnen(\'' + ZIELE_ID + '\')', 'breit', ziele.jahr || '', true)));
   var aktiv = aktiveMappen();
-  var gruppen = bereiche().map(function (b) { return { id: b.id, name: b.name, l: [] }; });
-  var ohne = { id: '', name: 'Ohne Bereich', l: [] };
-  aktiv.forEach(function (p) {
-    var b = projektBereich(p);
-    var g = gruppen.filter(function (x) { return x.id === b; })[0] || ohne;
-    g.l.push(p);
-  });
+  var doks = dokOrdnerAlle().filter(dokPasstFilter);
+  var gruppen = bereiche().map(function (b) { return { id: b.id, name: b.name, l: [], d: [] }; });
+  var ohne = { id: '', name: 'Ohne Bereich', l: [], d: [] };
+  var gruppeVon = function (b) { return gruppen.filter(function (x) { return x.id === b; })[0] || ohne; };
+  aktiv.forEach(function (p) { gruppeVon(projektBereich(p)).l.push(p); });
+  doks.forEach(function (m) { gruppeVon(dokOrdnerBereich(m)).d.push(m); });
+  var nachName = function (a, b) { return String(a.name || '').localeCompare(String(b.name || '')); };
   gruppen.concat([ohne]).forEach(function (g) {
-    if (!g.l.length) { return; }
-    var nachName = function (a, b) { return String(a.name || '').localeCompare(String(b.name || '')); };
+    if (!g.l.length && !g.d.length) { return; }
     var vorn = g.l.filter(istVorgezogen).sort(function (a, b) {
       var fa = faelligVon(a), fb = faelligVon(b);
       return (fa ? fa.datum : '9999') < (fb ? fb.datum : '9999') ? -1 : 1;
@@ -745,13 +813,25 @@ function regalHtml() {
     var rest = g.l.filter(function (p) { return !istVorgezogen(p); }).sort(function (a, b) {
       return (a.status === 'ruht' ? 1 : 0) - (b.status === 'ruht' ? 1 : 0) || nachName(a, b);
     });
+    /* Dokumentenordner stehen rechts hinter den Projektmappen — nie vor der Stütze */
     h += '<div class="lbl2">' + esc(g.name) + '</div>'
-      + brettHtml(vorn.map(projektRueckenHtml).join('') + (vorn.length ? stuetzeHtml() : '') + rest.map(projektRueckenHtml).join(''));
+      + brettHtml(vorn.map(projektRueckenHtml).join('') + (vorn.length ? stuetzeHtml() : '') + rest.map(projektRueckenHtml).join('')
+        + g.d.slice().sort(nachName).map(dokRueckenHtml).join(''));
   });
-  if (!aktiv.length) { h += '<p class="leer">Noch keine Projekte' + (mp.filter !== 'alle' ? ' in dieser Auswahl' : '') + ' — „+ Mappe“ legt eins an.</p>'; }
+  if (!aktiv.length && !doks.length) { h += '<p class="leer">Noch nichts im Regal' + (mp.filter !== 'alle' ? ' in dieser Auswahl' : '') + ' — „+ Mappe“ legt etwas an.</p>'; }
   h += archivRegalHtml();
   h += '<div class="unten">' + vorStuetzeKarteHtml(aktiv) + zuletztKarteHtml() + '</div>';
   return h;
+}
+
+function dokRueckenHtml(m) {
+  var eigen = String(m.ruecken || '').trim();
+  var titel = eigen || m.name;
+  var lang = titel.length > 11;
+  var text = eigen ? rueckenKuerzen(titel, lang ? 2 : 1) : rueckenKuerzen(titel, 3);
+  return '<button type="button" class="ruecken marmor" onclick="mappeOeffnen(\'' + esc(m.id) + '\')" title="' + esc(m.name) + '">'
+    + '<span class="schild' + (eigen ? ' eigen' + (lang ? ' lang' : '') : '') + '"><span>' + esc(text) + '</span></span>'
+    + '<span class="band" style="background:' + farbeVon(dokOrdnerBereich(m)) + '"></span><span class="loch"></span></button>';
 }
 
 function archivJahre() {
@@ -788,11 +868,12 @@ function alleDokumente() {
   return l.sort(function (a, b) { return (b.d.angelegt || 0) - (a.d.angelegt || 0); });
 }
 function mappenName(m) {
+  if (m.art === 'dokumente') { return m.name || '–'; }
   if (m.art === 'plan' || m.art === 'ziele') { return m.name || (m.art === 'plan' ? '12-Monats-Plan' : 'Private Ziele'); }
   var p = finde('projekte', m.projektId);
   return p ? p.name : '–';
 }
-function mappenOeffnenId(m) { return (m.art === 'plan' || m.art === 'ziele') ? m.id : m.projektId; }
+function mappenOeffnenId(m) { return (m.art === 'plan' || m.art === 'ziele' || m.art === 'dokumente') ? m.id : m.projektId; }
 function zuletztKarteHtml() {
   var l = alleDokumente().slice(0, 4);
   return '<div class="karte"><h3>Zuletzt abgelegt</h3>' + (l.length ? l.map(function (x) {
@@ -825,7 +906,9 @@ function archivHtml() {
 }
 function abschlussText(a) {
   var g = ABSCHLUSS.filter(function (x) { return x[0] === a.grund; })[0];
-  var t = a.grund === 'uebergegangen' ? 'übergegangen' + (a.wohin ? ' in „' + a.wohin + '“' : '') : (g ? g[1] : 'abgeschlossen');
+  var ziel = a.dokOrdner ? mappeSatz(a.dokOrdner) : null;
+  var wohin = ziel ? ziel.name : a.wohin;
+  var t = a.grund === 'uebergegangen' ? 'übergegangen' + (wohin ? ' in „' + wohin + '“' : '') : (g ? g[1] : 'abgeschlossen');
   return t + (a.satz ? ' — ' + a.satz : '');
 }
 
@@ -853,12 +936,30 @@ function ordnerRahmen(inner, deck, reiter, farbe) {
 function ordnerHtml() {
   if (mp.id === PLAN_ID) { return planHtml(); }
   if (mp.id === ZIELE_ID) { return zieleHtml(); }
+  if (istDokId(mp.id)) { return dokOrdnerHtml(); }
   var p = finde('projekte', mp.id);
   if (!p) { return '<p class="leer">Diese Mappe gibt es nicht mehr. <button type="button" class="knopf" onclick="zumRegal()">Zum Regal</button></p>'; }
   var reiter = [['deckblatt', 'Deckblatt'], ['aufgaben', 'Aufgaben'], ['dokumente', 'Dokumente']];
   if (!reiter.some(function (r) { return r[0] === mp.reiter; })) { mp.reiter = 'deckblatt'; }
   var inner = mp.reiter === 'aufgaben' ? aufgabenHtml(p) : (mp.reiter === 'dokumente' ? dokumenteHtml(mappeLesen(p), p.name) : deckblattHtml(p));
   return ordnerRahmen(inner, mp.reiter === 'deckblatt', reiter, farbeVon(projektBereich(p)));
+}
+
+/* Dokumentenordner: ein Blatt ohne Trennblätter */
+function dokOrdnerHtml() {
+  var m = mappeSatz(mp.id);
+  if (!m || m.art !== 'dokumente') { return '<p class="leer">Diesen Dokumentenordner gibt es nicht mehr. <button type="button" class="knopf" onclick="zumRegal()">Zum Regal</button></p>'; }
+  var h = '<div class="kopf2"><h2>' + esc(m.name) + '</h2><span class="stempel dok">DOKUMENTE</span></div>'
+    + '<div class="meta">' + esc(bereichName(dokOrdnerBereich(m)) || 'ohne Bereich') + ' · Dokumentenordner</div>'
+    + dokumenteHtml(m, m.name, true);
+  var her = dokHerkunft(m.id);
+  if (her.length) {
+    h += '<div class="lbl">Aus abgeschlossenen Mappen</div>' + her.map(function (p) {
+      return '<button type="button" class="z1" onclick="mappeOeffnen(\'' + esc(p.id) + '\')"><span>' + esc(p.name) + '</span><span>Archiv ' + esc(archivJahr(p)) + ' ›</span></button>';
+    }).join('');
+  }
+  return '<div class="ordner" style="background:#4a4743"><div class="mech"></div><span class="ring" style="top:180px"></span><span class="ring" style="top:560px"></span>'
+    + '<div class="papier deck"><i class="loch2" style="top:182px"></i><i class="loch2" style="top:562px"></i>' + h + '</div></div>';
 }
 
 function stempelHtml(p) {
@@ -959,22 +1060,186 @@ function aufgabenHtml(p) {
     + '<p class="hinweis">Das sind dieselben Aufgaben wie in CLIE. Mit „Planen am“ heute erscheint eine Aufgabe in Today.</p>';
 }
 
-function dokumenteHtml(m, titel) {
+function dokumenteHtml(m, titel, ohneKopf) {
   var l = (Array.isArray(m.dokumente) ? m.dokumente : []).filter(function (d) { return d && d.id; }).slice().sort(function (a, b) {
     if (a.typ === 'leitdoc') { return -1; }
     if (b.typ === 'leitdoc') { return 1; }
     return String(b.datum || '') < String(a.datum || '') ? -1 : 1;
   });
   var typName = function (t) { var x = DOK_TYPEN.filter(function (d) { return d[0] === t; })[0]; return x ? x[1] : 'Sonstiges'; };
-  return '<div class="lbl" style="margin-top:0">Dokumente · ' + esc(titel) + '</div>' + ablageHtml(m)
+  return (ohneKopf ? '' : '<div class="lbl" style="margin-top:0">Dokumente · ' + esc(titel) + '</div>') + ablageHtml(m)
     + '<div class="lbl">Schlüsseldokumente</div>'
     + (l.length ? l.map(function (d) {
-      return '<div class="zeile"><span class="typ">' + esc(typName(d.typ)) + '</span><span class="t" onclick="dokumentOeffnen(\'' + esc(m.id) + '\',\'' + esc(d.id) + '\')">' + esc(d.name) + '</span>'
+      return '<div class="zeile"><span class="typ">' + esc(typName(d.typ)) + '</span><span class="t" onclick="dokumentOeffnen(\'' + esc(m.id) + '\',\'' + esc(d.id) + '\')">' + esc(d.name) + (d.herkunft && d.herkunft.name ? '<span class="herkunft">aus ' + esc(d.herkunft.name) + '</span>' : '') + '</span>'
         + '<button type="button" class="knopf" style="margin:0" onclick="dokumentFenster(\'' + esc(m.id) + '\',\'' + esc(d.id) + '\')">✎</button>'
         + '<span class="r">' + (istDatum(d.datum) ? esc(langDatum(d.datum)) : '') + '</span></div>';
     }).join('') : '<p class="hinweis">Noch keine Schlüsseldokumente.</p>')
-    + '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="dokumentFenster(\'' + esc(m.id) + '\',\'\')">+ Dokument</button></div>'
-    + '<p class="hinweis">Ein Dokument ist ein Link mit Name, Typ und Datum. Die Datei selbst bleibt in Drive oder OneNote — alles Übrige liegt in der Ablage.</p>';
+    + '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="dokumentFenster(\'' + esc(m.id) + '\',\'\')">+ Dokument</button>'
+    + (m.art === 'dokumente' ? '<button type="button" class="knopf" onclick="mappeBearbeiten(\'' + esc(m.id) + '\')">Bearbeiten …</button>' : '') + '</div>'
+    + ablageInhaltHtml(m);
+}
+
+/* ============================================================
+   Inhalt der Ablage (0.2.0)
+   ============================================================ */
+function ordnerIdAus(link) {
+  var l = String(link || '');
+  if (!/^https:\/\/drive\.google\.com\//i.test(l)) { return ''; }
+  var m = l.match(/\/folders\/([A-Za-z0-9_-]{10,})/) || l.match(/[?&]id=([A-Za-z0-9_-]{10,})/);
+  return m ? m[1] : '';
+}
+
+/* Welcher Ordner gerade gezeigt wird: die Ablage selbst oder ein geöffneter Unterordner */
+function ablageAktuell(m) {
+  var wurzel = ordnerIdAus(m.ablage);
+  if (ablage.fuer !== m.id + '|' + wurzel) { ablage.fuer = m.id + '|' + wurzel; ablage.pfad = []; }
+  return ablage.pfad.length ? ablage.pfad[ablage.pfad.length - 1].id : wurzel;
+}
+
+function dateiArt(f) {
+  var t = String(f.mimeType || ''), n = String(f.name || '').toLowerCase();
+  if (t === 'application/vnd.google-apps.folder') { return ['ord', '']; }
+  if (t === 'application/pdf' || /\.pdf$/.test(n)) { return ['pdf', 'PDF']; }
+  /* Tabellen und Folien vor Text: auch ihr Office-Typ enthält „officedocument“ */
+  if (/spreadsheet|ms-excel/.test(t) || /\.xlsx?$|\.csv$/.test(n)) { return ['xls', 'XLS']; }
+  if (/presentation|powerpoint/.test(t) || /\.pptx?$/.test(n)) { return ['ppt', 'PPT']; }
+  if (/document|msword|wordprocessing/.test(t) || /\.docx?$/.test(n)) { return ['doc', 'DOC']; }
+  if (/^image\//.test(t)) { return ['bild', (n.match(/\.([a-z]{3,4})$/) || [0, 'IMG'])[1].toUpperCase().slice(0, 4)]; }
+  return ['sonst', (n.match(/\.([a-z0-9]{2,4})$/) || [0, 'DATEI'])[1].toUpperCase().slice(0, 4)];
+}
+
+function ablageInhaltHtml(m) {
+  var wurzel = ordnerIdAus(m.ablage);
+  if (!wurzel) { return '<p class="hinweis">Ein Dokument ist ein Link mit Name, Typ und Datum. Die Datei selbst bleibt in Drive oder OneNote — alles Übrige liegt in der Ablage.</p>'; }
+  var id = ablageAktuell(m);
+  var h = '<div class="lbl inhalt-kopf"><span>Inhalt der Ablage' + (ablage.cache[id] ? ' · ' + ablage.cache[id].length : '') + '</span>'
+    + (hatMetaRecht() ? '<button type="button" onclick="ablageNeuLaden()">↻ neu laden</button>' : '') + '</div>';
+  if (ablage.pfad.length) {
+    h += '<div class="pfad"><button type="button" onclick="ablageHoch(0)">Ablage</button>' + ablage.pfad.map(function (o, i) {
+      return ' › ' + (i === ablage.pfad.length - 1 ? '<b>' + esc(o.name) + '</b>' : '<button type="button" onclick="ablageHoch(' + (i + 1) + ')">' + esc(o.name) + '</button>');
+    }).join('') + '</div>';
+  }
+  if (!tokenGueltig()) { return h + '<p class="hinweis">Mit Google verbinden, um den Inhalt zu sehen.</p>'; }
+  if (!hatMetaRecht()) {
+    return h + '<p class="hinweis">Um den Ordner aufzulisten, braucht die App einmal das Recht, Namen und Eckdaten deiner Drive-Dateien zu lesen — keine Inhalte, nichts ändern.</p>'
+      + '<button type="button" class="knopf" onclick="anmelden(true)">Inhalt anzeigen …</button>';
+  }
+  if (ablage.fehler[id]) { return h + '<p class="hinweis" style="color:var(--rot)">' + esc(ablage.fehler[id]) + '</p>'; }
+  var l = ablage.cache[id];
+  if (!l) { ablageLaden(id); return h + '<p class="hinweis">lädt …</p>'; }
+  if (!l.length) { return h + '<p class="hinweis">Der Ordner ist leer.</p>'; }
+  var kom = (m.kommentare && typeof m.kommentare === 'object') ? m.kommentare : {};
+  var schluessel = {};
+  (Array.isArray(m.dokumente) ? m.dokumente : []).forEach(function (d) { if (d && d.driveId) { schluessel[d.driveId] = true; } });
+  return h + l.map(function (f) {
+    var art = dateiArt(f);
+    var datum = String(f.modifiedTime || '').slice(0, 10);
+    if (art[0] === 'ord') {
+      return '<div class="datei"><span class="ic ord"></span><span class="t" onclick="ablageUnterordner(\'' + esc(f.id) + '\')"><span class="n">' + esc(f.name) + '</span></span>'
+        + '<span class="d">Ordner ›</span></div>';
+    }
+    var k = String(kom[f.id] || '').trim();
+    return '<div class="datei"><span class="ic ' + art[0] + '">' + esc(art[1]) + '</span>'
+      + '<span class="t" onclick="dateiOeffnen(\'' + esc(f.id) + '\')"><span class="n' + (schluessel[f.id] ? ' stern' : '') + '">' + esc(f.name) + '</span>'
+      + (k ? '<span class="kom">' + esc(k) + '</span>' : '') + '</span>'
+      + '<span class="d">' + (istDatum(datum) ? esc(kurzDatum(datum) + datum.slice(2, 4)) : '') + '</span>'
+      + '<button type="button" class="k" title="Kommentar" onclick="kommentarFenster(\'' + esc(m.id) + '\',\'' + esc(f.id) + '\')">✎</button>'
+      + '<button type="button" class="k' + (schluessel[f.id] ? ' an' : '') + '" title="Schlüsseldokument" onclick="dateiStern(\'' + esc(m.id) + '\',\'' + esc(f.id) + '\')">★</button></div>';
+  }).join('');
+}
+
+function ablageLaden(id) {
+  if (!id || ablage.laedt[id] || !hatMetaRecht()) { return Promise.resolve(false); }
+  ablage.laedt[id] = true;
+  delete ablage.fehler[id];
+  var url = 'https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent("'" + id + "' in parents and trashed=false")
+    + '&fields=' + encodeURIComponent('files(id,name,mimeType,modifiedTime,size,webViewLink)')
+    + '&orderBy=' + encodeURIComponent('folder,modifiedTime desc') + '&pageSize=200&supportsAllDrives=true&includeItemsFromAllDrives=true';
+  return window.fetch(url, { headers: kopf() }).then(pruefen).then(function (a) { return a.json(); }).then(function (d) {
+    ablage.cache[id] = ((d && d.files) || []).filter(function (f) { return f && f.id; });
+    ablage.laedt[id] = false;
+    zeichne();
+    return true;
+  }).catch(function (f) {
+    ablage.laedt[id] = false;
+    ablage.fehler[id] = /404/.test(f.message) ? 'Der Ordner wurde in Drive nicht gefunden. Stimmt der Link der Ablage?' : f.message;
+    zeichne();
+    return false;
+  });
+}
+function ablageNeuLaden() {
+  Object.keys(ablage.cache).forEach(function (k) { delete ablage.cache[k]; });
+  ablage.fehler = {};
+  zeichne();
+}
+function ablageDatei(id) {
+  var f = null;
+  Object.keys(ablage.cache).forEach(function (k) { (ablage.cache[k] || []).forEach(function (x) { if (x.id === id) { f = x; } }); });
+  return f;
+}
+function ablageUnterordner(id) {
+  var f = ablageDatei(id);
+  if (!f) { return; }
+  ablage.pfad.push({ id: f.id, name: f.name });
+  zeichne();
+}
+function ablageHoch(tiefe) { ablage.pfad = ablage.pfad.slice(0, Math.max(0, tiefe)); zeichne(); }
+function dateiOeffnen(id) {
+  var f = ablageDatei(id);
+  if (f) { linkOeffnen(f.webViewLink || ('https://drive.google.com/file/d/' + f.id + '/view')); }
+}
+
+/* Kommentar zu einer Datei — steht in der Mappe (m.kommentare), nicht in Drive */
+function kommentarFenster(mid, fid) {
+  var m = dokumentTraeger(mid, false);
+  var f = ablageDatei(fid);
+  if (!m || !f) { return; }
+  var k = (m.kommentare && m.kommentare[fid]) || '';
+  fensterAuf('<h3>Kommentar</h3><p class="hinweis" style="margin:0 0 6px">' + esc(f.name) + '</p>'
+    + '<textarea id="fKommentar" maxlength="1000">' + esc(k) + '</textarea>'
+    + '<p class="hinweis">Der Kommentar steht in der Mappe, nicht in Drive. Die Datei selbst bleibt unverändert.</p>'
+    + knopfreihe('kommentarOk(\'' + esc(mid) + '\',\'' + esc(fid) + '\')'));
+}
+function kommentarOk(mid, fid) {
+  var m = dokumentTraeger(mid, true);
+  if (!m) { fensterZu(); return; }
+  var t = feld('fKommentar').trim().slice(0, 1000);
+  if (!m.kommentare || typeof m.kommentare !== 'object') { m.kommentare = {}; }
+  var vorher = m.kommentare[fid] || '';
+  if (t) { m.kommentare[fid] = t; } else { delete m.kommentare[fid]; }
+  if (t !== vorher) { merken('mappen', m); }
+  fensterZu();
+  zeichne();
+}
+
+/* ★ — eine Datei der Ablage als Schlüsseldokument; noch einmal ★ nimmt sie wieder heraus */
+function dokTypRaten(name) {
+  var n = String(name || '').toLowerCase();
+  if (/vertrag/.test(n)) { return 'vertrag'; }
+  if (/angebot/.test(n)) { return 'angebot'; }
+  if (/rechnung/.test(n)) { return 'rechnung'; }
+  if (/formular|antrag|anmeldung/.test(n)) { return 'formular'; }
+  if (/plan|skizze|zeichnung/.test(n)) { return 'plan'; }
+  if (/beleg|quittung/.test(n)) { return 'beleg'; }
+  return 'sonstiges';
+}
+function dateiStern(mid, fid) {
+  var f = ablageDatei(fid);
+  var m = dokumentTraeger(mid, true);
+  if (!f || !m) { return; }
+  if (!Array.isArray(m.dokumente)) { m.dokumente = []; }
+  var da = m.dokumente.filter(function (d) { return d && d.driveId === fid; })[0];
+  if (da) {
+    m.dokumente = m.dokumente.filter(function (d) { return d !== da; });
+    melde('Kein Schlüsseldokument mehr.');
+  } else {
+    var datum = String(f.modifiedTime || '').slice(0, 10);
+    m.dokumente.push({ id: 'dok-' + neueKennung(), angelegt: jetzt(), name: String(f.name || '').replace(/\.[a-z0-9]{2,4}$/i, '').slice(0, 160),
+                       typ: dokTypRaten(f.name), datum: istDatum(datum) ? datum : '', link: f.webViewLink || ('https://drive.google.com/file/d/' + fid + '/view'), driveId: fid });
+    melde('Als Schlüsseldokument oben eingereiht — Typ und Name unter ✎ änderbar.');
+  }
+  merken('mappen', m);
+  zeichne();
 }
 
 /* ---------- 12-Monats-Plan ---------- */
@@ -1073,21 +1338,49 @@ function bereichSchreiben(satz, bereich) {
 }
 
 /* ---------- Neue Mappe = neues Projekt ---------- */
-function mappeNeuFenster() {
-  fensterAuf('<h3>Neue Mappe</h3><label for="fName">Name des Projekts</label><input id="fName" type="text" maxlength="200">'
+function mappeNeuFenster(art) {
+  var dok = art === 'dokumente';
+  mp.neuArt = dok ? 'dokumente' : 'projekt';
+  fensterAuf('<h3>Neu ins Regal</h3><div class="wahl2">'
+    + '<button type="button"' + (dok ? '' : ' class="an"') + ' onclick="mappeNeuFenster(\'projekt\')"><b>Projektmappe</b>Mit Ende: Zielzustand, Meilensteine, Aufgaben, Dokumente. Erscheint als Vorhaben auch in CLIE.</button>'
+    + '<button type="button"' + (dok ? ' class="an"' : '') + ' onclick="mappeNeuFenster(\'dokumente\')"><b>Dokumentenordner</b>Ohne Ende: nur Ablage und Schlüsseldokumente, z. B. Versicherungen. Nicht in CLIE.</button></div>'
+    + '<label for="fName">' + (dok ? 'Name' : 'Name des Projekts') + '</label><input id="fName" type="text" maxlength="200">'
+    + '<label for="fRuecken">Rückenschild (optional)</label><input id="fRuecken" type="text" maxlength="30">'
     + '<label for="fBereich">Lebensbereich</label>' + bereichAuswahl('fBereich', mp.filter === 'beruf' ? ARBEIT : '')
-    + '<label for="fZiel">Zielzustand (optional)</label><textarea id="fZiel"></textarea>'
+    + (dok ? '' : '<label for="fZiel">Zielzustand (optional)</label><textarea id="fZiel"></textarea>')
+    + '<label for="fAblage">Ablage (Drive-Ordner oder OneNote-Abschnitt, optional)</label><input id="fAblage" type="url" inputmode="url" spellcheck="false" placeholder="https://drive.google.com/drive/folders/…">'
     + knopfreihe('mappeNeuOk()'));
 }
 function mappeNeuOk() {
   var name = feld('fName').trim();
   if (!name) { melde('Bitte einen Namen eingeben.', 'warn'); return; }
+  var ablageLink = linkAusText(feld('fAblage'));
+  if (ablageLink && !linkOk(ablageLink)) { melde('Die Ablage braucht einen Link, der mit https:// oder onenote: beginnt.', 'warn'); return; }
+  var ruecken = feld('fRuecken').trim().slice(0, 30);
+  if (mp.neuArt === 'dokumente') {
+    var dm = { id: DOK_PREFIX + neueKennung(), art: 'dokumente', name: name.slice(0, 120), dokumente: [] };
+    if (ruecken) { dm.ruecken = ruecken; }
+    if (ablageLink) { dm.ablage = ablageLink; }
+    var b = feld('fBereich');
+    if (b && bereichName(b)) { dm.bereich = b; }
+    merken('mappen', dm);
+    fensterZu();
+    mappeOeffnen(dm.id);
+    melde('Dokumentenordner angelegt.');
+    return;
+  }
   var p = { id: neueKennung(), name: name.slice(0, 200), kontext: 'privat', beschreibung: '', start: isoDatum(), ende: '', status: 'laufend',
             meilensteine: [], zielzustaende: [], anlagen: [], flaeche: '' };
   bereichSchreiben(p, feld('fBereich'));
   merken('projekte', p);
   var z = feld('fZiel').trim();
-  if (z) { var m = mappeZumAendern(p); m.zielzustand = z.slice(0, 4000); merken('mappen', m); }
+  if (z || ruecken || ablageLink) {
+    var m = mappeZumAendern(p);
+    if (z) { m.zielzustand = z.slice(0, 4000); }
+    if (ruecken) { m.ruecken = ruecken; }
+    if (ablageLink) { m.ablage = ablageLink; }
+    merken('mappen', m);
+  }
   fensterZu();
   mappeOeffnen(p.id);
   melde('Mappe angelegt.');
@@ -1095,6 +1388,18 @@ function mappeNeuOk() {
 
 /* ---------- Mappe bearbeiten ---------- */
 function mappeBearbeiten(id) {
+  if (istDokId(id)) {
+    var dm = mappeSatz(id);
+    if (!dm) { return; }
+    fensterAuf('<h3>Dokumentenordner bearbeiten</h3>'
+      + '<label for="fName">Name</label><input id="fName" type="text" maxlength="120" value="' + esc(dm.name) + '">'
+      + '<label for="fRuecken">Rückenschild (optional)</label><input id="fRuecken" type="text" maxlength="30" value="' + esc(dm.ruecken || '') + '">'
+      + '<label for="fBereich">Lebensbereich</label>' + bereichAuswahl('fBereich', dokOrdnerBereich(dm))
+      + '<label for="fAblage">Ablage (Drive-Ordner oder OneNote-Abschnitt)</label><input id="fAblage" type="url" inputmode="url" spellcheck="false" placeholder="https://… oder onenote:…" value="' + esc(dm.ablage || '') + '">'
+      + (mp.loeschFrage === id ? '<p class="hinweis">Den Dokumentenordner aus dem Regal nehmen? Die Dateien in Drive bleiben, wie sie sind. <button type="button" class="knopf rot" onclick="dokOrdnerWeg(\'' + esc(id) + '\')">Ja, entfernen</button></p>' : '')
+      + knopfreihe('dokOrdnerOk(\'' + esc(id) + '\')', '<button type="button" class="knopf rot" onclick="dokOrdnerWegFrage(\'' + esc(id) + '\')">Entfernen …</button>'));
+    return;
+  }
   if (id === PLAN_ID || id === ZIELE_ID) {
     var s = sonderMappe(id);
     fensterAuf('<h3>' + esc(s.name) + ' bearbeiten</h3>'
@@ -1123,6 +1428,33 @@ function mappeBearbeiten(id) {
     }).join('') + '</select>'
     + knopfreihe('mappeOk(\'' + esc(p.id) + '\')'));
 }
+function dokOrdnerOk(id) {
+  var dm = mappeSatz(id);
+  if (!dm) { fensterZu(); return; }
+  var name = feld('fName').trim();
+  if (!name) { melde('Bitte einen Namen eingeben.', 'warn'); return; }
+  var a = linkAusText(feld('fAblage'));
+  if (a && !linkOk(a)) { melde('Die Ablage braucht einen Link, der mit https:// oder onenote: beginnt.', 'warn'); return; }
+  dm.name = name.slice(0, 120);
+  var r = feld('fRuecken').trim().slice(0, 30);
+  if (r) { dm.ruecken = r; } else { delete dm.ruecken; }
+  var b = feld('fBereich');
+  if (b && bereichName(b)) { dm.bereich = b; } else { delete dm.bereich; }
+  if (a) { dm.ablage = a; } else { delete dm.ablage; }
+  merken('mappen', dm);
+  mp.loeschFrage = '';
+  fensterZu();
+  zeichne();
+}
+function dokOrdnerWegFrage(id) { mp.loeschFrage = id; mappeBearbeiten(id); }
+function dokOrdnerWeg(id) {
+  mp.loeschFrage = '';
+  entfernen('mappen', id);
+  fensterZu();
+  zumRegal();
+  melde('Aus dem Regal genommen. In Drive ist nichts gelöscht.');
+}
+
 function linkFelderHtml(m) {
   return '<label for="fAblage">Ablage (Drive-Ordner oder OneNote-Abschnitt)</label><input id="fAblage" type="url" inputmode="url" spellcheck="false" placeholder="https://… oder onenote:…" value="' + esc(m.ablage || '') + '">'
     + '<label for="fLeit">Leit-Doc (optional)</label><input id="fLeit" type="url" inputmode="url" spellcheck="false" placeholder="https://docs.google.com/…" value="' + esc(m.leitdoc || '') + '">';
@@ -1262,6 +1594,7 @@ function aufgabeHaken(aid) {
 /* ---------- Dokumente ---------- */
 function dokumentTraeger(mid, anlegen) {
   if (mid === PLAN_ID || mid === ZIELE_ID) { return anlegen ? sonderMappeZumAendern(mid) : sonderMappe(mid); }
+  if (istDokId(mid)) { var dm = mappeSatz(mid); return (dm && dm.art === 'dokumente') ? dm : null; }
   var p = finde('projekte', String(mid).replace(/^mp-/, ''));
   if (!p) { return null; }
   return anlegen ? mappeZumAendern(p) : mappeLesen(p);
@@ -1352,11 +1685,19 @@ function archivFenster(pid) {
   var p = finde('projekte', pid);
   if (!p) { return; }
   var offen = aufgabenVon(pid).filter(function (a) { return a.status !== 'erledigt'; }).length;
+  var m = mappeLesen(p);
+  var nDok = (Array.isArray(m.dokumente) ? m.dokumente : []).length;
+  var doks = dokOrdnerAlle().slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); });
+  var vorschlag = doks.filter(function (x) { return dokOrdnerBereich(x) === projektBereich(p); })[0];
   fensterAuf('<h3>„' + esc(p.name) + '“ archivieren</h3>'
     + '<label for="fGrund">Abschluss</label><select id="fGrund">' + ABSCHLUSS.map(function (a) { return '<option value="' + a[0] + '">' + a[1] + '</option>'; }).join('') + '</select>'
-    + '<label for="fWohin">Übergegangen in (nur bei „übergegangen in …“)</label><input id="fWohin" type="text" maxlength="120">'
+    + (doks.length ? '<label for="fDokOrdner">Übergegangen in Dokumentenordner (nur bei „übergegangen in …“)</label><select id="fDokOrdner"><option value="">– keinen –</option>'
+      + doks.map(function (x) { return '<option value="' + esc(x.id) + '"' + (vorschlag && vorschlag.id === x.id ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select>'
+      + (nDok ? '<label class="haken"><input id="fMitnehmen" type="checkbox" checked> ' + (nDok === 1 ? 'Das Schlüsseldokument' : 'Die ' + nDok + ' Schlüsseldokumente') + ' mitnehmen</label>' : '') : '')
+    + '<label for="fWohin">' + (doks.length ? 'oder übergegangen in (frei)' : 'Übergegangen in (nur bei „übergegangen in …“)') + '</label><input id="fWohin" type="text" maxlength="120">'
     + '<label for="fSatz">Ein Satz zum Abschluss</label><input id="fSatz" type="text" maxlength="300">'
     + (offen ? '<p class="hinweis">' + offen + (offen === 1 ? ' Aufgabe ist' : ' Aufgaben sind') + ' noch offen. Sie bleiben in CLIE stehen.</p>' : '')
+    + '<p class="hinweis">Die Mappe kommt in den Archivkarton und bleibt dort lesbar.</p>'
     + knopfreihe('archivOk(\'' + esc(pid) + '\')'));
 }
 function archivOk(pid) {
@@ -1366,7 +1707,16 @@ function archivOk(pid) {
   if (!ABSCHLUSS.some(function (a) { return a[0] === grund; })) { grund = 'beendet'; }
   var m = mappeZumAendern(p);
   m.archiv = { datum: isoDatum(), grund: grund, satz: feld('fSatz').trim().slice(0, 300) };
-  if (grund === 'uebergegangen' && feld('fWohin').trim()) { m.archiv.wohin = feld('fWohin').trim().slice(0, 120); }
+  var uebergeben = 0;
+  if (grund === 'uebergegangen') {
+    var ziel = mappeSatz(feld('fDokOrdner'));
+    if (ziel && ziel.art === 'dokumente') {
+      m.archiv.dokOrdner = ziel.id;
+      if (haken('fMitnehmen')) { uebergeben = dokumenteUebergeben(p, m, ziel); }
+    } else if (feld('fWohin').trim()) {
+      m.archiv.wohin = feld('fWohin').trim().slice(0, 120);
+    }
+  }
   delete m.vorgezogen;
   merken('mappen', m);
   p.status = 'abgeschlossen';
@@ -1375,7 +1725,26 @@ function archivOk(pid) {
   mp.sicht = 'archiv';
   mp.jahr = m.archiv.datum.slice(0, 4);
   zeichne();
-  melde('Archiviert — im Karton ' + mp.jahr + '.');
+  melde('Archiviert — im Karton ' + mp.jahr + '.' + (uebergeben ? ' ' + uebergeben + (uebergeben === 1 ? ' Dokument steht' : ' Dokumente stehen') + ' jetzt im Dokumentenordner.' : ''));
+}
+
+/* Schlüsseldokumente als Abschrift in den Dokumentenordner — mit Herkunft, ohne Doppel */
+function dokumenteUebergeben(p, m, ziel) {
+  if (!Array.isArray(ziel.dokumente)) { ziel.dokumente = []; }
+  var n = 0;
+  (Array.isArray(m.dokumente) ? m.dokumente : []).forEach(function (d) {
+    if (!d || !d.id) { return; }
+    var doppelt = ziel.dokumente.some(function (x) { return x && ((d.driveId && x.driveId === d.driveId) || (d.link && x.link === d.link)); });
+    if (doppelt) { return; }
+    var kopie = JSON.parse(JSON.stringify(d));
+    kopie.id = 'dok-' + neueKennung();
+    kopie.angelegt = jetzt();
+    kopie.herkunft = { projektId: p.id, name: p.name };
+    ziel.dokumente.push(kopie);
+    n++;
+  });
+  if (n) { merken('mappen', ziel); }
+  return n;
 }
 function zurueckInsRegal(pid) {
   var p = finde('projekte', pid);

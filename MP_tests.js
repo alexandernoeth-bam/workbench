@@ -47,7 +47,7 @@ function sandbox(start) {
   const els = {};
   const speicher = {};
   const sitzung = {};
-  const drive = { datei: null, zeit: 1, schreibAnzahl: 0, vorDemSchreiben: null, gefunden: true };
+  const drive = { datei: null, zeit: 1, schreibAnzahl: 0, vorDemSchreiben: null, gefunden: true, ordner: {}, listAnzahl: 0, listFehler: 0 };
   const sb = {
     els, drive,
     el(id) { if (!els[id]) { els[id] = element(id); els[id]._sb = sb; } return els[id]; },
@@ -58,6 +58,12 @@ function sandbox(start) {
   const antwort = (status, body) => Promise.resolve({ ok: status < 300, status, url: '', json: () => Promise.resolve(JSON.parse(body)), text: () => Promise.resolve(body) });
   const fetch = (url, opt) => {
     opt = opt || {};
+    if (/in%20parents/.test(url)) {
+      drive.listAnzahl++;
+      if (drive.listFehler) { return antwort(drive.listFehler, 'File not found'); }
+      const id = decodeURIComponent(url).match(/'([^']+)' in parents/)[1];
+      return antwort(200, JSON.stringify({ files: drive.ordner[id] || [] }));
+    }
     if (/drive\/v3\/files\?q=/.test(url)) { return antwort(200, JSON.stringify({ files: drive.gefunden ? [{ id: 'f1', modifiedTime: stamp() }] : [] })); }
     if (/fields=modifiedTime/.test(url)) { return antwort(200, JSON.stringify({ modifiedTime: stamp() })); }
     if (/alt=media/.test(url)) { return antwort(200, drive.datei); }
@@ -502,7 +508,161 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.S.mappeOk('p-smax');
     pruefe(!('ruecken' in sb.S.mappeSatz('mp-p-smax')) && /<span class="schild"><span>KONTROLLIERTE/.test(inhalt(sb)), 'leer: zurück zum Projektnamen');
     pruefe(/class="ruecken breit mitjahr"[^>]*title="12-Monats-Plan"/.test(inhalt(sb)), 'Plan und Ziele: Jahr unter dem Schild, nicht darüber');
-    pruefe(/<title>Mappen 0\.1\.1<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.1\.1'/.test(SKRIPT), 'Fassung 0.1.1 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n11. Inhalt der Ablage in Drive (0.2.0)');
+  {
+    /* Fehlerarten: der Ordner wird ohne das nötige Recht abgefragt; eine
+       OneNote-Ablage wird wie ein Drive-Ordner behandelt; Kommentare landen
+       in Drive statt in der Mappe; ★ legt Doppel an; jedes Zeichnen lädt
+       den Ordner neu (Schleife). */
+    const ORD = '1AbCdEfGhIjKlMnOp';
+    const b = bestand();
+    b.mappen = [{ id: 'mp-p-pv', art: 'projekt', projektId: 'p-pv', ablage: 'https://drive.google.com/drive/folders/' + ORD + '?usp=sharing', dokumente: [], geaendert: 10 },
+                { id: 'mp-p-lauf', art: 'projekt', projektId: 'p-lauf', ablage: 'onenote:https://d.docs.live.net/x/Lauf.one', dokumente: [], geaendert: 10 }];
+    const sb = mitBestand(b);
+    sb.drive.datei = JSON.stringify(b);
+    sb.drive.ordner[ORD] = [
+      { id: 'sub1', name: 'Fotos Montage', mimeType: 'application/vnd.google-apps.folder', modifiedTime: '2026-11-25T10:00:00Z' },
+      { id: 'f1', name: '2026-11-27 Abschlagsrechnung 1.pdf', mimeType: 'application/pdf', modifiedTime: '2026-11-27T10:00:00Z', webViewLink: 'https://drive.google.com/file/d/f1/view' },
+      { id: 'f2', name: 'Konzept PV und Wallbox', mimeType: 'application/vnd.google-apps.document', modifiedTime: '2026-11-02T10:00:00Z', webViewLink: 'https://docs.google.com/document/d/f2' },
+      { id: 'f3', name: 'Zählerschrank.jpg', mimeType: 'image/jpeg', modifiedTime: '2026-11-15T10:00:00Z' }];
+    sb.drive.ordner.sub1 = [{ id: 'f9', name: 'Dach.jpg', mimeType: 'image/jpeg', modifiedTime: '2026-11-25T10:00:00Z' }];
+    pruefe(sb.S.ordnerIdAus('https://drive.google.com/drive/folders/' + ORD + '?usp=sharing') === ORD && sb.S.ordnerIdAus('https://drive.google.com/drive/u/0/folders/' + ORD) === ORD
+      && sb.S.ordnerIdAus('https://drive.google.com/open?id=' + ORD) === ORD && sb.S.ordnerIdAus('onenote:https://x') === '', 'Ordner-Kennung aus den üblichen Drive-Links, nicht aus OneNote');
+    sb.S.mappeOeffnen('p-pv', 'dokumente');
+    pruefe(/Inhalt der Ablage/.test(inhalt(sb)) && /Mit Google verbinden, um den Inhalt zu sehen/.test(inhalt(sb)) && sb.drive.listAnzahl === 0, 'nicht verbunden: Hinweis, keine Abfrage');
+    sb.S.sync.token = 't'; sb.S.sync.ablauf = Date.now() + 3600000; sb.S.sync.rechte = 'https://www.googleapis.com/auth/drive.file';
+    sb.S.zeichne();
+    pruefe(/Inhalt anzeigen …/.test(inhalt(sb)) && /anmelden\(true\)/.test(inhalt(sb)) && /keine Inhalte, nichts ändern/.test(inhalt(sb)) && sb.drive.listAnzahl === 0, 'ohne Leserecht: einmal um Zustimmung bitten, vorher keine Abfrage');
+    sb.S.sync.rechte = 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.metadata.readonly';
+    sb.S.zeichne();
+    await fertig(Promise.resolve());
+    let h = inhalt(sb);
+    pruefe(sb.drive.listAnzahl === 1 && /Inhalt der Ablage · 4/.test(h), 'mit Recht: Ordner einmal geholt');
+    sb.S.zeichne(); sb.S.zeichne();
+    pruefe(sb.drive.listAnzahl === 1, 'erneutes Zeichnen lädt nicht neu');
+    pruefe(/class="ic pdf">PDF</.test(h) && /class="ic doc">DOC</.test(h) && /class="ic bild">JPG</.test(h) && /class="ic ord"/.test(h), 'Datei-Icons nach Art: PDF, DOC, Bild, Ordner');
+    pruefe(sb.S.dateiArt({ name: 'Ertrag.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })[0] === 'xls'
+      && sb.S.dateiArt({ name: 'Folien.pptx', mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' })[0] === 'ppt'
+      && sb.S.dateiArt({ name: 'Brief.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' })[0] === 'doc', 'Office-Dateien: Excel, PowerPoint und Word richtig erkannt');
+    pruefe(/27\.11\.26/.test(h) && !/<div class="datei"[\s\S]{0,400}<br>/.test(h), 'kompakt: eine Zeile je Datei mit kurzem Datum');
+    /* Kommentar */
+    sb.S.kommentarFenster('mp-p-pv', 'f1');
+    pruefe(/id="fKommentar"/.test(fenster(sb)) && /nicht in Drive/.test(fenster(sb)), 'Kommentar-Fenster sagt, wo er steht');
+    sb.el('fKommentar').value = '30 % bezahlt am 28.11.';
+    const schreibVorher = sb.drive.schreibAnzahl;
+    sb.S.kommentarOk('mp-p-pv', 'f1');
+    pruefe(sb.S.mappeSatz('mp-p-pv').kommentare.f1 === '30 % bezahlt am 28.11.' && sb.S.OFFEN['mappen|mp-p-pv'], 'Kommentar in der Mappe gespeichert');
+    pruefe(/<span class="kom">30 % bezahlt am 28\.11\.<\/span>/.test(inhalt(sb)), 'Kommentar klein unter dem Dateinamen');
+    sb.S.kommentarFenster('mp-p-pv', 'f1'); sb.el('fKommentar').value = '';
+    sb.S.kommentarOk('mp-p-pv', 'f1');
+    pruefe(!('f1' in sb.S.mappeSatz('mp-p-pv').kommentare), 'leerer Kommentar wird entfernt');
+    /* Stern */
+    sb.S.dateiStern('mp-p-pv', 'f1');
+    let m = sb.S.mappeSatz('mp-p-pv');
+    pruefe(m.dokumente.length === 1 && m.dokumente[0].driveId === 'f1' && m.dokumente[0].typ === 'rechnung' && m.dokumente[0].name === '2026-11-27 Abschlagsrechnung 1' && m.dokumente[0].datum === '2026-11-27' && /f1/.test(m.dokumente[0].link), '★: Schlüsseldokument mit erratenem Typ, Name ohne Endung, Datum, Link');
+    h = inhalt(sb);
+    pruefe(/class="n stern">2026-11-27 Abschlagsrechnung 1\.pdf/.test(h) && /class="k an"[^>]*dateiStern\('mp-p-pv','f1'\)/.test(h.replace(/&#39;/g, "'")) && /RECHNUNG|Rechnung/.test(h), 'markiert in der Liste und oben bei den Schlüsseldokumenten');
+    sb.S.dateiStern('mp-p-pv', 'f1');
+    pruefe(!sb.S.mappeSatz('mp-p-pv').dokumente.length, 'noch einmal ★ nimmt es wieder heraus — kein Doppel');
+    /* Unterordner */
+    sb.S.ablageUnterordner('sub1');
+    await fertig(Promise.resolve());
+    h = inhalt(sb);
+    pruefe(/Dach\.jpg/.test(h) && /ablageHoch\(0\)">Ablage/.test(h) && /<b>Fotos Montage<\/b>/.test(h), 'Unterordner öffnen, mit Pfad zurück');
+    sb.S.ablageHoch(0);
+    pruefe(/Abschlagsrechnung/.test(inhalt(sb)) && sb.drive.listAnzahl === 2, 'zurück zur Ablage ohne neue Abfrage');
+    sb.S.ablageNeuLaden();
+    await fertig(Promise.resolve());
+    pruefe(sb.drive.listAnzahl === 3, '↻ lädt neu');
+    pruefe(sb.drive.schreibAnzahl === schreibVorher, 'nichts davon schreibt in Drive (nur die workbench.json beim Abgleich)');
+    /* Fehler und OneNote */
+    sb.drive.listFehler = 404;
+    sb.S.ablageNeuLaden();
+    await fertig(Promise.resolve());
+    pruefe(/nicht gefunden\. Stimmt der Link der Ablage/.test(inhalt(sb)), 'Ordner nicht gefunden: verständlicher Hinweis');
+    sb.S.mappeOeffnen('p-lauf', 'dokumente');
+    pruefe(!/Inhalt der Ablage/.test(inhalt(sb)) && /Ablage öffnen/.test(inhalt(sb)), 'OneNote-Ablage: kein Inhaltsverzeichnis, nur „Ablage öffnen“');
+    pruefe(/drive\.metadata\.readonly/.test(SKRIPT) && !/auth\/drive'/.test(SKRIPT) && !/auth\/drive "/.test(SKRIPT), 'nur Leserecht auf Eckdaten, kein Schreibrecht auf Drive');
+  }
+
+  /* ============================================================ */
+  console.log('\n12. Dokumentenordner und Übergabe (0.3.0)');
+  {
+    /* Fehlerarten: ein Dokumentenordner wird als Projekt angelegt (taucht in
+       CLIE auf); er bekommt Aufgaben oder steht vor der Stütze; er landet im
+       Archiv; beim Archivieren mit Übergabe gehen Schlüsseldokumente verloren
+       oder werden doppelt übernommen; Entfernen löscht etwas in Drive. */
+    const sb = mitBestand();
+    const projVorher = sb.S.liste('projekte').length;
+    sb.S.mappeNeuFenster();
+    pruefe(/class="wahl2"/.test(fenster(sb)) && /<button type="button" class="an"[^>]*><b>Projektmappe/.test(fenster(sb)) && /id="fZiel"/.test(fenster(sb)), '„+ Mappe“: Wahl, Projektmappe vorgewählt (mit Zielzustand)');
+    sb.S.mappeNeuFenster('dokumente');
+    pruefe(/class="an"[^>]*><b>Dokumentenordner/.test(fenster(sb)) && !/id="fZiel"/.test(fenster(sb)) && /id="fAblage"/.test(fenster(sb)), 'Dokumentenordner gewählt: ohne Zielzustand, mit Ablage');
+    sb.el('fName').value = 'Hausunterlagen';
+    sb.el('fBereich').value = 'kb-haus';
+    sb.el('fAblage').value = 'https://drive.google.com/drive/folders/1HausHausHausHaus';
+    sb.S.mappeNeuOk();
+    const dm = sb.S.dokOrdnerAlle()[0];
+    pruefe(dm && /^mp-dok-/.test(dm.id) && dm.art === 'dokumente' && dm.bereich === 'kb-haus' && /1HausHaus/.test(dm.ablage) && sb.S.OFFEN['mappen|' + dm.id], 'angelegt in der Sammlung „mappen“');
+    pruefe(sb.S.liste('projekte').length === projVorher, 'kein Projekt — erscheint nicht in CLIE');
+    pruefe(sb.S.mp.sicht === 'ordner' && /<h2>Hausunterlagen<\/h2>/.test(inhalt(sb)) && /DOKUMENTE/.test(inhalt(sb)), 'öffnet sich gleich');
+    let h = inhalt(sb);
+    pruefe(!/class="trenn"/.test(h) && !/Meilenstein|Aufgabe|Zielzustand|Archivieren/.test(h) && /Schlüsseldokumente/.test(h) && /Ablage öffnen/.test(h), 'ein Blatt ohne Trennblätter: nur Ablage und Dokumente');
+    sb.S.zumRegal();
+    h = inhalt(sb);
+    const haus = h.slice(h.indexOf('Haus &amp; Projekte'), h.indexOf('>Gesundheit<'));
+    pruefe(/class="ruecken marmor"[^>]*title="Hausunterlagen"/.test(haus) && haus.indexOf('title="Hausunterlagen"') > haus.lastIndexOf('title="Terrassendach"'), 'im Regal: marmoriert, rechts hinter den Projektmappen');
+    pruefe(/class="band" style="background:var\(--kraft\)"/.test(haus), 'Farbband in der Farbe des Bereichs');
+    sb.S.filterSetzen('beruf');
+    pruefe(!/Hausunterlagen/.test(inhalt(sb)), 'Filter Beruf blendet private Dokumentenordner aus');
+    sb.S.filterSetzen('alle');
+    /* Dokument im Dokumentenordner */
+    sb.S.dokumentFenster(dm.id, '');
+    sb.el('fName').value = 'Kaufvertrag Haus'; sb.el('fTyp').value = 'vertrag'; sb.el('fDatum').value = '2014-03-14'; sb.el('fLink').value = 'https://drive.google.com/file/d/kv/view';
+    sb.S.dokumentOk(dm.id, '');
+    pruefe(sb.S.mappeSatz(dm.id).dokumente.length === 1, 'Schlüsseldokumente wie in jeder Mappe');
+    /* Projektmappe mit Dokumenten archivieren — Übergabe */
+    sb.S.dokumentFenster('mp-p-pv', '');
+    sb.el('fName').value = 'Vertrag ZEO Solar'; sb.el('fTyp').value = 'vertrag'; sb.el('fLink').value = 'https://drive.google.com/file/d/zeo/view';
+    sb.S.dokumentOk('mp-p-pv', '');
+    sb.S.dokumentFenster('mp-p-pv', '');
+    sb.el('fName').value = 'Kaufvertrag (Kopie)'; sb.el('fTyp').value = 'vertrag'; sb.el('fLink').value = 'https://drive.google.com/file/d/kv/view';
+    sb.S.dokumentOk('mp-p-pv', '');
+    sb.S.archivFenster('p-pv');
+    pruefe(new RegExp('<option value="' + dm.id + '" selected>Hausunterlagen').test(fenster(sb)) && /id="fMitnehmen" type="checkbox" checked> Die 2 Schlüsseldokumente mitnehmen/.test(fenster(sb)), 'Archivieren: Dokumentenordner des Bereichs vorgeschlagen, Mitnehmen angehakt');
+    sb.el('fGrund').value = 'uebergegangen';
+    sb.el('fSatz').value = 'Läuft.';
+    sb.S.archivOk('p-pv');
+    const pvm = sb.S.mappeSatz('mp-p-pv');
+    const hu = sb.S.mappeSatz(dm.id);
+    pruefe(pvm.archiv.dokOrdner === dm.id && sb.S.finde('projekte', 'p-pv').status === 'abgeschlossen', 'archiviert, übergegangen in den Dokumentenordner');
+    const zeo = hu.dokumente.filter(x => x.name === 'Vertrag ZEO Solar')[0];
+    pruefe(hu.dokumente.length === 2 && zeo && zeo.herkunft && zeo.herkunft.projektId === 'p-pv' && zeo.id !== pvm.dokumente[0].id, 'Schlüsseldokument als Abschrift mit Herkunft übernommen — der doppelte Link nicht');
+    pruefe(pvm.dokumente.length === 2, 'die archivierte Mappe behält ihre Dokumente');
+    pruefe(/übergegangen in „Hausunterlagen“ — Läuft\./.test(inhalt(sb)), 'Archivkarton nennt den Dokumentenordner');
+    sb.S.mappeOeffnen(dm.id);
+    h = inhalt(sb);
+    pruefe(/Vertrag ZEO Solar<span class="herkunft">aus PV, Speicher, Wallbox<\/span>/.test(h) && /Aus abgeschlossenen Mappen/.test(h) && /mappeOeffnen\(&#39;p-pv&#39;\)|mappeOeffnen\('p-pv'\)/.test(h), 'im Dokumentenordner: Herkunft und Verweis auf die archivierte Mappe');
+    pruefe(sb.S.archivJahre().every(k => true) && !sb.S.archivierteMappen().some(p => /^mp-dok-/.test(p.id)), 'Dokumentenordner kommen nie ins Archiv');
+    sb.S.zumRegal();
+    pruefe(/Zuletzt abgelegt[\s\S]*Hausunterlagen/.test(inhalt(sb)), '„Zuletzt abgelegt“ kennt Dokumentenordner');
+    /* Bearbeiten und Entfernen */
+    sb.S.mappeBearbeiten(dm.id);
+    sb.el('fName').value = 'Haus-Unterlagen'; sb.el('fRuecken').value = 'Haus';
+    sb.S.dokOrdnerOk(dm.id);
+    pruefe(sb.S.mappeSatz(dm.id).name === 'Haus-Unterlagen' && /<span class="schild eigen"><span>Haus<\/span>/.test(inhalt(sb)), 'Bearbeiten: Name und Rückenschild');
+    sb.S.mappeBearbeiten(dm.id);
+    sb.S.dokOrdnerWegFrage(dm.id);
+    pruefe(/In Drive|Dateien in Drive bleiben/.test(fenster(sb)), 'Entfernen fragt nach und sagt: Drive bleibt unberührt');
+    const schreib = sb.drive.schreibAnzahl;
+    sb.S.dokOrdnerWeg(dm.id);
+    pruefe(!sb.S.mappeSatz(dm.id) && sb.S.STEINE.some(g => g.s === 'mappen' && g.id === dm.id) && sb.drive.schreibAnzahl === schreib, 'entfernt — mit Grabstein, nichts in Drive angefasst');
+    sb.S.mappeOeffnen('p-pv');
+    pruefe(/übergegangen/.test(inhalt(sb)), 'die archivierte Mappe bleibt lesbar, auch wenn der Ordner fehlt');
+    pruefe(/<title>Mappen 0\.3\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.3\.0'/.test(SKRIPT), 'Fassung 0.3.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
