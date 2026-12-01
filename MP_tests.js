@@ -885,7 +885,25 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(sb.drive.schreibAnzahl === 0, 'Anheften schreibt nichts in Drive');
     sb.S.innerWidth = 820; sb.S.zeichne();
     pruefe(!/class="deckel"/.test(inhalt(sb)), 'hochkant: kein Aktendeckel, alles wie bisher');
-    pruefe(/<title>Mappen 0\.5\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.5\.0'/.test(SKRIPT), 'Fassung 0.5.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n16. iPad quer (0.5.1)');
+  {
+    /* Fehlerart: das iPad blieb beim Drehen hochkant, weil das Querformat
+       erst ab 1200 px galt — iPads haben quer 1133 bis 1180 px. */
+    const sb = mitBestand();
+    const geraete = [['iPad mini quer', 1133, 744, true], ['iPad Air quer', 1180, 820, true], ['iPad Pro 13 quer', 1366, 1024, true],
+                     ['iPad Air hochkant', 820, 1180, false], ['iPad Pro 13 hochkant', 1024, 1366, false], ['PC', 1600, 900, true], ['schmales Fenster', 900, 800, false]];
+    geraete.forEach(g => {
+      sb.S.innerWidth = g[1]; sb.S.innerHeight = g[2];
+      pruefe(sb.S.istQuer() === g[3], g[0] + ' (' + g[1] + ' × ' + g[2] + '): ' + (g[3] ? 'Querformat' : 'Hochformat'));
+    });
+    sb.S.innerWidth = 820; sb.S.innerHeight = 1180; sb.S.zeichne();
+    sb.S.innerWidth = 1180; sb.S.innerHeight = 820; sb.S.groesseGeaendert();
+    pruefe(sb.S.document.body.klassen.has('quer'), 'Drehen zeichnet neu im Querformat');
+    pruefe(/addEventListener\('orientationchange', groesseGeaendert\)/.test(SKRIPT), 'reagiert auch auf das Drehen selbst');
+    pruefe(/<title>Mappen 0\.5\.1<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.5\.1'/.test(SKRIPT), 'Fassung 0.5.1 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');

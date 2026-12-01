@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.5.0</title>
+<title>Mappen 0.5.1</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -231,7 +231,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 <script>
 'use strict';
 /* ============================================================
-   Mappen 0.5.0 — Projektmappen als Ordnerregal
+   Mappen 0.5.1 — Projektmappen als Ordnerregal
 
    Eigene App für PC und iPad (Hochformat). Sie arbeitet auf derselben
    workbench.json in Google Drive wie CLIE:
@@ -273,7 +273,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.5.0';
+var APP_VERSION = '0.5.1';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -296,8 +296,9 @@ var PLAN_ID = 'mp-plan';
 var DOK_PREFIX = 'mp-dok-';
 var ZIELE_ID = 'mp-ziele';
 var ARBEIT = 'kb-arbeit';
-/* Seit 0.4.0: ab dieser Breite Querformat (PC) */
-var QUER_AB = 1200;
+/* Seit 0.4.0 Querformat; seit 0.5.1 nicht mehr ab fester Breite (1200 px schloss das iPad
+   quer mit 1133–1180 px aus), sondern: breiter als hoch und mindestens QUER_AB breit */
+var QUER_AB = 1024;
 /* Wie in CLIE, falls die Datei noch keine Lebensbereiche hat */
 var STANDARD_BEREICHE = [['kb-gesundheit', 'Gesundheit'], ['kb-beziehungen', 'Beziehungen & Familie'], ['kb-arbeit', 'Arbeit'],
                          ['kb-haus', 'Haus & Projekte'], ['kb-geist', 'Geist & Lernen'], ['kb-freizeit', 'Freizeit'], ['kb-finanzen', 'Finanzen']];
@@ -837,7 +838,10 @@ function leisteHtml() {
 }
 
 /* ---------- Querformat und Vollbild (0.4.0) ---------- */
-function istQuer() { return Number(window.innerWidth || 0) >= QUER_AB; }
+function istQuer() {
+  var b = Number(window.innerWidth || 0), h = Number(window.innerHeight || 0);
+  return b >= QUER_AB && (!h || b > h);
+}
 var querZuletzt = null;
 function groesseGeaendert() {
   var q = istQuer();
@@ -2102,6 +2106,7 @@ function start() {
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && mp.fenster) { fensterZu(); } });
   window.addEventListener('resize', groesseGeaendert);
+  window.addEventListener('orientationchange', groesseGeaendert);
   document.addEventListener('fullscreenchange', zeichne);
 }
 
