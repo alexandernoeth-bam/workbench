@@ -1481,10 +1481,10 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/<button type="button" class="t\d"[^>]*reiterWahl\('notizen'\)">Notizen<\/button>/.test(h), 'Projektmappe hat das Trennblatt „Notizen“');
     pruefe(/reiterWahl\('notizen'\)"><span class="ord"><\/span><span><b>Angebote vergleichen<\/b><small>3 Zeilen · auch in CLIE \(Memo Pad\) · 1 Zettel/.test(h) && !/class="notizen"/.test(h), 'Deckblatt: Verweis mit erster Zeile statt der Zettel selbst');
     sb.S.reiterWahl('notizen'); h = inhalt(sb);
-    pruefe(/<div class="nseite"[^>]*>Angebote vergleichen\nsiehe <span class="vw" onclick="mappeOeffnen\('p-carport'\)">Carport<\/span> und <a href="https:\/\/example\.org\/datenblatt"/.test(h), 'Seite: Text aus CLIE, Verweis als Name (öffnet die Mappe), Link klickbar');
+    pruefe(/<div class="nseite md"><div class="mdp">Angebote vergleichen<\/div><div class="mdp">siehe <span class="vw" onclick="mappeOeffnen\('p-carport'\)">◎ Carport<\/span> und <a href="https:\/\/example\.org\/datenblatt"/.test(h), 'Seite: Text aus CLIE, Verweis als Name (öffnet die Mappe), Link klickbar');
     pruefe(/Alter Zettel/.test(h) && /class="notizen"/.test(h), 'alte Zettel-Notizen bleiben sichtbar');
-    sb.S.seiteBearbeiten('p-pv');
-    pruefe(/\[\[projekt:p-carport\|Carport\]\]/.test(fenster(sb)), 'Bearbeiten im Fenster mit dem Rohtext samt Verweis');
+    sb.S.seiteBearbeiten('p-pv'); sb.S.edKnopf('roh');
+    pruefe(/\[\[projekt:p-carport\|Carport\]\]/.test(sb.el('mdEd').innerHTML), 'Bearbeiten im Fenster, als MD mit dem Rohtext samt Verweis');
     sb.el('fSeite').value = pv.flaeche + '\nNeu aus Mappen';
     sb.S.seiteOk('p-pv');
     const p2 = sb.S.finde('projekte', 'p-pv');
@@ -1584,7 +1584,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.S.blockOeffnen('');
     h = inhalt(sb);
     pruefe(/<div class="tisch offen"[^>]*><div class="tischlinks"><div class="notizblock">/.test(h) && /class="e an" onclick="blockWahl\('g1'\)"/.test(h), 'aufgeschlagen wie eine Mappe — die neueste gewählt');
-    pruefe(/<h3>Fragen an den Steuerberater<\/h3>/.test(h) && /<span class="vw" onclick="mappeOeffnen\('p-pv'\)">PV<\/span>/.test(h) && /auch in CLIE \(Memo Pad\)/.test(h), 'rechts die Seite, Verweise lesbar');
+    pruefe(/<h3>Fragen an den Steuerberater<\/h3>/.test(h) && /<span class="vw" onclick="mappeOeffnen\('p-pv'\)">◎ PV<\/span>/.test(h) && /auch in CLIE \(Memo Pad\)/.test(h), 'rechts die Seite, Verweise lesbar');
     sb.S.blockWahl('g3');
     pruefe(/<h3>Packliste Borkum<\/h3>/.test(inhalt(sb)), 'Tipp links wählt die Notiz');
     const vorher = inhalt(sb);
@@ -1592,19 +1592,19 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/blockWahl\('g2'\)/.test(sb.el('blockListe').innerHTML) && !/blockWahl\('g1'\)/.test(sb.el('blockListe').innerHTML) && inhalt(sb) === vorher, 'Suche in Titel und Text — nur die Liste wird neu gefüllt');
     sb.S.blockSuchen('');
     /* Bearbeiten */
-    sb.S.notizFenster('g1');
-    pruefe(/<h3>Notiz<\/h3>/.test(fenster(sb)) && /\[\[projekt:p-pv\|PV\]\]/.test(fenster(sb)), 'Bearbeiten im Fenster mit Rohtext');
+    sb.S.notizFenster('g1'); sb.S.edKnopf('roh');
+    pruefe(/<h3>Notiz<\/h3>/.test(fenster(sb)) && /\[\[projekt:p-pv\|PV\]\]/.test(sb.el('mdEd').innerHTML), 'Bearbeiten im Fenster, als MD mit Rohtext');
     sb.el('fName').value = 'Fragen an den Steuerberater'; sb.el('fBereich').value = 'kb-gesundheit';
     sb.el('fSeite').value = 'Abschreibung PV\nsiehe [[projekt:p-pv|PV]]\nArbeitszimmer';
     sb.S.notizOk('g1');
     const g1 = sb.S.finde('gedanken', 'g1');
     pruefe(/Arbeitszimmer$/.test(g1.text) && g1.ordnung === 40 && g1.stern === true && g1.bereich === 'kb-gesundheit' && g1.kontext === 'privat' && sb.S.OFFEN['gedanken|g1'], 'gespeichert — ordnung, stern, Bereich bleiben; zum Abgleich vorgemerkt');
     const g3 = sb.S.finde('gedanken', 'g3'); g3.bereich = 'kb-unbekannt';
-    sb.S.notizFenster('g3'); sb.el('fSeite').value = g3.text + '\n[] Sonnencreme';
+    sb.S.notizFenster('g3'); sb.S.edKnopf('roh'); sb.el('fSeite').value = g3.text + '\n[] Sonnencreme';
     sb.S.notizOk('g3');
     pruefe(g3.bereich === 'kb-unbekannt' && /Sonnencreme$/.test(g3.text), 'ein Bereich, den Mappen nicht kennt, bleibt beim Bearbeiten');
     /* Neu */
-    sb.S.notizFenster('');
+    sb.S.notizFenster(''); sb.S.edKnopf('roh');
     sb.el('fName').value = 'Ideen Garten 2027'; sb.el('fBereich').value = 'kb-haus'; sb.el('fSeite').value = 'Hochbeet';
     sb.S.notizOk('');
     const neu = sb.S.liste('gedanken').filter(g => g.titel === 'Ideen Garten 2027')[0];
@@ -1628,8 +1628,11 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/In CLIE verschieben/.test(fenster(sb)), 'mit Kästchen-Zeilen nicht verschieben');
     /* Google Doc für eine Notiz */
     sb.S.sync.token = 't'; sb.S.sync.ablauf = Date.now() + 3600000;
+    let notizInhalt = '';
     sb.S.fetch = sb.S.window.fetch = (url, opt) => {
-      const m = (opt && opt.method) || 'GET', body = opt && opt.body ? JSON.parse(opt.body) : null;
+      const m = (opt && opt.method) || 'GET', roh = opt && opt.body ? String(opt.body) : '';
+      const body = roh ? JSON.parse(/^--/.test(roh) ? roh.split('\r\n\r\n')[1].split('\r\n--')[0] : roh) : null;
+      if (/^--/.test(roh)) { notizInhalt = roh.split('\r\n\r\n')[2]; }
       const a = o => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(o), text: () => Promise.resolve('') });
       if (m === 'GET') { return a({ files: [{ id: 'ORD-MN' }] }); }
       return a({ id: 'DOCN', webViewLink: 'https://docs.google.com/document/d/DOCN/edit', parents: body.parents });
@@ -1638,12 +1641,219 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/value="Fragen an den Steuerberater"/.test(fenster(sb)) && /am Ende der Notiz/.test(fenster(sb)), 'Google Doc: Titel der Notiz vorbelegt');
     await sb.S.gdocOk('g1', 'notiz');
     pruefe(/\n\[Fragen an den Steuerberater\]\(https:\/\/docs\.google\.com\/document\/d\/DOCN\/edit\)$/.test(sb.S.finde('gedanken', 'g1').text), 'Link ans Ende der Notiz');
+    pruefe(/^# Fragen an den Steuerberater\n\nAbschreibung PV/.test(notizInhalt), 'das Doc bekommt den Inhalt der Notiz (seit 0.16.0)');
     /* hochkant */
     sb.S.innerWidth = 820; sb.S.innerHeight = 1180; sb.S.zumRegal();
     pruefe(/<aside class="seite">[\s\S]*class="nblock"/.test(inhalt(sb)), 'hochkant: Notizblock neben der Ablage');
     sb.S.blockOeffnen('');
     pruefe(/^<div class="notizblock">/.test(inhalt(sb)) && /‹ Pult<\/button>/.test(inhalt(sb)), 'hochkant aufgeschlagen über die ganze Seite, zurück zum Pult');
-    pruefe(/<title>Mappen 0\.13\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.13\.0'/.test(SKRIPT), 'Fassung 0.13.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n31. Markdown gesetzt lesen, Kästchen abhaken (0.14.0)');
+  {
+    /* Fehlerart: Mappen zeigt Markdown aus CLIE als Rohtext oder anders als CLIE; HTML im Text
+       wird ausgeführt; Betonung greift in Links; Kästchen schalten die falsche Zeile oder
+       verändern den übrigen Text; alte Marken ⟦…⟧ oder Skizzen gehen beim Abhaken verloren. */
+    const b = bestand();
+    const txt = ['## Stand', 'Angebote von **drei Firmen**, ZEO ist __klarer Favorit__ und ~~teuer~~.', '', '## Offen',
+      '[] Netzbetreiber anrufen ⟦m1234⟧', '[x] Zählerschrank prüfen', '[-] KfW 442', '  [] eingerückt',
+      '- Punkt', '  - Unterpunkt', '1. erstens', '---', '| Firma | kWp |', '|---|---|', '| ZEO | 9,8 |',
+      'siehe [[projekt:p-carport|Carport]] und [Datenblatt](https://example.org/a__b__c) <script>x</script>', '!skizze:abcdef12', '# Groß', '### Klein'].join('\n');
+    b.projekte.filter(p => p.id === 'p-pv')[0].flaeche = txt;
+    b.gedanken = [{ id: 'g1', titel: 'Liste', text: '[] eins\n[] zwei', kontext: 'privat', ordnung: 10, geaendert: 1 }];
+    const sb = mitBestand(b);
+    sb.S.innerWidth = 820; sb.S.innerHeight = 1180;
+    sb.S.mappeOeffnen('p-pv', 'notizen');
+    const h = inhalt(sb);
+    pruefe(/<div class="mdh2">Stand<\/div>/.test(h) && /<div class="mdh1">Groß<\/div>/.test(h) && /<div class="mdh3">Klein<\/div>/.test(h), 'Überschriften # ## ###');
+    pruefe(/<b>drei Firmen<\/b>/.test(h) && /<u>klarer Favorit<\/u>/.test(h) && /<s>teuer<\/s>/.test(h), '**fett**, __unterstrichen__, ~~durchgestrichen~~ wie in CLIE');
+    pruefe(/<div class="mdcb"[^>]*><button[^>]*mdHaken\('projekt','p-pv',4\)[^>]*><\/button><span>Netzbetreiber anrufen<\/span>/.test(h) && !/⟦/.test(h), 'Kästchen offen, mit Zeilennummer; alte Marke ⟦…⟧ unsichtbar');
+    pruefe(/<div class="mdcb ok"/.test(h) && /<div class="mdcb nein"/.test(h) && /<div class="mdcb" style="margin-left:22px">/.test(h), '[x] erledigt, [-] nicht relevant, Einzug');
+    pruefe(/<div class="mdli"[^>]*><span class="mdz">•<\/span><span>Punkt/.test(h) && /<div class="mdli" style="margin-left:22px"><span class="mdz">•<\/span><span>Unterpunkt/.test(h) && /<span class="mdz">1\.<\/span><span>erstens/.test(h), 'Punkte mit Einzug, Nummern');
+    pruefe(/<hr class="mdtr">/.test(h) && /<div class="mdtab"><table><tr><th>Firma<\/th><th>kWp<\/th><\/tr><tr><td>ZEO<\/td><td>9,8<\/td><\/tr><\/table>/.test(h), 'Trenner und Tabelle mit Kopf');
+    pruefe(/<span class="vw" onclick="mappeOeffnen\('p-carport'\)">◎ Carport<\/span>/.test(h) && /<a href="https:\/\/example\.org\/a__b__c"[^>]*>Datenblatt<\/a>/.test(h), 'Verweis als Marke, Link ohne Betonung im Ziel');
+    pruefe(!/<script>/.test(h) && /&lt;script&gt;/.test(h) && /class="mdskizze"/.test(h), 'HTML wird nicht ausgeführt; Skizze als Hinweis');
+    sb.S.mdHaken('projekt', 'p-pv', 4);
+    let f = sb.S.finde('projekte', 'p-pv').flaeche.split('\n');
+    pruefe(f[4] === '[x] Netzbetreiber anrufen ⟦m1234⟧' && f.length === txt.split('\n').length && sb.S.OFFEN['projekte|p-pv'], 'abhaken: nur diese Zeile, Marke bleibt, vorgemerkt');
+    sb.S.mdHaken('projekt', 'p-pv', 6); sb.S.mdHaken('projekt', 'p-pv', 7); sb.S.mdHaken('projekt', 'p-pv', 0);
+    f = sb.S.finde('projekte', 'p-pv').flaeche.split('\n');
+    pruefe(f[6] === '[] KfW 442' && f[7] === '  [x] eingerückt' && f[0] === '## Stand', '[-] wird wieder offen, Einzug bleibt, Nicht-Kästchen bleibt unberührt');
+    sb.S.blockOeffnen('g1');
+    pruefe(/mdHaken\('notiz','g1',1\)/.test(inhalt(sb)), 'Notizblock: Kästchen auch dort');
+    sb.S.mdHaken('notiz', 'g1', 1);
+    pruefe(sb.S.finde('gedanken', 'g1').text === '[] eins\n[x] zwei', '… und schreibt in die Notiz');
+    pruefe(sb.S.seiteLesbar('## **Stand** [[projekt:p-pv|PV]]') === 'Stand PV', 'Vorschau ohne Zeichen');
+  }
+
+  /* ============================================================ */
+  console.log('\n32. Markdown-Editor (0.15.0)');
+  {
+    /* Fehlerart: der Editor verändert Zeilen, die man nicht angefasst hat (Marken ⟦…⟧, Einzug,
+       Verweise); Enter setzt Listen falsch fort oder beendet sie nicht; Backspace verliert Text;
+       Tabellen zerfallen; Rückgängig fehlt; MD-Umschalten verliert Text; ein Abgleich im
+       Hintergrund (zeichne) überschreibt das offene Fenster und damit Getipptes. */
+    const b = bestand();
+    const txt = ['## Offen', '[] eins ⟦m1234⟧', '  - eingerückt', '3. drei', '| a | b |', '|---|---|', '| 1 | 2 |', 'siehe [[projekt:p-carport|Carport]]'].join('\n');
+    b.projekte.filter(p => p.id === 'p-pv')[0].flaeche = txt;
+    const sb = mitBestand(b);
+    const S = sb.S, ein = () => sb.el('edIn');
+    const taste = (key, x) => S.edTaste(Object.assign({ key, preventDefault() {} }, x || {}));
+    const tippen = (v, pos) => { ein().value = v; ein().selectionStart = ein().selectionEnd = (pos === undefined ? v.length : pos); };
+    S.innerWidth = 820; S.innerHeight = 1180;
+    S.mappeOeffnen('p-pv', 'notizen');
+    S.seiteBearbeiten('p-pv');
+    let ed = sb.el('mdEd').innerHTML;
+    pruefe(/id="edLeiste"/.test(fenster(sb)) && /<div class="edz" onclick="edGehe\(0\)"><div class="mdh2">Offen<\/div>/.test(ed) && !/id="edIn"/.test(ed), 'Editor: Leiste, alle Zeilen gesetzt, noch keine im Schreibmodus');
+    pruefe(/onclick="edGehe\(4\)"><div class="mdtab">/.test(ed) && !/edGehe\(5\)/.test(ed), 'Tabelle ist ein Block');
+    fenster(sb); sb.el('fenster').innerHTML += '<!--getippt-->'; S.zeichne();
+    pruefe(/<!--getippt-->/.test(fenster(sb)), 'zeichne() im Hintergrund schreibt das offene Fenster nicht neu');
+    S.edGehe(1);
+    pruefe(/<span class="edart">\[\]<\/span><textarea id="edIn"[^>]*>\[\] eins ⟦m1234⟧<\/textarea>/.test(sb.el('mdEd').innerHTML), 'Zeile antippen: nur sie zeigt ihre Zeichen');
+    tippen('[] eins ⟦m1234⟧'); taste('Enter');
+    pruefe(S.ED.z[2] === '[] ' && S.ED.cur === 2, 'Enter in Kästchen-Zeile: neues Kästchen');
+    tippen('[] '); taste('Enter');
+    pruefe(S.ED.z[2] === '' && S.ED.cur === 2, 'Enter in leerer Kästchen-Zeile: Liste endet');
+    tippen('zweiter Teil', 0); taste('Backspace');
+    pruefe(S.ED.z[1] === '[] eins ⟦m1234⟧zweiter Teil' && S.ED.cur === 1, 'Backspace am Zeilenanfang fügt an die Zeile davor');
+    tippen('[] eins ⟦m1234⟧ zweiter Teil', 15); taste('Enter');
+    pruefe(S.ED.z[1] === '[] eins ⟦m1234⟧' && S.ED.z[2] === '[]  zweiter Teil', 'Enter mitten in der Zeile teilt sie, das Kästchen geht mit');
+    tippen('[]  zweiter Teil', 0); taste('Backspace');
+    pruefe(S.ED.z[2] === ' zweiter Teil', 'Backspace vor einem Kästchen nimmt erst das Zeichen weg');
+    S.edGehe(S.ED.z.indexOf('| a | b |'));
+    pruefe(/class="edtab"[^>]*>\| a \| b \|\n\|---\|---\|\n\| 1 \| 2 \|<\/textarea>/.test(sb.el('mdEd').innerHTML), 'Tabelle als Ganzes im Eingabefeld');
+    tippen('| a | b |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |'); S.edGehe(0);
+    pruefe(S.ED.z.indexOf('| 3 | 4 |') === S.ED.z.indexOf('| 1 | 2 |') + 1, 'neue Tabellenzeile bleibt im Block');
+    const n3 = S.ED.z.indexOf('3. drei');
+    S.edGehe(n3); tippen('3. drei'); taste('Enter');
+    pruefe(S.ED.z[n3 + 1] === '4. ' && S.ED.cur === n3 + 1, 'Nummerierung zählt weiter');
+    tippen('4. vier'); taste('Tab');
+    pruefe(S.ED.z[n3 + 1] === '  4. vier', 'Tab rückt ein');
+    S.edKnopf('kasten');
+    pruefe(S.ED.z[n3 + 1] === '  [] vier', '☐ macht die Zeile zum Kästchen (Einzug bleibt)');
+    S.edKnopf('kasten');
+    pruefe(S.ED.z[n3 + 1] === '  vier', '☐ noch einmal: wieder normale Zeile');
+    S.edKnopf('h');
+    pruefe(S.ED.z[n3 + 1] === '  ## vier' && /class="edh2"/.test(sb.el('mdEd').innerHTML), 'H: Überschrift, im Eingabefeld schon groß');
+    tippen('Wort fett', 5); ein().selectionEnd = 9; S.edKnopf('fett');
+    pruefe(S.ED.z[n3 + 1] === 'Wort **fett**', 'B um die Auswahl');
+    S.edKnopf('zurueck');
+    pruefe(S.ED.z[n3 + 1] === '  ## vier', 'Rückgängig');
+    S.edKnopf('vor');
+    pruefe(S.ED.z[n3 + 1] === 'Wort **fett**', 'Wiederholen');
+    S.edKnopf('verweis');
+    pruefe(/edVerweis\('p-carport'\)/.test(sb.el('mdEd').innerHTML), '◎ bietet die Mappen an');
+    S.edVerweis('p-carport');
+    pruefe(S.ED.z[n3 + 1] === 'Wort **fett** [[projekt:p-carport|Carport & Pflaster]]', '… und fügt [[projekt:id|Name]] ein');
+    const vorRoh = S.edText();
+    S.edKnopf('roh');
+    pruefe(/<textarea id="fSeite"[^>]*>## Offen\n/.test(sb.el('mdEd').innerHTML), 'MD: der ganze Rohtext');
+    sb.el('fSeite').value = vorRoh; S.edKnopf('roh');
+    pruefe(S.edText() === vorRoh && !S.ED.roh, 'MD hin und zurück verliert nichts');
+    S.seiteOk('p-pv');
+    const f = S.finde('projekte', 'p-pv').flaeche.split('\n');
+    pruefe(f[0] === '## Offen' && f[1] === '[] eins ⟦m1234⟧' && f.indexOf('  - eingerückt') > 0 && f.indexOf('| 3 | 4 |') > 0 && f[f.length - 1] === 'siehe [[projekt:p-carport|Carport]]' && S.OFFEN['projekte|p-pv'], 'gespeichert: unberührte Zeilen genau wie vorher');
+    S.notizFenster('');
+    pruefe(/id="mdEd"/.test(fenster(sb)) && S.ED.z.length === 1 && S.ED.z[0] === '', 'neue Notiz: leerer Editor');
+    S.fensterZu();
+  }
+
+  /* ============================================================ */
+  console.log('\n33. Spiegel als Google Doc in Drive (0.16.0)');
+  {
+    /* Fehlerart: der Spiegel legt Docs doppelt an (jeder Abgleich, zweites Gerät), schreibt
+       unveränderte Docs immer wieder, vergisst Änderungen aus CLIE, lässt Docs gelöschter Notizen
+       liegen, zieht bei geändertem Bereich nicht um, verändert die Notiz selbst, oder CLIE-Zeichen
+       kommen falsch im Doc an (Kästchen, Verweise, Marken, Zeilenumbrüche). */
+    const b = bestand();
+    b.gedanken = [
+      { id: 'g1', titel: 'Steuer', text: '## Fragen\n[] Belege ⟦m1234⟧\n[x] Spenden\n[-] KfW\nZeile eins\nZeile zwei\n• Punkt\nsiehe [[projekt:p-pv|PV]]\n| a | b |\n|---|---|\n| 1 | 2 |', kontext: 'privat', bereich: 'kb-haus', ordnung: 10, geaendert: 1 },
+      { id: 'g2', titel: 'Retro', text: 'gut', kontext: 'beruflich', bereich: 'kb-arbeit', ordnung: 20, geaendert: 1 },
+      { id: 'g3', titel: 'Vorlage', text: 'x', checkliste: 'vorlage', geaendert: 1 }];
+    b.projekte.filter(p => p.id === 'p-pv')[0].flaeche = 'Angebote vergleichen';
+    const sb = mitBestand(b), S = sb.S;
+    const vorText = S.finde('gedanken', 'g1').text;
+    /* kleines Drive zum Nachspielen */
+    const D = { f: {}, n: 0, anfragen: [] };
+    const teile = roh => { const t = roh.split('\r\n\r\n'); return { meta: JSON.parse(t[1].split('\r\n--')[0]), md: t[2].split('\r\n--')[0] }; };
+    S.fetch = S.window.fetch = (url, opt) => {
+      const m = (opt && opt.method) || 'GET', u = decodeURIComponent(url), roh = opt && opt.body ? String(opt.body) : '';
+      D.anfragen.push(m + ' ' + u.replace(/\?.*$/, ''));
+      const a = (st, o) => Promise.resolve({ ok: st < 300, status: st, json: () => Promise.resolve(o), text: () => Promise.resolve(JSON.stringify(o)) });
+      const neu = (meta, md) => { const id = 'F' + (++D.n); D.f[id] = Object.assign({ id, trashed: false, parents: meta.parents || ['root'] }, meta, md !== undefined ? { md } : {}); return D.f[id]; };
+      if (m === 'GET') {
+        const q = (u.match(/q=([^&]+)/) || [])[1] || '';
+        const alle = Object.values(D.f).filter(f => !f.trashed);
+        let l = [];
+        const ap = q.match(/value='([^']+)'/); const nm = q.match(/name='((?:[^'\\]|\\.)+)'/); const par = q.match(/'([^']+)' in parents/);
+        if (/appProperties/.test(q)) { l = alle.filter(f => f.appProperties && f.appProperties.mappenQuelle === ap[1]); }
+        else if (nm) { l = alle.filter(f => f.name === nm[1].replace(/\\'/g, "'") && f.mimeType === 'application/vnd.google-apps.folder' && (!par || f.parents.indexOf(par[1]) >= 0)); }
+        return a(200, { files: l.map(f => ({ id: f.id, parents: f.parents })) });
+      }
+      if (m === 'POST' && /upload/.test(u)) { const t = teile(roh); return a(200, neu(t.meta, t.md)); }
+      if (m === 'POST') { return a(200, neu(JSON.parse(roh))); }
+      if (m === 'PATCH' && /upload/.test(u)) {
+        const id = u.match(/files\/([^?]+)/)[1], f = D.f[id];
+        if (!f) { return a(404, {}); }
+        const t = teile(roh); f.name = t.meta.name; f.md = t.md;
+        if (f.trashed) { return a(200, { id, trashed: true }); }   /* wie Drive: auch im Papierkorb änderbar */
+        const ad = u.match(/addParents=([^&]+)/), rm = u.match(/removeParents=([^&]+)/);
+        if (ad) { f.parents = f.parents.filter(x => x !== rm[1]).concat([ad[1]]); }
+        return a(200, { id });
+      }
+      if (m === 'PATCH') { const id = u.match(/files\/([^?]+)/)[1]; if (!D.f[id]) { return a(404, {}); } Object.assign(D.f[id], JSON.parse(roh)); return a(200, { id }); }
+      return a(404, {});
+    };
+    await S.spiegelPruefen();
+    pruefe(!D.anfragen.length, 'ohne Anmeldung: nichts');
+    S.sync.token = 't'; S.sync.ablauf = Date.now() + 3600000;
+    await S.spiegelPruefen();
+    const docs = () => Object.values(D.f).filter(f => f.mimeType === 'application/vnd.google-apps.document' && !f.trashed);
+    const ordner = n => Object.values(D.f).filter(f => f.mimeType === 'application/vnd.google-apps.folder' && f.name === n)[0];
+    const docVon = k => docs().filter(f => f.appProperties && f.appProperties.mappenQuelle === k)[0];
+    pruefe(docs().length === 3 && !docVon('notiz|g3'), 'drei Docs: zwei freie Notizen, eine Projektseite — keine Vorlage');
+    pruefe(ordner('Mappen-Notizen') && docVon('notiz|g1').parents[0] === ordner('Haus & Projekte').id && docVon('notiz|g2').parents[0] === ordner('Arbeit').id && docVon('projekt|p-pv').parents[0] === ordner('Projekte').id, 'Ordner: Mappen-Notizen / Lebensbereich bzw. Projekte');
+    pruefe(ordner('Haus & Projekte').parents[0] === ordner('Mappen-Notizen').id && docVon('projekt|p-pv').name === 'PV, Speicher, Wallbox — Notizen', 'Unterordner in Mappen-Notizen, Name des Projekt-Docs');
+    const md = docVon('notiz|g1').md;
+    pruefe(/^# Steuer\n\n\*Spiegel aus Mappen/.test(md) && /\n### Fragen\n/.test(md), 'Titel als #, Hinweis, ## wird ### (unter dem Titel)');
+    pruefe(/\n- \[ \] Belege\n- \[x\] Spenden\n- \[x\] ~~KfW~~\n/.test(md) && !/⟦/.test(md), 'Kästchen als Aufgabenliste, [-] durchgestrichen, Marke weg');
+    pruefe(/\nZeile eins  \nZeile zwei  \n/.test(md) && /\n- Punkt\n/.test(md) && /siehe PV/.test(md) && /\n\n\| a \| b \|\n\|---\|---\|\n\| 1 \| 2 \|\n$/.test(md), 'Zeilen bleiben Zeilen, • wird -, Verweis als Name, Tabelle mit Leerzeile davor');
+    pruefe(S.finde('gedanken', 'g1').text === vorText && S.spiegelDoc('notiz', 'g1').doc === docVon('notiz|g1').id && S.OFFEN['mappen|mp-spiegel'], 'die Notiz bleibt unverändert; Zuordnung in mp-spiegel (beide Geräte)');
+    S.blockOeffnen('g1');
+    pruefe(new RegExp('<a href="https://docs\\.google\\.com/document/d/' + docVon('notiz|g1').id + '/edit"[^>]*>Google Doc ›</a>').test(inhalt(sb)), 'Notizblock: Link „Google Doc ›“');
+    let zahl = D.anfragen.length;
+    await S.spiegelPruefen();
+    pruefe(D.anfragen.length === zahl, 'nichts geändert: keine Anfrage');
+    /* Änderung (auch aus CLIE per Abgleich) */
+    S.finde('gedanken', 'g2').text = 'gut\nschlecht';
+    await S.spiegelPruefen();
+    pruefe(docs().length === 3 && /schlecht/.test(docVon('notiz|g2').md) && D.anfragen.slice(zahl).filter(x => /^POST/.test(x)).length === 0, 'geänderte Notiz: dasselbe Doc wird überschrieben, nichts neu angelegt');
+    zahl = D.anfragen.length; await S.spiegelPruefen();
+    pruefe(D.anfragen.length === zahl && !S.SP.fehler, '… und danach gilt es als aktuell (kein erneutes Schreiben)');
+    /* Bereich gewechselt → Umzug */
+    S.finde('gedanken', 'g2').bereich = 'kb-gesundheit';
+    await S.spiegelPruefen();
+    pruefe(docVon('notiz|g2').parents.length === 1 && docVon('notiz|g2').parents[0] === ordner('Gesundheit').id, 'anderer Lebensbereich: das Doc zieht um');
+    /* Zweites Gerät ohne Zuordnung findet das Doc über appProperties */
+    const s2 = S.mappeSatz('mp-spiegel'); delete s2.docs['notiz|g1']; S.finde('gedanken', 'g1').titel = 'Steuer 2026';
+    await S.spiegelPruefen();
+    pruefe(docs().length === 3 && docVon('notiz|g1').name === 'Steuer 2026' && S.spiegelDoc('notiz', 'g1').doc === docVon('notiz|g1').id, 'ohne Zuordnung (anderes Gerät): vorhandenes Doc gefunden, nicht doppelt');
+    /* Doc im Papierkorb → neu */
+    const alt1 = docVon('notiz|g1').id; D.f[alt1].trashed = true; S.finde('gedanken', 'g1').text += '\nneu';
+    await S.spiegelPruefen();
+    pruefe(docVon('notiz|g1') && docVon('notiz|g1').id !== alt1, 'Doc wurde in Drive gelöscht: wird neu angelegt');
+    /* Notiz gelöscht → Doc in den Papierkorb */
+    S.notizLoeschen('g2');
+    await S.spiegelPruefen();
+    pruefe(!docVon('notiz|g2') && !S.spiegelDoc('notiz', 'g2'), 'Notiz gelöscht: Doc in den Papierkorb, Zuordnung weg');
+    /* Projektseite */
+    S.mdHaken('projekt', 'p-pv', 0);
+    S.finde('projekte', 'p-pv').flaeche = '[] Angebote vergleichen';
+    await S.spiegelPruefen();
+    pruefe(/- \[ \] Angebote vergleichen/.test(docVon('projekt|p-pv').md), 'Projektseite geändert: Doc folgt');
+    pruefe(/spiegelPruefen\(\);\n    return true;/.test(SKRIPT), 'läuft nach jedem Abgleich (fängt auch Änderungen aus CLIE)');
+    pruefe(/<title>Mappen 0\.16\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.16\.0'/.test(SKRIPT), 'Fassung 0.16.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
