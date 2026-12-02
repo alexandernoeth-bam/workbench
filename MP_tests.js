@@ -1012,11 +1012,11 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(sb.S.finde('aufgaben', 'h1').status === 'offen' && !sb.S.finde('aufgaben', 'h1').erledigtAm, 'und lässt sich wieder öffnen');
     /* To-Do */
     const todo = () => (inhalt(sb).match(/<section class="todo">[\s\S]*?<\/section>/) || [''])[0];
-    sb.S.todoWahl('spaeter');
-    pruefe(/Später ohne Datum/.test(todo()) && /In drei Wochen/.test(todo()) && !/Heute geplant/.test(todo()), 'To-Do „Später“: ohne Datum und nach dieser Woche');
-    sb.S.todoWahl('alle');
-    pruefe(/Später ohne Datum/.test(todo()) && /Heute geplant/.test(todo()) && !/Routine heute/.test(todo()) && !/Heute erledigt/.test(todo()), 'To-Do „Alle“: alles Offene ohne Routinen');
-    pruefe(JSON.parse(sb.S.localStorage.getItem('mappen-pult')).todo === 'alle' && !sb.S.OFFEN['mappen|mp-plan'], 'die Wahl merkt sich das Gerät, nicht die workbench.json');
+    sb.S.todoTab('datum');
+    pruefe(/In drei Wochen/.test(todo()) === false && /Heute geplant/.test(todo()), 'To-Do „Datum · Diese Woche“: Geplantes bis Sonntag, nichts aus drei Wochen');
+    sb.S.todoTab('alle');
+    pruefe(/Später ohne Datum/.test(todo()) && /Heute geplant/.test(todo()) && /Routine heute/.test(todo()) && !/Heute erledigt/.test(todo()), 'To-Do „Alle“: alles Offene, mit Routinen wie in CLIE, ohne Erledigtes');
+    pruefe(JSON.parse(sb.S.localStorage.getItem('mappen-pult')).todoTab === 'alle' && !sb.S.OFFEN['mappen|mp-plan'], 'die Wahl merkt sich das Gerät, nicht die workbench.json');
     /* Landkarte */
     const karte = (inhalt(sb).match(/<section class="wandkarte">[\s\S]*?<\/section>/) || [''])[0];
     const z = sb.S.planZeitraum();
@@ -1213,7 +1213,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/Haus heute/.test(heute()) && !/Lauf heute/.test(heute()) && !/Arbeit heute/.test(heute()), 'Haus & Projekte: nur deren Aufgaben — auch über das Projekt zugeordnete');
     pruefe(/Heute erledigen · Haus &amp; Projekte/.test(heute()) && /class="katwahl an"/.test(leiste()), 'die gewählte Kategorie steht in der Überschrift und ist in der Leiste markiert');
     pruefe(/Jour fixe|Termine/.test(heute()), 'Termine bleiben (sie haben keine Kategorie)');
-    sb.S.todoWahl('alle');
+    sb.S.todoTab('alle');
     const todo = (inhalt(sb).match(/<section class="todo">[\s\S]*?<\/section>/) || [''])[0];
     pruefe(/To-Do · Haus &amp; Projekte/.test(todo) && /Montagetermin/.test(todo) && !/Lauf heute/.test(todo), 'To-Do ebenso gefiltert');
     sb.S.filterSetzen('beruf');
@@ -1227,7 +1227,84 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/class="katwahl"/.test(leiste()), 'auch bei offener Mappe am Schreibtisch erreichbar');
     sb.S.innerWidth = 820; sb.S.innerHeight = 1180; sb.S.zumRegal();
     pruefe(!/class="katwahl"/.test(leiste()), 'hochkant ohne Heute und To-Do: keine Auswahl');
-    pruefe(/<title>Mappen 0\.8\.2<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.8\.2'/.test(SKRIPT), 'Fassung 0.8.2 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n23. To-Do wie in CLIE: Neu, Details…, Show…, Datum, Kategorie, Alle, Woche (0.9.0)');
+  {
+    /* Fehlerarten: die Bedienung aus CLIE fehlt am Schreibtisch; Reiter zeigen
+       Falsches (Erledigtes, Künftiges trotz „Nur Fälliges“, Routinen ohne Tag);
+       ein Tipp öffnet sofort statt zu wählen; Show-Einstellungen gehen verloren
+       oder landen in der workbench.json. */
+    const b = bestand();
+    const h0 = isoHeute(), wt = new Date().getDay();
+    b.aufgaben.push({ id: 't1', titel: 'Heute dran', projektId: 'p-carport', status: 'offen', planung: h0, geaendert: 10 },
+                    { id: 't2', titel: 'Vorgestern liegengeblieben', bereich: 'kb-haus', kontext: 'privat', status: 'offen', planung: plus(h0, -2), geaendert: 10 },
+                    { id: 't3', titel: 'In zehn Tagen', bereich: 'kb-gesundheit', kontext: 'privat', status: 'offen', planung: plus(h0, 10), geaendert: 10 },
+                    { id: 't4', titel: 'Ohne Datum', bereich: 'kb-arbeit', kontext: 'beruflich', status: 'offen', planung: 'backlog', geaendert: 10 },
+                    { id: 't5', titel: 'Gestern erledigt', kontext: 'privat', status: 'erledigt', erledigtAm: plus(h0, -1), planung: plus(h0, -1), geaendert: 10 },
+                    { id: 't6', titel: 'Morgenroutine', kontext: 'privat', status: 'offen', planung: 'backlog', wiederholung: { takt: 'woche', intervall: 1, tage: [wt] }, ab: plus(h0, -30), geaendert: 10 });
+    const sb = mitBestand(b);
+    sb.S.innerWidth = 2560; sb.S.innerHeight = 1400; sb.S.zeichne();
+    const todo = () => (inhalt(sb).match(/<section class="todo">[\s\S]*?<\/section>/) || [''])[0];
+    pruefe(/<div class="tfuss"><div class="tknoepfe"><button[^>]*>Neu<\/button><button[^>]*todoDetails\(\)[^>]*>Details…<\/button><button[^>]*showFenster\(\)[^>]*>Show…<\/button>/.test(todo()), 'Fußzeile: Neu · Details… · Show…');
+    pruefe((todo().match(/<div class="ttabs">([\s\S]*?)<\/div>/) || ['', ''])[1].replace(/<[^>]+>/g, '|').split('|').filter(Boolean).join(' ') === 'Datum Kategorie Alle Woche', 'Reiter: Datum · Kategorie · Alle · Woche');
+    /* Datum */
+    pruefe(/▼ Diese Woche/.test(todo()) && /Heute dran/.test(todo()) && /Vorgestern liegengeblieben/.test(todo()) && !/In zehn Tagen/.test(todo()) && !/Ohne Datum/.test(todo()), 'Datum · Diese Woche: Geplantes bis Sonntag, Liegengebliebenes, nichts ohne Datum');
+    const heuteGruppe = (todo().match(/· heute<\/div>([\s\S]*?)(<div class="gr">|<\/div><div class="tfuss">)/) || ['', ''])[1];
+    pruefe(/Vorgestern liegengeblieben/.test(heuteGruppe) && /Heute dran/.test(heuteGruppe) && /Morgenroutine/.test(heuteGruppe), 'Liegengebliebenes und die Routine von heute stehen unter „heute“');
+    sb.S.todoSetzen('todoDatum', 'ueber');
+    pruefe(/▼ Überfällig/.test(todo()) && /Vorgestern liegengeblieben/.test(todo()) && !/Heute dran/.test(todo()), 'Datum · Überfällig');
+    sb.S.todoSetzen('todoDatum', 'alle');
+    pruefe(/In zehn Tagen/.test(todo()) && !/Ohne Datum/.test(todo()), 'Datum · Alle mit Datum');
+    sb.S.todoDatumFenster();
+    pruefe(/Diese Woche[\s\S]*Heute[\s\S]*Nächste 7 Tage[\s\S]*Überfällig[\s\S]*Alle mit Datum/.test(fenster(sb)), '▼ bietet die fünf Datumswahlen aus CLIE');
+    sb.S.fensterZu();
+    /* Kategorie */
+    sb.S.todoTab('kategorie');
+    const kat = todo();
+    pruefe(/<div class="bal">Haus &amp; Projekte<small>\d+<\/small><\/div>/.test(kat) && /<div class="bal">Arbeit<small>\d+<\/small>/.test(kat) && kat.indexOf('Haus &amp; Projekte<small>') < kat.indexOf('>Arbeit<small>'), 'Kategorie: Balken mit Anzahl, in der Reihenfolge der Kategorien');
+    pruefe(/Heute dran/.test(kat.slice(kat.indexOf('Haus &amp; Projekte<small>'), kat.indexOf('>Gesundheit<small>') > 0 ? kat.indexOf('>Gesundheit<small>') : kat.length)), 'Aufgabe ohne eigene Kategorie steht bei der ihres Projekts');
+    /* Alle + Show */
+    sb.S.todoTab('alle');
+    pruefe(/Ohne Datum/.test(todo()) && !/Gestern erledigt/.test(todo()), 'Alle: ohne Erledigtes');
+    sb.S.showFenster();
+    pruefe(/id="fShowSort"[\s\S]*Kategorie, Datum[\s\S]*Alphabetisch/.test(fenster(sb)) && ['fShowErl', 'fShowFaellig', 'fShowDatum', 'fShowKat'].every(i => fenster(sb).indexOf('id="' + i + '"') > 0), 'Show…: Sortieren und die vier Schalter aus CLIE');
+    sb.el('fShowErl').checked = true; sb.el('fShowFaellig').checked = true; sb.el('fShowKat').checked = true; sb.el('fShowSort').value = 'abc';
+    sb.S.showOk();
+    const al = todo();
+    pruefe(/Gestern erledigt/.test(al) && !/In zehn Tagen/.test(al) && /Ohne Datum/.test(al), 'Erledigte zeigen + Nur Fälliges wirken');
+    pruefe(al.indexOf('Gestern erledigt') > al.indexOf('Ohne Datum') && /<small>Arbeit<\/small>/.test(al), 'Erledigtes steht unten; Kategorie wird gezeigt');
+    pruefe(JSON.parse(sb.S.localStorage.getItem('mappen-show')).sort === 'abc' && !Object.keys(sb.S.OFFEN).length, 'Show merkt sich das Gerät — nichts in der workbench.json');
+    /* Tippen und Details */
+    sb.S.todoDetails();
+    pruefe(!sb.S.mp.fenster, 'Details… ohne Auswahl: nur ein Hinweis');
+    sb.S.todoTippen('t4');
+    pruefe(!sb.S.mp.fenster && /class="tz an"><button[^>]*aufgabeHaken\('t4'\)/.test(todo()), 'erster Tipp wählt (hinterlegt)');
+    sb.S.todoDetails();
+    pruefe(/id="fTitel"[^>]*value="Ohne Datum"/.test(fenster(sb)), 'Details… öffnet die gewählte');
+    sb.S.fensterZu();
+    sb.S.todoTippen('t4');
+    pruefe(/value="Ohne Datum"/.test(fenster(sb)), 'zweiter Tipp öffnet ebenso');
+    sb.S.fensterZu();
+    /* Neu */
+    sb.S.todoTab('datum'); sb.S.todoSetzen('todoDatum', 'woche');
+    pruefe(new RegExp("aufgabeFenster\\('',''\\,'" + h0 + "'\\)\">Neu").test(todo()), 'Neu unter „Datum“: für heute geplant');
+    sb.S.todoTab('alle');
+    pruefe(/aufgabeFenster\('','',''\)">Neu/.test(todo()), 'Neu unter „Alle“: ohne Datum');
+    /* Woche */
+    sb.S.todoTab('woche');
+    let w = todo();
+    pruefe((w.match(/class="wtag"/g) || []).length === 7 && /Erledigt[\s\S]*Vorschau/.test(w), 'Woche: Montag bis Sonntag, Erledigt/Vorschau');
+    const gesternIstDieseWoche = sb.S.wocheMontag(h0) <= plus(h0, -1);
+    pruefe(!gesternIstDieseWoche || /Gestern erledigt/.test(w), 'Erledigt: was in dieser Woche abgehakt wurde');
+    sb.S.todoSetzen('wocheModus', 'vorschau');
+    w = todo();
+    pruefe(/Heute dran/.test(w) && /Morgenroutine/.test(w) && !/Gestern erledigt/.test(w), 'Vorschau: Geplantes und fällige Routinen');
+    pruefe(/privat \d+ · beruflich \d+/.test(w), 'je Tag die Anzahl privat und beruflich');
+    sb.S.todoSetzen('wocheMontag', plus(sb.S.wocheMontag(h0), 7));
+    pruefe(!/Heute dran/.test(todo()) && /◀/.test(todo()), '▶ blättert zur nächsten Woche');
+    pruefe(/<title>Mappen 0\.9\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.9\.0'/.test(SKRIPT), 'Fassung 0.9.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');

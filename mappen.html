@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.8.2</title>
+<title>Mappen 0.9.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -204,7 +204,23 @@ main{max-width:900px;margin:0 auto;padding:20px 22px 40px}
 .tz .rt{color:#5b6e58}
 .heute .hinweis2,.todo .hinweis2{margin:6px 14px 0;font-size:12px;color:var(--leise)}
 .heute .hinweis2 button{font-size:12px;background:none;border:1px solid #cfc5b2;border-radius:10px;padding:1px 9px;cursor:pointer;color:var(--tinte)}
-.todo{background:#fffdf6;border-radius:2px;position:relative;padding:16px 0 10px;overflow:auto}
+.todo{background:#fffdf6;border-radius:2px;position:relative;padding:16px 0 0;overflow:hidden;display:flex;flex-direction:column}
+.todoliste{flex:1;min-height:0;overflow-y:auto;padding-bottom:8px}
+.todo .datwahl{margin:2px 14px 6px;font:600 13px "Segoe UI",sans-serif;background:none;border:1px solid #cfc5b2;border-radius:10px;padding:2px 10px;cursor:pointer;color:var(--tinte)}
+.todo .gr{margin:8px 14px 0;font:600 11.5px "Segoe UI",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--leise);border-bottom:1px solid #cfc5b2;padding-bottom:2px}
+.todo .bal{display:flex;justify-content:space-between;margin:10px 0 0;padding:3px 14px;background:#3a3632;color:#fff;font:600 12.5px "Segoe UI",sans-serif}
+.todo .bal small{color:#fff}
+.todo .tz.an{background:rgba(201,164,106,.28)}
+.todo .wnav{display:flex;align-items:center;gap:8px;margin:2px 14px 4px;font:600 13px "Segoe UI",sans-serif}
+.todo .wnav button{border:1px solid #cfc5b2;border-radius:10px;background:none;padding:0 8px;cursor:pointer}
+.todo .wtag{display:flex;justify-content:space-between;margin:8px 14px 0;font:600 12px "Segoe UI",sans-serif;color:var(--leise);border-bottom:1px solid #cfc5b2;padding-bottom:2px}
+.tfuss{flex:0 0 auto;border-top:1px solid #cfc5b2;padding:8px 10px 10px;background:#f6f2e8}
+.tknoepfe{display:flex;gap:6px;margin-bottom:8px}
+.tknoepfe button{border:1.5px solid #3a3632;border-radius:12px;padding:3px 12px;font-size:14px;background:none;cursor:pointer;color:var(--tinte)}
+.ttabs{display:flex;border:1.5px solid #3a3632}
+.ttabs button{flex:1;padding:4px 0;font-size:14px;border:0;border-left:1.5px solid #3a3632;background:none;cursor:pointer;color:var(--tinte)}
+.ttabs button:first-child{border-left:0}
+.ttabs button.an{background:#2f2c28;color:#fff}
 .todo:before{content:"";position:absolute;left:14px;right:14px;top:-8px;height:18px;background:repeating-linear-gradient(90deg,transparent 0 9px,#9b968d 9px 13px,transparent 13px 22px)}
 .todo .wahl{display:flex;gap:6px;margin:0 14px 2px}
 .todo .wahl button{font-size:12px;padding:2px 10px;border-radius:10px;border:1px solid #cfc5b2;background:none;cursor:pointer;color:var(--tinte)}
@@ -370,7 +386,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 <script>
 'use strict';
 /* ============================================================
-   Mappen 0.8.2 — Pult mit Staffelregister; quer als Schreibtisch mit A4-Akten, Landkarte, Heute, To-Do und Kalender
+   Mappen 0.9.0 — Pult mit Staffelregister; quer als Schreibtisch mit A4-Akten, Landkarte, Heute, To-Do und Kalender
 
    Eigene App für PC und iPad (Hochformat). Sie arbeitet auf derselben
    workbench.json in Google Drive wie CLIE:
@@ -412,7 +428,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.8.2';
+var APP_VERSION = '0.9.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -456,7 +472,7 @@ var ZUSTAENDE = [['laufend', 'läuft'], ['ruht', 'ruht']];
 var ROH = {};          /* die workbench.json, wie zuletzt geholt — mit den eigenen Änderungen darin */
 var OFFEN = {};        /* 's|id' → true: hier geändert, noch nicht hochgeladen */
 var STEINE = [];       /* hier gelöscht, noch nicht hochgeladen: { s, id, z } */
-var mp = { sicht: 'regal', id: '', reiter: 'deckblatt', jahr: '', filter: 'alle', fenster: null, neuArt: 'projekt', loeschFrage: '' };
+var mp = { sicht: 'regal', id: '', reiter: 'deckblatt', jahr: '', filter: 'alle', fenster: null, neuArt: 'projekt', loeschFrage: '', todoWahl: '' };
 var sync = { token: '', ablauf: 0, rechte: '', dateiId: '', stand: '', laeuft: false, fehler: '', zuletzt: 0, uhr: null, klient: null };
 /* Inhalt der Ablage (0.2.0): je Drive-Ordner die zuletzt geholte Liste; pfad = geöffnete Unterordner */
 var ablage = { cache: {}, laedt: {}, fehler: {}, pfad: [], fuer: '', ansicht: 'liste', bilder: {}, einzeln: {} };
@@ -1372,38 +1388,185 @@ function heuteHtml() {
   return h;
 }
 
-/* To-Do: offene Aufgaben (ohne Routinen) — diese Woche, später (auch ohne Datum), alle */
-var TODO_WAHL = [['woche', 'Diese Woche'], ['spaeter', 'Später'], ['alle', 'Alle']];
-function todoWahl(w) { var v = pultLesen(); v.todo = w; pultSchreiben(v); zeichne(); }
-function todoListe(w) {
-  var is = isoDatum(), so = tagePlus(is, (7 - ausIso(is).getDay()) % 7);
+/* ---------- To-Do wie in CLIE (0.9.0): Neu · Details… · Show… und die Reiter Datum · Kategorie · Alle · Woche ----------
+   Wie in CLIE: Routinen stehen mit ihrem nächsten offenen Tag darin; erster Tipp wählt, zweiter öffnet.
+   Reiter, Datumswahl, Woche und Show merkt sich das Gerät (nicht die workbench.json). */
+var TODO_TABS = [['datum', 'Datum'], ['kategorie', 'Kategorie'], ['alle', 'Alle'], ['woche', 'Woche']];
+var TODO_DATUM = [['woche', 'Diese Woche'], ['heute', 'Heute'], ['7', 'Nächste 7 Tage'], ['ueber', 'Überfällig'], ['alle', 'Alle mit Datum']];
+var TODO_SORT = [['datum', 'Datum'], ['kat', 'Kategorie, Datum'], ['abc', 'Alphabetisch']];
+var LS_SHOW = 'mappen-show';
+var SHOW_STD = { sort: 'datum', erl: false, faellig: false, datum: true, kat: false };
+function showLesen() {
+  var w = null;
+  try { w = JSON.parse(window.localStorage.getItem(LS_SHOW) || 'null'); } catch (e) { w = null; }
+  var s = {};
+  Object.keys(SHOW_STD).forEach(function (k) { s[k] = (w && typeof w[k] === typeof SHOW_STD[k]) ? w[k] : SHOW_STD[k]; });
+  if (!TODO_SORT.some(function (x) { return x[0] === s.sort; })) { s.sort = 'datum'; }
+  return s;
+}
+function wocheMontag(is) { return tagePlus(is, -((ausIso(is).getDay() + 6) % 7)); }
+function todoZustand() {
+  var v = pultLesen();
+  return { tab: TODO_TABS.some(function (x) { return x[0] === v.todoTab; }) ? v.todoTab : 'datum',
+           datum: TODO_DATUM.some(function (x) { return x[0] === v.todoDatum; }) ? v.todoDatum : 'woche',
+           wm: v.wocheModus === 'vorschau' ? 'vorschau' : 'erledigt',
+           montag: istDatum(v.wocheMontag) ? wocheMontag(v.wocheMontag) : wocheMontag(isoDatum()) };
+}
+function todoSetzen(k, w) { var v = pultLesen(); v[k] = w; pultSchreiben(v); zeichne(); }
+function todoTab(t) { todoSetzen('todoTab', t); }
+function todoDatumFenster() {
+  var z = todoZustand();
+  fensterAuf('<h3>Datum</h3><div class="wahlliste">' + TODO_DATUM.map(function (x) {
+    return '<button type="button" onclick="todoSetzen(\'todoDatum\',\'' + x[0] + '\');fensterZu()"><span>' + x[1] + '</span><span>' + (x[0] === z.datum ? '●' : '') + '</span></button>';
+  }).join('') + '</div>');
+}
+/* Der nächste offene Tag einer Routine (ab heute) — wie rtDiesmalTag in CLIE */
+function routineNaechsterTag(a) {
+  if (!a || !a.wiederholung || a.pausiert) { return ''; }
+  var d = isoDatum();
+  for (var i = 0; i < 400; i++) {
+    if (aufgabeFaelligAn(a, d) && !istErledigtAn(a, d)) { return d; }
+    d = tagePlus(d, 1);
+  }
+  return '';
+}
+function todoDatumVon(a) { return a.wiederholung ? routineNaechsterTag(a) : (istDatum(a.planung) ? a.planung : ''); }
+function katRang(a) {
+  var k = aufgabeKategorie(a), l = bereiche().map(function (b) { return b.id; }), i = l.indexOf(k);
+  return i < 0 ? 999 : i;
+}
+function todoAlle() {
+  var show = showLesen(), h = isoDatum();
   return liste('aufgaben').filter(function (a) {
-    if (!a || !a.id || a.wiederholung || a.status === 'erledigt' || !aufgabePasst(a)) { return false; }
-    var d = istDatum(a.planung) ? a.planung : '';
-    if (w === 'woche') { return !!d && d > is && d <= so; }
-    if (w === 'spaeter') { return !d || d > so; }
+    if (!a || !a.id || !aufgabePasst(a)) { return false; }
+    if (a.wiederholung && a.pausiert) { return false; }
+    if (!a.wiederholung && a.status === 'erledigt' && !show.erl) { return false; }
+    var d = todoDatumVon(a);
+    if (show.faellig && d && d > h) { return false; }
     return true;
-  }).sort(function (a, b) {
-    var x = istDatum(a.planung) ? a.planung : '9999', y = istDatum(b.planung) ? b.planung : '9999';
-    return x < y ? -1 : (x > y ? 1 : String(a.titel || '').localeCompare(String(b.titel || '')));
   });
 }
+function todoSortieren(l, art) {
+  var dat = function (x) { return todoDatumVon(x) || '9999-99-99'; };
+  return l.slice().sort(function (a, b) {
+    var r = ((!a.wiederholung && a.status === 'erledigt') ? 1 : 0) - ((!b.wiederholung && b.status === 'erledigt') ? 1 : 0);
+    if (!r && art === 'kat') { r = katRang(a) - katRang(b) || dat(a).localeCompare(dat(b)); }
+    else if (!r && art !== 'abc') { r = dat(a).localeCompare(dat(b)); }
+    return r || String(a.titel || '').localeCompare(String(b.titel || ''), 'de');
+  });
+}
+function todoZeileHtml(a, mitDatum, tag) {
+  var show = showLesen(), d = todoDatumVon(a), h = isoDatum();
+  var rt = !!a.wiederholung, t = tag || d || h;
+  var ok = rt ? istErledigtAn(a, t) : a.status === 'erledigt';
+  var rechts = (show.datum && mitDatum !== false && d ? '<small' + (!ok && d < h ? ' class="ue"' : '') + '>' + esc(kurzDatum(d)) + '</small>' : '')
+    + (show.kat && aufgabeKategorie(a) ? '<small>' + esc(bereichName(aufgabeKategorie(a))) + '</small>' : '') + aufgabeMarke(a);
+  return '<div class="tz' + (ok ? ' ok' : '') + (mp.todoWahl === a.id ? ' an' : '') + '">' + (rt ? '<span class="rt" title="Routine">↻</span>' : '')
+    + '<button type="button" class="bx" onclick="aufgabeHaken(\'' + esc(a.id) + '\'' + (rt ? ',\'' + esc(t) + '\'' : '') + ')" aria-label="' + (ok ? 'wieder offen' : 'erledigt') + '"></button>'
+    + '<span class="tt" onclick="todoTippen(\'' + esc(a.id) + '\')">' + esc(String(a.titel || '').trim() || '(ohne Titel)') + '</span>' + rechts + '</div>';
+}
+/* Erster Tipp wählt, zweiter öffnet die Details — wie in CLIE */
+function todoTippen(id) {
+  if (mp.todoWahl === id) { aufgabeFenster('', id); return; }
+  mp.todoWahl = id;
+  zeichne();
+}
+function todoDetails() {
+  if (!finde('aufgaben', mp.todoWahl)) { melde('Erst eine Aufgabe antippen, dann „Details…“.'); return; }
+  aufgabeFenster('', mp.todoWahl);
+}
+function showFenster() {
+  var f = showLesen();
+  var hk = function (id, an, text) { return '<label class="haken"><input id="' + id + '" type="checkbox"' + (an ? ' checked' : '') + '> ' + text + '</label>'; };
+  fensterAuf('<h3>Show</h3><label for="fShowSort">Sortieren</label><select id="fShowSort">' + TODO_SORT.map(function (x) {
+    return '<option value="' + x[0] + '"' + (f.sort === x[0] ? ' selected' : '') + '>' + x[1] + '</option>';
+  }).join('') + '</select>' + hk('fShowErl', f.erl, 'Erledigte zeigen') + hk('fShowFaellig', f.faellig, 'Nur Fälliges (ohne Künftiges)')
+    + hk('fShowDatum', f.datum, 'Datum zeigen') + hk('fShowKat', f.kat, 'Kategorie zeigen') + knopfreihe('showOk()'));
+}
+function showOk() {
+  var f = { sort: feld('fShowSort') || 'datum', erl: haken('fShowErl'), faellig: haken('fShowFaellig'), datum: haken('fShowDatum'), kat: haken('fShowKat') };
+  try { window.localStorage.setItem(LS_SHOW, JSON.stringify(f)); } catch (e) { /* nur für jetzt */ }
+  fensterZu();
+  zeichne();
+}
+function todoListeHtml(z) {
+  var show = showLesen(), h = isoDatum(), l = todoAlle(), o = '';
+  if (z.tab === 'woche') { return wocheHtml(z); }
+  if (z.tab === 'datum') {
+    var bis = z.datum === '7' ? tagePlus(h, 7) : (z.datum === 'woche' ? tagePlus(h, (7 - ausIso(h).getDay()) % 7) : h);
+    o += '<button type="button" class="datwahl" onclick="todoDatumFenster()">▼ ' + esc(TODO_DATUM.filter(function (x) { return x[0] === z.datum; })[0][1]) + '</button>';
+    l = l.filter(function (a) {
+      var d = todoDatumVon(a);
+      if (!d) { return false; }
+      var erl = !a.wiederholung && a.status === 'erledigt';
+      if (z.datum === 'woche' && erl) { return false; }
+      if (z.datum === 'ueber') { return d < h && !erl; }
+      if (z.datum === 'alle') { return true; }
+      return d <= bis;
+    });
+    if (!l.length) { return o + '<p class="hinweis2">Nichts mit diesem Datum.</p>'; }
+    var gruppen = {}, reihe = [];
+    todoSortieren(l, 'datum').forEach(function (a) {
+      var d = todoDatumVon(a), erl = !a.wiederholung && a.status === 'erledigt';
+      /* eine verpasste Planung steht still unter heute — wie in CLIE */
+      var k = (d < h && !erl) ? h : d;
+      if (!gruppen[k]) { gruppen[k] = []; reihe.push(k); }
+      gruppen[k].push(a);
+    });
+    reihe.sort();
+    reihe.forEach(function (k) {
+      o += '<div class="gr">' + esc(WT_KURZ[ausIso(k).getDay()] + ' ' + kurzDatum(k)) + (k === h ? ' · heute' : '') + '</div>'
+        + todoSortieren(gruppen[k], show.sort === 'datum' ? 'abc' : show.sort).map(function (a) { return todoZeileHtml(a, todoDatumVon(a) < h); }).join('');
+    });
+    return o;
+  }
+  if (!l.length) { return '<p class="hinweis2">' + (show.faellig ? 'Nichts fällig.' : 'Keine Aufgaben — „Neu“ tippen.') + '</p>'; }
+  if (z.tab === 'kategorie') {
+    var nach = {}, folge = [];
+    todoSortieren(l, 'kat').forEach(function (a) {
+      var k = aufgabeKategorie(a) || '';
+      if (!nach[k]) { nach[k] = []; folge.push(k); }
+      nach[k].push(a);
+    });
+    folge.forEach(function (k) {
+      o += '<div class="bal">' + esc(bereichName(k) || 'Ohne Kategorie') + '<small>' + nach[k].length + '</small></div>'
+        + todoSortieren(nach[k], show.sort === 'kat' ? 'datum' : show.sort).map(function (a) { return todoZeileHtml(a); }).join('');
+    });
+    return o;
+  }
+  return todoSortieren(l, show.sort).map(function (a) { return todoZeileHtml(a); }).join('');
+}
+/* Woche: Montag bis Sonntag — „Erledigt“ was an dem Tag abgehakt wurde, „Vorschau“ was geplant oder fällig ist.
+   Anders als in CLIE ohne Terminzeiten (Mappen kennt die Google-Termine nur für heute). */
+function wocheHtml(z) {
+  var o = '<div class="wnav"><button type="button" onclick="todoSetzen(\'wocheMontag\',\'' + tagePlus(z.montag, -7) + '\')" aria-label="Vorige Woche">◀</button>'
+    + '<span>' + esc(kurzDatum(z.montag)) + ' – ' + esc(kurzDatum(tagePlus(z.montag, 6))) + '</span>'
+    + '<button type="button" onclick="todoSetzen(\'wocheMontag\',\'' + tagePlus(z.montag, 7) + '\')" aria-label="Nächste Woche">▶</button></div>'
+    + '<div class="wahl">' + [['erledigt', 'Erledigt'], ['vorschau', 'Vorschau']].map(function (x) {
+      return '<button type="button"' + (z.wm === x[0] ? ' class="an"' : '') + ' onclick="todoSetzen(\'wocheModus\',\'' + x[0] + '\')">' + x[1] + '</button>';
+    }).join('') + '</div>';
+  var alle = liste('aufgaben').filter(function (a) { return a && a.id && aufgabePasst(a); });
+  for (var i = 0; i < 7; i++) {
+    var d = tagePlus(z.montag, i);
+    var l = alle.filter(function (a) {
+      if (z.wm === 'erledigt') { return a.wiederholung ? istErledigtAn(a, d) : (a.status === 'erledigt' && a.erledigtAm === d); }
+      return a.wiederholung ? aufgabeFaelligAn(a, d) : (a.status !== 'erledigt' && a.planung === d);
+    });
+    var beruf = l.filter(function (a) { var p = a.projektId ? finde('projekte', a.projektId) : null; return p ? istBeruflich(p) : (a.kontext === 'beruflich' || istArbeit(a.bereich)); }).length;
+    o += '<div class="wtag"><span>' + esc(WT_KURZ[ausIso(d).getDay()] + ' ' + kurzDatum(d)) + (d === isoDatum() ? ' · heute' : '') + '</span><span>privat ' + (l.length - beruf) + ' · beruflich ' + beruf + '</span></div>'
+      + todoSortieren(l, 'abc').map(function (a) { return todoZeileHtml(a, false, d); }).join('');
+  }
+  return o;
+}
 function todoHtml() {
-  var w = pultLesen().todo;
-  if (!TODO_WAHL.some(function (x) { return x[0] === w; })) { w = 'woche'; }
-  var is = isoDatum(), so = tagePlus(is, (7 - ausIso(is).getDay()) % 7);
-  var l = todoListe(w), MAX = w === 'alle' ? 200 : 30;
-  var h = '<div class="wahl">' + TODO_WAHL.map(function (x) {
-    return '<button type="button"' + (x[0] === w ? ' class="an"' : '') + ' onclick="todoWahl(\'' + x[0] + '\')">' + x[1] + '</button>';
-  }).join('') + '</div><h4>To-Do' + (katGewaehlt() ? ' · ' + esc(bereichName(katGewaehlt())) : '') + '<button type="button" onclick="aufgabeFenster(\'\',\'\',\'\')">+ Aufgabe</button></h4>';
-  h += l.slice(0, MAX).map(function (a) {
-    var d = istDatum(a.planung) ? a.planung : '';
-    var wann = !d ? '' : (d <= so && d > is ? WOCHENTAGE[ausIso(d).getDay()].slice(0, 2) : kurzDatum(d));
-    return aufgabeZeileHtml(a, (wann ? '<small' + (d < is ? ' class="ue"' : '') + '>' + esc(wann) + '</small>' : '') + aufgabeMarke(a));
-  }).join('');
-  if (!l.length) { h += '<p class="hinweis2">' + (w === 'woche' ? 'Für den Rest der Woche ist nichts geplant.' : 'Nichts offen.') + '</p>'; }
-  if (l.length > MAX) { h += '<p class="hinweis2">… und ' + (l.length - MAX) + ' weitere — unter „Alle“.</p>'; }
-  return h;
+  var z = todoZustand();
+  var neuDatum = (z.tab === 'datum' && z.datum !== 'ueber') ? isoDatum() : '';
+  return '<div class="todoliste">' + (katGewaehlt() ? '<h4>To-Do · ' + esc(bereichName(katGewaehlt())) + '</h4>' : '') + todoListeHtml(z) + '</div>'
+    + '<div class="tfuss"><div class="tknoepfe"><button type="button" onclick="aufgabeFenster(\'\',\'\',\'' + neuDatum + '\')">Neu</button>'
+    + '<button type="button" onclick="todoDetails()">Details…</button><button type="button" onclick="showFenster()">Show…</button></div>'
+    + '<div class="ttabs">' + TODO_TABS.map(function (t) {
+      return '<button type="button"' + (z.tab === t[0] ? ' class="an"' : '') + ' onclick="todoTab(\'' + t[0] + '\')">' + t[1] + '</button>';
+    }).join('') + '</div></div>';
 }
 
 /* ---------- Landkarte: Liniennetzplan über die zwölf Monate des Plans ---------- */
