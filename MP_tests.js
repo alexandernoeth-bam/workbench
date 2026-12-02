@@ -1189,7 +1189,45 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(sb.S.mp.sicht === 'regal' && /class="obenauf"[\s\S]*?<b>Carport/.test(inhalt(sb)), 'hochkant bleibt es beim Pult: der Eintrag legt die Mappe obenauf');
     const css = (QUELLE.match(/<style>[\s\S]*?<\/style>/) || [''])[0].replace(/\/\*[\s\S]*?\*\//g, '');
     pruefe(/\.tisch \.tischlinks \.spread \.papier,\.tisch \.tischlinks \.spread \.deckel\{overflow-y:auto/.test(css) && /\.tisch \.tischlinks \.spread\{[^}]*height:100%/.test(css), 'am Schreibtisch scrollen Blatt und Aktendeckel in sich');
-    pruefe(/<title>Mappen 0\.8\.1<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.8\.1'/.test(SKRIPT), 'Fassung 0.8.1 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n22. Kategorie-Filter für Heute und To-Do (0.8.2)');
+  {
+    /* Fehlerarten: Aufgaben lassen sich nicht nach Kategorie wählen (wie in CLIE);
+       die Kategorie einer Aufgabe ohne eigenes Feld wird nicht vom Projekt genommen;
+       eine Kategorie bleibt gewählt, obwohl sie nicht zu Privat/Beruf passt; die Wahl
+       landet in der workbench.json. */
+    const b = bestand();
+    const h0 = isoHeute();
+    b.aufgaben.push({ id: 'k1', titel: 'Haus heute', projektId: 'p-pv', status: 'offen', planung: h0, geaendert: 10 },
+                    { id: 'k2', titel: 'Lauf heute', bereich: 'kb-gesundheit', kontext: 'privat', status: 'offen', planung: h0, geaendert: 10 },
+                    { id: 'k3', titel: 'Arbeit heute', bereich: 'kb-arbeit', kontext: 'beruflich', status: 'offen', planung: h0, geaendert: 10 });
+    const sb = mitBestand(b);
+    sb.S.innerWidth = 2560; sb.S.innerHeight = 1400; sb.S.zeichne();
+    const leiste = () => sb.el('leiste').innerHTML;
+    const heute = () => (inhalt(sb).match(/<section class="heute">[\s\S]*?<\/section>/) || [''])[0];
+    pruefe(/<select class="katwahl"[^>]*onchange="katSetzen\(this\.value\)"><option value="">Alle Kategorien<\/option>/.test(leiste()) && /value="kb-haus"/.test(leiste()), 'Kopfleiste am Schreibtisch: Auswahl der Kategorien');
+    pruefe(/Haus heute/.test(heute()) && /Lauf heute/.test(heute()) && /Arbeit heute/.test(heute()), 'ohne Wahl: alle Kategorien');
+    sb.S.katSetzen('kb-haus');
+    pruefe(/Haus heute/.test(heute()) && !/Lauf heute/.test(heute()) && !/Arbeit heute/.test(heute()), 'Haus & Projekte: nur deren Aufgaben — auch über das Projekt zugeordnete');
+    pruefe(/Heute erledigen · Haus &amp; Projekte/.test(heute()) && /class="katwahl an"/.test(leiste()), 'die gewählte Kategorie steht in der Überschrift und ist in der Leiste markiert');
+    pruefe(/Jour fixe|Termine/.test(heute()), 'Termine bleiben (sie haben keine Kategorie)');
+    sb.S.todoWahl('alle');
+    const todo = (inhalt(sb).match(/<section class="todo">[\s\S]*?<\/section>/) || [''])[0];
+    pruefe(/To-Do · Haus &amp; Projekte/.test(todo) && /Montagetermin/.test(todo) && !/Lauf heute/.test(todo), 'To-Do ebenso gefiltert');
+    sb.S.filterSetzen('beruf');
+    pruefe(sb.S.katGewaehlt() === '' && /Arbeit heute/.test(heute()) && !/value="kb-haus"/.test(leiste()), 'Beruf: die private Kategorie gilt nicht und wird nicht angeboten');
+    sb.S.filterSetzen('alle');
+    pruefe(sb.S.katGewaehlt() === 'kb-haus', 'zurück bei Alle gilt die Wahl wieder');
+    pruefe(JSON.parse(sb.S.localStorage.getItem('mappen-pult')).kat === 'kb-haus' && !Object.keys(sb.S.OFFEN).length, 'gemerkt nur auf dem Gerät — nichts in der workbench.json');
+    sb.S.katSetzen('');
+    pruefe(/Lauf heute/.test(heute()) && sb.S.katGewaehlt() === '', '„Alle Kategorien“ hebt den Filter auf');
+    sb.S.mappeOeffnen('p-pv');
+    pruefe(/class="katwahl"/.test(leiste()), 'auch bei offener Mappe am Schreibtisch erreichbar');
+    sb.S.innerWidth = 820; sb.S.innerHeight = 1180; sb.S.zumRegal();
+    pruefe(!/class="katwahl"/.test(leiste()), 'hochkant ohne Heute und To-Do: keine Auswahl');
+    pruefe(/<title>Mappen 0\.8\.2<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.8\.2'/.test(SKRIPT), 'Fassung 0.8.2 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');

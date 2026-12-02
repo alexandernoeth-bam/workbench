@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.8.1</title>
+<title>Mappen 0.8.2</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -30,6 +30,10 @@ button{font:inherit;color:inherit}
 .filter{display:flex;gap:2px}
 .filter button{background:none;border:0;color:var(--leiste-text);padding:4px 11px;border-radius:13px;cursor:pointer;font-size:14.5px}
 .filter button.an{background:var(--leiste-text);color:var(--leiste)}
+/* 0.8.2: Kategorie-Filter wie in CLIE — für Heute und To-Do am Schreibtisch */
+.katwahl{margin-left:8px;background:transparent;border:1px solid #6d665c;color:var(--leiste-text);border-radius:13px;padding:3px 8px;font-size:14px;max-width:220px}
+.katwahl.an{background:var(--leiste-text);color:var(--leiste);border-color:var(--leiste-text)}
+.katwahl option{color:#2f2c28;background:#fff}
 .luecke{flex:1}
 .stand{background:none;border:1px solid #6d665c;border-radius:14px;color:var(--leiste-text);padding:3px 12px;font-size:13.5px;cursor:pointer;white-space:nowrap}
 .stand.warn{border-color:#d9a06b;color:#f3c99a}
@@ -187,7 +191,7 @@ main{max-width:900px;margin:0 auto;padding:20px 22px 40px}
 .heute .kal b{font:600 24px/1 Georgia,serif;margin:0 8px;vertical-align:-2px}
 .heute .kal span{font:600 11.5px "Segoe UI",sans-serif;letter-spacing:.12em;text-transform:uppercase}
 .heute h4,.todo h4{display:flex;justify-content:space-between;align-items:center;margin:10px 14px 2px;font:600 11.5px "Segoe UI",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--leise)}
-.heute h4 button,.todo h4 button{font:600 12px "Segoe UI",sans-serif;letter-spacing:0;text-transform:none;background:none;border:0;color:#5b544b;cursor:pointer;padding:0}
+.heute h4 button,.todo h4 button{white-space:nowrap;flex:0 0 auto;margin-left:8px;font:600 12px "Segoe UI",sans-serif;letter-spacing:0;text-transform:none;background:none;border:0;color:#5b544b;cursor:pointer;padding:0}
 .tz{display:flex;gap:10px;align-items:center;min-height:32px;padding:3px 14px;border-bottom:1px solid #e7dfcf;font:15px/1.25 "Segoe Print","Bradley Hand","Noteworthy",Georgia,serif;color:#1f3a5f}
 .tz .zeit{flex:0 0 46px;font-weight:600}
 .tz .bx{flex:0 0 16px;height:16px;border:1.5px solid #8a8378;border-radius:3px;background:none;padding:0;cursor:pointer}
@@ -366,7 +370,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 <script>
 'use strict';
 /* ============================================================
-   Mappen 0.8.1 — Pult mit Staffelregister; quer als Schreibtisch mit A4-Akten, Landkarte, Heute, To-Do und Kalender
+   Mappen 0.8.2 — Pult mit Staffelregister; quer als Schreibtisch mit A4-Akten, Landkarte, Heute, To-Do und Kalender
 
    Eigene App für PC und iPad (Hochformat). Sie arbeitet auf derselben
    workbench.json in Google Drive wie CLIE:
@@ -408,7 +412,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.8.1';
+var APP_VERSION = '0.8.2';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -972,9 +976,10 @@ function leisteHtml() {
     h += '<span class="logo">Mappen<small>' + APP_VERSION + '</small></span>'
       + '<span class="filter">' + [['alle', 'Alle'], ['privat', 'Privat'], ['beruf', 'Beruf']].map(function (f) {
         return '<button type="button"' + (mp.filter === f[0] ? ' class="an"' : '') + ' onclick="filterSetzen(\'' + f[0] + '\')">' + f[1] + '</button>';
-      }).join('') + '</span>';
+      }).join('') + '</span>' + (istQuer() ? katAuswahlHtml() : '');
   } else {
-    h += '<span class="logo">Mappen<small>' + APP_VERSION + '</small></span><button type="button" class="zurueck" onclick="zumRegal()">‹ ' + (istQuer() ? 'Schreibtisch' : 'Pult') + '</button>';
+    h += '<span class="logo">Mappen<small>' + APP_VERSION + '</small></span><button type="button" class="zurueck" onclick="zumRegal()">‹ ' + (istQuer() ? 'Schreibtisch' : 'Pult') + '</button>'
+      + (istQuer() ? katAuswahlHtml() : '');
   }
   h += '<span class="luecke"></span>';
   if (mp.sicht === 'regal') { h += '<button type="button" class="knopfL" onclick="mappeNeuFenster()">+ Mappe</button>'; }
@@ -1253,8 +1258,32 @@ function akteSetzen(i, id) {
   zeichne();
 }
 
-/* Passt eine Aufgabe zum Filter oben? Am Projekt entschieden, sonst an Kontext und Kategorie */
+/* ---------- Kategorie-Filter wie in CLIE (0.8.2) ----------
+   Gilt für Heute und To-Do (Aufgaben, Routinen, Deadlines); Termine haben keine Kategorie.
+   Angeboten werden nur Kategorien, die zu Alle/Privat/Beruf passen. Gemerkt nur auf diesem Gerät. */
+function katPasstFilter(id) { return mp.filter === 'alle' || istArbeit(id) === (mp.filter === 'beruf'); }
+function katGewaehlt() {
+  var k = pultLesen().kat || '';
+  return (k && bereichName(k) && katPasstFilter(k)) ? k : '';
+}
+function katSetzen(id) { var v = pultLesen(); if (id) { v.kat = String(id); } else { delete v.kat; } pultSchreiben(v); zeichne(); }
+function katAuswahlHtml() {
+  var k = katGewaehlt();
+  return '<select class="katwahl' + (k ? ' an' : '') + '" aria-label="Kategorie" onchange="katSetzen(this.value)"><option value="">Alle Kategorien</option>'
+    + bereiche().filter(function (b) { return katPasstFilter(b.id); }).map(function (b) {
+      return '<option value="' + esc(b.id) + '"' + (b.id === k ? ' selected' : '') + '>' + esc(b.name) + '</option>';
+    }).join('') + '</select>';
+}
+function aufgabeKategorie(a) {
+  if (a.bereich) { return a.bereich; }
+  var p = a.projektId ? finde('projekte', a.projektId) : null;
+  return p ? projektBereich(p) : '';
+}
+/* Passt eine Aufgabe zum Filter oben? Privat/Beruf am Projekt entschieden, sonst an Kontext und Kategorie;
+   dazu die gewählte Kategorie */
 function aufgabePasst(a) {
+  var k = katGewaehlt();
+  if (k && aufgabeKategorie(a) !== k) { return false; }
   if (mp.filter === 'alle') { return true; }
   var p = a.projektId ? finde('projekte', a.projektId) : null;
   var beruf = p ? istBeruflich(p) : (a.kontext === 'beruflich' || istArbeit(a.bereich));
@@ -1291,6 +1320,7 @@ function deadlinesHeute(is) {
     if (!x || !x.id || x.status === 'erledigt' || !istDatum(x.datum) || x.datum > bis) { return false; }
     var a = x.aufgabeId ? finde('aufgaben', x.aufgabeId) : null;
     if (a && (a.status === 'erledigt' || !aufgabePasst(a))) { return false; }
+    if (!a && katGewaehlt() && x.bereich !== katGewaehlt()) { return false; }
     return true;
   }).sort(function (a, b) { return a.datum < b.datum ? -1 : 1; });
 }
@@ -1335,7 +1365,7 @@ function heuteHtml() {
       return aufgabeZeileHtml(a, (z ? '<small>' + esc(z) + '</small>' : '') + aufgabeMarke(a), is);
     }).join('');
   }
-  h += '<h4>Heute erledigen<button type="button" onclick="aufgabeFenster(\'\',\'\',\'' + is + '\')">+ Aufgabe</button></h4>' + (au.length ? au.map(function (a) {
+  h += '<h4>Heute erledigen' + (katGewaehlt() ? ' · ' + esc(bereichName(katGewaehlt())) : '') + '<button type="button" onclick="aufgabeFenster(\'\',\'\',\'' + is + '\')">+ Aufgabe</button></h4>' + (au.length ? au.map(function (a) {
     var r = a.status !== 'erledigt' && a.planung < is ? '<small class="ue">seit ' + esc(kurzDatum(a.planung)) + '</small>' : (a.uhrzeit ? '<small>' + esc(a.uhrzeit) + '</small>' : '');
     return aufgabeZeileHtml(a, r + aufgabeMarke(a));
   }).join('') : '<p class="hinweis2">Für heute ist nichts geplant.</p>');
@@ -1365,7 +1395,7 @@ function todoHtml() {
   var l = todoListe(w), MAX = w === 'alle' ? 200 : 30;
   var h = '<div class="wahl">' + TODO_WAHL.map(function (x) {
     return '<button type="button"' + (x[0] === w ? ' class="an"' : '') + ' onclick="todoWahl(\'' + x[0] + '\')">' + x[1] + '</button>';
-  }).join('') + '</div><h4>To-Do<button type="button" onclick="aufgabeFenster(\'\',\'\',\'\')">+ Aufgabe</button></h4>';
+  }).join('') + '</div><h4>To-Do' + (katGewaehlt() ? ' · ' + esc(bereichName(katGewaehlt())) : '') + '<button type="button" onclick="aufgabeFenster(\'\',\'\',\'\')">+ Aufgabe</button></h4>';
   h += l.slice(0, MAX).map(function (a) {
     var d = istDatum(a.planung) ? a.planung : '';
     var wann = !d ? '' : (d <= so && d > is ? WOCHENTAGE[ausIso(d).getDay()].slice(0, 2) : kurzDatum(d));
