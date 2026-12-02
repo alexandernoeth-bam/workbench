@@ -794,8 +794,8 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/class="spread"/.test(h) && /class="deckel"/.test(h.slice(0, h.indexOf('class="bund"'))) && /Kaufvertrag/.test(h.slice(h.indexOf('class="blatt rechts"'))) && /Inhalt der Ablage/.test(h.slice(h.indexOf('class="blatt rechts"'))), 'Dokumentenordner: links Aktendeckel, rechts Schlüsseldokumente und Inhalt der Ablage');
     sb.S.zumRegal();
     h = inhalt(sb);
-    pruefe(/<div class="regalwand"><div class="pultteil"><div class="pult">/.test(h) && /<aside class="seite">[\s\S]*Zuletzt abgelegt/.test(h) && /class="register"/.test(h), 'Startseite: Pult mit Register, Seitenleiste mit Dokumentenordnern, Archiv und Karte');
-    pruefe(/body\.quer \.pultteil\{[^}]*flex:1/.test(QUELLE) && /body\.quer \.seite\{[^}]*flex:0 0 360px/.test(QUELLE), 'quer: Pult breit, 360 px Seitenleiste');
+    pruefe(/<div class="tisch"><section class="wandkarte">/.test(h) && /class="tablage"[\s\S]*Zuletzt abgelegt/.test(h) && /class="register"/.test(h), 'quer seit 0.7.0: Startseite als Schreibtisch mit Ablage und Register');
+    pruefe(/\.tisch\{[^}]*grid-template-columns:[^}]*330px/.test(QUELLE) && /\.tisch\.offen\{grid-template-columns:minmax\(0,1fr\) 330px\}/.test(QUELLE), 'quer: rechts eine Spalte von 330 px für Ablage und Register');
     /* Vollbild */
     pruefe(!/vollbildUm/.test(sb.el('leiste').innerHTML), 'ohne Vollbild-Möglichkeit (iPad-Browser): kein Knopf');
     let angefragt = 0, beendet = 0;
@@ -959,8 +959,88 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/class="obenauf"[^>]*onclick="mappeOeffnen\('mp-plan'\)"/.test(inhalt(sb)), 'auch der Plan lässt sich aufs Pult legen');
     pruefe(sb.drive.schreibAnzahl === 0 && !Object.keys(sb.S.OFFEN).length, 'nichts davon landet in der workbench.json');
     sb.S.innerWidth = 1180; sb.S.innerHeight = 820; sb.S.zeichne();
-    pruefe(sb.S.document.body.klassen.has('quer') && /class="pultteil"/.test(inhalt(sb)), 'quer: Pult und Register links, Seitenleiste rechts');
-    pruefe(/<title>Mappen 0\.6\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.6\.0'/.test(SKRIPT), 'Fassung 0.6.0 im Titel und in APP_VERSION');
+    pruefe(sb.S.document.body.klassen.has('quer') && /class="tisch"/.test(inhalt(sb)) && /class="register"/.test(inhalt(sb)), 'quer: Pult und Register liegen auf dem Schreibtisch');
+  }
+
+  /* ============================================================ */
+  console.log('\n19. Schreibtisch: Landkarte, Heute, To-Do (0.7.0)');
+  {
+    /* Fehlerarten: am breiten Bildschirm zieht sich eine Fläche über die ganze
+       Breite (0.6.0); eine geöffnete Mappe verdrängt Register und Ablage;
+       Heute zeigt Routinen oder Fremdes, verschluckt Liegengebliebenes;
+       Abhaken schreibt mehr als die eine Aufgabe; die Landkarte zeigt
+       Meilensteine außerhalb des Plans oder ohne Weg zur Mappe. */
+    const b = bestand();
+    const h0 = isoHeute();
+    b.aufgaben.push(
+      { id: 'h1', titel: 'Heute geplant', projektId: 'p-pv', status: 'offen', planung: h0, geaendert: 10 },
+      { id: 'h2', titel: 'Liegengeblieben', projektId: 'p-carport', status: 'offen', planung: plus(h0, -2), geaendert: 10 },
+      { id: 'h3', titel: 'Heute erledigt', status: 'erledigt', erledigtAm: h0, planung: h0, kontext: 'privat', geaendert: 10 },
+      { id: 'h4', titel: 'Beruflich heute', projektId: 'p-smax', status: 'offen', planung: h0, geaendert: 10 },
+      { id: 'h5', titel: 'Routine heute', status: 'offen', planung: h0, wiederholung: { takt: 'tag' }, geaendert: 10 },
+      { id: 'w1', titel: 'Später ohne Datum', kontext: 'privat', status: 'offen', planung: 'backlog', geaendert: 10 },
+      { id: 'w2', titel: 'In drei Wochen', kontext: 'privat', status: 'offen', planung: plus(h0, 21), geaendert: 10 });
+    b.outlooktermine = [{ id: 'ol1', titel: 'Jour fixe QM', datum: h0, zeit: '09:00', kontext: 'beruflich', geaendert: 1 },
+                        { id: 'ol2', titel: 'Morgen', datum: plus(h0, 1), zeit: '10:00', kontext: 'privat', geaendert: 1 }];
+    b.mappen = [{ id: 'mp-plan', art: 'plan', name: '12-Monats-Plan', jahr: '26/27', meilensteine: [
+                   { id: 'r1', titel: 'Review 1', datum: '2027-03-08', erreicht: false }, { id: 'r0', titel: 'zu früh', datum: '2026-06-01', erreicht: false }], geaendert: 1 }];
+    const sb = mitBestand(b);
+    sb.S.innerWidth = 1600; sb.S.innerHeight = 900; sb.S.zeichne();
+    let h = inhalt(sb);
+    pruefe(/<div class="tisch"><section class="wandkarte">[\s\S]*class="tablage"[\s\S]*<section class="heute">[\s\S]*<section class="todo">[\s\S]*<div class="pult">[\s\S]*class="register"/.test(h), 'quer: Landkarte, Ablage, Heute, To-Do, Pult, Register — in dieser Reihenfolge');
+    sb.S.innerWidth = 820; sb.S.innerHeight = 1180; sb.S.zeichne();
+    pruefe(!/class="tisch/.test(inhalt(sb)) && /class="regalwand"/.test(inhalt(sb)), 'hochkant: kein Schreibtisch, Pult und Register wie in 0.6.0');
+    sb.S.innerWidth = 1600; sb.S.innerHeight = 900; sb.S.zeichne();
+    /* Heute */
+    const heute = (inhalt(sb).match(/<section class="heute">[\s\S]*?<\/section>/) || [''])[0];
+    pruefe(/Jour fixe QM/.test(heute) && !/>Morgen</.test(heute), 'Heute: die Outlook-Termine von heute, nicht die von morgen');
+    pruefe(/Heute geplant/.test(heute) && /Liegengeblieben/.test(heute) && /seit /.test(heute) && /Heute erledigt/.test(heute), 'Heute: Geplantes, Liegengebliebenes (mit „seit“) und heute Erledigtes');
+    pruefe(!/Routine heute/.test(heute) && !/Später ohne Datum/.test(heute), 'Heute: keine Routinen, nichts Ungeplantes');
+    pruefe(/⧗/.test(heute) || /Deadlines/.test(heute), 'Heute: Deadlines der nächsten Tage');
+    sb.S.filterSetzen('privat');
+    const hp = (inhalt(sb).match(/<section class="heute">[\s\S]*?<\/section>/) || [''])[0];
+    pruefe(!/Beruflich heute/.test(hp) && !/Jour fixe/.test(hp) && /Heute geplant/.test(hp), 'Filter Privat gilt auch für Heute');
+    sb.S.filterSetzen('alle');
+    /* Abhaken */
+    const vorher = JSON.stringify(sb.S.ROH.projekte);
+    sb.S.aufgabeHaken('h1');
+    const a = sb.S.finde('aufgaben', 'h1');
+    pruefe(a.status === 'erledigt' && a.erledigtAm === h0 && sb.S.OFFEN['aufgaben|h1'] && Object.keys(sb.S.OFFEN).length === 1, 'abhaken: nur diese eine Aufgabe wird geändert und vorgemerkt');
+    pruefe(Array.isArray(sb.S.ROH.projekte) && JSON.stringify(sb.S.ROH.projekte) === vorher && /class="tz ok"><button[^>]*aufgabeHaken\('h1'\)/.test(inhalt(sb)), 'Projekte bleiben unberührt; die Aufgabe steht abgehakt da');
+    sb.S.aufgabeHaken('h1');
+    pruefe(sb.S.finde('aufgaben', 'h1').status === 'offen' && !sb.S.finde('aufgaben', 'h1').erledigtAm, 'und lässt sich wieder öffnen');
+    /* To-Do */
+    const todo = () => (inhalt(sb).match(/<section class="todo">[\s\S]*?<\/section>/) || [''])[0];
+    sb.S.todoWahl('spaeter');
+    pruefe(/Später ohne Datum/.test(todo()) && /In drei Wochen/.test(todo()) && !/Heute geplant/.test(todo()), 'To-Do „Später“: ohne Datum und nach dieser Woche');
+    sb.S.todoWahl('alle');
+    pruefe(/Später ohne Datum/.test(todo()) && /Heute geplant/.test(todo()) && !/Routine heute/.test(todo()) && !/Heute erledigt/.test(todo()), 'To-Do „Alle“: alles Offene ohne Routinen');
+    pruefe(JSON.parse(sb.S.localStorage.getItem('mappen-pult')).todo === 'alle' && !sb.S.OFFEN['mappen|mp-plan'], 'die Wahl merkt sich das Gerät, nicht die workbench.json');
+    /* Landkarte */
+    const karte = (inhalt(sb).match(/<section class="wandkarte">[\s\S]*?<\/section>/) || [''])[0];
+    const z = sb.S.planZeitraum();
+    pruefe(z.von === '2026-12-01' && z.bis === '2027-12-01', 'Zeitraum aus „26/27“: Dezember 2026 bis November 2027');
+    const imPlan = plus(h0, 5) >= z.von && plus(h0, 5) < z.bis;
+    pruefe(!imPlan || /onclick="mappeOeffnen\('p-pv'\)"><title>PV, Speicher, Wallbox: Verkabelung/.test(karte), 'Meilenstein im Zeitraum wird Station und öffnet seine Mappe');
+    pruefe(!/>Vertrag</.test(karte) || '2026-10-20' >= z.von, 'Meilensteine vor dem Plan erscheinen nicht');
+    pruefe(/<rect[^>]*rx="10"/.test(karte) && /Review 1/.test(karte) && !/zu früh/.test(karte), 'Reviews des Plans als Umsteigepunkte, nur im Zeitraum');
+    pruefe((h0 < z.von || h0 >= z.bis) || /Du bist hier/.test(karte), '„Du bist hier“ am heutigen Tag');
+    pruefe(/<h4>Als Nächstes<\/h4>[\s\S]*Review 1/.test(karte), '„Als Nächstes“ führt die kommenden Stationen');
+    const linien = (karte.match(/stroke-width="7"/g) || []).length;
+    pruefe(linien === sb.S.registerBlaetter().length - 1, 'eine Linie je Lebensbereich mit Mappen (' + linien + ')');
+    /* Geöffnete Mappe */
+    sb.S.mappeOeffnen('p-pv');
+    h = inhalt(sb);
+    pruefe(/<div class="tisch offen"><div class="tischlinks">[\s\S]*class="spread"[\s\S]*<aside class="tischrechts"><div class="tablage">[\s\S]*class="register"/.test(h), 'geöffnete Mappe liegt links über dem Tisch; Ablage und Register bleiben rechts');
+    pruefe(/<div class="rblatt"[^>]*><h3>Haus &amp; Projekte/.test(h) && /class="eintrag an"[^>]*title="PV, Speicher, Wallbox"/.test(h), 'das Register zeigt das Blatt der offenen Mappe, sie ist markiert');
+    pruefe(/‹ Schreibtisch</.test(sb.el('leiste').innerHTML), 'zurück heißt quer „Schreibtisch“');
+    sb.S.aufsPult('p-carport');
+    pruefe(sb.S.mp.sicht === 'ordner' && sb.S.mp.id === 'p-carport' && /<h2>Carport/.test(inhalt(sb)), 'Register bei offener Mappe: die gewählte schlägt sich gleich auf');
+    sb.S.zumRegal();
+    pruefe(/<div class="tisch">/.test(inhalt(sb)) && /class="obenauf"[\s\S]*?<b>Carport/.test(inhalt(sb)), 'zurück: die zuletzt offene Mappe liegt obenauf');
+    const css = (QUELLE.match(/<style>[\s\S]*?<\/style>/) || [''])[0].replace(/\/\*[\s\S]*?\*\//g, '');
+    pruefe(css.split('}').filter(r => /\.(tisch|wandkarte|heute|todo|tablage|tz|weiter)\b/.test(r)).every(r => !/writing-mode/.test(r)), 'Schreibtisch ohne writing-mode');
+    pruefe(/<title>Mappen 0\.7\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.7\.0'/.test(SKRIPT), 'Fassung 0.7.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.6.0</title>
+<title>Mappen 0.7.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -103,6 +103,7 @@ main{max-width:900px;margin:0 auto;padding:20px 22px 40px}
 .eintrag small.frist{color:#8a4f00}
 .rblatt .zeile0{height:32px;border-bottom:1px solid #dfe6ee}
 .rblatt h3{border-bottom:1px solid #dfe6ee}
+@media (max-width:1300px){.tisch{grid-template-columns:minmax(0,.9fr) minmax(0,1fr) minmax(0,1.1fr) 290px;gap:14px;padding:16px}.tisch.offen{grid-template-columns:minmax(0,1fr) 290px}.heute .tz small.p{display:none}}
 @media (max-width:640px){.pult{flex-direction:column}.register{flex-basis:auto;width:100%}.obenauf{min-height:260px}}
 .archiv{display:flex;align-items:flex-end;gap:10px;padding:0 10px;min-height:92px;overflow-x:auto}
 .karton{flex:0 0 118px;height:78px;background:linear-gradient(#d9c29a,#c8ae83);border-radius:2px;position:relative;border:0;padding:0;cursor:pointer;box-shadow:1px 2px 3px rgba(0,0,0,.25)}
@@ -119,6 +120,71 @@ main{max-width:900px;margin:0 auto;padding:20px 22px 40px}
 .z1{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--linie);font-size:14.5px;background:none;border-left:0;border-right:0;border-top:0;width:100%;text-align:left;cursor:pointer}
 .z1:last-child{border-bottom:0}
 .z1 span:last-child{color:var(--leise);white-space:nowrap}
+
+/* ---------- Schreibtisch im Querformat (0.7.0) ---------- */
+.tisch{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1fr) minmax(0,1.15fr) 330px;grid-auto-rows:auto;gap:18px;align-items:start;
+  margin:-20px -28px -30px;padding:20px 24px 30px;min-height:calc(100vh - 56px);background:#8a6a47;
+  background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 3px,transparent 3px 11px),repeating-linear-gradient(90deg,rgba(0,0,0,.04) 0 1px,transparent 1px 37px)}
+.tisch.offen{grid-template-columns:minmax(0,1fr) 330px}
+.tischlinks{min-width:0}
+.tischrechts{display:flex;flex-direction:column;gap:16px;position:sticky;top:70px}
+.tisch .wandkarte{grid-column:1 / 4}
+.tisch > *{box-shadow:0 6px 14px rgba(0,0,0,.35)}
+.tisch > .register,.tisch > .tischlinks,.tisch > .tischrechts{box-shadow:none}
+.wandkarte{background:#f3eee2;border-radius:3px;padding:10px 16px 12px;position:relative}
+.wandkarte:before,.wandkarte:after{content:"";position:absolute;top:-6px;width:14px;height:14px;border-radius:50%;background:#b2432f;box-shadow:0 2px 3px rgba(0,0,0,.4)}
+.wandkarte:before{left:18px}.wandkarte:after{right:18px}
+.wandkarte h3{margin:0 0 2px;font:600 16px Georgia,serif;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.wandkarte h3 small{font:400 12.5px "Segoe UI",sans-serif;color:var(--leise)}
+.kinhalt{display:flex;gap:16px;align-items:flex-start}
+.kinhalt svg{flex:1;min-width:0;height:auto}
+.kinhalt svg .st{cursor:pointer}
+.weiter{flex:0 0 220px;border-left:1px dashed #cfc5b2;padding-left:14px}
+.weiter h4{margin:4px 0 6px;font:600 11.5px "Segoe UI",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#7a4b00}
+.weiter button{display:flex;gap:8px;width:100%;padding:5px 0;border:0;border-bottom:1px dashed #ddd3c0;background:none;font-size:13px;text-align:left;cursor:pointer;color:var(--tinte)}
+.weiter button i{font-style:normal;font-weight:600;color:#7a4b00;flex:0 0 44px}
+.weiter button.ue i{color:var(--rot)}
+.tablage{background:#6e5338;border-radius:4px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.tablage .t{font:600 11px "Segoe UI",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#efe5d2}
+.tablage .brett{min-height:0;margin:0;padding:0;gap:5px;align-items:flex-end;overflow-x:auto}
+.tablage .brettboden,.tablage .lbl2{display:none}
+.tablage .ruecken{flex:0 0 46px;height:146px}
+.tablage .ruecken .schild{left:4px;right:4px;top:6px;bottom:38px;--sh:100px;--sw:36px}
+.tablage .ruecken .schild span,.tablage .ruecken .schild.eigen span,.tablage .ruecken .schild.eigen.lang span{font-size:10.5px}
+.tablage .ruecken .band{bottom:30px}.tablage .ruecken .loch{width:12px;height:12px;margin-left:-6px;bottom:10px}
+.tablage .archiv{min-height:0;padding:0}
+.tablage .karton{flex-basis:100px;height:76px}
+.tablage .karton .etikett{top:16px;left:10px;right:10px;font-size:11.5px}
+.tisch .rdeckel:not(.zu){height:110px}
+.tablage .karte{padding:8px 10px;box-shadow:none}
+.tablage .karte h3{font-size:12.5px;margin:0 0 2px}
+.tablage .z1{font-size:12.5px;padding:3px 0}
+.heute{background:var(--papier);border-radius:2px;padding-bottom:10px}
+.heute .kal{background:#b2432f;color:#fff;text-align:center;padding:10px 0 8px;border-radius:2px 2px 0 0}
+.heute .kal b{display:block;font:600 42px/1 Georgia,serif}
+.heute .kal span{font:600 12px "Segoe UI",sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.heute h4,.todo h4{margin:12px 14px 4px;font:600 11.5px "Segoe UI",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--leise)}
+.tz{display:flex;gap:10px;align-items:center;min-height:32px;padding:4px 14px;border-bottom:1px solid #eee6d6;font-size:14px}
+.tz .zeit{flex:0 0 42px;font-weight:600;color:#5b544b}
+.tz .bx{flex:0 0 16px;height:16px;border:1.5px solid #8a8378;border-radius:3px;background:none;padding:0;cursor:pointer}
+.tz.ok{color:#9a9388}.tz.ok .tt{text-decoration:line-through}.tz.ok .bx{background:#8a8378}
+.tz .tt{flex:1;min-width:0;cursor:pointer;overflow-wrap:break-word;hyphens:auto}
+.tz small{margin-left:auto;color:var(--leise);font-size:11.5px;white-space:nowrap;padding-left:6px}
+.tz small.p{border-left:4px solid var(--f);padding-left:5px}
+.tz small.ue{color:var(--rot)}
+.tz .dl{flex:0 0 16px;text-align:center;color:#8a4f00;font-weight:700}
+.heute .hinweis2,.todo .hinweis2{margin:8px 14px 0;font-size:12px;color:var(--leise)}
+.todo{background:#fffdf6;border-radius:2px;position:relative;padding:18px 0 10px}
+.todo:before{content:"";position:absolute;left:14px;right:14px;top:-8px;height:18px;background:repeating-linear-gradient(90deg,transparent 0 9px,#9b968d 9px 13px,transparent 13px 22px)}
+.todo .wahl{display:flex;gap:6px;margin:0 14px 2px}
+.todo .wahl button{font-size:12px;padding:2px 10px;border-radius:10px;border:1px solid #cfc5b2;background:none;cursor:pointer;color:var(--tinte)}
+.todo .wahl button.an{background:#3a3632;color:#fff;border-color:#3a3632}
+.todo .tz{border-bottom:1px solid #d7e2ee;font:15px "Segoe Print","Bradley Hand","Noteworthy",Georgia,serif;color:#1f3a5f}
+.todo .tz small{font-family:"Segoe UI",sans-serif}
+.tisch .pult{margin:0;padding:16px}
+.tisch .obenauf{min-height:480px}
+.obenauf .msz{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px dashed rgba(0,0,0,.12);font-size:13.5px}
+.tisch > .register,.tischrechts .register{width:auto;flex:none}
 
 /* ---------- Ordner ---------- */
 .ordner{position:relative;margin:4px 30px 0 0;background:var(--schiefer);border-radius:6px 10px 10px 6px;padding:14px 14px 14px 46px;box-shadow:0 8px 18px rgba(0,0,0,.25);min-height:calc(100vh - 120px)}
@@ -271,7 +337,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 <script>
 'use strict';
 /* ============================================================
-   Mappen 0.6.0 — Projektmappen auf dem Pult mit Staffelregister
+   Mappen 0.7.0 — Pult mit Staffelregister; quer als Schreibtisch mit Landkarte, Heute und To-Do
 
    Eigene App für PC und iPad (Hochformat). Sie arbeitet auf derselben
    workbench.json in Google Drive wie CLIE:
@@ -313,7 +379,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.6.0';
+var APP_VERSION = '0.7.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -868,7 +934,7 @@ function leisteHtml() {
         return '<button type="button"' + (mp.filter === f[0] ? ' class="an"' : '') + ' onclick="filterSetzen(\'' + f[0] + '\')">' + f[1] + '</button>';
       }).join('') + '</span>';
   } else {
-    h += '<span class="logo">Mappen<small>' + APP_VERSION + '</small></span><button type="button" class="zurueck" onclick="zumRegal()">‹ Regal</button>';
+    h += '<span class="logo">Mappen<small>' + APP_VERSION + '</small></span><button type="button" class="zurueck" onclick="zumRegal()">‹ ' + (istQuer() ? 'Schreibtisch' : 'Pult') + '</button>';
   }
   h += '<span class="luecke"></span>';
   if (mp.sicht === 'regal') { h += '<button type="button" class="knopfL" onclick="mappeNeuFenster()">+ Mappe</button>'; }
@@ -984,6 +1050,18 @@ function pultStapelHtml(e) {
     var z = String(m.zielzustand).trim();
     h += '<span class="notiz"><i>Zielzustand</i>' + esc(z.length > 220 ? z.slice(0, 219) + '…' : z) + '</span>';
   }
+  var pp = finde('projekte', e.id);
+  if (pp) {
+    var ms = meilensteine(pp).filter(function (x) { return !x.erreicht; }).slice(0, 3);
+    if (ms.length) {
+      h += '<span class="notiz"><i>Meilensteine</i>' + ms.map(function (x) { return '<span class="msz"><span>' + esc(x.titel || '') + '</span><span>' + esc(istDatum(x.datum) ? kurzDatum(x.datum) : '') + '</span></span>'; }).join('') + '</span>';
+    }
+    var off = aufgabenVon(pp.id).filter(function (a) { return a.status !== 'erledigt'; });
+    if (off.length) {
+      var heute = off.filter(function (a) { return istDatum(a.planung) && a.planung <= isoDatum(); }).length;
+      h += '<span class="notiz"><i>Offene Aufgaben</i>' + off.length + (heute ? ' · davon ' + heute + ' heute' : '') + '</span>';
+    }
+  }
   return h + '<span class="aufschlagen">Antippen zum Aufschlagen ›</span></button></div>';
 }
 function staffelHtml(b, i, n) {
@@ -1013,11 +1091,18 @@ function registerHtml(blaetter, oben) {
   return h + '</div>';
 }
 function blattWahl(id) { var v = pultLesen(); if (id) { v.blatt = String(id); } else { delete v.blatt; } pultSchreiben(v); zeichne(); }
-function aufsPult(id) { var v = pultLesen(); v.oben = String(id || ''); pultSchreiben(v); zeichne(); }
+function aufsPult(id) {
+  var v = pultLesen(); v.oben = String(id || ''); pultSchreiben(v);
+  /* am Schreibtisch mit offener Mappe: gleich die gewählte aufschlagen */
+  if (mp.sicht === 'ordner' && istQuer()) { mappeOeffnen(id); return; }
+  zeichne();
+}
 
 function regalHtml() {
   var blaetter = registerBlaetter();
   var oben = pultMappe(blaetter);
+  /* 0.7.0: quer wird die Startseite zum Schreibtisch */
+  if (istQuer()) { return schreibtischHtml(blaetter, oben); }
   var doks = dokOrdnerAlle().filter(dokPasstFilter).sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || '')); });
   var archiv = archivRegalHtml();
   var leer = !aktiveMappen().length && !doks.length;
@@ -1027,6 +1112,234 @@ function regalHtml() {
     + (doks.length ? '<div class="dokteil"><div class="lbl2">Dokumentenordner</div>' + brettHtml(doks.map(dokRueckenHtml).join('')) + '</div>' : '')
     + (archiv ? '<div class="archivteil">' + archiv + '</div>' : '')
     + '<div class="unten">' + zuletztKarteHtml() + '</div></aside></div>';
+}
+
+/* ============================================================
+   Schreibtisch im Querformat (0.7.0): Landkarte des 12-Monats-Plans,
+   Heute und To-Do aus CLIE, Pult und Register, Ablage. Eine geöffnete
+   Mappe liegt links über dem Tisch; Ablage und Register bleiben rechts.
+   ============================================================ */
+function schreibtischHtml(blaetter, oben) {
+  return '<div class="tisch"><section class="wandkarte">' + karteHtml() + '</section>' + tischAblageHtml()
+    + '<section class="heute">' + heuteHtml() + '</section><section class="todo">' + todoHtml() + '</section>'
+    + '<div class="pult">' + pultStapelHtml(oben) + '</div>' + registerHtml(blaetter, oben) + '</div>';
+}
+function tischOffenHtml() {
+  var blaetter = registerBlaetter();
+  var offen = blaetter.reduce(function (l, b) { return l.concat(b.e); }, []).filter(function (e) { return e.id === mp.id; })[0] || null;
+  return '<div class="tisch offen"><div class="tischlinks">' + ordnerHtml() + '</div><aside class="tischrechts">' + tischAblageHtml()
+    + registerHtml(blaetter, offen) + '</aside></div>';
+}
+function tischAblageHtml() {
+  var doks = dokOrdnerAlle().filter(dokPasstFilter).sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || '')); });
+  var j = archivJahre();
+  return '<div class="tablage"><div class="t">Ablage</div>'
+    + ((doks.length || j.length) ? '<div class="brett">' + doks.map(dokRueckenHtml).join('') + '</div>'
+      + (j.length ? '<div class="archiv">' + j.map(function (k) { return kartonHtml(k, false); }).join('') + '</div>' : '') : '')
+    + zuletztKarteHtml() + '</div>';
+}
+
+/* Passt eine Aufgabe zum Filter oben? Am Projekt entschieden, sonst an Kontext und Kategorie */
+function aufgabePasst(a) {
+  if (mp.filter === 'alle') { return true; }
+  var p = a.projektId ? finde('projekte', a.projektId) : null;
+  var beruf = p ? istBeruflich(p) : (a.kontext === 'beruflich' || istArbeit(a.bereich));
+  return mp.filter === 'beruf' ? beruf : !beruf;
+}
+function aufgabeMarke(a) {
+  var p = a.projektId ? finde('projekte', a.projektId) : null;
+  return p ? '<small class="p" style="--f:' + farbeVon(projektBereich(p)) + '">' + esc(rueckenKuerzen(p.name, 1)) + '</small>' : '';
+}
+function aufgabeZeileHtml(a, rechts) {
+  var ok = a.status === 'erledigt';
+  var ruf = a.projektId && finde('projekte', a.projektId) ? 'mappeOeffnen(\'' + esc(a.projektId) + '\',\'aufgaben\')' : '';
+  return '<div class="tz' + (ok ? ' ok' : '') + '"><button type="button" class="bx" onclick="aufgabeHaken(\'' + esc(a.id) + '\')" aria-label="' + (ok ? 'wieder offen' : 'erledigt') + '"></button>'
+    + '<span class="tt"' + (ruf ? ' onclick="' + ruf + '"' : '') + '>' + esc(String(a.titel || '').trim() || '(ohne Titel)') + '</span>' + (rechts || '') + '</div>';
+}
+var WOCHENTAGE = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+var MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+
+/* Heute — wie Today in CLIE: Termine (Outlook aus der workbench.json), Deadlines,
+   was für heute geplant ist (auch Liegengebliebenes) und heute Erledigtes. Routinen bleiben in CLIE. */
+function termineHeute(is) {
+  return liste('outlooktermine').filter(function (x) {
+    if (!x || !x.id || !istDatum(x.datum)) { return false; }
+    if (mp.filter !== 'alle' && (x.kontext === 'beruflich') !== (mp.filter === 'beruf')) { return false; }
+    return x.ganztags ? (x.datum <= is && is <= (istDatum(x.bisDatum) ? x.bisDatum : x.datum)) : x.datum === is;
+  }).sort(function (a, b) { return (a.ganztags ? '' : String(a.zeit || '')).localeCompare(b.ganztags ? '' : String(b.zeit || '')); });
+}
+function deadlinesHeute(is) {
+  var bis = tagePlus(is, 3);
+  return liste('followups').filter(function (x) {
+    if (!x || !x.id || x.status === 'erledigt' || !istDatum(x.datum) || x.datum > bis) { return false; }
+    var a = x.aufgabeId ? finde('aufgaben', x.aufgabeId) : null;
+    if (a && (a.status === 'erledigt' || !aufgabePasst(a))) { return false; }
+    return true;
+  }).sort(function (a, b) { return a.datum < b.datum ? -1 : 1; });
+}
+function aufgabenHeute(is) {
+  return liste('aufgaben').filter(function (a) {
+    if (!a || !a.id || a.wiederholung || !aufgabePasst(a)) { return false; }
+    if (a.status === 'erledigt') { return a.erledigtAm === is; }
+    return istDatum(a.planung) && a.planung <= is;
+  }).sort(function (a, b) {
+    return (a.status === 'erledigt' ? 1 : 0) - (b.status === 'erledigt' ? 1 : 0) || String(a.uhrzeit || '99').localeCompare(String(b.uhrzeit || '99'))
+      || String(a.titel || '').localeCompare(String(b.titel || ''));
+  });
+}
+function heuteHtml() {
+  var is = isoDatum(), d = ausIso(is);
+  var h = '<div class="kal"><span>' + WOCHENTAGE[d.getDay()] + '</span><b>' + d.getDate() + '</b><span>' + MONATE[d.getMonth()] + ' ' + d.getFullYear() + '</span></div>';
+  var t = termineHeute(is), dl = deadlinesHeute(is), au = aufgabenHeute(is);
+  if (t.length) {
+    h += '<h4>Termine</h4>' + t.map(function (x) {
+      return '<div class="tz"><span class="zeit">' + esc(x.ganztags ? 'ganzt.' : String(x.zeit || '')) + '</span><span class="tt">' + esc(x.titel || '') + '</span>'
+        + (x.ort ? '<small>' + esc(x.ort) + '</small>' : '') + '</div>';
+    }).join('');
+  }
+  if (dl.length) {
+    h += '<h4>Deadlines</h4>' + dl.map(function (x) {
+      var a = x.aufgabeId ? finde('aufgaben', x.aufgabeId) : null;
+      var ruf = a && a.projektId && finde('projekte', a.projektId) ? ' onclick="mappeOeffnen(\'' + esc(a.projektId) + '\',\'aufgaben\')"' : '';
+      return '<div class="tz"><span class="dl">⧗</span><span class="tt"' + ruf + '>' + esc(x.titel || (a ? a.titel : '') || '') + '</span>'
+        + '<small' + (x.datum < is ? ' class="ue"' : '') + '>bis ' + esc(kurzDatum(x.datum)) + '</small></div>';
+    }).join('');
+  }
+  h += '<h4>Heute erledigen</h4>' + (au.length ? au.map(function (a) {
+    var r = a.status !== 'erledigt' && a.planung < is ? '<small class="ue">seit ' + esc(kurzDatum(a.planung)) + '</small>' : aufgabeMarke(a);
+    return aufgabeZeileHtml(a, r);
+  }).join('') : '<p class="hinweis2">Für heute ist nichts geplant.</p>');
+  return h + '<p class="hinweis2">Google-Termine und Routinen siehst du in CLIE.</p>';
+}
+
+/* To-Do: offene Aufgaben (ohne Routinen) — diese Woche, später (auch ohne Datum), alle */
+var TODO_WAHL = [['woche', 'Diese Woche'], ['spaeter', 'Später'], ['alle', 'Alle']];
+function todoWahl(w) { var v = pultLesen(); v.todo = w; pultSchreiben(v); zeichne(); }
+function todoListe(w) {
+  var is = isoDatum(), so = tagePlus(is, (7 - ausIso(is).getDay()) % 7);
+  return liste('aufgaben').filter(function (a) {
+    if (!a || !a.id || a.wiederholung || a.status === 'erledigt' || !aufgabePasst(a)) { return false; }
+    var d = istDatum(a.planung) ? a.planung : '';
+    if (w === 'woche') { return !!d && d > is && d <= so; }
+    if (w === 'spaeter') { return !d || d > so; }
+    return true;
+  }).sort(function (a, b) {
+    var x = istDatum(a.planung) ? a.planung : '9999', y = istDatum(b.planung) ? b.planung : '9999';
+    return x < y ? -1 : (x > y ? 1 : String(a.titel || '').localeCompare(String(b.titel || '')));
+  });
+}
+function todoHtml() {
+  var w = pultLesen().todo;
+  if (!TODO_WAHL.some(function (x) { return x[0] === w; })) { w = 'woche'; }
+  var is = isoDatum(), so = tagePlus(is, (7 - ausIso(is).getDay()) % 7);
+  var l = todoListe(w), MAX = 14;
+  var h = '<div class="wahl">' + TODO_WAHL.map(function (x) {
+    return '<button type="button"' + (x[0] === w ? ' class="an"' : '') + ' onclick="todoWahl(\'' + x[0] + '\')">' + x[1] + '</button>';
+  }).join('') + '</div><h4>To-Do</h4>';
+  h += l.slice(0, MAX).map(function (a) {
+    var d = istDatum(a.planung) ? a.planung : '';
+    var wann = !d ? '' : (d <= so && d > is ? WOCHENTAGE[ausIso(d).getDay()].slice(0, 2) : kurzDatum(d));
+    return aufgabeZeileHtml(a, (wann ? '<small' + (d < is ? ' class="ue"' : '') + '>' + esc(wann) + '</small>' : '') + aufgabeMarke(a));
+  }).join('');
+  if (!l.length) { h += '<p class="hinweis2">' + (w === 'woche' ? 'Für den Rest der Woche ist nichts geplant.' : 'Nichts offen.') + '</p>'; }
+  if (l.length > MAX) { h += '<p class="hinweis2">… und ' + (l.length - MAX) + ' weitere — vollständig in CLIE.</p>'; }
+  return h;
+}
+
+/* ---------- Landkarte: Liniennetzplan über die zwölf Monate des Plans ---------- */
+function planZeitraum() {
+  var j = String(sonderMappe(PLAN_ID).jahr || '').match(/^(\d{2})\/(\d{2})$/);
+  var von = j ? '20' + j[1] + '-12-01' : isoDatum().slice(0, 8) + '01';
+  var b = ausIso(von); b.setMonth(b.getMonth() + 12);
+  return { von: von, bis: isoDatum(b) };
+}
+function karteDaten() {
+  var z = planZeitraum();
+  var linien = registerBlaetter().filter(function (b) { return b.id !== 'plan'; }).map(function (b) {
+    var st = [];
+    b.e.forEach(function (e) {
+      var p = finde('projekte', e.id);
+      if (!p) { return; }
+      meilensteine(p).forEach(function (m) {
+        if (istDatum(m.datum) && m.datum >= z.von && m.datum < z.bis) { st.push({ datum: m.datum, titel: m.titel || '', ok: !!m.erreicht, id: p.id, projekt: p.name }); }
+      });
+    });
+    return { name: b.name, farbe: b.farbe, st: st.sort(function (x, y) { return x.datum < y.datum ? -1 : 1; }) };
+  });
+  var reviews = meilensteine(sonderMappe(PLAN_ID)).filter(function (m) { return istDatum(m.datum) && m.datum >= z.von && m.datum < z.bis; })
+    .map(function (m) { return { datum: m.datum, titel: m.titel || 'Review', ok: !!m.erreicht, id: PLAN_ID }; });
+  return { z: z, linien: linien, reviews: reviews };
+}
+function alsNaechstes(k) {
+  var heute = isoDatum(), l = [];
+  k.linien.forEach(function (li) { li.st.forEach(function (s) { if (!s.ok) { l.push({ datum: s.datum, text: s.projekt + ': ' + s.titel, id: s.id }); } }); });
+  k.reviews.forEach(function (r) { if (!r.ok) { l.push({ datum: r.datum, text: r.titel, id: PLAN_ID }); } });
+  liste('followups').forEach(function (x) {
+    if (!x || x.status === 'erledigt' || !istDatum(x.datum)) { return; }
+    var a = x.aufgabeId ? finde('aufgaben', x.aufgabeId) : null;
+    if (!a || a.status === 'erledigt' || !a.projektId || !finde('projekte', a.projektId) || !aufgabePasst(a)) { return; }
+    l.push({ datum: x.datum, text: finde('projekte', a.projektId).name + ': ' + (x.titel || a.titel || ''), id: a.projektId });
+  });
+  /* Überfälliges der letzten 30 Tage zuerst, dann was kommt */
+  return l.filter(function (x) { return x.datum >= tagePlus(heute, -30); }).sort(function (a, b) { return a.datum < b.datum ? -1 : 1; }).slice(0, 5);
+}
+function karteHtml() {
+  var k = karteDaten(), z = k.z, heute = isoDatum();
+  /* Breite der Zeichnung nach dem Platz, damit die Schrift überall etwa gleich groß bleibt */
+  var W = Math.max(640, Math.min(1400, Math.round(Number(window.innerWidth || 1200) - 640))), X0 = 126, MW = (W - X0 - 24) / 12, Y0 = 46, DY = 48;
+  var von = ausIso(z.von);
+  var xVon = function (d) {
+    var t = ausIso(d), m = (t.getFullYear() - von.getFullYear()) * 12 + t.getMonth() - von.getMonth();
+    var tage = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
+    return X0 + (m + (t.getDate() - 1) / tage) * MW;
+  };
+  var n = k.linien.length, unten = Y0 + Math.max(n, 1) * DY + 4, H = unten + 30;
+  var h = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, sans-serif" role="img" aria-label="Landkarte des 12-Monats-Plans">';
+  for (var i = 0; i < 12; i++) {
+    var md = new Date(von.getFullYear(), von.getMonth() + i, 1);
+    h += '<text x="' + (X0 + i * MW + 4).toFixed(1) + '" y="14" font-size="11" font-weight="600" fill="#7a736a">' + MONATE[md.getMonth()].slice(0, 3) + '</text>'
+      + (i ? '<line x1="' + (X0 + i * MW).toFixed(1) + '" y1="20" x2="' + (X0 + i * MW).toFixed(1) + '" y2="' + unten + '" stroke="#e6dfd0"/>' : '');
+  }
+  k.linien.forEach(function (li, j) {
+    var y = Y0 + j * DY;
+    h += '<text x="0" y="' + (y + 4) + '" font-size="11.5" font-weight="600" fill="#2f2c28">' + esc(String(li.name).length > 19 ? String(li.name).slice(0, 18) + '…' : li.name) + '</text>'
+      + '<path d="M' + (X0 - 6) + ' ' + y + ' H' + (W - 10) + '" stroke="' + li.farbe + '" stroke-width="7" stroke-linecap="round" fill="none"/>';
+  });
+  k.reviews.forEach(function (r) {
+    var x = xVon(r.datum);
+    h += '<g class="st" onclick="mappeOeffnen(\'' + PLAN_ID + '\')"><title>' + esc(r.titel + ' · ' + langDatum(r.datum)) + '</title><rect x="' + (x - 10).toFixed(1) + '" y="' + (Y0 - 10) + '" width="20" height="' + (Math.max(n - 1, 0) * DY + 20) + '" rx="10" fill="' + (r.ok ? '#3a3632' : '#fff') + '" stroke="#3a3632" stroke-width="2.5"/>'
+      + '<text x="' + Math.min(x, W - 40).toFixed(1) + '" y="' + (unten + 14) + '" text-anchor="middle" font-size="10.5" font-weight="600" fill="#3b3834">' + esc(rueckenKuerzen(r.titel, 1)) + '</text></g>';
+  });
+  k.linien.forEach(function (li, j) {
+    var y = Y0 + j * DY;
+    var tage = [];
+    li.st.forEach(function (s) {
+      var t = tage.filter(function (x) { return x.datum === s.datum; })[0];
+      if (t) { t.l.push(s); } else { tage.push({ datum: s.datum, l: [s] }); }
+    });
+    tage.forEach(function (t, q) {
+      var s = t.l[0], x = xVon(t.datum), ok = t.l.every(function (e) { return e.ok; }), ue = !ok && t.datum < heute;
+      var titel = t.l.map(function (e) { return e.projekt + ': ' + e.titel; }).join(' · ') + ' · ' + langDatum(t.datum);
+      h += '<g class="st" onclick="mappeOeffnen(\'' + esc(s.id) + '\')"><title>' + esc(titel) + '</title>'
+        + '<circle cx="' + x.toFixed(1) + '" cy="' + y + '" r="7" fill="' + (ok ? '#2f2c28' : '#fff') + '" stroke="' + (ue ? '#b2432f' : '#2f2c28') + '" stroke-width="2.5"/>'
+        + '<text x="' + (x - 6).toFixed(1) + '" y="' + (q % 2 ? y + 21 : y - 12) + '" font-size="10.5" fill="#3b3834">' + esc(rueckenKuerzen(s.titel, 1)) + (t.l.length > 1 ? ' +' + (t.l.length - 1) : '') + '</text></g>';
+    });
+  });
+  if (heute >= z.von && heute < z.bis) {
+    var xh = xVon(heute).toFixed(1);
+    h += '<line x1="' + xh + '" y1="20" x2="' + xh + '" y2="' + unten + '" stroke="#b2432f" stroke-width="2" stroke-dasharray="4 3"/>'
+      + '<path transform="translate(' + xh + ' 24)" d="M0 0 C-8 -10 -8 -20 0 -20 C8 -20 8 -10 0 0 Z" fill="#b2432f"/>'
+      + '<text x="' + (Number(xh) + 8) + '" y="' + (unten - 4) + '" font-size="11" font-weight="700" fill="#b2432f">Du bist hier · ' + esc(kurzDatum(heute)) + '</text>';
+  }
+  h += '</svg>';
+  var nx = alsNaechstes(k);
+  var leer = !k.linien.some(function (li) { return li.st.length; }) && !k.reviews.length;
+  return '<h3>Landkarte ' + esc(sonderMappe(PLAN_ID).name || '12-Monats-Plan') + ' ' + esc(sonderMappe(PLAN_ID).jahr || '')
+    + '<small>' + esc(langDatum(z.von)) + ' bis ' + esc(langDatum(tagePlus(z.bis, -1))) + ' · Linien = Lebensbereiche · ○ Meilenstein · ▭ Review'
+    + (leer ? ' · noch keine Meilensteine im Zeitraum — sie erscheinen hier als Stationen' : '') + '</small></h3>'
+    + '<div class="kinhalt">' + h + '<div class="weiter"><h4>Als Nächstes</h4>' + (nx.length ? nx.map(function (x) {
+      return '<button type="button"' + (x.datum < heute ? ' class="ue"' : '') + ' onclick="mappeOeffnen(\'' + esc(x.id) + '\')"><i>' + esc(kurzDatum(x.datum)) + '</i><span>' + esc(x.text) + '</span></button>';
+    }).join('') : '<p class="hinweis2" style="margin:0">Nichts terminiert.</p>') + '</div></div>';
 }
 
 function dokRueckenHtml(m) {
@@ -1112,6 +1425,15 @@ function abschlussText(a) {
 function mappeOeffnen(id, reiter) {
   mp.sicht = 'ordner';
   mp.id = String(id || '');
+  /* 0.7.0: was man aufschlägt, liegt danach obenauf (nur auf diesem Gerät gemerkt) */
+  if (mp.id && !istDokId(mp.id)) {
+    var pv = pultLesen(), mid = mp.id;
+    pv.oben = mid;
+    /* und das Register schlägt das Blatt dieser Mappe auf */
+    var bl = registerBlaetter().filter(function (b) { return b.e.some(function (e) { return e.id === mid; }); })[0];
+    if (bl) { pv.blatt = bl.id; }
+    pultSchreiben(pv);
+  }
   mp.reiter = reiter || 'deckblatt';
   zeichne();
   if (typeof window.scrollTo === 'function') { try { window.scrollTo(0, 0); } catch (e) { /* egal */ } }
@@ -1708,7 +2030,7 @@ function zeichne() {
   var l = document.getElementById('leiste');
   if (l) { l.innerHTML = leisteHtml(); }
   var i = document.getElementById('inhalt');
-  if (i) { i.innerHTML = mp.sicht === 'ordner' ? ordnerHtml() : (mp.sicht === 'archiv' ? archivHtml() : regalHtml()); }
+  if (i) { i.innerHTML = mp.sicht === 'ordner' ? (querZuletzt ? tischOffenHtml() : ordnerHtml()) : (mp.sicht === 'archiv' ? archivHtml() : regalHtml()); }
   fensterZeichnen();
   standZeichnen();
 }
