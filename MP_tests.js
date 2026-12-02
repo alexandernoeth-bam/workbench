@@ -180,34 +180,47 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
   }
 
   /* ============================================================ */
-  console.log('\n2. Regal');
+  console.log('\n2. Pult und Staffelregister (0.6.0, früher Regal)');
   {
     const sb = mitBestand();
-    const h = inhalt(sb);
-    pruefe(/Plan &amp; Ziele/.test(h) && /12-Monats-Plan/.test(h) && /Private Ziele/.test(h), 'oben Plan und Private Ziele');
-    pruefe(h.indexOf('Haus &amp; Projekte') < h.indexOf('Gesundheit') && h.indexOf('Gesundheit') < h.indexOf('>Arbeit<'), 'Bretter je Lebensbereich in der Reihenfolge von CLIE');
-    pruefe(!/Ausgeblendet/.test(h), 'ausgeblendete Bereiche ohne Brett');
-    const haus = h.slice(h.indexOf('Haus &amp; Projekte'), h.indexOf('Gesundheit'));
-    pruefe(haus.indexOf('title="Carport') < haus.indexOf('title="PV, Speicher') && haus.indexOf('title="PV, Speicher') < haus.indexOf('class="stuetze"') && haus.indexOf('class="stuetze"') < haus.indexOf('title="Terrassendach"'), 'vor der Buchstütze: Carport (Deadline in 3 Tagen), dann PV (Meilenstein in 5 Tagen); dahinter der Rest');
-    pruefe(/ruecken[^"]*ruht[^"]*"[^>]*title="Terrassendach"/.test(haus), 'ruhende Mappe ist blasser (Klasse ruht)');
-    pruefe(/SMAX/.test(h.slice(h.indexOf('>Arbeit<'))), 'beruflich ohne Kategorie steht bei Arbeit');
-    pruefe(!/title="Seehoflauf"/.test(h) && /class="karton/.test(h) && /2026<small>1 Ordner/.test(h), 'Abgeschlossenes steht nicht im Regal, sondern im Archivkarton 2026');
-    pruefe(/Vor der Buchstütze/.test(h) && /PV, Speicher, Wallbox · Verkabelung/.test(h), 'Kurzübersicht „Vor der Buchstütze“');
-    /* Deadline einer Aufgabe zieht vor */
+    let h = inhalt(sb);
+    const staffeln = [...h.matchAll(/<button type="button" class="staffel"[^>]*><span>([^<]*)<\/span>/g)].map(x => x[1]);
+    pruefe(staffeln[0] === 'Plan &amp; Ziele', 'erstes Staffelblatt: Plan & Ziele');
+    pruefe(staffeln.indexOf('Haus &amp; Projekte') > 0 && staffeln.indexOf('Haus &amp; Projekte') < staffeln.indexOf('Gesundheit') && staffeln.indexOf('Gesundheit') < staffeln.indexOf('Arbeit'), 'Staffelblätter je Lebensbereich in der Reihenfolge von CLIE');
+    pruefe(!/Ausgeblendet/.test(h), 'ausgeblendete Bereiche ohne Blatt');
+    pruefe(/class="rdeckel"/.test(h) && !/class="rblatt"/.test(h), 'am Anfang zugeklappt: Deckel und Staffelblätter');
+    pruefe(/<span>Haus &amp; Projekte<\/span><small class="frist">\d+ · \d\d\.\d\d\.<\/small>/.test(h), 'am Staffelblatt: Zahl der Mappen und nächste Frist (braun)');
+    pruefe(/class="obenauf"[\s\S]*?<b>Carport/.test(h), 'obenauf liegt die Mappe mit der nächsten Frist (Carport)');
+    pruefe(/class="obenauf"[^>]*onclick="mappeOeffnen\('p-carport'\)"/.test(h), 'die Mappe auf dem Pult schlägt sich mit einem Tippen auf');
+    sb.S.blattWahl('kb-haus');
+    h = inhalt(sb);
+    const blatt = (h.match(/<div class="rblatt"[\s\S]*?<\/div>/) || [''])[0];
+    const namen = [...blatt.matchAll(/class="eintrag[^"]*"[^>]*title="([^"]*)"/g)].map(x => x[1]);
+    pruefe(/class="rdeckel zu"/.test(h) && /<h3>Haus &amp; Projekte/.test(blatt), 'aufgeschlagen: Deckel als Leiste, Blatt „Haus & Projekte“');
+    pruefe(namen[0] && /^Carport/.test(namen[0]) && /^PV, Speicher/.test(namen[1]) && namen[namen.length - 1] === 'Terrassendach', 'Reihenfolge: Carport (Deadline in 3 Tagen), PV (Meilenstein in 5 Tagen), Rest nach Namen, ruhende zuletzt');
+    pruefe(/class="eintrag ruht"[^>]*title="Terrassendach"/.test(blatt), 'ruhende Mappe ist blasser (Klasse ruht)');
+    pruefe(!/<span>Haus &amp; Projekte<\/span>/.test(h) && /<span>Gesundheit<\/span>/.test(h) && /<span>Arbeit<\/span>/.test(h), 'die folgenden Staffelblätter bleiben darunter sichtbar');
+    pruefe(!/title="Seehoflauf"/.test(h) && /class="karton/.test(h) && /2026<small>1 Ordner/.test(h), 'Abgeschlossenes steht nicht im Register, sondern im Archivkarton 2026');
+    const arb = sb.S.registerBlaetter().filter(b => b.name === 'Arbeit')[0];
+    pruefe(arb && arb.e.some(e => /SMAX/.test(e.name)), 'beruflich ohne Kategorie steht bei Arbeit');
+    sb.S.aufsPult('p-lauf');
+    pruefe(/class="obenauf"[\s\S]*?<b>Laufen/.test(inhalt(sb)) && JSON.parse(sb.S.localStorage.getItem('mappen-pult')).oben === 'p-lauf', 'Eintrag wählen legt die Mappe aufs Pult — nur auf diesem Gerät gemerkt');
+    pruefe(sb.drive.schreibAnzahl === 0 && !Object.keys(sb.S.OFFEN).length, 'Pult und Register schreiben nichts in die workbench.json');
+    sb.S.blattWahl('');
+    pruefe(/class="rdeckel"/.test(inhalt(sb)) && !/class="rblatt"/.test(inhalt(sb)), 'zuklappen');
     sb.S.filterSetzen('privat');
-    const h2 = inhalt(sb);
-    pruefe(!/SMAX/.test(h2) && /Carport/.test(h2), 'Filter Privat blendet Berufliches aus');
-    const haus2 = h2.slice(h2.indexOf('Haus &amp; Projekte'), h2.indexOf('Gesundheit'));
-    pruefe((haus2.match(/class="stuetze"/g) || []).length === 1, 'eine Buchstütze je Brett');
+    const p2 = sb.S.registerBlaetter();
+    pruefe(!p2.some(b => b.e.some(e => /SMAX/.test(e.name))) && p2.some(b => b.e.some(e => /Carport/.test(e.name))), 'Filter Privat blendet Berufliches aus');
     sb.S.filterSetzen('beruf');
-    pruefe(!/Private Ziele/.test(inhalt(sb)) && /SMAX/.test(inhalt(sb)), 'Filter Beruf: keine privaten Ziele');
+    pruefe(!sb.S.registerBlaetter()[0].e.some(e => e.id === 'mp-ziele') && sb.S.registerBlaetter().some(b => b.e.some(e => /SMAX/.test(e.name))), 'Filter Beruf: keine privaten Ziele');
     sb.S.filterSetzen('alle');
-    /* Von Hand vorziehen */
+    /* Von Hand nach vorn */
     sb.S.vorziehenUm('p-lauf');
-    const ges = inhalt(sb).slice(inhalt(sb).indexOf('>Gesundheit<'));
-    pruefe(/class="stuetze"/.test(ges.slice(0, ges.indexOf('>Arbeit<'))) && sb.S.mappeSatz('mp-p-lauf').vorgezogen === true, 'von Hand vor die Stütze — gemerkt in der Mappe');
+    const ges = sb.S.registerBlaetter().filter(b => b.name === 'Gesundheit')[0];
+    pruefe(ges.e[0].id === 'p-lauf' && ges.e[0].frist && sb.S.mappeSatz('mp-p-lauf').vorgezogen === true, 'von Hand nach vorn — oben auf dem Blatt, gemerkt in der Mappe');
     sb.S.vorziehenUm('p-lauf');
     pruefe(!sb.S.mappeSatz('mp-p-lauf').vorgezogen, 'und wieder zurückgestellt');
+    pruefe(!/stuetze|Buchstütze|Vor die Stütze/.test(SKRIPT.replace(/\/\*[\s\S]*?\*\//g, '')), 'keine Buchstütze mehr im Programm');
   }
 
   /* ============================================================ */
@@ -483,40 +496,29 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
   }
 
   /* ============================================================ */
-  console.log('\n10. Rückenschild (0.1.1) — Ordnerrücken lesbar');
+  console.log('\n10. Rückenschild (0.1.1) — seit 0.6.0 nur noch Dokumentenordner');
   {
-    /* Fehlerart: lange Projektnamen waren auf dem Rücken nicht lesbar —
-       mittig gesetzt und an beiden Enden abgeschnitten. */
+    /* Fehlerart: lange Namen waren auf dem Rücken nicht lesbar. Seit 0.6.0
+       haben Projektmappen keinen Rücken mehr; ein alter Rückentext bleibt
+       aber in den Daten erhalten. */
     const lang = 'KONTROLLIERTE UMGEBUNGEN - EINE LÖSUNG FINDEN FÜR DAS PROBLEM';
     const b = bestand();
     b.projekte.filter(p => p.id === 'p-smax')[0].name = lang;
     const sb = mitBestand(b);
-    let h = inhalt(sb);
-    const r = (h.match(new RegExp('<button type="button" class="ruecken[^"]*"[^>]*title="' + lang + '">[\\s\\S]*?</button>')) || [''])[0];
-    pruefe(/<span class="schild"><span>KONTROLLIERTE UMGEBUNGEN/.test(r), 'ohne Rückentext: der volle Name, von oben gesetzt (Variante A)');
-    pruefe(/\.ruecken \.schild\{[^}]*bottom:44px/.test(QUELLE) && !/\.ruecken \.schild\{[^}]*justify-content:center/.test(QUELLE), 'Schild über fast den ganzen Rücken, Text von oben statt mittig');
     const k3 = sb.S.rueckenKuerzen(lang, 3), k2 = sb.S.rueckenKuerzen(lang, 2);
     pruefe(k3.length <= 42 && /…$/.test(k3) && k3.indexOf('KONTROLLIERTE') === 0 && k2.length <= 28 && /…$/.test(k2), 'lange Namen: an einer Wortgrenze gekürzt, mit „…“ (3 Zeilen, schmal 2)');
     pruefe(sb.S.rueckenKuerzen('SOLAR EINBAUEN LASSEN', 3) === 'SOLAR EINBAUEN LASSEN', 'was passt, bleibt ganz');
-    pruefe(r.indexOf('>' + k3 + '<') > 0 || r.indexOf('>' + k2 + '<') > 0, 'auf dem Rücken steht der gekürzte Name');
+    sb.S.mappeZumAendern(sb.S.finde('projekte', 'p-smax'));
+    sb.S.mappeSatz('mp-p-smax').ruecken = 'SMAX';
     sb.S.mappeBearbeiten('p-smax');
-    pruefe(/id="fRuecken"[^>]*maxlength="30"/.test(fenster(sb)), 'Bearbeiten: Feld „Rückenschild“, höchstens 30 Zeichen');
-    sb.el('fRuecken').value = '  Kontroll. Umgeb.  ';
+    pruefe(!/id="fRuecken"/.test(fenster(sb)), 'Projektmappe bearbeiten: kein Feld „Rückenschild“ mehr');
     sb.S.mappeOk('p-smax');
-    const m = sb.S.mappeSatz('mp-p-smax');
-    pruefe(m && m.ruecken === 'Kontroll. Umgeb.', 'Rückentext gespeichert, in der Mappe (getrimmt)');
-    pruefe(sb.S.finde('projekte', 'p-smax').name === lang && sb.S.finde('projekte', 'p-smax').geaendert === 10, 'der Projektname in CLIE bleibt unverändert');
-    h = inhalt(sb);
-    pruefe(/<span class="schild eigen lang"><span>Kontroll\. Umgeb\.<\/span>/.test(h) && new RegExp('title="' + lang + '"').test(h), 'Rücken zeigt den eigenen Text; der volle Name bleibt im Tooltip');
-    sb.S.mappeBearbeiten('p-smax');
-    sb.el('fRuecken').value = 'SMAX';
-    sb.S.mappeOk('p-smax');
-    pruefe(/<span class="schild eigen"><span>SMAX<\/span>/.test(inhalt(sb)), 'kurzer Text: groß und einzeilig');
-    sb.S.mappeBearbeiten('p-smax');
-    sb.el('fRuecken').value = '';
-    sb.S.mappeOk('p-smax');
-    pruefe(!('ruecken' in sb.S.mappeSatz('mp-p-smax')) && /<span class="schild"><span>KONTROLLIERTE/.test(inhalt(sb)), 'leer: zurück zum Projektnamen');
-    pruefe(/class="ruecken breit mitjahr"[^>]*title="12-Monats-Plan"/.test(inhalt(sb)), 'Plan und Ziele: Jahr unter dem Schild, nicht darüber');
+    pruefe(sb.S.mappeSatz('mp-p-smax').ruecken === 'SMAX', 'ein früher gesetzter Rückentext bleibt in den Daten');
+    const bl = sb.S.registerBlaetter().filter(x => x.e.some(e => e.id === 'p-smax'))[0];
+    sb.S.blattWahl(bl.id);
+    const h = inhalt(sb);
+    pruefe(h.indexOf('title="' + lang + '"><span>' + lang + '</span>') > 0, 'im Register steht der volle Name (gekürzt nur per CSS mit „…“)');
+    pruefe(/\.eintrag span\{[^}]*text-overflow:ellipsis/.test(QUELLE), 'zu lange Einträge enden mit „…“ statt umzubrechen');
   }
 
   /* ============================================================ */
@@ -622,9 +624,9 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(!/class="trenn"/.test(h) && !/Meilenstein|Aufgabe|Zielzustand|Archivieren/.test(h) && /Schlüsseldokumente/.test(h) && /Ablage öffnen/.test(h), 'ein Blatt ohne Trennblätter: nur Ablage und Dokumente');
     sb.S.zumRegal();
     h = inhalt(sb);
-    const haus = h.slice(h.indexOf('Haus &amp; Projekte'), h.indexOf('>Gesundheit<'));
-    pruefe(/class="ruecken marmor"[^>]*title="Hausunterlagen"/.test(haus) && haus.indexOf('title="Hausunterlagen"') > haus.lastIndexOf('title="Terrassendach"'), 'im Regal: marmoriert, rechts hinter den Projektmappen');
-    pruefe(/class="band" style="background:var\(--kraft\)"/.test(haus), 'Farbband in der Farbe des Bereichs');
+    const dokteil = (h.match(/<div class="dokteil">[\s\S]*?<div class="brettboden"><\/div><\/div>/) || [''])[0];
+    pruefe(/class="ruecken marmor"[^>]*title="Hausunterlagen"/.test(dokteil) && !sb.S.registerBlaetter().some(b => b.e.some(e => e.name === 'Hausunterlagen')), 'im Regal für Dokumentenordner: marmoriert, nicht im Register');
+    pruefe(/class="band" style="background:var\(--kraft\)"/.test(dokteil), 'Farbband in der Farbe des Bereichs');
     sb.S.filterSetzen('beruf');
     pruefe(!/Hausunterlagen/.test(inhalt(sb)), 'Filter Beruf blendet private Dokumentenordner aus');
     sb.S.filterSetzen('alle');
@@ -792,8 +794,8 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/class="spread"/.test(h) && /class="deckel"/.test(h.slice(0, h.indexOf('class="bund"'))) && /Kaufvertrag/.test(h.slice(h.indexOf('class="blatt rechts"'))) && /Inhalt der Ablage/.test(h.slice(h.indexOf('class="blatt rechts"'))), 'Dokumentenordner: links Aktendeckel, rechts Schlüsseldokumente und Inhalt der Ablage');
     sb.S.zumRegal();
     h = inhalt(sb);
-    pruefe(/<div class="regalwand"><div class="bretter"><section class="fach">/.test(h) && /<aside class="seite">[\s\S]*Vor der Buchstütze/.test(h) && (h.match(/<section class="fach">/g) || []).length >= 4, 'Regal: Bretter als Fächer, Seitenleiste mit Karten und Archiv');
-    pruefe(/body\.quer \.bretter\{[^}]*grid-template-columns:repeat\(2/.test(QUELLE) && /body\.quer \.seite\{[^}]*flex:0 0 360px/.test(QUELLE), 'quer: zwei Spalten Bretter, 360 px Seitenleiste');
+    pruefe(/<div class="regalwand"><div class="pultteil"><div class="pult">/.test(h) && /<aside class="seite">[\s\S]*Zuletzt abgelegt/.test(h) && /class="register"/.test(h), 'Startseite: Pult mit Register, Seitenleiste mit Dokumentenordnern, Archiv und Karte');
+    pruefe(/body\.quer \.pultteil\{[^}]*flex:1/.test(QUELLE) && /body\.quer \.seite\{[^}]*flex:0 0 360px/.test(QUELLE), 'quer: Pult breit, 360 px Seitenleiste');
     /* Vollbild */
     pruefe(!/vollbildUm/.test(sb.el('leiste').innerHTML), 'ohne Vollbild-Möglichkeit (iPad-Browser): kein Knopf');
     let angefragt = 0, beendet = 0;
@@ -912,6 +914,10 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
        die Rücken waren leer, nur eigene Rückenschilder (anders gebaut) waren lesbar;
        „12-Monats-Plan“ wurde nicht umbrochen und abgeschnitten. */
     const sb = mitBestand();
+    /* seit 0.6.0 haben nur noch Dokumentenordner einen Rücken */
+    sb.S.mappeNeuFenster('dokumente');
+    sb.el('fName').value = 'Hausunterlagen'; sb.el('fBereich').value = 'kb-haus';
+    sb.S.mappeNeuOk();
     sb.S.innerWidth = 820; sb.S.innerHeight = 1180; sb.S.zumRegal();
     const html = inhalt(sb);
     const schilder = [...html.matchAll(/<span class="schild[^"]*"><span>([^<]*)<\/span><\/span>/g)].map(x => x[1]);
@@ -923,7 +929,38 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(schildRegeln.length > 0 && schildRegeln.every(r => !/writing-mode/.test(r)), 'Rückenschilder ohne writing-mode');
     pruefe(schildRegeln.some(r => /rotate\(-90deg\)/.test(r) && /width:var\(--sh\)/.test(r) && /height:var\(--sw\)/.test(r)), 'Schildtext liegt in einem Kasten fester Größe und wird gedreht');
     pruefe(schildRegeln.some(r => /\.eigen\.lang/.test(r) && /white-space:normal/.test(r)), 'lange eigene Schilder (z. B. „12-Monats-Plan“) werden umbrochen');
-    pruefe(/<title>Mappen 0\.5\.2<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.5\.2'/.test(SKRIPT), 'Fassung 0.5.2 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n18. Pult & Staffelregister (0.6.0)');
+  {
+    /* Fehlerarten: ein Eintrag oder Staffelblatt ohne lesbaren Text; das
+       Register setzt wieder senkrechten Text (Safari zeigt ihn nicht); eine
+       gemerkte Mappe, die es nicht mehr gibt, legt ein leeres Pult; Pult
+       oder Register schreiben in die gemeinsame workbench.json. */
+    const sb = mitBestand();
+    sb.S.innerWidth = 820; sb.S.innerHeight = 1180;
+    const blaetter = sb.S.registerBlaetter();
+    blaetter.forEach(b => sb.S.blattWahl(b.id) || pruefe([...inhalt(sb).matchAll(/class="eintrag[^"]*"[^>]*><span>([^<]*)<\/span>/g)].every(x => x[1].trim()) && b.e.length > 0, 'Blatt „' + b.name + '“: ' + b.e.length + ' lesbare Einträge'));
+    sb.S.blattWahl('');
+    const staffeln = [...inhalt(sb).matchAll(/class="staffel" style="[^"]*--e:(\d+)px"[^>]*><span>([^<]*)<\/span>/g)];
+    pruefe(staffeln.length === blaetter.length && staffeln.every(x => x[2].trim()), 'zugeklappt: ein beschriftetes Staffelblatt je Bereich');
+    pruefe(staffeln.length > 1 && Number(staffeln[0][1]) > Number(staffeln[staffeln.length - 1][1]) && Number(staffeln[staffeln.length - 1][1]) === 0, 'gestaffelt: jedes untere Blatt ist breiter, das letzte ganz');
+    const css = (QUELLE.match(/<style>[\s\S]*?<\/style>/) || [''])[0].replace(/\/\*[\s\S]*?\*\//g, '');
+    const regRegeln = css.split('}').filter(r => /\.(register|rdeckel|rblaetter|rblatt|staffel|eintrag|obenauf|pult)\b/.test(r));
+    pruefe(regRegeln.length > 5 && regRegeln.every(r => !/writing-mode/.test(r)), 'Pult und Register ohne writing-mode');
+    sb.S.localStorage.setItem('mappen-pult', JSON.stringify({ oben: 'gibt-es-nicht', blatt: 'auch-nicht' }));
+    const h = inhalt((sb.S.zeichne(), sb));
+    pruefe(/class="obenauf"[\s\S]*?<b>Carport/.test(h) && /class="rdeckel"/.test(h), 'unbekannte gemerkte Mappe oder Blatt: zurück zur nächsten Frist, Register zu');
+    sb.S.localStorage.setItem('mappen-pult', '{kaputt');
+    sb.S.zeichne();
+    pruefe(/class="obenauf"/.test(inhalt(sb)), 'kaputter Gerätespeicher stört nicht');
+    sb.S.aufsPult('mp-plan');
+    pruefe(/class="obenauf"[^>]*onclick="mappeOeffnen\('mp-plan'\)"/.test(inhalt(sb)), 'auch der Plan lässt sich aufs Pult legen');
+    pruefe(sb.drive.schreibAnzahl === 0 && !Object.keys(sb.S.OFFEN).length, 'nichts davon landet in der workbench.json');
+    sb.S.innerWidth = 1180; sb.S.innerHeight = 820; sb.S.zeichne();
+    pruefe(sb.S.document.body.klassen.has('quer') && /class="pultteil"/.test(inhalt(sb)), 'quer: Pult und Register links, Seitenleiste rechts');
+    pruefe(/<title>Mappen 0\.6\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.6\.0'/.test(SKRIPT), 'Fassung 0.6.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
