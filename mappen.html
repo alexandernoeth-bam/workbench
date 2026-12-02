@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.10.0</title>
+<title>Mappen 0.10.1</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,6 +15,8 @@
 :root{
   --wand:#d8d0c1; --papier:#fbf8f1; --papier2:#f3eee2; --linie:#d8cfbd; --tinte:#2b2a27; --leise:#6f695e;
   --brett1:#a88d6b; --brett2:#8a7152; --leiste:#3a3631; --leiste-text:#efe8da;
+  /* 0.10.1: DATEV-Grün für Arbeit (Gestaltungsrichtlinien DATEV: Hellgrün RGB 144|208|51, Dunkelgrün RGB 3|154|154) */
+  --datev-hell:#90d033; --datev-dunkel:#039a9a;
   --kraft:#c9a46b; --salbei:#9fb39a; --schiefer:#8ea3b5; --ziegel:#c98a6b; --sand:#ddcc9c; --grau:#b8b4aa;
   --pflaume:#a99ab3; --moos:#a9ae7e; --tuerkis:#8fb3ae;
   --rot:#b0322a; --gruen:#4d7a4a;
@@ -410,7 +412,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 <script>
 'use strict';
 /* ============================================================
-   Mappen 0.10.0 — Pult mit Staffelregister; quer als Schreibtisch mit A4-Akten, Landkarte, Heute, To-Do und Kalender
+   Mappen 0.10.1 — Pult mit Staffelregister; quer als Schreibtisch mit A4-Akten, Landkarte, Heute, To-Do und Kalender
 
    Eigene App für PC und iPad (Hochformat). Sie arbeitet auf derselben
    workbench.json in Google Drive wie CLIE:
@@ -452,7 +454,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.10.0';
+var APP_VERSION = '0.10.1';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -555,6 +557,11 @@ function istArbeit(id) {
   return n.indexOf('arbeit') === 0 && !/[a-zäöüß]/.test(n.charAt(6));
 }
 function farbeVon(bereich) {
+  /* 0.10.1: Arbeit in DATEV-Hellgrün, die Unterkategorien („Arbeit – …“) in DATEV-Dunkelgrün */
+  if (bereich && istArbeit(bereich)) {
+    var n = String(bereichName(bereich) || '').trim().toLowerCase();
+    return (bereich === ARBEIT || n === 'arbeit') ? 'var(--datev-hell)' : 'var(--datev-dunkel)';
+  }
   if (FARBEN[bereich]) { return FARBEN[bereich]; }
   var i = bereiche().map(function (b) { return b.id; }).indexOf(bereich);
   return i >= 0 ? FARBEN_REIHE[i % FARBEN_REIHE.length] : 'var(--grau)';

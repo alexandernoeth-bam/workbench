@@ -1377,7 +1377,25 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.S.zettelZielFenster(zt4.id);
     pruefe(/Zettel in welche Mappe\?/.test(fenster(sb)) && /zettelInAkte\('[^']+','mp-plan'\)/.test(fenster(sb)), '„→ Akte“: Auswahl aus allen Mappen — auch ohne Ziehen');
     pruefe(/onpointerdown="zettelZiehen\(event,'/.test(inhalt(sb)) && /function akteUnter\(x, y, ohne\)/.test(SKRIPT) && /closest\('\[data-akte\]'\)/.test(SKRIPT), 'Ziehen mit Maus und Finger am Klebestreifen, Ziel ist die Akte unter dem Zeiger');
-    pruefe(/<title>Mappen 0\.10\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.10\.0'/.test(SKRIPT), 'Fassung 0.10.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n25. DATEV-Grün für Arbeit (0.10.1)');
+  {
+    /* Fehlerart: berufliche Akten in fremden Farben; Unterkategorien von Arbeit
+       nicht als Arbeit erkannt; andere Bereiche versehentlich grün. */
+    const b = bestand();
+    b.kurs.push({ id: 'kb-hybrid', typ: 'bereich', name: 'Arbeit - Hybrid / Online QS', rang: 9 });
+    b.projekte.push({ id: 'p-hyb', name: 'Hybrider Workflowtest', bereich: 'kb-hybrid', status: 'laufend' });
+    const sb = mitBestand(b);
+    pruefe(/--datev-hell:#90d033; --datev-dunkel:#039a9a;/.test(QUELLE), 'DATEV-Hellgrün #90D033 und DATEV-Dunkelgrün #039A9A (RGB laut DATEV-Gestaltungsrichtlinien)');
+    pruefe(sb.S.farbeVon('kb-arbeit') === 'var(--datev-hell)', 'Arbeit: DATEV-Hellgrün');
+    pruefe(sb.S.farbeVon('kb-hybrid') === 'var(--datev-dunkel)', 'Unterkategorie „Arbeit - …“: DATEV-Dunkelgrün');
+    pruefe(['kb-haus', 'kb-gesundheit', 'kb-freizeit'].every(k => !/datev/.test(sb.S.farbeVon(k))), 'private Bereiche behalten ihre Farben');
+    sb.S.innerWidth = 2560; sb.S.innerHeight = 1400; sb.S.filterSetzen('beruf');
+    const h = inhalt(sb);
+    pruefe(/class="aktedeckel" style="background:var\(--datev-(hell|dunkel)\)"/.test(h) && /class="aktedeckel" style="background:var\(--datev-dunkel\)" onclick="mappeOeffnen\('p-hyb'\)"/.test(h), 'Akten der Arbeit in DATEV-Grün — auf dem Tisch, im Register und auf der Landkarte dieselbe Farbe');
+    pruefe(/<title>Mappen 0\.10\.1<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.10\.1'/.test(SKRIPT), 'Fassung 0.10.1 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
