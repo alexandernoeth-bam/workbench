@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.10.1</title>
+<title>Mappen 0.10.2</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -412,7 +412,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 <script>
 'use strict';
 /* ============================================================
-   Mappen 0.10.1 — Pult mit Staffelregister; quer als Schreibtisch mit A4-Akten, Landkarte, Heute, To-Do und Kalender
+   Mappen 0.10.2 — Pult mit Staffelregister; quer als Schreibtisch mit A4-Akten, Landkarte, Heute, To-Do und Kalender
 
    Eigene App für PC und iPad (Hochformat). Sie arbeitet auf derselben
    workbench.json in Google Drive wie CLIE:
@@ -454,7 +454,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.10.1';
+var APP_VERSION = '0.10.2';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -1026,7 +1026,7 @@ function leisteHtml() {
       }).join('') + '</span>' + (istQuer() ? katAuswahlHtml() : '');
   } else {
     h += '<span class="logo">Mappen<small>' + APP_VERSION + '</small></span><button type="button" class="zurueck" onclick="zumRegal()">‹ ' + (istQuer() ? 'Schreibtisch' : 'Pult') + '</button>'
-      + (istQuer() ? katAuswahlHtml() : '');
+      + (istQuer() && !tischEng() ? katAuswahlHtml() : '');
   }
   h += '<span class="luecke"></span>';
   if (mp.sicht === 'regal') { h += '<button type="button" class="knopfL" onclick="mappeNeuFenster()">+ Mappe</button>'; }
@@ -1215,9 +1215,12 @@ function regalHtml() {
    Mappe liegt links über dem Tisch; Ablage und Register bleiben rechts.
    ============================================================ */
 /* Maße des Schreibtischs — alles folgt aus der Akte in A4 */
+/* 0.10.2: schmaler Schreibtisch (iPad quer) — eine offene Mappe nimmt dort den ganzen Bildschirm */
+var TISCH_BREIT_AB = 1500;
+function tischEng() { return Number(window.innerWidth || 1600) < TISCH_BREIT_AB; }
 function tischMasse() {
   var W = Number(window.innerWidth || 1600), H = Number(window.innerHeight || 900) - 56;
-  var eng = W < 1500;
+  var eng = W < TISCH_BREIT_AB;
   var g = eng ? 14 : 18, pad = eng ? 14 : 20, ab = eng ? 230 : 300, td = eng ? 280 : 340;
   var raum = W - 2 * pad - ab - td - 2 * g;
   var bHoehe = ((H - 2 * pad - g) * 2 / 3) / 1.414;
@@ -2627,7 +2630,7 @@ function zeichne() {
   var l = document.getElementById('leiste');
   if (l) { l.innerHTML = leisteHtml(); }
   var i = document.getElementById('inhalt');
-  if (i) { i.innerHTML = mp.sicht === 'ordner' ? (querZuletzt ? tischOffenHtml() : ordnerHtml()) : (mp.sicht === 'archiv' ? archivHtml() : regalHtml()); }
+  if (i) { i.innerHTML = mp.sicht === 'ordner' ? ((querZuletzt && !tischEng()) ? tischOffenHtml() : ordnerHtml()) : (mp.sicht === 'archiv' ? archivHtml() : regalHtml()); }
   fensterZeichnen();
   standZeichnen();
 }

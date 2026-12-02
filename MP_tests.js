@@ -1395,7 +1395,26 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.S.innerWidth = 2560; sb.S.innerHeight = 1400; sb.S.filterSetzen('beruf');
     const h = inhalt(sb);
     pruefe(/class="aktedeckel" style="background:var\(--datev-(hell|dunkel)\)"/.test(h) && /class="aktedeckel" style="background:var\(--datev-dunkel\)" onclick="mappeOeffnen\('p-hyb'\)"/.test(h), 'Akten der Arbeit in DATEV-Grün — auf dem Tisch, im Register und auf der Landkarte dieselbe Farbe');
-    pruefe(/<title>Mappen 0\.10\.1<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.10\.1'/.test(SKRIPT), 'Fassung 0.10.1 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n26. iPad quer: offene Mappe über den ganzen Bildschirm (0.10.2)');
+  {
+    /* Fehlerart: am iPad quer drängten Register, Heute, Ablage und To-Do die offene
+       Mappe auf ein Drittel der Breite zusammen. */
+    const sb = mitBestand();
+    sb.S.innerWidth = 1180; sb.S.innerHeight = 820; sb.S.zeichne();
+    sb.S.mappeOeffnen('p-pv');
+    let h = inhalt(sb);
+    pruefe(/class="spread"/.test(h) && !/class="tisch offen"/.test(h) && !/<section class="heute">/.test(h), 'iPad quer: die Mappe überblendet alles (ohne Register, Heute, Ablage, To-Do)');
+    pruefe(/‹ Schreibtisch</.test(sb.el('leiste').innerHTML), 'zurück über „‹ Schreibtisch“');
+    sb.S.zumRegal();
+    pruefe(/<div class="tisch" style=/.test(inhalt(sb)), '… dann wieder der Schreibtisch');
+    sb.S.innerWidth = 2560; sb.S.innerHeight = 1400; sb.S.mappeOeffnen('p-pv');
+    pruefe(/class="tisch offen"/.test(inhalt(sb)), 'am breiten Bildschirm bleibt alles daneben stehen');
+    sb.S.innerWidth = 820; sb.S.innerHeight = 1180; sb.S.zeichne();
+    pruefe(/class="ordner|class="spread"/.test(inhalt(sb)) && !/class="tisch/.test(inhalt(sb)), 'hochkant wie bisher');
+    pruefe(/<title>Mappen 0\.10\.2<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.10\.2'/.test(SKRIPT), 'Fassung 0.10.2 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
