@@ -238,7 +238,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.S.mappeBearbeiten('p-pv');
     pruefe(/id="fZiel"/.test(fenster(sb)) && /id="fAblage"/.test(fenster(sb)) && /id="fPlan"/.test(fenster(sb)), 'Bearbeiten: Zielzustand, Ablage, Plan, Ziel');
     sb.S.mappeOk('p-pv');
-    pruefe(!sb.S.mappeSatz('mp-p-pv') && !Object.keys(sb.S.OFFEN).length, 'unverändert: keine Mappe angelegt, nichts offen');
+    pruefe(!sb.S.mappeSatz('mp-p-pv') && Object.keys(sb.S.OFFEN).every(k => k === 'mappen|mp-tisch'), 'unverändert: keine Mappe angelegt, nichts offen (außer „zuletzt genutzt“ seit 0.10.0)');
     sb.S.mappeBearbeiten('p-pv');
     sb.el('fZiel').value = 'Anlage läuft, Auto lädt zu Hause.';
     sb.el('fAblage').value = 'Seite in OneNote onenote:https://d.docs.live.net/x/PV.one#Abschnitt&end ([Webansicht](https://onedrive.live.com/x))';
@@ -1071,7 +1071,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     masse(2560, 1400); sb.S.zeichne();
     let h = inhalt(sb);
     const akten = [...h.matchAll(/class="aktedeckel"[^>]*onclick="mappeOeffnen\('([^']+)'\)"><span class="etik">([^<]*)<\/span><\/button>/g)];
-    pruefe(akten.length === 3 && akten.every(x => x[2].trim()), 'drei Akten, nur mit dem Titel, ein Tippen schlägt sie auf');
+    pruefe(akten.length >= 3 && akten.every(x => x[2].trim()), 'Akten nur mit dem Titel, ein Tippen schlägt sie auf (seit 0.10.0 neun)');
     const svg = (h.match(/<svg width="(\d+)" height="(\d+)"/) || []);
     pruefe(Number(svg[1]) >= m1.akb - 28 - 224 - 1 && Number(svg[2]) >= Math.round(m1.h / 2) - 41, 'Landkarte in der Größe ihres Felds gezeichnet (' + svg[1] + ' × ' + svg[2] + ')');
     /* Akten anheften */
@@ -1304,7 +1304,80 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/privat \d+ · beruflich \d+/.test(w), 'je Tag die Anzahl privat und beruflich');
     sb.S.todoSetzen('wocheMontag', plus(sb.S.wocheMontag(h0), 7));
     pruefe(!/Heute dran/.test(todo()) && /◀/.test(todo()), '▶ blättert zur nächsten Woche');
-    pruefe(/<title>Mappen 0\.9\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.9\.0'/.test(SKRIPT), 'Fassung 0.9.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n24. Neun Akten und Haftzettel (0.10.0)');
+  {
+    /* Fehlerarten: Akten verlieren das A4-Format oder passen nicht in die Fläche;
+       „zuletzt genutzt“ ist falsch sortiert, zeigt Angeheftetes doppelt oder ist nur
+       auf einem Gerät bekannt; ein Zettel geht beim Übertragen verloren oder bleibt
+       doppelt liegen; eine Aufgabe aus einem Zettel hat nicht die Gestalt von CLIE. */
+    const sb = mitBestand();
+    sb.S.innerWidth = 2560; sb.S.innerHeight = 1400;
+    const m = sb.S.tischMasse(), L = sb.S.aktenLage(m);
+    pruefe(Math.abs(L.h / L.w - 1.414) < 0.01 && 2 * L.h + L.g <= m.h + 1 && 6 * L.w + 5 * L.g <= m.akb + 1, 'Variante B: zwei Reihen A4 (' + L.w + ' × ' + L.h + '), sechs passen nebeneinander');
+    pruefe(L.pinB >= 3 * L.w && L.pinX === 3 * L.w + 3 * L.g, 'rechts neben den drei angehefteten: die Pinnwand');
+    sb.S.innerWidth = 1180; sb.S.innerHeight = 820;
+    const L2 = sb.S.aktenLage(sb.S.tischMasse());
+    pruefe(Math.abs(L2.h / L2.w - 1.414) < 0.01 && L2.untenSchritt < L2.w, 'iPad quer: A4 bleibt, die Akten liegen überlappend');
+    sb.S.innerWidth = 2560; sb.S.innerHeight = 1400; sb.S.zeichne();
+    /* zuletzt genutzt */
+    const oben = sb.S.aktenIds();
+    ['p-lauf', 'p-smax', 'p-carport'].forEach((id, i) => { sb.S.mappeOeffnen(id); sb.S.zumRegal(); });
+    const z = sb.S.zuletztIds();
+    const gesamt = sb.S.alleEintraege().filter(e => !e.ruht).length, soll = Math.min(6, gesamt - 3);
+    pruefe(z.length === soll && z.every(id => oben.indexOf(id) < 0), soll + ' zuletzt genutzte (höchstens sechs), ohne die angehefteten');
+    const reih = ['p-carport', 'p-smax', 'p-lauf'].filter(id => oben.indexOf(id) < 0);
+    pruefe(reih.every((id, i) => z[i] === id), 'die zuletzt geöffnete steht vorn (' + z.slice(0, 3).join(', ') + ')');
+    const t = sb.S.mappeSatz('mp-tisch');
+    pruefe(t && Array.isArray(t.zuletzt) && t.zuletzt[0].id === 'p-carport' && sb.S.OFFEN['mappen|mp-tisch'], 'gemerkt in mp-tisch — das iPad sieht dieselbe Reihenfolge');
+    let h = inhalt(sb);
+    pruefe((h.match(/class="akte" data-akte=/g) || []).length === 3 + soll && /<div class="zuletztlbl"/.test(h), 'drei angeheftete und die zuletzt genutzten auf dem Tisch, „zuletzt genutzt“ beschriftet');
+    pruefe(/gerade eben|vor \d+ Min\./.test(h) && /akteAnheftenFenster\('/.test(h), 'unten: wann zuletzt genutzt, und „anheften“');
+    const unten0 = z[0];
+    sb.S.akteAnheftenFenster(unten0);
+    pruefe(/Statt welcher Akte\?/.test(fenster(sb)) && (fenster(sb).match(/akteSetzen\(\d,'/g) || []).length === 3, 'anheften: Wahl, welche der drei sie ersetzt');
+    sb.S.akteSetzen(0, unten0);
+    pruefe(sb.S.aktenIds()[0] === unten0 && sb.S.zuletztIds().indexOf(unten0) < 0, 'angeheftet — und unten nicht mehr doppelt');
+    /* Haftzettel */
+    sb.S.zeichne(); h = inhalt(sb);
+    pruefe(/<div class="pinnwand"/.test(h) && (h.match(/zettelNeu\('#/g) || []).length === 5, 'Pinnwand mit fünf Farben');
+    sb.S.zettelNeu('#c5e1a5');
+    const zt = sb.S.liste('zettel')[0];
+    pruefe(zt && zt.farbe === '#c5e1a5' && sb.S.OFFEN['zettel|' + zt.id] && /data-zettel="/.test(inhalt(sb)), 'neuer Zettel in der Farbe — gemerkt in der workbench.json (Sammlung zettel)');
+    sb.S.zettelText(zt.id, 'AzDO-Abfrage bauen\nfür Issues ohne Label');
+    pruefe(zt.text === 'AzDO-Abfrage bauen\nfür Issues ohne Label', 'Text auf dem Zettel wird gespeichert');
+    sb.S.zettelInAkte(zt.id, 'p-smax');
+    pruefe(/als Aufgabe/.test(fenster(sb)) && /als Notiz/.test(fenster(sb)), 'auf eine Akte: Wahl als Aufgabe oder als Notiz');
+    sb.S.zettelAlsAufgabe(zt.id, 'p-smax');
+    const neu = sb.S.liste('aufgaben').filter(a => a.titel === 'AzDO-Abfrage bauen')[0];
+    pruefe(neu && neu.projektId === 'p-smax' && neu.planung === 'backlog' && neu.beschreibung.indexOf('ohne Label') > 0 && neu.status === 'offen' && 'wiederholung' in neu, 'als Aufgabe: im Projekt, ohne Datum, erste Zeile als Titel, alles als Notiz — Gestalt wie CLIE');
+    pruefe(!sb.S.finde('zettel', zt.id) && sb.S.STEINE.some(g => g.s === 'zettel' && g.id === zt.id), 'der Zettel ist danach weg (mit Grabstein)');
+    sb.S.zettelNeu('#fff59d');
+    const zt2 = sb.S.liste('zettel').filter(x => x.id !== zt.id)[0];
+    sb.S.zettelText(zt2.id, 'Review-Termine als Serie');
+    sb.S.zettelAlsNotiz(zt2.id, 'mp-plan');
+    const plan = sb.S.mappeSatz('mp-plan');
+    pruefe(plan && plan.notizen.length === 1 && plan.notizen[0].text === 'Review-Termine als Serie' && plan.notizen[0].farbe === '#fff59d' && !sb.S.finde('zettel', zt2.id), 'als Notiz: farbig in der Mappe, Zettel weg');
+    sb.S.mappeOeffnen('mp-plan');
+    pruefe(/<div class="lbl">Notizen<\/div><div class="notizen"><div class="nz" style="background:#fff59d">Review-Termine als Serie/.test(inhalt(sb)), 'auf dem Deckblatt im Abschnitt „Notizen“');
+    sb.S.notizWeg('mp-plan', plan.notizen[0].id);
+    pruefe(!sb.S.mappeSatz('mp-plan').notizen.length, 'Notiz lässt sich wieder entfernen');
+    sb.S.zumRegal();
+    sb.S.zettelNeu('#b3e5fc');
+    const zt3 = sb.S.liste('zettel')[0];
+    sb.S.zettelInAkte(zt3.id, 'p-smax');
+    pruefe(!/als Aufgabe/.test(fenster(sb)) && sb.S.finde('zettel', zt3.id), 'leerer Zettel wird nicht übertragen');
+    sb.S.zettelWegFrage(zt3.id);
+    pruefe(!sb.S.finde('zettel', zt3.id), 'leerer Zettel geht ohne Rückfrage weg');
+    sb.S.zettelNeu('#ffe0b2'); const zt4 = sb.S.liste('zettel')[0]; sb.S.zettelText(zt4.id, 'Förderung prüfen');
+    sb.S.zettelWegFrage(zt4.id);
+    pruefe(/Zettel wegwerfen\?/.test(fenster(sb)) && sb.S.finde('zettel', zt4.id), 'beschriebener Zettel: erst Rückfrage');
+    sb.S.zettelZielFenster(zt4.id);
+    pruefe(/Zettel in welche Mappe\?/.test(fenster(sb)) && /zettelInAkte\('[^']+','mp-plan'\)/.test(fenster(sb)), '„→ Akte“: Auswahl aus allen Mappen — auch ohne Ziehen');
+    pruefe(/onpointerdown="zettelZiehen\(event,'/.test(inhalt(sb)) && /function akteUnter\(x, y, ohne\)/.test(SKRIPT) && /closest\('\[data-akte\]'\)/.test(SKRIPT), 'Ziehen mit Maus und Finger am Klebestreifen, Ziel ist die Akte unter dem Zeiger');
+    pruefe(/<title>Mappen 0\.10\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.10\.0'/.test(SKRIPT), 'Fassung 0.10.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');

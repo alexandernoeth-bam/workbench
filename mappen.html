@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.9.0</title>
+<title>Mappen 0.10.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -166,10 +166,34 @@ main{max-width:900px;margin:0 auto;padding:20px 22px 40px}
 .tisch .rdeckel:not(.zu) span{width:auto;height:auto;border:0;font-size:12px}
 .aktenfeld{position:relative}
 .akte{position:absolute;top:0;width:var(--b);height:var(--h)}
+/* 0.10.0: neun Akten — oben drei angeheftet, unten sechs zuletzt genutzt; daneben die Pinnwand */
+.aktenfeld .akte{width:var(--ab9);height:var(--ah9)}
+.akte.ziel .aktedeckel{outline:4px solid #fff59d;outline-offset:3px}
+.aktenfeld .zuletztlbl{position:absolute;right:4px;font:600 11px "Segoe UI",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#efe5d2;background:#8a6a47;padding:0 6px;z-index:8}
+
+.pinnwand{position:absolute;top:0;border-radius:4px;background:#a07a50;background-image:radial-gradient(rgba(0,0,0,.12) 1px,transparent 1.5px);background-size:9px 9px;
+  box-shadow:inset 0 0 0 3px #6e5338,0 6px 14px rgba(0,0,0,.3);overflow:hidden}
+.pinnwand .pkopf{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;font:600 11px "Segoe UI",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#fff7e6}
+.pinnwand .farben{display:flex;align-items:center;gap:6px}
+.pinnwand .farben button{width:20px;height:20px;border:0;border-radius:3px;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.35);padding:0}
+.pinnwand .farben span{font:600 12.5px "Segoe UI",sans-serif;letter-spacing:0;text-transform:none}
+.pinnwand .leer2{position:absolute;left:0;right:0;top:45%;text-align:center;color:rgba(255,255,255,.55);font-size:13.5px}
+.zettel{position:absolute;width:180px;height:146px;box-shadow:0 6px 10px rgba(0,0,0,.3);display:flex;flex-direction:column;touch-action:none}
+.zettel.zieht{box-shadow:0 18px 24px rgba(0,0,0,.45);z-index:50;opacity:.95}
+.zettel .griff{height:16px;flex:0 0 16px;cursor:grab;background:rgba(0,0,0,.06)}
+.zettel textarea{flex:1;min-height:0;border:0;background:transparent;resize:none;padding:4px 10px;font:16px/1.3 "Segoe Print","Bradley Hand","Noteworthy",Georgia,serif;color:#2a2a2a;outline:none}
+.zettel .zf{display:flex;justify-content:space-between;padding:0 8px 4px}
+.zettel .zf button{border:0;background:none;font:600 11.5px "Segoe UI",sans-serif;color:rgba(0,0,0,.55);cursor:pointer;padding:0}
+.notizen{display:flex;gap:12px;flex-wrap:wrap;margin:4px 0 8px}
+.notizen .nz{position:relative;width:180px;min-height:96px;padding:10px 12px 22px;font:15px/1.3 "Segoe Print","Bradley Hand","Noteworthy",Georgia,serif;box-shadow:0 4px 8px rgba(0,0,0,.2);white-space:pre-wrap;overflow-wrap:anywhere}
+.notizen .nz small{position:absolute;left:12px;bottom:4px;font:600 11px "Segoe UI",sans-serif;color:rgba(0,0,0,.45)}
+.notizen .nz button{position:absolute;right:6px;bottom:3px;border:0;background:none;color:rgba(0,0,0,.45);cursor:pointer}
 .akte:hover{z-index:9 !important}
 .akte .aktedeckel{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;width:100%;height:100%;border:0;border-radius:3px;padding:34px 18px 18px;text-align:left;cursor:pointer;
   box-shadow:3px 3px 0 rgba(255,255,255,.35),6px 6px 0 rgba(0,0,0,.08),0 10px 16px rgba(0,0,0,.35)}
 .akte .aktedeckel .etik{display:block;background:var(--papier);padding:12px 16px;border-radius:2px;box-shadow:0 1px 2px rgba(0,0,0,.15);font:600 19px/1.25 Georgia,serif;color:var(--tinte);overflow-wrap:anywhere}
+.aktenneun .akte .aktedeckel .etik{font-size:var(--af9,19px);padding:10px 12px}
+.aktenneun .akte .aktedeckel{padding:32px 12px 12px}
 .akte .pin{position:absolute;left:12px;right:12px;top:8px;display:flex;justify-content:space-between;align-items:center;font:600 11px "Segoe UI",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:rgba(0,0,0,.55);z-index:2;pointer-events:none}
 .akte .pin button{pointer-events:auto;font:600 11px "Segoe UI",sans-serif;letter-spacing:0;text-transform:none;background:rgba(255,255,255,.35);border:1px solid rgba(0,0,0,.25);color:rgba(0,0,0,.65);border-radius:10px;padding:1px 9px;cursor:pointer}
 .tablage{background:#6e5338;border-radius:4px;padding:12px;display:flex;flex-direction:column;gap:10px;overflow:auto}
@@ -386,7 +410,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 <script>
 'use strict';
 /* ============================================================
-   Mappen 0.9.0 — Pult mit Staffelregister; quer als Schreibtisch mit A4-Akten, Landkarte, Heute, To-Do und Kalender
+   Mappen 0.10.0 — Pult mit Staffelregister; quer als Schreibtisch mit A4-Akten, Landkarte, Heute, To-Do und Kalender
 
    Eigene App für PC und iPad (Hochformat). Sie arbeitet auf derselben
    workbench.json in Google Drive wie CLIE:
@@ -428,7 +452,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.9.0';
+var APP_VERSION = '0.10.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -1226,10 +1250,12 @@ function tischAblageHtml() {
     + zuletztKarteHtml() + '</div>';
 }
 
-/* ---------- Die drei Akten (0.8.0): je Ansicht (Alle, Privat, Beruf) drei angeheftete Mappen ----------
-   Gespeichert in der Sammlung „mappen“ als Satz mp-tisch, damit PC und iPad dieselben zeigen.
-   Solange nichts gewählt ist, liegen die drei, die am meisten drängen. */
+/* ---------- Die Akten (0.8.0, neun seit 0.10.0) ----------
+   Oben drei angeheftete je Ansicht (Alle, Privat, Beruf), unten die sechs zuletzt genutzten (die neueste
+   links), daneben die Pinnwand für Haftzettel. Angeheftet und „zuletzt genutzt“ stehen im Satz mp-tisch
+   der Sammlung „mappen“, damit PC und iPad dasselbe zeigen. */
 var TISCH_ID = 'mp-tisch';
+var ZULETZT_MAX = 30;
 function alleEintraege(blaetter) { return (blaetter || registerBlaetter()).reduce(function (l, b) { return l.concat(b.e); }, []); }
 function aktenIds(blaetter) {
   var alle = alleEintraege(blaetter), da = {};
@@ -1242,14 +1268,75 @@ function aktenIds(blaetter) {
   rest.forEach(function (e) { if (l.length < 3 && l.indexOf(e.id) < 0) { l.push(e.id); } });
   return l.slice(0, 3);
 }
+/* Die sechs zuletzt genutzten — ohne die angehefteten; fehlt etwas, füllen die, die am meisten drängen */
+function zuletztIds(blaetter) {
+  var alle = alleEintraege(blaetter), da = {}, oben = aktenIds(blaetter);
+  alle.forEach(function (e) { da[e.id] = true; });
+  var t = mappeSatz(TISCH_ID);
+  var z = (t && Array.isArray(t.zuletzt) ? t.zuletzt : []).filter(function (x) { return x && da[x.id] && oben.indexOf(x.id) < 0; })
+    .sort(function (a, b) { return (Number(b.zeit) || 0) - (Number(a.zeit) || 0); });
+  var l = [];
+  z.forEach(function (x) { if (l.length < 6 && l.indexOf(x.id) < 0) { l.push(x.id); } });
+  alle.filter(function (e) { return !e.ruht; }).slice().sort(function (a, b) {
+    return (a.frist ? 0 : 1) - (b.frist ? 0 : 1) || (a.datum || '9999').localeCompare(b.datum || '9999');
+  }).forEach(function (e) { if (l.length < 6 && l.indexOf(e.id) < 0 && oben.indexOf(e.id) < 0) { l.push(e.id); } });
+  return l;
+}
+function zuletztZeit(id) {
+  var t = mappeSatz(TISCH_ID);
+  var x = (t && Array.isArray(t.zuletzt) ? t.zuletzt : []).filter(function (y) { return y && y.id === id; })[0];
+  return x ? Number(x.zeit) || 0 : 0;
+}
+function zuletztMerken(id) {
+  if (!id || istDokId(id)) { return; }
+  var t = mappeSatz(TISCH_ID);
+  if (!t) { t = { id: TISCH_ID, art: 'tisch', akten: {} }; }
+  var l = (Array.isArray(t.zuletzt) ? t.zuletzt : []).filter(function (x) { return x && x.id && x.id !== id; });
+  l.unshift({ id: String(id), zeit: Date.now() });
+  t.zuletzt = l.slice(0, ZULETZT_MAX);
+  merken('mappen', t);
+}
+function wannText(ms) {
+  if (!ms) { return '—'; }
+  var d = new Date(ms), heute = isoDatum(), tag = isoDatum(d), min = Math.round((Date.now() - ms) / 60000);
+  if (min < 1) { return 'gerade eben'; }
+  if (min < 60) { return 'vor ' + min + ' Min.'; }
+  if (tag === heute) { return 'heute ' + zwei(d.getHours()) + ':' + zwei(d.getMinutes()); }
+  if (tag === tagePlus(heute, -1)) { return 'gestern'; }
+  if (tag > tagePlus(heute, -7)) { return WT_KURZ[d.getDay()] + ' ' + kurzDatum(tag); }
+  return kurzDatum(tag);
+}
+/* Lage der neun Akten und der Pinnwand in der Fläche (Breite akb, Höhe h) */
+function aktenLage(m) {
+  var g = m.g, ideal = ((m.h - g) / 2) / 1.414;
+  var w = Math.min(ideal, (m.akb - 5 * g) / 6);
+  var eng = w < 140;
+  if (eng) { w = Math.min(ideal, 170); }
+  w = Math.floor(w);
+  var hh = Math.round(w * 1.414);
+  var obenB = eng ? Math.min(3 * w + 2 * g, Math.round(m.akb * 0.55)) : 3 * w + 2 * g;
+  var obenSchritt = eng ? Math.max(20, (obenB - w) / 2) : w + g;
+  var untenSchritt = (6 * w + 5 * g <= m.akb) ? w + g : Math.max(16, (m.akb - w) / 5);
+  return { w: w, h: hh, g: g, y2: hh + g, obenSchritt: obenSchritt, untenSchritt: untenSchritt,
+           pinX: obenB + g, pinB: Math.max(0, m.akb - obenB - g), schrift: Math.max(13, Math.min(19, Math.round(w / 15))) };
+}
+function akteHtml(e, x, y, z, kopf, knopf) {
+  return '<div class="akte" data-akte="' + esc(e.id) + '" style="left:' + Math.round(x) + 'px;top:' + Math.round(y) + 'px;z-index:' + z + '"><div class="pin"><span>' + esc(kopf) + '</span>'
+    + knopf + '</div><button type="button" class="aktedeckel" style="background:' + e.farbe + '" onclick="mappeOeffnen(\'' + esc(e.id) + '\')"><span class="etik">' + esc(e.name) + '</span></button></div>';
+}
 function aktenHtml(blaetter, m) {
-  var alle = alleEintraege(blaetter);
-  return aktenIds(blaetter).map(function (id, i) {
-    var e = alle.filter(function (x) { return x.id === id; })[0];
-    return '<div class="akte" style="left:' + Math.round(i * m.schritt) + 'px;z-index:' + (i + 1) + '"><div class="pin"><span>Akte ' + (i + 1) + '</span>'
-      + '<button type="button" onclick="akteTauschen(' + i + ')">tauschen</button></div>'
-      + '<button type="button" class="aktedeckel" style="background:' + e.farbe + '" onclick="mappeOeffnen(\'' + esc(e.id) + '\')"><span class="etik">' + esc(e.name) + '</span></button></div>';
-  }).join('');
+  var alle = alleEintraege(blaetter), L = aktenLage(m);
+  var e = function (id) { return alle.filter(function (x) { return x.id === id; })[0]; };
+  var h = '<div class="aktenneun" style="--ab9:' + L.w + 'px;--ah9:' + L.h + 'px;--af9:' + L.schrift + 'px">';
+  aktenIds(blaetter).forEach(function (id, i) {
+    h += akteHtml(e(id), i * L.obenSchritt, 0, i + 1, 'Akte ' + (i + 1), '<button type="button" onclick="akteTauschen(' + i + ')">tauschen</button>');
+  });
+  zuletztIds(blaetter).forEach(function (id, i) {
+    h += akteHtml(e(id), i * L.untenSchritt, L.y2, 10 + i, wannText(zuletztZeit(id)), '<button type="button" onclick="akteAnheftenFenster(\'' + esc(id) + '\')">anheften</button>');
+  });
+  h += '<div class="zuletztlbl" style="top:' + Math.round(L.y2 - L.g / 2 - 9) + 'px">zuletzt genutzt</div>';
+  if (L.pinB >= 160) { h += pinnwandHtml(L.pinX, L.pinB, L.h); }
+  return h + '</div>';
 }
 function akteTauschen(i) {
   var blaetter = registerBlaetter(), jetzt0 = aktenIds(blaetter)[i];
@@ -1259,6 +1346,14 @@ function akteTauschen(i) {
         return '<button type="button" onclick="akteSetzen(' + i + ',\'' + esc(e.id) + '\')"><span>' + esc(e.name) + '</span><span>' + (e.id === jetzt0 ? '● liegt hier' : '') + '</span></button>';
       }).join('');
     }).join('') + '</div><div class="knopfreihe"><button type="button" class="knopf" onclick="fensterZu()">Abbrechen</button></div>');
+}
+/* „anheften“ auf einer zuletzt genutzten Akte: an welchen der drei Plätze? */
+function akteAnheftenFenster(id) {
+  var blaetter = registerBlaetter(), alle = alleEintraege(blaetter), oben = aktenIds(blaetter);
+  var name = function (x) { var e = alle.filter(function (y) { return y.id === x; })[0]; return e ? e.name : ''; };
+  fensterAuf('<h3>„' + esc(name(id)) + '“ anheften</h3><p class="hinweis" style="margin:0 0 6px">Statt welcher Akte?</p><div class="wahlliste">'
+    + oben.map(function (x, i) { return '<button type="button" onclick="akteSetzen(' + i + ',\'' + esc(id) + '\')"><span>Akte ' + (i + 1) + ' · ' + esc(name(x)) + '</span><span>ersetzen</span></button>'; }).join('')
+    + '</div><div class="knopfreihe"><button type="button" class="knopf" onclick="fensterZu()">Abbrechen</button></div>');
 }
 function akteSetzen(i, id) {
   var l = aktenIds();
@@ -1270,6 +1365,169 @@ function akteSetzen(i, id) {
   if (!t.akten || typeof t.akten !== 'object') { t.akten = {}; }
   t.akten[mp.filter] = l.filter(function (x) { return !!x; });
   merken('mappen', t);
+  fensterZu();
+  zeichne();
+}
+
+/* ---------- Haftzettel (0.10.0) ----------
+   Sammlung „zettel“ in der workbench.json: { id, text, farbe, x, y, dreh, angelegt, geaendert }.
+   Ziehen am Klebestreifen verschiebt den Zettel; losgelassen über einer Akte fragt Mappen,
+   ob er dort Aufgabe oder Notiz wird. „→ Akte“ geht ohne Ziehen. */
+var ZETTEL_FARBEN = ['#fff59d', '#f8bbd0', '#c5e1a5', '#b3e5fc', '#ffe0b2'];
+var ZETTEL_B = 180, ZETTEL_H = 146;
+function zettelListe() { return liste('zettel').filter(function (z) { return z && z.id; }); }
+function pinnwandHtml(x, b, h) {
+  var l = zettelListe();
+  return '<div class="pinnwand" style="left:' + Math.round(x) + 'px;width:' + Math.round(b) + 'px;height:' + Math.round(h) + 'px"><div class="pkopf"><span>Haftzettel</span><span class="farben">'
+    + ZETTEL_FARBEN.map(function (f) { return '<button type="button" style="background:' + f + '" onclick="zettelNeu(\'' + f + '\')" aria-label="Neuer Zettel"></button>'; }).join('')
+    + '<span>+ Zettel</span></span></div>'
+    + (l.length ? '' : '<div class="leer2">Farbe antippen — ein neuer Zettel klebt hier.</div>')
+    + l.map(function (z) {
+      var zx = Math.max(0, Math.min(b - ZETTEL_B - 6, Number(z.x) || 0)), zy = Math.max(30, Math.min(h - ZETTEL_H - 6, Number(z.y) || 40));
+      return '<div class="zettel" data-zettel="' + esc(z.id) + '" style="left:' + Math.round(zx) + 'px;top:' + Math.round(zy) + 'px;background:' + esc(z.farbe || ZETTEL_FARBEN[0]) + ';transform:rotate(' + (Number(z.dreh) || 0) + 'deg)">'
+        + '<div class="griff" onpointerdown="zettelZiehen(event,\'' + esc(z.id) + '\')" title="Ziehen — auf eine Akte, um ihn zu übertragen"></div>'
+        + '<textarea aria-label="Zettel" onchange="zettelText(\'' + esc(z.id) + '\', this.value)">' + esc(z.text || '') + '</textarea>'
+        + '<div class="zf"><button type="button" onclick="zettelZielFenster(\'' + esc(z.id) + '\')">→ Akte</button><button type="button" onclick="zettelWegFrage(\'' + esc(z.id) + '\')" aria-label="Wegwerfen">✕</button></div></div>';
+    }).join('') + '</div>';
+}
+function zettelNeu(farbe) {
+  var n = zettelListe().length;
+  var z = { id: 'zt-' + neueKennung(), text: '', farbe: ZETTEL_FARBEN.indexOf(farbe) >= 0 ? farbe : ZETTEL_FARBEN[0],
+            x: 16 + (n % 4) * 200, y: 40 + (Math.floor(n / 4) % 3) * 160, dreh: [-3, 2, -1, 3, -2][n % 5], angelegt: isoDatum() };
+  merken('zettel', z);
+  zeichne();
+  var t = document.querySelector ? document.querySelector('[data-zettel="' + z.id + '"] textarea') : null;
+  if (t && t.focus) { t.focus(); }
+}
+function zettelText(id, text) {
+  var z = finde('zettel', id);
+  if (!z || String(text) === String(z.text || '')) { return; }
+  z.text = String(text || '').slice(0, 2000);
+  merken('zettel', z);
+}
+function zettelWegFrage(id) {
+  var z = finde('zettel', id);
+  if (!z) { return; }
+  if (!String(z.text || '').trim()) { zettelWeg(id); return; }
+  fensterAuf('<h3>Zettel wegwerfen?</h3><p>„' + esc(String(z.text).slice(0, 120)) + '“</p><div class="knopfreihe">'
+    + '<button type="button" class="knopf voll" style="background:var(--rot);border-color:var(--rot)" onclick="zettelWeg(\'' + esc(id) + '\')">Wegwerfen</button>'
+    + '<button type="button" class="knopf" onclick="fensterZu()">Abbrechen</button></div>');
+}
+function zettelWeg(id) { entfernen('zettel', id); fensterZu(); zeichne(); }
+/* Ziehen mit Maus oder Finger (Pointer-Ereignisse) */
+var ZIEHEN = null;
+function zettelZiehen(ev, id) {
+  var el = document.querySelector('[data-zettel="' + id + '"]');
+  if (!el || !ev) { return; }
+  if (ev.preventDefault) { ev.preventDefault(); }
+  ZIEHEN = { id: id, el: el, x0: ev.clientX, y0: ev.clientY, l0: parseFloat(el.style.left) || 0, t0: parseFloat(el.style.top) || 0, ziel: '' };
+  el.classList.add('zieht');
+  /* beim Ziehen darf der Zettel die Pinnwand verlassen (sonst schneidet sie ihn ab) */
+  if (el.parentNode && el.parentNode.style) { el.parentNode.style.overflow = 'visible'; el.parentNode.style.zIndex = '40'; }
+  document.addEventListener('pointermove', zettelBewegen);
+  document.addEventListener('pointerup', zettelLoslassen);
+}
+function akteUnter(x, y, ohne) {
+  var el = ohne ? ohne.style.visibility : '';
+  if (ohne) { ohne.style.visibility = 'hidden'; }
+  var t = document.elementFromPoint ? document.elementFromPoint(x, y) : null;
+  if (ohne) { ohne.style.visibility = el; }
+  var a = t && t.closest ? t.closest('[data-akte]') : null;
+  return a ? a.getAttribute('data-akte') : '';
+}
+function zettelBewegen(ev) {
+  if (!ZIEHEN) { return; }
+  ZIEHEN.el.style.left = (ZIEHEN.l0 + ev.clientX - ZIEHEN.x0) + 'px';
+  ZIEHEN.el.style.top = (ZIEHEN.t0 + ev.clientY - ZIEHEN.y0) + 'px';
+  var ziel = akteUnter(ev.clientX, ev.clientY, ZIEHEN.el);
+  if (ziel !== ZIEHEN.ziel) {
+    var alt = ZIEHEN.ziel ? document.querySelector('[data-akte="' + ZIEHEN.ziel + '"]') : null;
+    if (alt) { alt.classList.remove('ziel'); }
+    var neu = ziel ? document.querySelector('[data-akte="' + ziel + '"]') : null;
+    if (neu) { neu.classList.add('ziel'); }
+    ZIEHEN.ziel = ziel;
+  }
+}
+function zettelLoslassen(ev) {
+  document.removeEventListener('pointermove', zettelBewegen);
+  document.removeEventListener('pointerup', zettelLoslassen);
+  if (!ZIEHEN) { return; }
+  var z = ZIEHEN, zs = finde('zettel', z.id);
+  ZIEHEN = null;
+  if (!zs) { zeichne(); return; }
+  if (z.ziel) { zettelInAkte(z.id, z.ziel); return; }
+  zs.x = Math.round(parseFloat(z.el.style.left) || 0);
+  zs.y = Math.round(parseFloat(z.el.style.top) || 0);
+  merken('zettel', zs);
+  zeichne();
+}
+function zettelZielFenster(id) {
+  var blaetter = registerBlaetter();
+  fensterAuf('<h3>Zettel in welche Mappe?</h3><div class="wahlliste">' + blaetter.map(function (b) {
+    return '<h4>' + esc(b.name) + '</h4>' + b.e.map(function (e) {
+      return '<button type="button" onclick="zettelInAkte(\'' + esc(id) + '\',\'' + esc(e.id) + '\')"><span>' + esc(e.name) + '</span><span>›</span></button>';
+    }).join('');
+  }).join('') + '</div><div class="knopfreihe"><button type="button" class="knopf" onclick="fensterZu()">Abbrechen</button></div>');
+}
+function zettelInAkte(zid, mid) {
+  var z = finde('zettel', zid);
+  if (!z) { zeichne(); return; }
+  var p = finde('projekte', mid);
+  var name = p ? p.name : sonderMappe(mid).name;
+  if (!String(z.text || '').trim()) { melde('Der Zettel ist noch leer.', 'warn'); zeichne(); return; }
+  fensterAuf('<h3>In „' + esc(name) + '“</h3><p class="hinweis" style="margin:0 0 8px">„' + esc(String(z.text).slice(0, 120)) + '“</p><div class="knopfreihe">'
+    + (p ? '<button type="button" class="knopf voll" onclick="zettelAlsAufgabe(\'' + esc(zid) + '\',\'' + esc(mid) + '\')">als Aufgabe</button>' : '')
+    + '<button type="button" class="knopf' + (p ? '' : ' voll') + '" onclick="zettelAlsNotiz(\'' + esc(zid) + '\',\'' + esc(mid) + '\')">als Notiz</button>'
+    + '<button type="button" class="knopf" onclick="fensterZu();zeichne()">Abbrechen</button></div>');
+  zeichne();
+}
+function zettelAlsAufgabe(zid, pid) {
+  var z = finde('zettel', zid), p = finde('projekte', pid);
+  if (!z || !p) { fensterZu(); return; }
+  var text = String(z.text || '').trim(), zeile = text.split(/\n/)[0].replace(/\s+/g, ' ').trim();
+  var a = { id: neueKennung(), titel: zeile.slice(0, 300), beschreibung: text.length > zeile.length ? text : '', kontext: 'privat', projektId: p.id, frist: '', planung: 'backlog', uhrzeit: '',
+            art: 'haupt', wiederholung: null, status: 'offen', erledigtAm: null, zuletztErledigt: null, ablaufSchritt: null, ab: '' };
+  bereichSchreiben(a, projektBereich(p));
+  if (!a.bereich) { a.kontext = istBeruflich(p) ? 'beruflich' : 'privat'; }
+  merken('aufgaben', a);
+  entfernen('zettel', zid);
+  fensterZu();
+  melde('Aufgabe in „' + p.name + '“ angelegt.');
+  zeichne();
+}
+function zettelAlsNotiz(zid, mid) {
+  var z = finde('zettel', zid);
+  if (!z) { fensterZu(); return; }
+  var p = finde('projekte', mid);
+  var m = p ? mappeZumAendern(p) : sonderMappeZumAendern(mid);
+  if (!Array.isArray(m.notizen)) { m.notizen = []; }
+  m.notizen.push({ id: 'nz-' + neueKennung(), text: String(z.text || '').trim().slice(0, 2000), farbe: z.farbe || ZETTEL_FARBEN[0], datum: isoDatum() });
+  merken('mappen', m);
+  entfernen('zettel', zid);
+  fensterZu();
+  melde('Als Notiz in „' + (p ? p.name : m.name) + '“ abgelegt.');
+  zeichne();
+}
+/* Notizen auf dem Deckblatt einer Mappe */
+function notizenHtml(m, mid) {
+  var l = m && Array.isArray(m.notizen) ? m.notizen.filter(function (n) { return n && n.id; }) : [];
+  if (!l.length) { return ''; }
+  return '<div class="lbl">Notizen</div><div class="notizen">' + l.map(function (n) {
+    return '<div class="nz" style="background:' + esc(n.farbe || ZETTEL_FARBEN[0]) + '">' + esc(n.text || '') + '<small>vom Tisch · ' + esc(istDatum(n.datum) ? kurzDatum(n.datum) : '') + '</small>'
+      + '<button type="button" onclick="notizWegFrage(\'' + esc(mid) + '\',\'' + esc(n.id) + '\')" aria-label="Notiz entfernen">✕</button></div>';
+  }).join('') + '</div>';
+}
+function notizWegFrage(mid, nid) {
+  fensterAuf('<h3>Notiz entfernen?</h3><div class="knopfreihe"><button type="button" class="knopf voll" style="background:var(--rot);border-color:var(--rot)" onclick="notizWeg(\'' + esc(mid) + '\',\'' + esc(nid) + '\')">Entfernen</button>'
+    + '<button type="button" class="knopf" onclick="fensterZu()">Abbrechen</button></div>');
+}
+function notizWeg(mid, nid) {
+  var p = finde('projekte', mid);
+  var m = p ? mappeVon(p) : mappeSatz(mid);
+  if (m && Array.isArray(m.notizen)) {
+    m.notizen = m.notizen.filter(function (n) { return n && n.id !== nid; });
+    merken('mappen', m);
+  }
   fensterZu();
   zeichne();
 }
@@ -1760,6 +2018,8 @@ function mappeOeffnen(id, reiter) {
     var bl = registerBlaetter().filter(function (b) { return b.e.some(function (e) { return e.id === mid; }); })[0];
     if (bl) { pv.blatt = bl.id; }
     pultSchreiben(pv);
+    /* 0.10.0: für die sechs zuletzt genutzten Akten — in mp-tisch, damit das iPad es auch weiß */
+    if (bl) { zuletztMerken(mid); }
   }
   mp.reiter = reiter || 'deckblatt';
   zeichne();
@@ -1886,6 +2146,7 @@ function deckblattHtml(p) {
     + (String(m.zielzustand || '').trim() ? '<div class="ziel">' + esc(m.zielzustand) + '</div>' : '<div class="ziel leer">Noch nicht beschrieben — „Bearbeiten …“</div>');
   h += '<div class="lbl">Verlauf</div>' + zeitstrahlHtml(p, 'projekte');
   h += '<div class="lbl">Gehört zu</div>' + gehoertZuHtml(m);
+  h += notizenHtml(m, p.id);
   h += '<div class="lbl">Dokumente</div>' + dokVerweisHtml(m);
   h += '<div class="knopfreihe">';
   if (istArchiviert(p)) {
@@ -2308,6 +2569,7 @@ function planHtml() {
   var h = '<div class="kopf2"><h2>' + esc(m.name) + '</h2><span class="stempel">LÄUFT</span></div><div class="meta">' + esc(m.jahr || '') + ' · Reviews als Meilensteine</div>'
     + '<div class="lbl">Zielzustand</div>' + (String(m.zielzustand || '').trim() ? '<div class="ziel">' + esc(m.zielzustand) + '</div>' : '<div class="ziel leer">Noch nicht beschrieben — „Bearbeiten …“</div>')
     + '<div class="lbl">Meilensteine</div>' + zeitstrahlHtml(m, 'mappen')
+    + notizenHtml(m, PLAN_ID)
     + '<div class="lbl">Mappen im Plan · ' + drin.length + '</div>'
     + (drin.length ? drin.map(function (p) {
       var ms = meilensteine(p);
@@ -2333,6 +2595,7 @@ function zieleHtml() {
   var z = privateZiele().sort(function (a, b) { return String(a.zieltermin || '9999') < String(b.zieltermin || '9999') ? -1 : 1; });
   var h = '<div class="kopf2"><h2>' + esc(m.name) + '</h2></div><div class="meta">' + z.length + (z.length === 1 ? ' Ziel' : ' Ziele') + ' · dieselben wie in CLIE</div>'
     + (String(m.zielzustand || '').trim() ? '<div class="ziel">' + esc(m.zielzustand) + '</div>' : '')
+    + notizenHtml(m, ZIELE_ID)
     + '<div class="lbl">Ziele</div>'
     + (z.length ? z.map(function (x) {
       var mappen = liste('projekte').filter(function (p) { var mm = mappeVon(p); return mm && mm.zielId === x.id && !istArchiviert(p); });
