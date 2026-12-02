@@ -1951,7 +1951,31 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.seiteAlsNotiz('p-pv');
     const n = S.liste('gedanken').filter(g => /— Notizen$/.test(g.titel))[0];
     pruefe(n && n.titel === 'PV, Speicher, Wallbox — Notizen' && n.text === '[] Angebote' && n.bereich === 'kb-haus' && S.finde('projekte', 'p-pv').flaeche === '[] Angebote', 'Kopie im Notizblock mit Bereich der Mappe; die Seite bleibt');
-    pruefe(/<title>Mappen 0\.18\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.18\.0'/.test(SKRIPT), 'Fassung 0.18.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n36. Einfügen mehrerer Zeilen (0.18.1)');
+  {
+    /* Fehlerart: eingefügter Text mit Zeilenumbrüchen (aus der Zwischenablage) wird zu einer
+       einzigen Zeile zusammengezogen — beginnt er mit #, wird die ganze Notiz eine Überschrift. */
+    const b = bestand();
+    b.gedanken = [{ id: 'g1', titel: 'Packliste', text: 'Davor\nDanach', kontext: 'privat', ordnung: 10, geaendert: 2 }];
+    const sb = mitBestand(b), S = sb.S;
+    S.innerWidth = 2560; S.innerHeight = 1400;
+    S.blockOeffnen('g1');
+    S.schreibenAn('notiz', 'g1', 1);
+    const ein = sb.el('edIn');
+    ein.value = '# Packliste\n\n1. Alltagskleidung\n[] Unterhosen\r\n[] SockenDanach'; ein.selectionStart = ein.selectionEnd = ein.value.length - 6;
+    S.edGetippt();
+    pruefe(S.ED.z.join('|') === 'Davor|# Packliste||1. Alltagskleidung|[] Unterhosen|[] SockenDanach', 'eingefügt: jede Zeile bleibt eine Zeile (auch \\r\\n)');
+    pruefe(S.ED.cur === 5 && /<textarea id="edIn"[^>]*>\[\] SockenDanach<\/textarea>/.test(sb.el('mdEd').innerHTML), 'Cursor in der letzten eingefügten Zeile');
+    S.edKnopf('zurueck');
+    pruefe(S.ED.z.join('|') === 'Davor|Danach', 'Rückgängig nimmt das ganze Einfügen zurück');
+    S.edKnopf('vor');
+    sb.el('edIn').value = '[] Socken\n[] Schal';
+    S.schreibenEnde();
+    pruefe(S.finde('gedanken', 'g1').text === 'Davor\n# Packliste\n\n1. Alltagskleidung\n[] Unterhosen\n[] Socken\n[] Schal', 'auch beim Beenden ohne Eingabe-Ereignis: Zeilen bleiben Zeilen');
+    pruefe(/<title>Mappen 0\.18\.1<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.18\.1'/.test(SKRIPT), 'Fassung 0.18.1 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');

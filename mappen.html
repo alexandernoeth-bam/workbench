@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.18.0</title>
+<title>Mappen 0.18.1</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -523,7 +523,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.18.0';
+var APP_VERSION = '0.18.1';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -2323,8 +2323,8 @@ function edAbholen() {
   if (ED.roh) { ED.z = feld('fSeite').replace(/\r\n/g, '\n').split('\n'); return; }
   var e = document.getElementById('edIn');
   if (ED.cur < 0 || !e || typeof e.value !== 'string') { return; }
-  var u = edEinheit(ED.cur), neu = e.value.replace(/\r\n/g, '\n').split('\n');
-  if (!edIstTab(ED.z[ED.cur])) { neu = [neu.join(' ')]; }
+  /* 0.18.1: mehrere Zeilen (Einfügen, Umschalt+Enter) bleiben mehrere Zeilen — nicht zusammenziehen */
+  var u = edEinheit(ED.cur), neu = e.value.replace(/\r\n?/g, '\n').split('\n');
   ED.z.splice.apply(ED.z, [u[0], u[1] - u[0] + 1].concat(neu));
 }
 function edText() { edAbholen(); return ED.z.join('\n'); }
@@ -2368,6 +2368,16 @@ function edGetippt() {
   edMerken(false);
   var e = document.getElementById('edIn');
   if (!e) { return; }
+  /* Eingefügtes mit Zeilenumbrüchen: in Zeilen aufteilen, der Cursor bleibt, wo er war (0.18.1) */
+  if (typeof e.value === 'string' && /[\r\n]/.test(e.value) && !edIstTab(ED.z[ED.cur])) {
+    var pos = typeof e.selectionStart === 'number' ? e.selectionStart : e.value.length;
+    var vor = e.value.slice(0, pos).replace(/\r\n?/g, '\n').split('\n'), start = edEinheit(ED.cur)[0];
+    edMerken(true);
+    edAbholen();
+    ED.cur = Math.min(start + vor.length - 1, ED.z.length - 1);
+    edZeichnen(vor[vor.length - 1].length);
+    return;
+  }
   if (!edIstTab(ED.z[ED.cur])) { e.className = edArt(e.value); }
   edHoehe();
   edSpeichernPlanen();
