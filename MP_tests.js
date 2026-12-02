@@ -766,7 +766,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const sb = mitBestand(b);
     sb.S.innerWidth = 820; sb.S.zeichne();
     let h = inhalt(sb);
-    pruefe(!sb.S.istQuer() && !sb.S.document.body.klassen.has('quer') && /class="hoch"/.test(h), 'iPad hochkant (820 px): kein Querformat (seit 0.20.0 Strahl, Heute, To-Do)');
+    pruefe(!sb.S.istQuer() && !sb.S.document.body.klassen.has('quer') && /class="hoch tagseite"/.test(h), 'iPad hochkant (820 px): kein Querformat (seit 0.21.0 zwei Seiten, zuerst „Tag“)');
     sb.S.mappeOeffnen('p-pv');
     pruefe(/class="ordner"/.test(inhalt(sb)) && !/class="spread"/.test(inhalt(sb)) && (inhalt(sb).match(/reiterWahl\(/g) || []).length >= 3, 'hochkant: ein Blatt mit drei Trennblättern wie bisher');
     /* breiter Bildschirm */
@@ -919,7 +919,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.S.mappeNeuFenster('dokumente');
     sb.el('fName').value = 'Hausunterlagen'; sb.el('fBereich').value = 'kb-haus';
     sb.S.mappeNeuOk();
-    sb.S.innerWidth = 820; sb.S.innerHeight = 1180; sb.S.zumRegal();
+    sb.S.innerWidth = 820; sb.S.innerHeight = 1180; sb.S.hochSeiteSetzen('mappen'); sb.S.zumRegal();
     const html = inhalt(sb);
     const schilder = [...html.matchAll(/<span class="schild[^"]*"><span>([^<]*)<\/span><\/span>/g)].map(x => x[1]);
     const ruecken = (html.match(/class="ruecken /g) || []).length;
@@ -990,7 +990,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     let h = inhalt(sb);
     pruefe(/<div class="tisch" style="[^"]*"><section class="wandkarte">[\s\S]*class="register"[\s\S]*<section class="heute">[\s\S]*<div class="aktenfeld">[\s\S]*class="tablage"[\s\S]*<section class="todo">/.test(h), 'quer seit 0.8.0: Landkarte, Register, Heute — Akten, Ablage, To-Do');
     sb.S.innerWidth = 820; sb.S.innerHeight = 1180; sb.S.zeichne();
-    pruefe(!/class="tisch/.test(inhalt(sb)) && /class="hoch"/.test(inhalt(sb)), 'hochkant: kein Schreibtisch (seit 0.20.0 Strahl, Heute, To-Do)');
+    pruefe(!/class="tisch/.test(inhalt(sb)) && /class="hoch /.test(inhalt(sb)), 'hochkant: kein Schreibtisch (seit 0.21.0 zwei Seiten)');
     sb.S.innerWidth = 1600; sb.S.innerHeight = 900; sb.S.zeichne();
     /* Heute */
     const heute = (inhalt(sb).match(/<section class="heute">[\s\S]*?<\/section>/) || [''])[0];
@@ -1648,8 +1648,8 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/\n\[Fragen an den Steuerberater\]\(https:\/\/docs\.google\.com\/document\/d\/DOCN\/edit\)$/.test(sb.S.finde('gedanken', 'g1').text), 'Link ans Ende der Notiz');
     pruefe(/^# Fragen an den Steuerberater\n\nAbschreibung PV/.test(notizInhalt), 'das Doc bekommt den Inhalt der Notiz (seit 0.16.0)');
     /* hochkant */
-    sb.S.innerWidth = 820; sb.S.innerHeight = 1180; sb.S.zumRegal();
-    pruefe(/class="hoch"[\s\S]*class="tablage"[\s\S]*class="nblock"/.test(inhalt(sb)), 'hochkant: Notizblock in der Ablage');
+    sb.S.innerWidth = 820; sb.S.innerHeight = 1180; sb.S.hochSeiteSetzen('mappen'); sb.S.zumRegal();
+    pruefe(/class="hoch mappenseite"[\s\S]*class="tablage"[\s\S]*class="nblock"/.test(inhalt(sb)), 'hochkant, Seite „Mappen“: Notizblock in der Ablage');
     sb.S.blockOeffnen('');
     pruefe(/^<div class="notizblock">/.test(inhalt(sb)) && /‹ Pult<\/button>/.test(inhalt(sb)), 'hochkant aufgeschlagen über die ganze Seite, zurück zum Pult');
   }
@@ -2126,7 +2126,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
   }
 
   /* ============================================================ */
-  console.log('\n39. iPad hochkant: Jahresstrahl, Heute, To-Do (0.20.0)');
+  console.log('\n39. iPad hochkant: zwei Seiten „Tag“ und „Mappen“ mit Jahresstrahl (0.20.0/0.21.0)');
   {
     /* Fehlerart: hochkant fehlen Heute, To-Do oder der Plan; der Strahl zeigt Meilensteine außerhalb des
        Plans, ohne Weg zur Mappe oder überdeckt Beschriftungen; Akten, Register oder Ablage sind nicht
@@ -2140,9 +2140,14 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     b.mappen = [{ id: 'mp-plan', art: 'plan', name: '12-Monats-Plan', jahr: '26/27', meilensteine: [{ id: 'r1', titel: 'Review Q2', datum: '2027-03-08', erreicht: false }], geaendert: 1 }];
     const sb = mitBestand(b), S = sb.S;
     S.innerWidth = 820; S.innerHeight = 1180; S.zeichne();
+    const t = inhalt(sb);
+    pruefe(/<div class="hoch tagseite"><div class="hmitte" style="height:\d+px"><section class="heute">[\s\S]*<section class="todo">/.test(t) && !/class="strahl"/.test(t) && !/class="hakte"/.test(t), 'Seite „Tag“ (Standard): nur Heute | To-Do, über die ganze Höhe');
+    pruefe(/Heute dran/.test(t) && /class="tfuss"/.test(t) && /class="ttabs"/.test(t), 'Heute und To-Do mit allem wie auf dem Schreibtisch');
+    pruefe(/class="hseiten"><button type="button" class="an" onclick="hochSeiteSetzen\('tag'\)">Tag<\/button><button type="button" onclick="hochSeiteSetzen\('mappen'\)">Mappen<\/button>/.test(sb.el('leiste').innerHTML), 'Kopfleiste: Umschalter „Tag | Mappen“');
+    S.hochSeiteSetzen('mappen');
     const h = inhalt(sb);
-    pruefe(/<div class="hoch"[^>]*><section class="strahl">[\s\S]*<div class="hmitte"><section class="heute">[\s\S]*<section class="todo">[\s\S]*<div class="hunten"><div class="hakten">[\s\S]*class="register"[\s\S]*class="tablage"/.test(h), 'Aufbau: Strahl — Heute | To-Do — Akten, Register, Ablage');
-    pruefe(/Heute dran/.test(h) && /class="tfuss"/.test(h) && /class="ttabs"/.test(h), 'Heute und To-Do mit allem wie auf dem Schreibtisch');
+    pruefe(/<div class="hoch mappenseite"[^>]*><section class="strahl">[\s\S]*<div class="hmappen"><div class="hakten">[\s\S]*class="register"[\s\S]*<div class="hunten"><div class="tablage">[\s\S]*class="pinnwand"/.test(h) && !/class="heute"/.test(h), 'Seite „Mappen“: Strahl, Akten, Register, Ablage, Haftzettel — ohne Heute/To-Do');
+    pruefe(JSON.parse(S.localStorage.getItem('mappen-pult')).hochSeite === 'mappen' && !Object.keys(S.OFFEN).length, 'die Seite merkt sich das Gerät (nicht in der workbench.json)');
     const svg = (h.match(/<svg[^>]*aria-label="Jahresstrahl[\s\S]*?<\/svg>/) || [''])[0];
     pruefe(/Angebote da/.test(svg) && !/Außerhalb/.test(svg) && /mappeOeffnen\('p-pv'\)/.test(svg), 'Meilensteine im Plan als Punkte, mit Weg zur Mappe — nichts außerhalb');
     pruefe(/<rect[^>]*stroke="#3a3632"/.test(svg) && /mappeOeffnen\('mp-plan'\)/.test(svg), 'Review als Quadrat, öffnet den Plan');
@@ -2151,16 +2156,28 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const ueber = lab.some((a, i) => lab.some((b2, j) => i < j && a.y === b2.y && Math.abs(a.x - b2.x) < 40));
     pruefe(lab.length >= 2 && !ueber, 'Beschriftungen überdecken sich nicht (dichte Termine: nur so viele, wie Platz ist)');
     pruefe(/Als Nächstes: <button[^>]*mappeOeffnen\('p-carport'\)[^>]*><b>05\.12\.<\/b> Carport &amp; Pflaster: Montagetermin bestätigen/.test(h), '„Als Nächstes“ mit dem nächsten Termin');
-    pruefe(/<button type="button" class="hakte"[^>]*onclick="mappeOeffnen\('/.test(h) && (h.match(/class="hakte"/g) || []).length === 3, 'drei angeheftete Akten, antippbar');
+    pruefe(/<button type="button" class="hakte" data-akte="[^"]+"[^>]*onclick="mappeOeffnen\('/.test(h) && (h.match(/class="hakte"/g) || []).length === 6, 'sechs Akten in A4 (drei angeheftete, drei zuletzt genutzte), Ziel für Haftzettel');
     S.mappeOeffnen('p-pv');
-    pruefe(/class="ordner"/.test(inhalt(sb)) && !/class="hoch"/.test(inhalt(sb)), 'Mappe aufgeschlagen: über die ganze Seite');
+    pruefe(/class="ordner"/.test(inhalt(sb)) && !/class="hoch/.test(inhalt(sb)) && /‹ Mappen<\/button>/.test(sb.el('leiste').innerHTML), 'Mappe aufgeschlagen: über die ganze Seite, zurück „‹ Mappen“');
     S.zumRegal();
-    pruefe(/class="hoch"/.test(inhalt(sb)), 'zurück: wieder Strahl, Heute, To-Do');
+    pruefe(/class="hoch mappenseite"/.test(inhalt(sb)) && /‹ Mappen/.test(sb.el('leiste').innerHTML) === false, 'zurück: wieder auf der Seite „Mappen“');
+    /* Wischen */
+    const ev = (x, y, ziel) => ({ clientX: x, clientY: y, isPrimary: true, target: ziel || { closest: () => null } });
+    S.wischStart(ev(600, 500)); S.wischEnde(ev(400, 520));
+    pruefe(S.hochSeite() === 'mappen', 'nach links wischen auf „Mappen“: bleibt (letzte Seite)');
+    S.wischStart(ev(300, 500)); S.wischEnde(ev(500, 510));
+    pruefe(S.hochSeite() === 'tag', 'nach rechts wischen: „Tag“');
+    S.wischStart(ev(600, 500)); S.wischEnde(ev(400, 700));
+    pruefe(S.hochSeite() === 'tag', 'eher senkrecht (Scrollen): kein Wechsel');
+    S.wischStart(ev(600, 500, { closest: () => ({}) })); S.wischEnde(ev(300, 500));
+    pruefe(S.hochSeite() === 'tag', 'auf einem Zettel oder Eingabefeld: kein Wechsel');
+    S.wischStart(ev(600, 500)); S.wischEnde(ev(400, 505));
+    pruefe(S.hochSeite() === 'mappen', 'nach links wischen: „Mappen“');
     S.innerWidth = 420; S.innerHeight = 860; S.zeichne();
     pruefe(/class="regalwand"/.test(inhalt(sb)) && /class="obenauf"/.test(inhalt(sb)), 'schmales Telefon: weiter das Pult');
     S.innerWidth = 1180; S.innerHeight = 820; S.zeichne();
-    pruefe(/class="tisch"/.test(inhalt(sb)) && !/class="hoch"/.test(inhalt(sb)), 'quer: Schreibtisch unverändert');
-    pruefe(/<title>Mappen 0\.20\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.20\.0'/.test(SKRIPT), 'Fassung 0.20.0 im Titel und in APP_VERSION');
+    pruefe(/class="tisch"/.test(inhalt(sb)) && !/class="hoch/.test(inhalt(sb)) && !/class="hseiten"/.test(sb.el('leiste').innerHTML), 'quer: Schreibtisch unverändert, kein Umschalter');
+    pruefe(/<title>Mappen 0\.21\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.21\.0'/.test(SKRIPT), 'Fassung 0.21.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
