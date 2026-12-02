@@ -2047,7 +2047,79 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.el('fImport').value = '{ "projekte": [] }'; S.importPruefen();
     pruefe(/kein Mappen-Paket/.test(fenster(sb)), 'ohne "mappen": 1 — kein Paket');
     S.fensterZu();
-    pruefe(/<title>Mappen 0\.19\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.19\.0'/.test(SKRIPT), 'Fassung 0.19.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n38. Tabellen und Zeilen löschen im Editor; Aufgabe in archivierter Mappe (0.19.1)');
+  {
+    /* Fehlerart: der Editor berechnet bei jedem Abholen neu, welche Zeilen im Eingabefeld stehen —
+       wird eine Tabellenzeile zur normalen Zeile (oder umgekehrt), doppelt er den Block oder verschluckt
+       Zeilen; leere Zeilen unter einer Tabelle lassen sich nicht löschen; Entf holt die nächste Zeile
+       nicht heran; eine neue Tabelle wächst an eine vorhandene an; eine Aufgabe in einer archivierten
+       Mappe verliert beim Speichern ihre Mappe. */
+    const b = bestand();
+    b.gedanken = [{ id: 'g1', titel: 'T', text: 'eins\n| a | b |\n|---|---|\n| 1 | 2 |\nzwei', kontext: 'privat', ordnung: 1, geaendert: 1 }];
+    const sb = mitBestand(b), S = sb.S, ein = () => sb.el('edIn');
+    const taste = (key, x) => S.edTaste(Object.assign({ key, preventDefault() {} }, x || {}));
+    const tippen = (v, pos) => { ein().value = v; ein().selectionStart = ein().selectionEnd = (pos === undefined ? v.length : pos); };
+    S.innerWidth = 2560; S.innerHeight = 1400;
+    S.blockOeffnen('g1');
+    S.schreibenAn('notiz', 'g1', 2);
+    pruefe(S.ED.cur === 1 && S.ED.ein.join() === '1,3' && S.ED.einTab, 'Tabelle angetippt: der ganze Block steht fest im Eingabefeld');
+    tippen('X a | b |\n|---|---|\n| 1 | 2 |');
+    S.edAbholen(); S.edAbholen();
+    pruefe(S.ED.z.join('~') === 'eins~X a | b |~|---|---|~| 1 | 2 |~zwei', 'erste Zeile ist keine Tabellenzeile mehr: nichts doppelt (auch bei mehrfachem Abholen)');
+    tippen('| a | b |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |');
+    S.edAbholen(); S.edAbholen();
+    pruefe(S.ED.z.join('~') === 'eins~| a | b |~|---|---|~| 1 | 2 |~| 3 | 4 |~zwei', 'neue Tabellenzeile: nichts verschluckt');
+    S.edGehe(0); tippen('| neu |');
+    S.edAbholen(); S.edAbholen();
+    pruefe(S.ED.z.join('~') === '| neu |~| a | b |~|---|---|~| 1 | 2 |~| 3 | 4 |~zwei', 'normale Zeile wird zur Tabellenzeile: die Tabelle darunter bleibt');
+    tippen('eins'); S.edGehe(5); tippen(''); taste('Backspace');
+    pruefe(S.ED.z.join('~') === 'eins~| a | b |~|---|---|~| 1 | 2 |~| 3 | 4 |' && S.ED.cur === 1, 'leere Zeile unter einer Tabelle: Backspace löscht sie');
+    /* jeder Fall mit frischem Text */
+    const fall = (text, zeile) => { S.schreibenEnde(); S.finde('gedanken', 'g1').text = text; S.schreibenAn('notiz', 'g1', zeile); };
+    const z = () => S.ED.z.join('~');
+    fall('eins\n\n| a |\n|---|', 0); tippen('eins', 4); taste('Delete');
+    pruefe(z() === 'eins~| a |~|---|', 'Entf am Zeilenende vor einer leeren Zeile: die leere Zeile verschwindet');
+    tippen('eins', 4); taste('Delete');
+    pruefe(z() === 'eins~| a |~|---|', 'Entf am Zeilenende direkt vor einer Tabelle: nichts in die Tabelle ziehen');
+    fall('eins\n\n| a |\n|---|', 1); tippen(''); taste('Delete');
+    pruefe(z() === 'eins~| a |~|---|', 'Entf in leerer Zeile vor einer Tabelle: Zeile weg');
+    fall('drei\nvier', 1); tippen('vier', 0); taste('Backspace');
+    pruefe(z() === 'dreivier' && S.ED.cur === 0, 'Backspace am Zeilenanfang fügt an');
+    tippen('dreivier', 8); taste('Delete');
+    pruefe(z() === 'dreivier', 'Entf am Ende der letzten Zeile: nichts');
+    fall('fünf\nsechs', 0); tippen('fünf', 4); taste('Delete');
+    pruefe(z() === 'fünfsechs', 'Entf am Zeilenende holt die nächste Zeile heran');
+    fall('', 0); tippen(''); taste('Backspace');
+    pruefe(z() === '', 'einzige leere Zeile: bleibt');
+    fall('\nzwei', 0); tippen(''); taste('Backspace');
+    pruefe(z() === 'zwei', 'leere erste Zeile: Backspace entfernt sie');
+    fall('eins\n| a | b |\n|---|---|\n| 1 | 2 |\nzwei', 2);
+    S.edKnopf('weg');
+    pruefe(z() === 'eins~zwei', '„✕ Zeile“ in einer Tabelle: die ganze Tabelle weg');
+    S.edKnopf('zurueck');
+    pruefe(z() === 'eins~| a | b |~|---|---|~| 1 | 2 |~zwei', '↶ holt sie zurück');
+    S.edGehe(0); S.edKnopf('weg');
+    pruefe(z() === '| a | b |~|---|---|~| 1 | 2 |~zwei', '„✕ Zeile“: eine einzelne Zeile weg');
+    S.edGehe(1); S.edKnopf('tabelle');
+    pruefe(z() === '| a | b |~|---|---|~| 1 | 2 |~~| Spalte 1 | Spalte 2 |~|---|---|~|  |  |~zwei' && S.ED.einTab && S.ED.cur === 4, 'neue Tabelle direkt nach einer Tabelle: mit Leerzeile getrennt, nicht angewachsen');
+    tippen('| Spalte 1 | Spalte 2 |\n|---|---|\n|  |  |', 2); ein().selectionEnd = 2; S.edKnopf('fett');
+    pruefe(z() === '| a | b |~|---|---|~| 1 | 2 |~~| ****Spalte 1 | Spalte 2 |~|---|---|~|  |  |~zwei', 'B in einer Tabelle: nur dort, nichts doppelt');
+    S.schreibenEnde();
+    pruefe(S.finde('gedanken', 'g1').text === '| a | b |\n|---|---|\n| 1 | 2 |\n\n| ****Spalte 1 | Spalte 2 |\n|---|---|\n|  |  |\nzwei', 'gespeichert ohne doppelte Zeilen');
+    pruefe(/data-was="weg"[^>]*>✕ Zeile<\/button>/.test(SKRIPT.replace(/\\'/g, "'")) || /✕ Zeile/.test(SKRIPT), 'Leiste: „✕ Zeile“');
+    /* Aufgabe in einer archivierten Mappe */
+    const pa = S.liste('projekte').filter(p => S.istArchiviert(p))[0];
+    const pz = pa || (() => { const p = S.finde('projekte', 'p-carport'); p.status = 'abgeschlossen'; return p; })();
+    S.liste('aufgaben').push({ id: 'ar1', titel: 'Archiv-Aufgabe', projektId: pz.id, status: 'offen', planung: 'backlog', kontext: 'privat' });
+    S.aufgabeFenster('', 'ar1');
+    pruefe(new RegExp('<option value="' + pz.id + '" selected>').test(fenster(sb)), 'archivierte Mappe der Aufgabe steht zur Wahl (vorgewählt)');
+    sb.el('fTitel').value = 'Archiv-Aufgabe'; sb.el('fProjekt').value = pz.id; sb.el('fDatum').value = ''; sb.el('fDeadline').value = '2027-01-10'; sb.el('fZeit').value = ''; sb.el('fWdh').value = ''; sb.el('fBereich').value = '';
+    S.aufgabeOk('', 'ar1');
+    pruefe(S.finde('aufgaben', 'ar1').projektId === pz.id && S.deadlineVon('ar1') && S.deadlineVon('ar1').datum === '2027-01-10', 'gespeichert mit Deadline — die Mappe bleibt');
+    pruefe(/<title>Mappen 0\.19\.1<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.19\.1'/.test(SKRIPT), 'Fassung 0.19.1 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');

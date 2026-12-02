@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.19.0</title>
+<title>Mappen 0.19.1</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -531,7 +531,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.19.0';
+var APP_VERSION = '0.19.1';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -2406,7 +2406,7 @@ function edLeisteHtml() {
   return '<div class="edleiste" id="edLeiste">' + k('h', 'H', 'Überschrift') + k('kasten', '☐', 'Kästchen') + k('punkt', '•', 'Aufzählung') + k('zahl', '1.', 'Nummerierung')
     + '<span class="tr"></span>' + k('fett', 'B', 'fett (Strg+B)') + k('unter', 'U', 'unterstrichen (Strg+U)') + k('durch', 'S', 'durchgestrichen')
     + '<span class="tr"></span>' + k('tabelle', '⊞', 'Tabelle') + k('link', '🔗', 'Link') + k('verweis', '◎', 'Verweis auf eine Mappe')
-    + '<span class="tr"></span>' + k('zurueck', '↶', 'Rückgängig (Strg+Z)') + k('vor', '↷', 'Wiederholen')
+    + '<span class="tr"></span>' + k('weg', '✕ Zeile', 'Zeile löschen (bei einer Tabelle: die ganze Tabelle)') + k('zurueck', '↶', 'Rückgängig (Strg+Z)') + k('vor', '↷', 'Wiederholen')
     + '<span class="luecke"></span><span class="edstand" id="edStand"></span>' + k('roh', 'MD', 'Markdown-Rohtext') + '</div>';
 }
 /* ---------- Schreiben direkt auf der Seite (0.17.0) ----------
@@ -2450,6 +2450,11 @@ function edZeilenHtml(z, cur, art, id, ruf) {
   return h;
 }
 function edInnerHtml() {
+  /* 0.19.1: welche Zeilen im Eingabefeld stehen, wird hier festgehalten (ED.ein) — nicht bei jedem
+     Abholen neu berechnet, sonst doppelt oder verschluckt der Editor Zeilen, sobald eine Zeile zur
+     Tabellenzeile wird oder keine mehr ist */
+  if (!ED.roh && ED.cur >= 0 && ED.cur < ED.z.length) { ED.ein = edEinheit(ED.cur); ED.cur = ED.ein[0]; ED.einTab = edIstTab(ED.z[ED.cur]); }
+  else { ED.ein = null; ED.einTab = false; }
   if (ED.roh) { return '<textarea id="fSeite" spellcheck="true" oninput="edSpeichernPlanen()">' + esc(ED.z.join('\n')) + '</textarea>'; }
   return edZeilenHtml(ED.z, ED.cur, SCHREIBT ? SCHREIBT.art : '', SCHREIBT ? SCHREIBT.id : '', 'edGehe')
     + '<div class="edz" onclick="edGehe(' + ED.z.length + ')" style="min-height:3em"></div>';
@@ -2566,8 +2571,14 @@ function edAbholen() {
   var e = document.getElementById('edIn');
   if (ED.cur < 0 || !e || typeof e.value !== 'string') { return; }
   /* 0.18.1: mehrere Zeilen (Einfügen, Umschalt+Enter) bleiben mehrere Zeilen — nicht zusammenziehen */
-  var u = edEinheit(ED.cur), neu = e.value.replace(/\r\n?/g, '\n').split('\n');
+  edEinheitSetzen(e.value);
+}
+/* Die Zeilen des Eingabefelds (ED.ein) durch neuen Text ersetzen — der Bereich wächst oder schrumpft mit */
+function edEinheitSetzen(text) {
+  var u = ED.ein || [ED.cur, ED.cur], neu = String(text).replace(/\r\n?/g, '\n').split('\n');
   ED.z.splice.apply(ED.z, [u[0], u[1] - u[0] + 1].concat(neu));
+  ED.ein = [u[0], u[0] + neu.length - 1];
+  ED.cur = u[0];
 }
 function edText() { edAbholen(); return ED.z.join('\n'); }
 function edMerken(fest) {
@@ -2611,7 +2622,7 @@ function edGetippt() {
   var e = document.getElementById('edIn');
   if (!e) { return; }
   /* Eingefügtes mit Zeilenumbrüchen: in Zeilen aufteilen, der Cursor bleibt, wo er war (0.18.1) */
-  if (typeof e.value === 'string' && /[\r\n]/.test(e.value) && !edIstTab(ED.z[ED.cur])) {
+  if (typeof e.value === 'string' && /[\r\n]/.test(e.value) && !ED.einTab) {
     var pos = typeof e.selectionStart === 'number' ? e.selectionStart : e.value.length;
     var vor = e.value.slice(0, pos).replace(/\r\n?/g, '\n').split('\n'), start = edEinheit(ED.cur)[0];
     edMerken(true);
@@ -2620,7 +2631,7 @@ function edGetippt() {
     edZeichnen(vor[vor.length - 1].length);
     return;
   }
-  if (!edIstTab(ED.z[ED.cur])) { e.className = edArt(e.value); }
+  if (!ED.einTab) { e.className = edArt(e.value); }
   edHoehe();
   edSpeichernPlanen();
 }
@@ -2628,7 +2639,7 @@ function edTaste(ev) {
   var e = document.getElementById('edIn');
   if (!e || !ev) { return; }
   var v = String(e.value), a = typeof e.selectionStart === 'number' ? e.selectionStart : v.length, b = typeof e.selectionEnd === 'number' ? e.selectionEnd : a;
-  var strg = ev.ctrlKey || ev.metaKey, tab = edIstTab(ED.z[ED.cur]);
+  var strg = ev.ctrlKey || ev.metaKey, tab = !!ED.einTab;
   var halt = function () { if (ev.preventDefault) { ev.preventDefault(); } };
   if (ev.key === 'Escape') { halt(); schreibenEnde(); return; }
   if (strg && (ev.key === 'b' || ev.key === 'B')) { halt(); edKnopf('fett'); return; }
@@ -2642,23 +2653,52 @@ function edTaste(ev) {
       if (!v.slice(m[0].length).trim()) { ED.z[ED.cur] = ''; edZeichnen(0); return; }   /* leere Listenzeile: Liste endet */
       weiter = m[1] + (m[3] ? (Number(m[3]) + 1) + m[4] + ' ' : (/^\[/.test(m[2]) ? '[] ' : m[2]));
     }
-    ED.z[ED.cur] = vorn;
-    ED.z.splice(ED.cur + 1, 0, weiter + hinten);
-    ED.cur++;
+    var ue = ED.ein || [ED.cur, ED.cur];
+    ED.z.splice(ue[0], ue[1] - ue[0] + 1, vorn, weiter + hinten);
+    ED.cur = ue[0] + 1;
     edZeichnen(weiter.length);
     return;
   }
-  if (ev.key === 'Backspace' && a === 0 && b === 0 && ED.cur > 0 && !tab) {
-    var vorher = edEinheit(ED.cur - 1);
-    if (edIstTab(ED.z[vorher[0]])) { return; }
-    halt(); edMerken(true);
+  if (ev.key === 'Backspace' && a === 0 && b === 0 && !tab) {
     var m2 = v.match(ED_LISTE);
-    if (m2) { ED.z[ED.cur] = v.slice(m2[0].length); edZeichnen(0); return; }   /* erst das Zeichen weg, dann zusammenfügen */
+    if (m2) { halt(); edMerken(true); ED.z[ED.cur] = v.slice(m2[0].length); edZeichnen(0); return; }   /* erst das Zeichen weg, dann zusammenfügen */
+    if (ED.cur === 0) {
+      /* erste Zeile: nur eine leere lässt sich entfernen */
+      if (!v && ED.z.length > 1) { halt(); edMerken(true); ED.z.splice(0, 1); edZeichnen(0); }
+      return;
+    }
+    var vorher = edEinheit(ED.cur - 1);
+    if (edIstTab(ED.z[vorher[0]])) {
+      /* über einer Tabelle: eine leere Zeile wird gelöscht, Text wird nicht in die Tabelle gezogen */
+      if (v) { return; }
+      halt(); edMerken(true);
+      ED.z.splice(ED.cur, 1);
+      ED.cur = vorher[0];
+      edZeichnen();
+      return;
+    }
+    halt(); edMerken(true);
     var lang = ED.z[ED.cur - 1].length;
     ED.z[ED.cur - 1] += v;
     ED.z.splice(ED.cur, 1);
     ED.cur--;
     edZeichnen(lang);
+    return;
+  }
+  /* Entf am Zeilenende: die nächste Zeile heranholen (eine Tabelle nicht — eine leere Zeile davor verschwindet) */
+  if (ev.key === 'Delete' && a === v.length && b === a && !tab && ED.cur < ED.z.length - 1) {
+    var nx = ED.cur + 1;
+    if (edIstTab(ED.z[nx])) {
+      if (v) { return; }
+      halt(); edMerken(true);
+      ED.z.splice(ED.cur, 1);
+      edZeichnen(0);
+      return;
+    }
+    halt(); edMerken(true);
+    ED.z[ED.cur] = v + ED.z[nx];
+    ED.z.splice(nx, 1);
+    edZeichnen(v.length);
     return;
   }
   var eineReihe = !(typeof e.scrollHeight === 'number' && typeof e.clientHeight === 'number') || e.scrollHeight <= e.clientHeight + 4;
@@ -2678,6 +2718,16 @@ function edKnopf(was) {
   }
   if (ED.roh) { melde('Die Knöpfe wirken im gesetzten Modus — „MD“ schaltet zurück.'); return; }
   if (ED.cur < 0) { edGehe(ED.z.length); }
+  if (was === 'weg') {
+    /* die ganze Zeile — bei einer Tabelle die ganze Tabelle */
+    edAbholen(); edMerken(true);
+    var uw = ED.ein || [ED.cur, ED.cur];
+    ED.z.splice(uw[0], uw[1] - uw[0] + 1);
+    if (!ED.z.length) { ED.z = ['']; }
+    ED.cur = Math.min(uw[0], ED.z.length - 1);
+    edZeichnen(0);
+    return;
+  }
   var e = document.getElementById('edIn');
   var v = e && typeof e.value === 'string' ? e.value : ED.z[ED.cur];
   var a = e && typeof e.selectionStart === 'number' ? e.selectionStart : v.length, b = e && typeof e.selectionEnd === 'number' ? e.selectionEnd : a;
@@ -2686,25 +2736,29 @@ function edKnopf(was) {
   if (paar) {
     /* ohne Auswahl: das Paar einsetzen, geschrieben wird dazwischen */
     var mitte = v.slice(a, b);
-    ED.z[ED.cur] = v.slice(0, a) + paar + mitte + paar + v.slice(b);
+    edEinheitSetzen(v.slice(0, a) + paar + mitte + paar + v.slice(b));
     edZeichnen(a + paar.length + mitte.length + (mitte ? paar.length : 0));
     return;
   }
   if (was === 'link') {
     var t = v.slice(a, b) || 'Link';
-    ED.z[ED.cur] = v.slice(0, a) + '[' + t + '](https://)' + v.slice(b);
+    edEinheitSetzen(v.slice(0, a) + '[' + t + '](https://)' + v.slice(b));
     edZeichnen(a + t.length + 11);
     return;
   }
   if (was === 'tabelle') {
     edAbholen();
-    ED.z.splice(edEinheit(ED.cur)[1] + 1, 0, '| Spalte 1 | Spalte 2 |', '|---|---|', '|  |  |');
-    ED.cur = edEinheit(ED.cur)[1] + 1;
+    var nachE = (ED.ein || [ED.cur, ED.cur])[1] + 1;
+    /* eine leere Zeile davor, damit die neue Tabelle nicht an eine vorhandene anwächst */
+    var vorT = edIstTab(ED.z[nachE - 1]) ? [''] : [];
+    ED.z.splice.apply(ED.z, [nachE, 0].concat(vorT, ['| Spalte 1 | Spalte 2 |', '|---|---|', '|  |  |']));
+    ED.cur = nachE + vorT.length;
     edZeichnen();
     return;
   }
   if (was === 'verweis') { edAbholen(); edVerweisWahl(); return; }
   if (was === 'ein' || was === 'aus') {
+    if (ED.einTab) { return; }   /* Tabellen werden nicht eingerückt */
     ED.z[ED.cur] = was === 'ein' ? '  ' + v : v.replace(/^ {1,2}/, '');
     edZeichnen(Math.max(0, a + (ED.z[ED.cur].length - v.length)));
     return;
@@ -4149,7 +4203,8 @@ function aufgabeFenster(pid, aid, vorDatum) {
   var dl = a ? deadlineVon(a.id) : null;
   var bereich = a ? (a.bereich || '') : (p ? projektBereich(p) : '');
   var tage = w && w.takt === 'woche' && Array.isArray(w.tage) ? w.tage : [];
-  var projekte = liste('projekte').filter(function (x) { return x && x.id && !istArchiviert(x); }).sort(function (x, y) { return String(x.name || '').localeCompare(String(y.name || '')); });
+  /* 0.19.1: die eigene Mappe der Aufgabe steht immer zur Wahl — auch archiviert, sonst ginge sie beim Speichern verloren */
+  var projekte = liste('projekte').filter(function (x) { return x && x.id && (!istArchiviert(x) || (p && x.id === p.id)); }).sort(function (x, y) { return String(x.name || '').localeCompare(String(y.name || '')); });
   var h = '<h3>' + (a ? (w ? 'Routine' : 'Aufgabe') : 'Neue Aufgabe') + '</h3>'
     + '<label for="fTitel">Titel</label><input id="fTitel" type="text" maxlength="300" value="' + esc(a ? a.titel : '') + '">';
   if (!w) {
