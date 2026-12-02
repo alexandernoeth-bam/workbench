@@ -1912,7 +1912,46 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     if (arch) { arch.flaeche = 'Alt'; S.mappeOeffnen(arch.id, 'notizen'); }
     pruefe(!arch || (!/schreibenAn\('projekt'/.test(inhalt(sb)) && /Alt/.test(inhalt(sb))), 'archiviertes Projekt: nur lesen');
     pruefe(!/function notizFenster|function seiteBearbeiten|function notizOk|function seiteOk/.test(SKRIPT), 'die alten Dialoge sind entfernt');
-    pruefe(/<title>Mappen 0\.17\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.17\.0'/.test(SKRIPT), 'Fassung 0.17.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n35. Notizen kopieren (0.18.0)');
+  {
+    /* Fehlerart: die Kopie teilt die Kennung mit dem Original (Abgleich überschreibt eins); Felder
+       aus CLIE fehlen; Getipptes, das noch nicht gespeichert war, fehlt in der Kopie; die
+       Zwischenablage bekommt Rohzeichen statt Text; ohne Zugriff auf die Zwischenablage passiert nichts. */
+    const b = bestand();
+    b.gedanken = [{ id: 'g1', titel: 'Steuer', text: '## Fragen\n[] Belege ⟦m1234⟧\n[x] Spenden\n- **wichtig** [[projekt:p-pv|PV]] [Formular](https://example.org/f)', kontext: 'privat', bereich: 'kb-haus', stern: true, ordnung: 10, geaendert: 2 }];
+    b.projekte.filter(p => p.id === 'p-pv')[0].flaeche = '[] Angebote';
+    const sb = mitBestand(b), S = sb.S;
+    S.innerWidth = 2560; S.innerHeight = 1400;
+    S.blockOeffnen('g1');
+    pruefe(/onclick="kopierenFenster\('notiz','g1'\)">Kopieren …<\/button>/.test(inhalt(sb)), 'Notizblock: „Kopieren …“');
+    S.schreibenAn('notiz', 'g1', 0); sb.el('edIn').value = '## Fragen 2026'; sb.el('nBereich').value = 'kb-haus'; sb.el('nTitel').value = 'Steuer';
+    S.kopierenFenster('notiz', 'g1');
+    pruefe(/Als neue Notiz/.test(fenster(sb)) && /Zwischenablage \(Markdown\)/.test(fenster(sb)) && /Zwischenablage \(reiner Text\)/.test(fenster(sb)), 'Auswahl: neue Notiz, Markdown, reiner Text');
+    S.notizKopieren('g1');
+    const k = S.liste('gedanken').filter(g => g.id !== 'g1')[0], o = S.finde('gedanken', 'g1');
+    pruefe(k && k.titel === 'Steuer (Kopie)' && k.text === o.text && /^## Fragen 2026/.test(k.text) && k.bereich === 'kb-haus' && k.stern === true && k.ordnung === 20 && S.OFFEN['gedanken|' + k.id] && S.mp.blockId === k.id, 'Duplikat: eigene Kennung, alle Felder, mit dem gerade Getippten, gleich gewählt');
+    let ab = '';
+    S.navigator.clipboard = { writeText: t => { ab = t; return Promise.resolve(); } };
+    await S.zwischenablage('notiz', 'g1', 'md');
+    pruefe(ab === '# Steuer\n\n' + o.text && /kopiert/.test(sb.el('meldung').textContent), 'Markdown: Titel als #, Text unverändert');
+    await S.zwischenablage('notiz', 'g1', 'text');
+    pruefe(ab === 'Steuer\n\nFragen 2026\n☐ Belege\n☑ Spenden\n• wichtig PV Formular (https://example.org/f)', 'reiner Text: ohne Zeichen, Kästchen ☐/☑, Verweis als Name, Link in Klammern');
+    S.navigator.clipboard = undefined;
+    await S.zwischenablage('notiz', 'g1', 'md');
+    pruefe(/<textarea id="fKopie" readonly[^>]*># Steuer/.test(fenster(sb)), 'ohne Zwischenablage: Text markiert im Fenster');
+    S.fensterZu();
+    S.innerWidth = 820; S.innerHeight = 1180;
+    S.mappeOeffnen('p-pv', 'notizen');
+    pruefe(/onclick="kopierenFenster\('projekt','p-pv'\)">Kopieren …/.test(inhalt(sb)), 'Notizblatt der Mappe: „Kopieren …“');
+    S.kopierenFenster('projekt', 'p-pv');
+    pruefe(/Als freie Notiz in den Notizblock/.test(fenster(sb)) && !/Als neue Notiz/.test(fenster(sb)), 'Projektseite: als freie Notiz statt Duplikat');
+    S.seiteAlsNotiz('p-pv');
+    const n = S.liste('gedanken').filter(g => /— Notizen$/.test(g.titel))[0];
+    pruefe(n && n.titel === 'PV, Speicher, Wallbox — Notizen' && n.text === '[] Angebote' && n.bereich === 'kb-haus' && S.finde('projekte', 'p-pv').flaeche === '[] Angebote', 'Kopie im Notizblock mit Bereich der Mappe; die Seite bleibt');
+    pruefe(/<title>Mappen 0\.18\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.18\.0'/.test(SKRIPT), 'Fassung 0.18.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');

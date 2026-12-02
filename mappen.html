@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.17.0</title>
+<title>Mappen 0.18.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -523,7 +523,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.17.0';
+var APP_VERSION = '0.18.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -1729,6 +1729,7 @@ function seiteHtml(p) {
   var h = '<div class="lbl" style="margin-top:0">Notizen · ' + esc(p.name) + '</div>' + schreibFeldHtml('projekt', p.id, seiteText(p), offen, '');
   if (offen) {
     h += '<div class="knopfreihe">' + (schreibt ? '<button type="button" class="knopf voll" onclick="schreibenEnde()">Fertig</button>' : '')
+      + '<button type="button" class="knopf" onclick="kopierenFenster(\'projekt\',\'' + esc(p.id) + '\')">Kopieren …</button>'
       + '<button type="button" class="knopf" onclick="gdocFenster(\'' + esc(p.id) + '\')">+ Notiz als Google Doc</button></div>';
   }
   h += notizenHtml(m, p.id);
@@ -1896,6 +1897,7 @@ function blockHtml() {
         + (g.geaendert ? ' · zuletzt geändert ' + esc(wannText(Number(g.geaendert))) : '') + ' · auch in CLIE (Memo Pad)' + spiegelVerweisHtml('notiz', g.id) + '</div>';
     h += schreibFeldHtml('notiz', g.id, String(g.text || ''), true, kopf)
       + '<div class="knopfreihe">' + (schreibt ? '<button type="button" class="knopf voll" onclick="schreibenEnde()">Fertig</button>' : '')
+      + '<button type="button" class="knopf" onclick="kopierenFenster(\'notiz\',\'' + esc(g.id) + '\')">Kopieren …</button>'
       + '<button type="button" class="knopf" onclick="notizMappeFenster(\'' + esc(g.id) + '\')">In Mappe legen …</button>'
       + '<button type="button" class="knopf" onclick="gdocFenster(\'' + esc(g.id) + '\',\'notiz\')">+ als Google Doc</button>'
       + '<span class="luecke"></span><button type="button" class="knopf rot" onclick="notizLoeschFrage(\'' + esc(g.id) + '\')">Löschen …</button></div>';
@@ -1906,6 +1908,75 @@ function naechsteOrdnung() {
   return ['projekte', 'ziele', 'themen', 'gedanken'].reduce(function (m, k) {
     return liste(k).reduce(function (x, s) { return Math.max(x, (s && typeof s.ordnung === 'number') ? s.ordnung : 0); }, m);
   }, 0) + 10;
+}
+/* ---------- Kopieren (0.18.0) ----------
+   Notiz: als neue Notiz (Duplikat) oder in die Zwischenablage. Projektseite: in die Zwischenablage oder
+   als freie Notiz in den Notizblock. Was gerade getippt wird, wird vorher gespeichert. */
+function kopierenFenster(art, id) {
+  if (schreibtGerade(art, id)) { edSpeichern(); }
+  var satz = art === 'projekt' ? finde('projekte', id) : finde('gedanken', id);
+  if (!satz) { return; }
+  var k = function (ruf, titel, text) { return '<button type="button" onclick="' + ruf + '"><span><b>' + titel + '</b><br><small>' + text + '</small></span><span>›</span></button>'; };
+  fensterAuf('<h3>Kopieren</h3><div class="wahlliste">'
+    + (art === 'notiz' ? k('notizKopieren(\'' + esc(id) + '\')', 'Als neue Notiz', 'Ein Duplikat „… (Kopie)“ im Notizblock — auch in CLIE.')
+                       : k('seiteAlsNotiz(\'' + esc(id) + '\')', 'Als freie Notiz in den Notizblock', 'Die Seite bleibt in der Mappe, die Kopie kommt in den Notizblock.'))
+    + k('zwischenablage(\'' + art + '\',\'' + esc(id) + '\',\'md\')', 'In die Zwischenablage (Markdown)', 'Mit ## , [] , ** … — für CLIE, Obsidian, Docs.')
+    + k('zwischenablage(\'' + art + '\',\'' + esc(id) + '\',\'text\')', 'In die Zwischenablage (reiner Text)', 'Ohne Zeichen, Kästchen als ☐ / ☑ — für Mails und Chats.')
+    + '</div><div class="knopfreihe"><button type="button" class="knopf" onclick="fensterZu()">Abbrechen</button></div>');
+}
+function notizKopieren(id) {
+  var g = finde('gedanken', id);
+  if (!g) { fensterZu(); return; }
+  /* alle Felder mit — nur Kennung, Titel und Reihenfolge neu; keine Spiegel- oder Vorlagen-Zuordnung */
+  var n = JSON.parse(JSON.stringify(g));
+  n.id = neueKennung();
+  n.titel = (String(g.titel || '').trim() || notizTitel(g)).slice(0, 190) + ' (Kopie)';
+  n.ordnung = naechsteOrdnung();
+  merken('gedanken', n);
+  fensterZu();
+  mp.blockId = n.id;
+  melde('Kopie angelegt.');
+  zeichne();
+}
+function seiteAlsNotiz(pid) {
+  var p = finde('projekte', pid);
+  if (!p) { fensterZu(); return; }
+  var g = { id: neueKennung(), titel: String(p.name || 'Projekt').slice(0, 180) + ' — Notizen', text: seiteText(p), kontext: istBeruflich(p) ? 'beruflich' : 'privat', ordnung: naechsteOrdnung() };
+  bereichSchreiben(g, projektBereich(p));
+  merken('gedanken', g);
+  fensterZu();
+  melde('Als Notiz in den Notizblock kopiert.');
+  zeichne();
+}
+/* Reiner Text: Zeichen weg, Kästchen als ☐/☑, Verweise und Links als Name (Link in Klammern) */
+function reinerText(text) {
+  return String(text || '').split('\n').map(function (roh) {
+    var z = roh.replace(MD_MARKE, '');
+    if (MD_SKIZZE.test(z)) { return '(Skizze)'; }
+    var k = z.match(MD_KASTEN);
+    if (k) { z = k[1] + (k[2] === '-' ? '☒ ' : (/[xX]/.test(k[2]) ? '☑ ' : '☐ ')) + k[3]; }
+    z = z.replace(/^(\s*)#{1,3}\s+/, '$1').replace(/^(\s*)[-*]\s+/, '$1• ')
+      .replace(/\[\[(projekt|ziel|flaeche|aufgabe|notiz):[A-Za-z0-9:_-]{1,40}\|([^\]]{0,80})\]\]/g, '$2')
+      .replace(/\[([^\]]{1,200})\] ?\((https?:\/\/[^\s)]+)\)/g, '$1 ($2)').replace(/\*\*|__|~~/g, '');
+    return z;
+  }).join('\n');
+}
+function zwischenablage(art, id, form) {
+  var satz = art === 'projekt' ? finde('projekte', id) : finde('gedanken', id);
+  if (!satz) { fensterZu(); return Promise.resolve(false); }
+  var titel = art === 'projekt' ? String(satz.name || '') : notizTitel(satz), text = String(satz[art === 'projekt' ? 'flaeche' : 'text'] || '');
+  var inhalt = form === 'text' ? titel + '\n\n' + reinerText(text) : '# ' + titel + '\n\n' + text;
+  fensterZu();
+  var cb = window.navigator && window.navigator.clipboard;
+  if (!cb || typeof cb.writeText !== 'function') { kopierHilfe(inhalt); return Promise.resolve(false); }
+  return cb.writeText(inhalt).then(function () { melde('In die Zwischenablage kopiert.'); return true; }, function () { kopierHilfe(inhalt); return false; });
+}
+/* Ohne Zugriff auf die Zwischenablage: Text markiert zeigen, Strg+C bzw. „Kopieren“ genügt */
+function kopierHilfe(inhalt) {
+  fensterAuf('<h3>Kopieren</h3><p class="hinweis">Der Browser lässt Mappen nicht in die Zwischenablage schreiben. Der Text ist markiert — Strg+C (am iPad: „Kopieren“).</p>'
+    + '<textarea id="fKopie" readonly style="min-height:14em">' + esc(inhalt) + '</textarea><div class="knopfreihe"><button type="button" class="knopf" onclick="fensterZu()">Schließen</button></div>');
+  var e = document.getElementById('fKopie');
+  if (e && typeof e.select === 'function') { try { e.focus(); e.select(); } catch (x) { /* egal */ } }
 }
 /* „+ Neu“: eine leere Notiz, gleich zum Schreiben offen (bleibt sie leer, verschwindet sie beim Beenden wieder) */
 function notizNeu() {
