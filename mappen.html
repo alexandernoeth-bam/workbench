@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.19.1</title>
+<title>Mappen 0.20.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -252,6 +252,25 @@ input.ntitel{width:100%;border:0;border-bottom:1px dashed #cfc5b2;background:tra
 .aktenneun .akte .aktedeckel{padding:32px 12px 12px}
 .akte .pin{position:absolute;left:12px;right:12px;top:8px;display:flex;justify-content:space-between;align-items:center;font:600 11px "Segoe UI",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:rgba(0,0,0,.55);z-index:2;pointer-events:none}
 .akte .pin button{pointer-events:auto;font:600 11px "Segoe UI",sans-serif;letter-spacing:0;text-transform:none;background:rgba(255,255,255,.35);border:1px solid rgba(0,0,0,.25);color:rgba(0,0,0,.65);border-radius:10px;padding:1px 9px;cursor:pointer}
+.hoch{display:flex;flex-direction:column;gap:12px;padding:12px 14px 14px;box-sizing:border-box}
+.hoch .strahl{background:#f3ead8;border-radius:3px;padding:8px 14px 6px;box-shadow:0 3px 8px rgba(0,0,0,.25)}
+.hoch .strahl svg{display:block;max-width:100%}
+.hoch .strahl .st{cursor:pointer}
+.hoch .skopf{display:flex;justify-content:space-between;align-items:baseline;font:600 11px "Segoe UI",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#8a8378}
+.hoch .skopf button{background:none;border:0;padding:0;font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;cursor:pointer}
+.hoch .skopf span{text-transform:none;letter-spacing:0;font-weight:normal}
+.hoch .snaechst{font:12.5px "Segoe UI",sans-serif;color:#3a3632}
+.hoch .snaechst button{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}.hoch .snaechst b{color:#8a6d00}
+.hoch .hmitte{display:grid;grid-template-columns:44% minmax(0,1fr);gap:12px;height:var(--hm);min-height:320px}
+.hoch .hmitte .heute,.hoch .hmitte .todo{min-height:0;box-shadow:0 4px 10px rgba(0,0,0,.3)}
+.hoch .hunten{display:grid;grid-template-columns:minmax(0,1fr) 220px 200px;gap:12px;height:var(--hu)}
+.hoch .hakten{display:flex;gap:10px;align-items:stretch;min-width:0}
+.hoch .hakte{flex:1;min-width:0;border:0;border-radius:3px 3px 0 0;box-shadow:0 3px 7px rgba(0,0,0,.35);padding:10px;text-align:left;display:flex;flex-direction:column;cursor:pointer;color:var(--tinte)}
+.hoch .hakte .etik{background:#fffdf6;border-radius:2px;padding:6px 8px;font:600 15px Georgia,serif;box-shadow:0 1px 2px rgba(0,0,0,.2);overflow-wrap:anywhere}
+.hoch .hakte small{margin-top:auto;font:11px "Segoe UI",sans-serif;color:#3a3632;opacity:.75}
+.hoch .register{flex:none;width:auto;overflow-y:auto;min-height:0}
+.hoch .rdeckel:not(.zu){height:36px}.hoch .rdeckel:not(.zu) span{width:auto;height:auto;border:0;font-size:12px}
+.hoch .tablage{min-height:0}
 .tablage{background:#6e5338;border-radius:4px;padding:12px;display:flex;flex-direction:column;gap:10px;overflow:auto}
 .nblock{position:relative;display:block;width:100%;text-align:left;background:#fffef6;border:0;border-radius:2px 2px 4px 4px;box-shadow:0 6px 14px rgba(0,0,0,.35);padding:22px 12px 10px;transform:rotate(-1.2deg);cursor:pointer;color:var(--tinte);flex:0 0 auto}
 .nblock:before{content:"";position:absolute;left:0;right:0;top:0;height:12px;background:#3a3632;border-radius:2px 2px 0 0}
@@ -531,7 +550,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.19.1';
+var APP_VERSION = '0.20.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -1266,8 +1285,8 @@ function registerHtml(blaetter, oben) {
 function blattWahl(id) { var v = pultLesen(); if (id) { v.blatt = String(id); } else { delete v.blatt; } pultSchreiben(v); zeichne(); }
 function aufsPult(id) {
   var v = pultLesen(); v.oben = String(id || ''); pultSchreiben(v);
-  /* am Schreibtisch gibt es kein Pult: die gewählte Mappe schlägt sich gleich auf (0.8.1 — vorher nur bei schon offener Mappe) */
-  if (istQuer()) { mappeOeffnen(id); return; }
+  /* am Schreibtisch und hochkant (0.20.0) gibt es kein Pult: die gewählte Mappe schlägt sich gleich auf */
+  if (istQuer() || hochkantPult()) { mappeOeffnen(id); return; }
   zeichne();
 }
 
@@ -1276,6 +1295,8 @@ function regalHtml() {
   var oben = pultMappe(blaetter);
   /* 0.7.0: quer wird die Startseite zum Schreibtisch */
   if (istQuer()) { return schreibtischHtml(blaetter); }
+  /* 0.20.0: hochkant (iPad) — Jahresstrahl, Heute und To-Do, darunter Akten, Register, Ablage */
+  if (hochkantPult()) { return hochHtml(blaetter); }
   var doks = dokOrdnerAlle().filter(dokPasstFilter).sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || '')); });
   var archiv = archivRegalHtml();
   var leer = !aktiveMappen().length && !doks.length;
@@ -1314,6 +1335,77 @@ function tischMasse() {
 }
 function tischStil(m) {
   return '--g:' + m.g + 'px;--pad:' + m.pad + 'px;--ab:' + m.ab + 'px;--akb:' + m.akb + 'px;--r1:' + Math.round(m.h / 2) + 'px;--r2:' + m.h + 'px;--b:' + m.b + 'px;--h:' + m.h + 'px';
+}
+/* ---------- Hochkant (0.20.0): Strahl oben, Heute | To-Do, unten Akten · Register · Ablage ----------
+   Ab 700 px Breite (iPad hochkant); auf schmalen Telefonen bleibt das Pult. */
+function hochkantPult() { return !istQuer() && Number(window.innerWidth || 0) >= 700; }
+function hochHtml(blaetter) {
+  var W = Number(window.innerWidth || 820), H = Number(window.innerHeight || 1180);
+  var alle = alleEintraege(blaetter);
+  var akten = aktenIds(blaetter).map(function (id) { return alle.filter(function (e) { return e.id === id; })[0]; }).filter(Boolean);
+  /* Höhen: unten etwa ein Fünftel, der Rest (ohne Kopfleiste und Strahl) für Heute und To-Do */
+  var kopf = document.getElementById('leiste'), kh = kopf && kopf.offsetHeight ? kopf.offsetHeight : 64;
+  var hu = Math.max(220, Math.round(H * 0.21)), hm = Math.max(320, H - kh - 132 - hu - 96);
+  return '<div class="hoch" style="--hu:' + hu + 'px;--hm:' + hm + 'px">'
+    + '<section class="strahl">' + strahlHtml(W - 28) + '</section>'
+    + '<div class="hmitte"><section class="heute">' + heuteHtml() + '</section><section class="todo">' + todoHtml() + '</section></div>'
+    + '<div class="hunten"><div class="hakten">' + (akten.length ? akten.map(function (e, i) {
+      return '<button type="button" class="hakte" style="background:' + e.farbe + '" onclick="mappeOeffnen(\'' + esc(e.id) + '\')"><span class="etik">' + esc(e.name) + '</span>'
+        + '<small>Akte ' + (i + 1) + '</small></button>';
+    }).join('') : '<p class="leer">Noch keine Mappe — „+ Mappe“ legt eine an.</p>') + '</div>'
+    + registerHtml(blaetter, null) + tischAblageHtml() + '</div></div>';
+}
+/* Der Jahresstrahl: zwölf Monate als Linie, Meilensteine der Mappen und Reviews als Punkte, „Du bist hier“ */
+function strahlHtml(breite) {
+  var k = karteDaten(), z = k.z, heute = isoDatum();
+  var W = Math.max(320, Math.round(breite)), X0 = 10, X1 = W - 10, HH = 70, Y = 30;
+  var von = ausIso(z.von);
+  var xVon = function (d) {
+    var t = ausIso(d), m = (t.getFullYear() - von.getFullYear()) * 12 + t.getMonth() - von.getMonth();
+    var tage = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
+    return X0 + (m + (t.getDate() - 1) / tage) / 12 * (X1 - X0);
+  };
+  var punkte = [];
+  k.linien.forEach(function (li) { li.st.forEach(function (s) { punkte.push({ datum: s.datum, titel: s.titel, ok: s.ok, id: s.id, farbe: li.farbe, projekt: s.projekt, review: false }); }); });
+  k.reviews.forEach(function (r) { punkte.push({ datum: r.datum, titel: r.titel, ok: r.ok, id: PLAN_ID, farbe: '#3a3632', projekt: '', review: true }); });
+  punkte.sort(function (a, b) { return a.datum < b.datum ? -1 : 1; });
+  var h = '<svg width="' + W + '" height="' + HH + '" viewBox="0 0 ' + W + ' ' + HH + '" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, sans-serif" role="img" aria-label="Jahresstrahl des 12-Monats-Plans">';
+  for (var i = 0; i < 12; i++) {
+    var md = new Date(von.getFullYear(), von.getMonth() + i, 1), mx = X0 + i / 12 * (X1 - X0);
+    h += '<text x="' + (mx + 2).toFixed(1) + '" y="10" font-size="10" fill="#a59d91">' + MONATE[md.getMonth()].slice(0, 3) + '</text>'
+      + '<line x1="' + mx.toFixed(1) + '" y1="' + (Y - 5) + '" x2="' + mx.toFixed(1) + '" y2="' + (Y + 5) + '" stroke="#b9b09f"/>';
+  }
+  h += '<line x1="' + X0 + '" y1="' + Y + '" x2="' + X1 + '" y2="' + Y + '" stroke="#3a3632" stroke-width="3" stroke-linecap="round"/>';
+  var drin = heute >= z.von && heute < z.bis, xh = drin ? xVon(heute) : (heute < z.von ? X0 : X1);
+  if (heute >= z.von) { h += '<line x1="' + X0 + '" y1="' + Y + '" x2="' + xh.toFixed(1) + '" y2="' + Y + '" stroke="#b2432f" stroke-width="3" stroke-linecap="round"/>'; }
+  /* Beschriftung nur, wo Platz ist: die kommenden zuerst, abwechselnd unter der Linie gestaffelt */
+  var belegt = [];
+  punkte.forEach(function (p) {
+    var x = xVon(p.datum), ue = !p.ok && p.datum < heute;
+    var titel = (p.projekt ? p.projekt + ': ' : '') + p.titel + ' · ' + langDatum(p.datum);
+    h += '<g class="st" onclick="mappeOeffnen(\'' + esc(p.id) + '\')"><title>' + esc(titel) + '</title>'
+      + (p.review ? '<rect x="' + (x - 5).toFixed(1) + '" y="' + (Y - 5) + '" width="10" height="10" rx="2" fill="' + (p.ok ? '#3a3632' : '#fff') + '" stroke="#3a3632" stroke-width="2.2"/>'
+                  : '<circle cx="' + x.toFixed(1) + '" cy="' + Y + '" r="6" fill="' + (p.ok ? p.farbe : '#fff') + '" stroke="' + (ue ? '#b2432f' : p.farbe) + '" stroke-width="2.8"/>');
+    var lw = Math.min(150, 6.2 * String(p.titel).length + 6), lx = Math.max(X0, Math.min(x - lw / 2, X1 - lw));
+    var frei = function (r) { return !belegt.some(function (b) { return b.r === r && !(lx + lw < b.a || lx > b.b); }); };
+    var reihe = p.ok ? -1 : (frei(0) ? 0 : (frei(1) ? 1 : -1));
+    if (reihe >= 0) {
+      belegt.push({ r: reihe, a: lx, b: lx + lw });
+      h += '<text x="' + (lx + lw / 2).toFixed(1) + '" y="' + (Y + 20 + reihe * 13) + '" text-anchor="middle" font-size="10.5" fill="' + (ue ? '#b2432f' : '#4a453f') + '">' + esc(rueckenKuerzen(p.titel, 1)) + '</text>';
+    }
+    h += '</g>';
+  });
+  if (drin) {
+    h += '<line x1="' + xh.toFixed(1) + '" y1="' + (Y - 14) + '" x2="' + xh.toFixed(1) + '" y2="' + (Y + 8) + '" stroke="#b2432f" stroke-width="2"/>'
+      + '<text x="' + (xh + 4).toFixed(1) + '" y="' + (Y - 8) + '" font-size="10" font-weight="700" fill="#b2432f">Du bist hier</text>';
+  }
+  h += '</svg>';
+  var monat = drin ? Math.floor((ausIso(heute).getFullYear() - von.getFullYear()) * 12 + ausIso(heute).getMonth() - von.getMonth()) + 1 : 0;
+  var nx = alsNaechstes(k).filter(function (x) { return x.datum >= heute; })[0] || null;
+  return '<div class="skopf"><button type="button" onclick="mappeOeffnen(\'' + PLAN_ID + '\')">' + esc(sonderMappe(PLAN_ID).name || '12-Monats-Plan') + ' · '
+    + esc(langDatum(z.von)) + ' – ' + esc(langDatum(tagePlus(z.bis, -1))) + ' ›</button><span>' + (monat ? 'Monat ' + monat + ' von 12' : '') + '</span></div>' + h
+    + '<div class="snaechst">' + (nx ? 'Als Nächstes: <button type="button" onclick="mappeOeffnen(\'' + esc(nx.id) + '\')"><b>' + esc(kurzDatum(nx.datum)) + '</b> ' + esc(nx.text) + '</button>'
+      : (punkte.length ? 'Alles Terminierte liegt hinter dir.' : 'Noch keine Meilensteine im Plan — sie erscheinen hier als Punkte.')) + '</div>';
 }
 function schreibtischHtml(blaetter) {
   var m = tischMasse();
