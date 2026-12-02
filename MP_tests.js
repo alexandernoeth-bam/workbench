@@ -1497,7 +1497,153 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.S.zettelText(zt.id, 'Wallbox-Förderung prüfen');
     sb.S.zettelAlsNotiz(zt.id, 'p-pv');
     pruefe(/\n\n\d\d\.\d\d\.: Wallbox-Förderung prüfen$/.test(sb.S.finde('projekte', 'p-pv').flaeche) && !sb.S.finde('zettel', zt.id) && sb.S.mappeSatz('mp-p-pv').notizen.length === 1, 'Haftzettel als Notiz: mit Datum ans Ende der Projektseite, nicht mehr als eigener Zettel');
-    pruefe(/<title>Mappen 0\.11\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.11\.0'/.test(SKRIPT), 'Fassung 0.11.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n29. Notiz als Google Doc (0.12.0)');
+  {
+    /* Fehlerart: das Doc landet ohne Verweis in Drive; es wird ohne Anmeldung oder ohne
+       Titel versucht; darf Mappen nicht in die Ablage schreiben, bricht alles ab statt in
+       „Mappen-Notizen“ auszuweichen; ein Fehler hinterlässt halbe Einträge; der Ordner
+       „Mappen-Notizen“ wird bei jedem Doc neu angelegt. */
+    const b = bestand();
+    const pv = b.projekte.filter(p => p.id === 'p-pv')[0];
+    pv.flaeche = 'Angebote vergleichen';
+    b.mappen = (b.mappen || []).filter(m => m.id !== 'mp-p-pv').concat([{ id: 'mp-p-pv', art: 'projekt', projektId: 'p-pv', ablage: 'https://drive.google.com/drive/folders/ABLAGE1234567' }]);
+    const sb = mitBestand(b);
+    sb.S.innerWidth = 820; sb.S.innerHeight = 1180;
+    sb.S.mappeOeffnen('p-pv'); sb.S.reiterWahl('notizen');
+    pruefe(/gdocFenster\('p-pv'\)">\+ Notiz als Google Doc<\/button>/.test(inhalt(sb)), 'Trennblatt Notizen: „+ Notiz als Google Doc“');
+    sb.S.gdocFenster('p-pv');
+    pruefe(!/Notiz als Google Doc<\/h3>/.test(fenster(sb)), 'ohne Verbindung zu Google: kein Fenster, nur Hinweis');
+    sb.S.sync.token = 't'; sb.S.sync.ablauf = Date.now() + 3600000;
+    const anfragen = []; let ablageVerboten = true, ordnerDa = false;
+    sb.S.fetch = sb.S.window.fetch = (url, opt) => {
+      const m = (opt && opt.method) || 'GET', body = opt && opt.body ? JSON.parse(opt.body) : null;
+      anfragen.push({ url, m, body });
+      const a = (st, o) => Promise.resolve({ ok: st < 300, status: st, json: () => Promise.resolve(o), text: () => Promise.resolve(JSON.stringify(o)) });
+      if (m === 'GET' && /Mappen-Notizen/.test(decodeURIComponent(url))) { return a(200, { files: ordnerDa ? [{ id: 'ORD-MN' }] : [] }); }
+      if (m === 'POST' && body.mimeType === 'application/vnd.google-apps.folder') { ordnerDa = true; return a(200, { id: 'ORD-MN' }); }
+      if (m === 'POST' && body.mimeType === 'application/vnd.google-apps.document') {
+        if (body.parents[0] === 'ABLAGE1234567' && ablageVerboten) { return a(404, { error: 'File not found' }); }
+        return a(200, { id: 'DOC' + anfragen.length, webViewLink: 'https://docs.google.com/document/d/DOC' + anfragen.length + '/edit' });
+      }
+      return a(404, {});
+    };
+    sb.S.gdocFenster('p-pv');
+    pruefe(/Notiz als Google Doc<\/h3>/.test(fenster(sb)) && /in die Ablage der Mappe/.test(fenster(sb)), 'Fenster: Titel, Ziel ist die Ablage der Mappe');
+    sb.el('fName').value = '';
+    sb.S.gdocOk('p-pv');
+    pruefe(!anfragen.length, 'ohne Titel wird nichts angelegt');
+    sb.el('fName').value = 'Gespräch Netzbetreiber';
+    await sb.S.gdocOk('p-pv');
+    const docs = anfragen.filter(x => x.m === 'POST' && x.body.mimeType === 'application/vnd.google-apps.document');
+    pruefe(docs.length === 2 && docs[0].body.parents[0] === 'ABLAGE1234567' && docs[1].body.parents[0] === 'ORD-MN' && docs[0].body.name === 'PV, Speicher, Wallbox – Gespräch Netzbetreiber', 'erst in die Ablage; verweigert Drive das, in den eigenen Ordner „Mappen-Notizen“');
+    const m = sb.S.mappeSatz('mp-p-pv'), d = (m.dokumente || []).filter(x => x.typ === 'notiz')[0];
+    pruefe(d && d.name === 'Gespräch Netzbetreiber' && /^https:\/\/docs\.google\.com\/document\/d\/DOC\d+\/edit$/.test(d.link) && m.ablage && sb.S.OFFEN['mappen|mp-p-pv'], 'als Schlüsseldokument „Notiz“ in der Mappe — die Ablage bleibt');
+    const f = sb.S.finde('projekte', 'p-pv').flaeche;
+    pruefe(/^Angebote vergleichen\n\n\d\d\.\d\d\.: \[Gespräch Netzbetreiber\]\(https:\/\/docs\.google\.com\/document\/d\/DOC\d+\/edit\)$/.test(f) && sb.S.OFFEN['projekte|p-pv'], 'Link am Ende der Projektseite — so sieht ihn auch CLIE');
+    pruefe(/<a href="https:\/\/docs\.google\.com\/document\/d\/DOC\d+\/edit"[^>]*>Gespräch Netzbetreiber<\/a>/.test(inhalt(sb)), 'auf dem Notizblatt als Link mit Titel');
+    ablageVerboten = false;
+    sb.S.gdocFenster('p-pv'); sb.el('fName').value = 'Zweites';
+    await sb.S.gdocOk('p-pv');
+    pruefe(anfragen.filter(x => x.m === 'POST' && x.body.mimeType === 'application/vnd.google-apps.folder').length === 1, '„Mappen-Notizen“ wird nur einmal angelegt');
+    const anzahl = sb.S.mappeSatz('mp-p-pv').dokumente.length, vorher = sb.S.finde('projekte', 'p-pv').flaeche;
+    sb.S.fetch = sb.S.window.fetch = () => Promise.resolve({ ok: false, status: 500, text: () => Promise.resolve('kaputt') });
+    sb.S.gdocFenster('p-pv'); sb.el('fName').value = 'Geht schief';
+    await sb.S.gdocOk('p-pv');
+    pruefe(sb.S.mappeSatz('mp-p-pv').dokumente.length === anzahl && sb.S.finde('projekte', 'p-pv').flaeche === vorher && /ließ sich nicht anlegen/.test(sb.el('meldung').textContent), 'Fehler in Drive: Meldung, nichts halb eingetragen');
+  }
+
+  /* ============================================================ */
+  console.log('\n30. Notizblock: freie Notizen aus CLIE (0.13.0)');
+  {
+    /* Fehlerart: Checklisten, Vorlagen oder Kompass-Notizen erscheinen als Notizen; der Filter
+       Privat/Beruf/Kategorie wird ignoriert; Bearbeiten verliert Felder aus CLIE (ordnung, bereich,
+       stern …); neue Notizen haben keine Gestalt wie in CLIE; Löschen ohne Grabstein (käme per
+       Abgleich zurück) oder trotz Kästchen-Zeilen, die in CLIE eingeplant sein können; „In Mappe legen“
+       verliert Text; das Suchfeld wird bei jedem Tastendruck neu gezeichnet. */
+    const b = bestand();
+    b.gedanken = [
+      { id: 'g1', titel: 'Fragen an den Steuerberater', text: 'Abschreibung PV\nsiehe [[projekt:p-pv|PV]]', kontext: 'privat', bereich: 'kb-gesundheit', ordnung: 40, stern: true, geaendert: 3000 },
+      { id: 'g2', titel: 'Retro Sprint 47', text: 'gut: Pairing', kontext: 'beruflich', bereich: 'kb-arbeit', ordnung: 20, geaendert: 2000 },
+      { id: 'g3', titel: 'Packliste Borkum', text: '[] Zahnbürste\n[x] Ladekabel', kontext: 'privat', ordnung: 30, geaendert: 1000 },
+      { id: 'g4', titel: 'Wochenvorlage', text: '[] a', kontext: 'privat', checkliste: 'vorlage', geaendert: 5000 },
+      { id: 'g5', titel: 'Vorlage Notiz', text: 'x', kontext: 'privat', istVorlage: true, geaendert: 5000 },
+      { id: 'g6', titel: 'Kompass', text: 'y', kontext: 'privat', kompass: true, geaendert: 5000 }];
+    const sb = mitBestand(b);
+    sb.S.innerWidth = 2560; sb.S.innerHeight = 1400; sb.S.zeichne();
+    let h = inhalt(sb);
+    pruefe(sb.S.blockNotizen().map(g => g.id).join(',') === 'g1,g2,g3', 'nur freie Notizen (ohne Checklisten, Vorlagen, Kompass), neueste zuerst');
+    pruefe(/class="tablage"[\s\S]*<div class="t">Notizblock<\/div><button type="button" class="nblock" onclick="blockOeffnen\(''\)"><b>Notizen · 3<\/b><span class="n">Fragen an den Steuerberater<\/span>/.test(h), 'Schreibtisch: Notizblock in der Spalte Ablage, oben die zuletzt geänderten');
+    sb.S.filterSetzen('beruf');
+    pruefe(sb.S.blockNotizen().map(g => g.id).join(',') === 'g2', 'Filter Beruf: nur berufliche');
+    sb.S.filterSetzen('alle'); sb.S.katSetzen('kb-gesundheit');
+    pruefe(sb.S.blockNotizen().map(g => g.id).join(',') === 'g1', 'Kategorie Gesundheit: nur diese');
+    sb.S.katSetzen('');
+    sb.S.blockOeffnen('');
+    h = inhalt(sb);
+    pruefe(/<div class="tisch offen"[^>]*><div class="tischlinks"><div class="notizblock">/.test(h) && /class="e an" onclick="blockWahl\('g1'\)"/.test(h), 'aufgeschlagen wie eine Mappe — die neueste gewählt');
+    pruefe(/<h3>Fragen an den Steuerberater<\/h3>/.test(h) && /<span class="vw" onclick="mappeOeffnen\('p-pv'\)">PV<\/span>/.test(h) && /auch in CLIE \(Memo Pad\)/.test(h), 'rechts die Seite, Verweise lesbar');
+    sb.S.blockWahl('g3');
+    pruefe(/<h3>Packliste Borkum<\/h3>/.test(inhalt(sb)), 'Tipp links wählt die Notiz');
+    const vorher = inhalt(sb);
+    sb.S.blockSuchen('pairing');
+    pruefe(/blockWahl\('g2'\)/.test(sb.el('blockListe').innerHTML) && !/blockWahl\('g1'\)/.test(sb.el('blockListe').innerHTML) && inhalt(sb) === vorher, 'Suche in Titel und Text — nur die Liste wird neu gefüllt');
+    sb.S.blockSuchen('');
+    /* Bearbeiten */
+    sb.S.notizFenster('g1');
+    pruefe(/<h3>Notiz<\/h3>/.test(fenster(sb)) && /\[\[projekt:p-pv\|PV\]\]/.test(fenster(sb)), 'Bearbeiten im Fenster mit Rohtext');
+    sb.el('fName').value = 'Fragen an den Steuerberater'; sb.el('fBereich').value = 'kb-gesundheit';
+    sb.el('fSeite').value = 'Abschreibung PV\nsiehe [[projekt:p-pv|PV]]\nArbeitszimmer';
+    sb.S.notizOk('g1');
+    const g1 = sb.S.finde('gedanken', 'g1');
+    pruefe(/Arbeitszimmer$/.test(g1.text) && g1.ordnung === 40 && g1.stern === true && g1.bereich === 'kb-gesundheit' && g1.kontext === 'privat' && sb.S.OFFEN['gedanken|g1'], 'gespeichert — ordnung, stern, Bereich bleiben; zum Abgleich vorgemerkt');
+    const g3 = sb.S.finde('gedanken', 'g3'); g3.bereich = 'kb-unbekannt';
+    sb.S.notizFenster('g3'); sb.el('fSeite').value = g3.text + '\n[] Sonnencreme';
+    sb.S.notizOk('g3');
+    pruefe(g3.bereich === 'kb-unbekannt' && /Sonnencreme$/.test(g3.text), 'ein Bereich, den Mappen nicht kennt, bleibt beim Bearbeiten');
+    /* Neu */
+    sb.S.notizFenster('');
+    sb.el('fName').value = 'Ideen Garten 2027'; sb.el('fBereich').value = 'kb-haus'; sb.el('fSeite').value = 'Hochbeet';
+    sb.S.notizOk('');
+    const neu = sb.S.liste('gedanken').filter(g => g.titel === 'Ideen Garten 2027')[0];
+    pruefe(neu && neu.text === 'Hochbeet' && neu.kontext === 'privat' && neu.bereich === 'kb-haus' && neu.ordnung === 50 && neu.geaendert && sb.S.mp.blockId === neu.id, 'neue Notiz in CLIE-Gestalt (titel, text, kontext, bereich, ordnung) und gleich gewählt');
+    /* Löschen */
+    sb.S.notizLoeschFrage('g3');
+    pruefe(/In CLIE löschen/.test(fenster(sb)) && !/notizLoeschen\('g3'\)/.test(fenster(sb)), 'mit Kästchen-Zeilen: Löschen nur in CLIE');
+    sb.S.notizLoeschen('g3');
+    pruefe(sb.S.finde('gedanken', 'g3'), '… auch nicht über einen direkten Aufruf');
+    sb.S.notizLoeschFrage('g2');
+    pruefe(/Notiz löschen\?/.test(fenster(sb)), 'sonst erst Rückfrage');
+    sb.S.notizLoeschen('g2');
+    pruefe(!sb.S.finde('gedanken', 'g2') && sb.S.STEINE.some(x => x.s === 'gedanken' && x.id === 'g2'), 'gelöscht mit Grabstein — verschwindet auch in CLIE');
+    /* In Mappe legen */
+    const pv = sb.S.finde('projekte', 'p-pv'); pv.flaeche = 'Angebote vergleichen';
+    sb.S.notizMappeFenster(neu.id);
+    pruefe(/In welche Mappe\?/.test(fenster(sb)) && /notizInMappe\('[^']+','p-pv'\)/.test(fenster(sb)), 'In Mappe legen: Auswahl der Mappen');
+    sb.S.notizInMappe(neu.id, 'p-pv');
+    pruefe(/^Angebote vergleichen\n\n\d\d\.\d\d\.: Ideen Garten 2027\nHochbeet$/.test(sb.S.finde('projekte', 'p-pv').flaeche) && !sb.S.finde('gedanken', neu.id), 'Titel und Text ans Ende der Projektseite, Notiz aus dem Block');
+    sb.S.notizMappeFenster('g3');
+    pruefe(/In CLIE verschieben/.test(fenster(sb)), 'mit Kästchen-Zeilen nicht verschieben');
+    /* Google Doc für eine Notiz */
+    sb.S.sync.token = 't'; sb.S.sync.ablauf = Date.now() + 3600000;
+    sb.S.fetch = sb.S.window.fetch = (url, opt) => {
+      const m = (opt && opt.method) || 'GET', body = opt && opt.body ? JSON.parse(opt.body) : null;
+      const a = o => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(o), text: () => Promise.resolve('') });
+      if (m === 'GET') { return a({ files: [{ id: 'ORD-MN' }] }); }
+      return a({ id: 'DOCN', webViewLink: 'https://docs.google.com/document/d/DOCN/edit', parents: body.parents });
+    };
+    sb.S.gdocFenster('g1', 'notiz');
+    pruefe(/value="Fragen an den Steuerberater"/.test(fenster(sb)) && /am Ende der Notiz/.test(fenster(sb)), 'Google Doc: Titel der Notiz vorbelegt');
+    await sb.S.gdocOk('g1', 'notiz');
+    pruefe(/\n\[Fragen an den Steuerberater\]\(https:\/\/docs\.google\.com\/document\/d\/DOCN\/edit\)$/.test(sb.S.finde('gedanken', 'g1').text), 'Link ans Ende der Notiz');
+    /* hochkant */
+    sb.S.innerWidth = 820; sb.S.innerHeight = 1180; sb.S.zumRegal();
+    pruefe(/<aside class="seite">[\s\S]*class="nblock"/.test(inhalt(sb)), 'hochkant: Notizblock neben der Ablage');
+    sb.S.blockOeffnen('');
+    pruefe(/^<div class="notizblock">/.test(inhalt(sb)) && /‹ Pult<\/button>/.test(inhalt(sb)), 'hochkant aufgeschlagen über die ganze Seite, zurück zum Pult');
+    pruefe(/<title>Mappen 0\.13\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.13\.0'/.test(SKRIPT), 'Fassung 0.13.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');

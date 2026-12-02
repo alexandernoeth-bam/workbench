@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.11.0</title>
+<title>Mappen 0.13.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -204,6 +204,27 @@ main{max-width:900px;margin:0 auto;padding:20px 22px 40px}
 .akte .pin{position:absolute;left:12px;right:12px;top:8px;display:flex;justify-content:space-between;align-items:center;font:600 11px "Segoe UI",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:rgba(0,0,0,.55);z-index:2;pointer-events:none}
 .akte .pin button{pointer-events:auto;font:600 11px "Segoe UI",sans-serif;letter-spacing:0;text-transform:none;background:rgba(255,255,255,.35);border:1px solid rgba(0,0,0,.25);color:rgba(0,0,0,.65);border-radius:10px;padding:1px 9px;cursor:pointer}
 .tablage{background:#6e5338;border-radius:4px;padding:12px;display:flex;flex-direction:column;gap:10px;overflow:auto}
+.nblock{position:relative;display:block;width:100%;text-align:left;background:#fffef6;border:0;border-radius:2px 2px 4px 4px;box-shadow:0 6px 14px rgba(0,0,0,.35);padding:22px 12px 10px;transform:rotate(-1.2deg);cursor:pointer;color:var(--tinte);flex:0 0 auto}
+.nblock:before{content:"";position:absolute;left:0;right:0;top:0;height:12px;background:#3a3632;border-radius:2px 2px 0 0}
+.nblock b{display:block;font:600 13px Georgia,serif;margin-bottom:4px}
+.nblock .n{display:block;font:15px/1.5 "Segoe Print","Bradley Hand","Noteworthy",Georgia,serif;border-bottom:1px solid #d9e3ee;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nblock small{display:block;margin-top:6px;font:600 10.5px "Segoe UI",sans-serif;color:#8a8378}
+.notizblock{display:flex;min-height:560px;height:100%;background:#fffef6;box-shadow:0 10px 24px rgba(0,0,0,.4);border-radius:3px;overflow:hidden}
+.notizblock .li{flex:0 0 260px;border-right:2px solid #3a3632;background:#f7f2e6;display:flex;flex-direction:column;min-height:0}
+.notizblock .bkopf{background:#3a3632;color:#efe6d4;padding:9px 12px;font:600 14px Georgia,serif;display:flex;justify-content:space-between;align-items:center}
+.notizblock .bkopf button{background:none;border:0;color:#efe6d4;font:600 13px Georgia,serif;cursor:pointer}
+.notizblock .such{margin:8px 10px;padding:5px 10px;border:1px solid #cfc5b2;border-radius:12px;background:#fff;font:13px "Segoe UI",sans-serif;color:var(--tinte)}
+.notizblock .bliste{flex:1;min-height:0;overflow-y:auto}
+.notizblock .e{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px dotted #cfc5b2;padding:7px 12px;cursor:pointer;color:var(--tinte)}
+.notizblock .e b{display:block;font:15px Georgia,serif}.notizblock .e small{color:#8a8378;font:11.5px "Segoe UI",sans-serif}
+.notizblock .e.an{background:#fff;border-left:4px solid var(--rot);padding-left:8px}
+.notizblock .bfuss{padding:8px 10px;display:flex;gap:6px;flex-wrap:wrap;border-top:1px solid #cfc5b2;align-items:center}
+.notizblock .bfuss .katwahl{flex:1;min-width:0;color:var(--tinte);background:#fff;border:1px solid #cfc5b2;border-radius:12px;padding:3px 8px;font:13px "Segoe UI",sans-serif}
+.notizblock{height:calc(100vh - 92px)}.tischlinks .notizblock{height:100%}
+.seite .unten .nblock{max-width:380px}
+.notizblock .re{flex:1;min-width:0;padding:16px 26px;display:flex;flex-direction:column;overflow-y:auto}
+.notizblock .re h3{font:600 21px Georgia,serif;margin:0 0 2px}.notizblock .re .meta{font:12px "Segoe UI",sans-serif;color:#8a8378;margin-bottom:10px}
+.notizblock .re .nseite{flex:1}
 .tablage .t{font:600 11px "Segoe UI",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#efe5d2}
 .tablage .brett{min-height:0;margin:0;padding:0;gap:5px;align-items:flex-end;overflow-x:auto}
 .tablage .brettboden,.tablage .lbl2{display:none}
@@ -461,7 +482,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.11.0';
+var APP_VERSION = '0.13.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -497,7 +518,7 @@ var FARBEN = { 'kb-haus': 'var(--kraft)', 'kb-gesundheit': 'var(--salbei)', 'kb-
                'kb-beziehungen': 'var(--pflaume)', 'kb-geist': 'var(--tuerkis)', 'kb-finanzen': 'var(--moos)' };
 var FARBEN_REIHE = ['var(--kraft)', 'var(--salbei)', 'var(--schiefer)', 'var(--ziegel)', 'var(--pflaume)', 'var(--tuerkis)', 'var(--moos)'];
 var DOK_TYPEN = [['leitdoc', 'Leit-Doc'], ['vertrag', 'Vertrag'], ['angebot', 'Angebot'], ['plan', 'Plan'], ['rechnung', 'Rechnung'],
-                 ['formular', 'Formular'], ['beleg', 'Beleg'], ['sonstiges', 'Sonstiges']];
+                 ['formular', 'Formular'], ['beleg', 'Beleg'], ['notiz', 'Notiz'], ['sonstiges', 'Sonstiges']];
 var ABSCHLUSS = [['erreicht', 'erreicht'], ['beendet', 'beendet'], ['verworfen', 'verworfen'], ['uebergegangen', 'übergegangen in …']];
 var ZUSTAENDE = [['laufend', 'läuft'], ['ruht', 'ruht']];
 
@@ -505,7 +526,7 @@ var ZUSTAENDE = [['laufend', 'läuft'], ['ruht', 'ruht']];
 var ROH = {};          /* die workbench.json, wie zuletzt geholt — mit den eigenen Änderungen darin */
 var OFFEN = {};        /* 's|id' → true: hier geändert, noch nicht hochgeladen */
 var STEINE = [];       /* hier gelöscht, noch nicht hochgeladen: { s, id, z } */
-var mp = { sicht: 'regal', id: '', reiter: 'deckblatt', jahr: '', filter: 'alle', fenster: null, neuArt: 'projekt', loeschFrage: '', todoWahl: '' };
+var mp = { sicht: 'regal', id: '', reiter: 'deckblatt', jahr: '', filter: 'alle', fenster: null, neuArt: 'projekt', loeschFrage: '', todoWahl: '', blockId: '', blockSuche: '' };
 var sync = { token: '', ablauf: 0, rechte: '', dateiId: '', stand: '', laeuft: false, fehler: '', zuletzt: 0, uhr: null, klient: null };
 /* Inhalt der Ablage (0.2.0): je Drive-Ordner die zuletzt geholte Liste; pfad = geöffnete Unterordner */
 var ablage = { cache: {}, laedt: {}, fehler: {}, pfad: [], fuer: '', ansicht: 'liste', bilder: {}, einzeln: {} };
@@ -1213,7 +1234,7 @@ function regalHtml() {
     + '<aside class="seite">'
     + (doks.length ? '<div class="dokteil"><div class="lbl2">Dokumentenordner</div>' + brettHtml(doks.map(dokRueckenHtml).join('')) + '</div>' : '')
     + (archiv ? '<div class="archivteil">' + archiv + '</div>' : '')
-    + '<div class="unten">' + zuletztKarteHtml() + '</div></aside></div>';
+    + '<div class="unten">' + zuletztKarteHtml() + blockKarteHtml() + '</div></aside></div>';
 }
 
 /* ============================================================
@@ -1264,7 +1285,7 @@ function tischAblageHtml() {
   return '<div class="tablage"><div class="t">Ablage</div>'
     + ((doks.length || j.length) ? '<div class="brett">' + doks.map(dokRueckenHtml).join('') + '</div>'
       + (j.length ? '<div class="archiv">' + j.map(function (k) { return kartonHtml(k, false); }).join('') + '</div>' : '') : '')
-    + zuletztKarteHtml() + '</div>';
+    + zuletztKarteHtml() + '<div class="t">Notizblock</div>' + blockKarteHtml() + '</div>';
 }
 
 /* ---------- Die Akten (0.8.0, neun seit 0.10.0) ----------
@@ -1574,7 +1595,10 @@ function seiteHtmlText(t) {
 function seiteHtml(p) {
   var m = mappeLesen(p), t = seiteText(p), h = '<div class="lbl" style="margin-top:0">Notizen · ' + esc(p.name) + '</div>';
   h += t.trim() ? '<div class="nseite" ondblclick="seiteBearbeiten(\'' + esc(p.id) + '\')">' + seiteHtmlText(t) + '</div>' : '<div class="nseite leer">Noch nichts notiert.</div>';
-  if (!istArchiviert(p)) { h += '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="seiteBearbeiten(\'' + esc(p.id) + '\')">Bearbeiten …</button></div>'; }
+  if (!istArchiviert(p)) {
+    h += '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="seiteBearbeiten(\'' + esc(p.id) + '\')">Bearbeiten …</button>'
+      + '<button type="button" class="knopf" onclick="gdocFenster(\'' + esc(p.id) + '\')">+ Notiz als Google Doc</button></div>';
+  }
   h += notizenHtml(m, p.id);
   return h + '<p class="hinweis">Das ist dieselbe Seite wie die Projektseite in CLIE (Memo Pad).</p>';
 }
@@ -1597,6 +1621,228 @@ function seiteAnhaengen(p, text) {
   var alt = seiteText(p).replace(/\s+$/, '');
   p.flaeche = (alt ? alt + '\n\n' : '') + kurzDatum(isoDatum()) + ': ' + text;
   merken('projekte', p);
+}
+/* ---------- Notiz als Google Doc (0.12.0) ----------
+   Legt ein leeres Google Doc an (Recht drive.file reicht: Mappen darf eigene Dateien anlegen), trägt es
+   als Schlüsseldokument (Typ Notiz) in die Mappe ein und schreibt einen Link ans Ende der Projektseite —
+   so sieht CLIE es auch. Ziel ist der Drive-Ordner der Ablage; darf Mappen dort nicht schreiben,
+   kommt das Doc in den Ordner „Mappen-Notizen“, den Mappen selbst anlegt. */
+var GDOC_ORDNER = 'Mappen-Notizen';
+var GDOC_TYP = 'application/vnd.google-apps.document';
+/* art 'notiz' (0.13.0): für eine freie Notiz aus dem Notizblock — Link kommt ans Ende der Notiz */
+function gdocFenster(id, art) {
+  var notiz = art === 'notiz', p = notiz ? null : finde('projekte', id), g = notiz ? finde('gedanken', id) : null;
+  if (!p && !g) { return; }
+  if (!tokenGueltig()) { melde('Für ein Google Doc erst mit Google verbinden.', 'warn'); return; }
+  var ziel = (p && ordnerIdAus(mappeLesen(p).ablage)) ? 'in die Ablage der Mappe (sonst in „' + GDOC_ORDNER + '“)' : 'in den Ordner „' + GDOC_ORDNER + '“ in deiner Ablage';
+  fensterAuf('<h3>Notiz als Google Doc</h3><label for="fName">Titel</label><input id="fName" type="text" maxlength="120" placeholder="z. B. Gespräch Netzbetreiber"' + (g ? ' value="' + esc(g.titel || '') + '"' : '') + '>'
+    + '<p class="hinweis">' + (p ? 'Das Doc heißt „' + esc(p.name) + ' – Titel“, kommt ' + esc(ziel) + ' und wird in der Mappe verlinkt.' : 'Das Doc kommt ' + esc(ziel) + '; der Link steht danach am Ende der Notiz.') + '</p>'
+    + knopfreihe('gdocOk(\'' + esc(id) + '\'' + (notiz ? ',\'notiz\'' : '') + ')'));
+}
+function gdocAnlegen(name, ordner) {
+  return window.fetch('https://www.googleapis.com/drive/v3/files?fields=id,webViewLink&supportsAllDrives=true', {
+    method: 'POST', headers: kopf({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ name: name, mimeType: GDOC_TYP, parents: [ordner] })
+  }).then(pruefen).then(function (a) { return a.json(); });
+}
+/* Eigener Ordner „Mappen-Notizen“: suchen (drive.file sieht nur, was Mappen angelegt hat), sonst anlegen */
+function gdocEigenerOrdner() {
+  var q = "name='" + GDOC_ORDNER + "' and mimeType='application/vnd.google-apps.folder' and trashed=false";
+  return window.fetch('https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent(q) + '&fields=' + encodeURIComponent('files(id)') + '&pageSize=1', { headers: kopf() })
+    .then(pruefen).then(function (a) { return a.json(); }).then(function (d) {
+      if (d && d.files && d.files[0] && d.files[0].id) { return d.files[0].id; }
+      return window.fetch('https://www.googleapis.com/drive/v3/files?fields=id', {
+        method: 'POST', headers: kopf({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ name: GDOC_ORDNER, mimeType: 'application/vnd.google-apps.folder' })
+      }).then(pruefen).then(function (a) { return a.json(); }).then(function (f) { return f.id; });
+    });
+}
+function gdocOk(pid, art) {
+  var notiz = art === 'notiz', p = notiz ? null : finde('projekte', pid), g = notiz ? finde('gedanken', pid) : null;
+  var titel = feld('fName').trim().replace(/[\r\n]+/g, ' ');
+  if (!p && !g) { fensterZu(); return; }
+  if (!titel) { melde('Bitte einen Titel eingeben.', 'warn'); return; }
+  var name = (p ? p.name + ' – ' + titel : titel).slice(0, 200);
+  /* Fenster gleich beim Tippen öffnen — nach dem Warten auf Drive ließe der Browser es sonst nicht mehr zu */
+  var tab = null;
+  try { tab = window.open('', '_blank'); } catch (e) { tab = null; }
+  fensterZu();
+  melde('Google Doc wird angelegt …');
+  var ablageId = p ? ordnerIdAus(mappeLesen(p).ablage) : '';
+  var versuch = ablageId ? gdocAnlegen(name, ablageId).catch(function () { return gdocEigenerOrdner().then(function (o) { return gdocAnlegen(name, o); }); })
+                         : gdocEigenerOrdner().then(function (o) { return gdocAnlegen(name, o); });
+  return versuch.then(function (f) {
+    var link = (f && f.webViewLink) || ('https://docs.google.com/document/d/' + f.id + '/edit');
+    if (p) { gdocEintragen(p.id, titel, link); } else { notizAnhaengen(g.id, '[' + titel.replace(/[\[\]]/g, '').slice(0, 160) + '](' + link + ')'); }
+    if (tab) { try { tab.location.href = link; } catch (e) { linkOeffnen(link); } } else { linkOeffnen(link); }
+    melde('Google Doc „' + titel + '“ angelegt und verlinkt.');
+    zeichne();
+    return link;
+  }).catch(function (f) {
+    if (tab) { try { tab.close(); } catch (e) { /* egal */ } }
+    melde('Das Google Doc ließ sich nicht anlegen: ' + f.message, 'warn');
+    return '';
+  });
+}
+function gdocEintragen(pid, titel, link) {
+  var p = finde('projekte', pid);
+  if (!p || !linkOk(link)) { return; }
+  var m = mappeZumAendern(p);
+  if (!Array.isArray(m.dokumente)) { m.dokumente = []; }
+  m.dokumente.push({ id: 'dok-' + neueKennung(), angelegt: jetzt(), name: titel.slice(0, 160), typ: 'notiz', datum: isoDatum(), link: link });
+  merken('mappen', m);
+  seiteAnhaengen(p, '[' + titel.replace(/[\[\]]/g, '').slice(0, 160) + '](' + link + ')');
+}
+/* ---------- Notizblock (0.13.0): die freien Notizen aus CLIE (Memo Pad) ----------
+   Dieselben Sätze der Sammlung „gedanken“ — ohne Checklisten-Vorlagen und laufende Checklisten
+   (Feld checkliste), ohne Vorlagen (istVorlage) und ohne Kompass-Notizen. Nichts wird kopiert. */
+var BLOCK_ID = '__notizblock';
+var KAESTCHEN = /^\s*\[[ xX-]?\]/m;
+function notizBereich(g) { return (g && g.bereich && bereichName(g.bereich)) ? g.bereich : ''; }
+function notizPasst(g) {
+  var k = katGewaehlt();
+  if (k && notizBereich(g) !== k) { return false; }
+  if (mp.filter === 'alle') { return true; }
+  var beruf = g.kontext === 'beruflich' || istArbeit(g.bereich);
+  return mp.filter === 'beruf' ? beruf : !beruf;
+}
+function istFreieNotiz(g) { return !!(g && g.id && !g.kompass && !g.checkliste && g.istVorlage !== true); }
+function blockNotizen() {
+  return liste('gedanken').filter(function (g) { return istFreieNotiz(g) && notizPasst(g); }).sort(function (a, b) {
+    return (Number(b.geaendert) || 0) - (Number(a.geaendert) || 0) || String(a.titel || '').localeCompare(String(b.titel || ''), 'de');
+  });
+}
+function notizTitel(g) { return String(g.titel || '').trim() || String(g.text || '').trim().split('\n')[0].slice(0, 60) || '(ohne Titel)'; }
+function blockKarteHtml() {
+  var l = blockNotizen();
+  return '<button type="button" class="nblock" onclick="blockOeffnen(\'\')"><b>Notizen · ' + l.length + '</b>'
+    + (l.length ? l.slice(0, 4).map(function (g) { return '<span class="n">' + esc(notizTitel(g)) + '</span>'; }).join('') : '<span class="n">Noch leer</span>')
+    + (l.length && l[0].geaendert ? '<small>zuletzt geändert ' + esc(wannText(Number(l[0].geaendert))) + '</small>' : '') + '</button>';
+}
+function blockOeffnen(id) {
+  mp.sicht = 'ordner';
+  mp.id = BLOCK_ID;
+  if (id) { mp.blockId = String(id); }
+  zeichne();
+  if (typeof window.scrollTo === 'function') { try { window.scrollTo(0, 0); } catch (e) { /* egal */ } }
+}
+function blockWahl(id) { mp.blockId = String(id || ''); zeichne(); }
+function blockSuchtreffer(l) {
+  var q = String(mp.blockSuche || '').trim().toLowerCase();
+  return q ? l.filter(function (g) { return (String(g.titel || '') + '\n' + String(g.text || '')).toLowerCase().indexOf(q) >= 0; }) : l;
+}
+function blockListeHtml(l, an) {
+  return l.length ? l.map(function (g) {
+    var b = notizBereich(g);
+    return '<button type="button" class="e' + (g.id === an ? ' an' : '') + '" onclick="blockWahl(\'' + esc(g.id) + '\')"><b>' + esc(notizTitel(g)) + '</b><small>'
+      + esc(b ? bereichName(b) : 'ohne Bereich') + (g.geaendert ? ' · ' + esc(wannText(Number(g.geaendert))) : '') + '</small></button>';
+  }).join('') : '<p class="hinweis2">' + (mp.blockSuche ? 'Nichts gefunden.' : 'Keine Notizen in dieser Auswahl.') + '</p>';
+}
+/* Suchen ohne die ganze Seite neu zu zeichnen — sonst verlöre das Suchfeld beim Tippen den Fokus */
+function blockSuchen(t) {
+  mp.blockSuche = String(t || '');
+  var e = document.getElementById('blockListe');
+  if (e) { e.innerHTML = blockListeHtml(blockSuchtreffer(blockNotizen()), blockAktuell()); }
+}
+function blockAktuell() {
+  var l = blockSuchtreffer(blockNotizen());
+  return l.some(function (g) { return g.id === mp.blockId; }) ? mp.blockId : (l[0] ? l[0].id : '');
+}
+function blockHtml() {
+  var l = blockSuchtreffer(blockNotizen()), an = blockAktuell(), g = an ? finde('gedanken', an) : null;
+  var h = '<div class="notizblock"><div class="li"><div class="bkopf"><span>Notizblock</span><button type="button" onclick="zumRegal()">‹ ' + (istQuer() ? 'Schreibtisch' : 'Pult') + '</button></div>'
+    + '<input class="such" type="search" placeholder="Suchen …" aria-label="Notizen durchsuchen" value="' + esc(mp.blockSuche || '') + '" oninput="blockSuchen(this.value)">'
+    + '<div class="bliste" id="blockListe">' + blockListeHtml(l, an) + '</div>'
+    + '<div class="bfuss"><button type="button" class="knopf voll" style="margin:0" onclick="notizFenster(\'\')">+ Neu</button>' + katAuswahlHtml() + '</div></div><div class="re">';
+  if (!g) {
+    h += '<p class="hinweis">Links eine Notiz wählen oder mit „+ Neu“ eine anlegen.</p>';
+  } else {
+    var b = notizBereich(g);
+    h += '<h3>' + esc(notizTitel(g)) + '</h3><div class="meta">' + esc(b ? bereichName(b) : 'ohne Bereich') + ' · ' + (g.kontext === 'beruflich' || istArbeit(g.bereich) ? 'beruflich' : 'privat')
+      + (g.geaendert ? ' · zuletzt geändert ' + esc(wannText(Number(g.geaendert))) : '') + ' · auch in CLIE (Memo Pad)</div>'
+      + (String(g.text || '').trim() ? '<div class="nseite" ondblclick="notizFenster(\'' + esc(g.id) + '\')">' + seiteHtmlText(String(g.text)) + '</div>' : '<div class="nseite leer">Noch nichts notiert.</div>')
+      + '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="notizFenster(\'' + esc(g.id) + '\')">Bearbeiten …</button>'
+      + '<button type="button" class="knopf" onclick="notizMappeFenster(\'' + esc(g.id) + '\')">In Mappe legen …</button>'
+      + '<button type="button" class="knopf" onclick="gdocFenster(\'' + esc(g.id) + '\',\'notiz\')">+ als Google Doc</button>'
+      + '<span class="luecke"></span><button type="button" class="knopf rot" onclick="notizLoeschFrage(\'' + esc(g.id) + '\')">Löschen …</button></div>';
+  }
+  return h + '</div></div>';
+}
+function notizFenster(id) {
+  var g = id ? finde('gedanken', id) : null;
+  if (id && !g) { return; }
+  var vorBereich = g ? notizBereich(g) : (katGewaehlt() || (mp.filter === 'beruf' ? ARBEIT : ''));
+  fensterAuf('<h3>' + (g ? 'Notiz' : 'Neue Notiz') + '</h3><label for="fName">Titel</label><input id="fName" type="text" maxlength="200" value="' + esc(g ? g.titel || '' : '') + '">'
+    + '<label for="fBereich">Lebensbereich</label>' + bereichAuswahl('fBereich', vorBereich)
+    + '<label for="fSeite">Text</label><textarea id="fSeite" spellcheck="true">' + esc(g ? String(g.text || '') : '') + '</textarea>'
+    + knopfreihe('notizOk(\'' + esc(id || '') + '\')'));
+}
+function naechsteOrdnung() {
+  return ['projekte', 'ziele', 'themen', 'gedanken'].reduce(function (m, k) {
+    return liste(k).reduce(function (x, s) { return Math.max(x, (s && typeof s.ordnung === 'number') ? s.ordnung : 0); }, m);
+  }, 0) + 10;
+}
+function notizOk(id) {
+  var titel = feld('fName').trim().slice(0, 200), text = feld('fSeite').replace(/\r\n/g, '\n').slice(0, 100000);
+  if (!titel && !text.trim()) { melde('Bitte einen Titel oder Text eingeben.', 'warn'); return; }
+  var g = id ? finde('gedanken', id) : null;
+  if (id && !g) { fensterZu(); return; }
+  var neu = !g;
+  if (neu) { g = { id: neueKennung(), titel: '', text: '', kontext: mp.filter === 'beruf' ? 'beruflich' : 'privat', ordnung: naechsteOrdnung() }; }
+  var bAlt = notizBereich(g);
+  if (neu || titel !== String(g.titel || '') || text !== String(g.text || '') || feld('fBereich') !== bAlt) {
+    g.titel = titel || text.trim().split('\n')[0].slice(0, 60);
+    g.text = text;
+    /* den Bereich nur anfassen, wenn er geändert wurde — ein Bereich, den Mappen nicht kennt, bleibt */
+    if (neu || feld('fBereich') !== bAlt) { bereichSchreiben(g, feld('fBereich')); }
+    merken('gedanken', g);
+  }
+  mp.blockId = g.id;
+  fensterZu();
+  zeichne();
+}
+function notizAnhaengen(id, zeile) {
+  var g = finde('gedanken', id);
+  if (!g || !zeile) { return; }
+  var alt = String(g.text || '').replace(/\s+$/, '');
+  g.text = (alt ? alt + '\n' : '') + zeile;
+  merken('gedanken', g);
+}
+/* Kästchen-Zeilen können in CLIE in Tag oder Woche eingeplant sein — das räumt nur CLIE sauber auf */
+function notizDarfWeg(g) { return !KAESTCHEN.test(String(g.text || '')); }
+function notizLoeschFrage(id) {
+  var g = finde('gedanken', id);
+  if (!g) { return; }
+  if (!notizDarfWeg(g)) { fensterAuf('<h3>In CLIE löschen</h3><p class="hinweis">„' + esc(notizTitel(g)) + '“ hat Kästchen-Zeilen, die in CLIE eingeplant sein können. Bitte dort im Memo Pad löschen — CLIE nimmt das Eingeplante mit heraus.</p><div class="knopfreihe"><button type="button" class="knopf" onclick="fensterZu()">OK</button></div>'); return; }
+  fensterAuf('<h3>Notiz löschen?</h3><p class="hinweis">„' + esc(notizTitel(g)) + '“ verschwindet auch in CLIE.</p><div class="knopfreihe"><button type="button" class="knopf voll" style="background:var(--rot);border-color:var(--rot)" onclick="notizLoeschen(\'' + esc(id) + '\')">Löschen</button>'
+    + '<button type="button" class="knopf" onclick="fensterZu()">Abbrechen</button></div>');
+}
+function notizLoeschen(id) {
+  var g = finde('gedanken', id);
+  if (g && notizDarfWeg(g)) { entfernen('gedanken', id); melde('Notiz gelöscht.'); }
+  if (mp.blockId === id) { mp.blockId = ''; }
+  fensterZu();
+  zeichne();
+}
+function notizMappeFenster(id) {
+  var g = finde('gedanken', id);
+  if (!g) { return; }
+  if (!notizDarfWeg(g)) { fensterAuf('<h3>In CLIE verschieben</h3><p class="hinweis">„' + esc(notizTitel(g)) + '“ hat Kästchen-Zeilen, die in CLIE eingeplant sein können. Den Text bitte in CLIE übertragen.</p><div class="knopfreihe"><button type="button" class="knopf" onclick="fensterZu()">OK</button></div>'); return; }
+  var l = aktiveMappen().slice().sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || ''), 'de'); });
+  fensterAuf('<h3>In welche Mappe?</h3><p class="hinweis">Der Text kommt ans Ende der Notizen der Mappe; aus dem Notizblock (und aus CLIE als freie Notiz) verschwindet er.</p><div class="wahlliste">'
+    + l.map(function (p) { return '<button type="button" onclick="notizInMappe(\'' + esc(id) + '\',\'' + esc(p.id) + '\')"><span>' + esc(p.name) + '</span><span>›</span></button>'; }).join('')
+    + '</div><div class="knopfreihe"><button type="button" class="knopf" onclick="fensterZu()">Abbrechen</button></div>');
+}
+function notizInMappe(id, pid) {
+  var g = finde('gedanken', id), p = finde('projekte', pid);
+  if (!g || !p || !notizDarfWeg(g)) { fensterZu(); return; }
+  var text = String(g.text || '').replace(/\s+$/, '');
+  seiteAnhaengen(p, notizTitel(g) + (text ? '\n' + text : ''));
+  entfernen('gedanken', id);
+  if (mp.blockId === id) { mp.blockId = ''; }
+  fensterZu();
+  melde('In „' + p.name + '“ gelegt.');
+  zeichne();
 }
 function notizWegFrage(mid, nid) {
   fensterAuf('<h3>Notiz entfernen?</h3><div class="knopfreihe"><button type="button" class="knopf voll" style="background:var(--rot);border-color:var(--rot)" onclick="notizWeg(\'' + esc(mid) + '\',\'' + esc(nid) + '\')">Entfernen</button>'
@@ -2152,6 +2398,7 @@ function ordnerDoppel(deckel, rechts, reiter, aktiv, farbe) {
 }
 
 function ordnerHtml() {
+  if (mp.id === BLOCK_ID) { return blockHtml(); }
   if (mp.id === PLAN_ID) { return planHtml(); }
   if (mp.id === ZIELE_ID) { return zieleHtml(); }
   if (istDokId(mp.id)) { return dokOrdnerHtml(); }
