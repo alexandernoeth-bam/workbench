@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.18.1</title>
+<title>Mappen 0.19.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -210,6 +210,14 @@ main{max-width:900px;margin:0 auto;padding:20px 22px 40px}
 .nseite.leer{color:var(--leise);font-style:italic;background:none}
 .nseite a,.nseite .vw{color:#1f4e8c;text-decoration:underline;cursor:pointer}
 .fenster:has(#fSeite),.fenster:has(.mded){max-width:900px}
+.knopfL.claude{background:transparent;border:1px solid #d8b84a;color:#f3d77a;margin-right:6px}
+.impgr{font:600 11px "Segoe UI",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--leise);margin:14px 0 4px;border-bottom:1px solid #d9cfbd}
+.impz{display:flex;gap:9px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;border-bottom:1px dotted #d9cfbd;padding:6px 0;cursor:pointer;color:var(--tinte);font:14px "Segoe UI",sans-serif}
+.impz i{flex:0 0 16px;height:16px;margin-top:2px;border:1.5px solid #3a3632;border-radius:3px;background:#fff;font:700 11px/14px "Segoe UI",sans-serif;text-align:center;font-style:normal;color:#fff}
+.impz.an i{background:#3a3632}.impz:not(.an) b{color:var(--leise);text-decoration:line-through}
+.impz small{display:block;color:var(--leise);font-size:12px}
+.imptag{font:600 10.5px "Segoe UI",sans-serif;border-radius:9px;padding:1px 7px;margin-left:6px;background:#e3f1d6;color:#3b7d2a}.imptag.dazu{background:#fff2c8;color:#8a6d00}
+.imphin{margin:4px 0;font-size:12.5px;color:#8a6d00}
 .edleiste{display:flex;gap:3px;flex-wrap:wrap;background:#3a3632;border-radius:6px;padding:5px;margin:4px 0 8px;position:sticky;top:0;z-index:2}
 .edleiste button{min-width:32px;border:0;border-radius:4px;background:none;color:#efe6d4;font:600 13px "Segoe UI",sans-serif;padding:5px 7px;cursor:pointer}
 .edleiste button:hover{background:#56504a}.edleiste button.an{background:#efe6d4;color:#3a3632}
@@ -523,7 +531,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.18.1';
+var APP_VERSION = '0.19.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -1099,7 +1107,7 @@ function leisteHtml() {
       + (istQuer() && !tischEng() ? katAuswahlHtml() : '');
   }
   h += '<span class="luecke"></span>';
-  if (mp.sicht === 'regal') { h += '<button type="button" class="knopfL" onclick="mappeNeuFenster()">+ Mappe</button>'; }
+  if (mp.sicht === 'regal') { h += '<button type="button" class="knopfL claude" onclick="importFenster()">⇩ Von Claude</button><button type="button" class="knopfL" onclick="mappeNeuFenster()">+ Mappe</button>'; }
   if (vollbildMoeglich()) { h += '<button type="button" class="vollbild" onclick="vollbildUm()">' + (document.fullscreenElement ? 'Vollbild beenden' : '⛶ Vollbild') + '</button>'; }
   h += '<button type="button" id="standKnopf" class="stand" onclick="standTippen()"></button>';
   return h;
@@ -1909,6 +1917,240 @@ function naechsteOrdnung() {
     return liste(k).reduce(function (x, s) { return Math.max(x, (s && typeof s.ordnung === 'number') ? s.ordnung : 0); }, m);
   }, 0) + 10;
 }
+/* ============================================================
+   Von Claude übernehmen (0.19.0)
+   Ein „Mappen-Paket“ (JSON, gern im Block ```mappen … ```) aus dem Chat mit Claude:
+   { "mappen": 1,
+     "projekte":  [ { name, bereich, beruflich?, zielzustand?, start?, ende?, imPlan?, meilensteine?: [{titel, datum?}],
+                      aufgaben?: [AUFGABE], notizen?: "Markdown" } ],
+     "ergaenzen": [ { mappe: "Name einer bestehenden Mappe", zielzustand?, ende?, meilensteine?, aufgaben?, notizen? } ],
+     "notizen":   [ { titel, bereich?, beruflich?, text } ],
+     "aufgaben":  [ AUFGABE ]  (ohne Mappe, oder mit "mappe": Name) }
+   AUFGABE = { titel, notiz?, datum?, uhrzeit?, frist?, bereich?, wiederholung?: { takt: "woche", tage: [1..7 | "Mo"…], intervall? } | { takt: "monat", tag } }
+   Es kommt nur etwas dazu — nichts wird überschrieben oder gelöscht. Vorher zeigt eine Vorschau jeden Posten
+   zum Abwählen; was es schon gibt (gleicher Name/Titel), wird nicht doppelt angelegt.
+   ============================================================ */
+var EINGANG_ID = 'mp-eingang';
+var IMP = null;
+function importFenster(text) {
+  IMP = null;
+  fensterAuf('<h3>Von Claude übernehmen</h3><p class="hinweis">Das „Mappen-Paket“ aus dem Chat hier einfügen — mit oder ohne die Zeilen <code>```mappen</code>. Vor dem Übernehmen siehst du, was angelegt oder ergänzt wird.</p>'
+    + '<textarea id="fImport" spellcheck="false" style="min-height:12em;font:13px/1.5 Consolas,monospace">' + esc(text || '') + '</textarea>'
+    + '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="importPruefen()">Prüfen</button><button type="button" class="knopf" onclick="fensterZu()">Abbrechen</button></div>');
+  var e = document.getElementById('fImport');
+  if (e && typeof e.focus === 'function') { try { e.focus(); } catch (x) { /* egal */ } }
+}
+/* Text → Paket: Codeblock herausschälen, JSON lesen */
+function importLesen(text) {
+  var t = String(text || '').trim(), m = t.match(/```\s*mappen\s*\n([\s\S]*?)```/) || t.match(/```[a-z]*\s*\n([\s\S]*?)```/);
+  if (m) { t = m[1].trim(); }
+  var a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a < 0 || b < a) { throw new Error('Kein Mappen-Paket gefunden — es beginnt mit { und endet mit }.'); }
+  var p;
+  try { p = JSON.parse(t.slice(a, b + 1)); } catch (e) { throw new Error('Das Paket ist kein gültiges JSON: ' + e.message); }
+  if (!p || typeof p !== 'object' || Number(p.mappen) !== 1) { throw new Error('Das ist kein Mappen-Paket (es fehlt "mappen": 1).'); }
+  ['projekte', 'ergaenzen', 'notizen', 'aufgaben'].forEach(function (k) { if (p[k] !== undefined && !Array.isArray(p[k])) { throw new Error('„' + k + '“ muss eine Liste sein.'); } });
+  return p;
+}
+function impText(x, n) { return String(x === undefined || x === null ? '' : x).replace(/\r\n?/g, '\n').slice(0, n || 200); }
+function impName(x) { return impText(x).replace(/\s+/g, ' ').trim().toLowerCase(); }
+/* Bereich über Kennung oder Namen (ohne Groß/Klein); unbekannt → '' */
+function impBereich(x) {
+  var n = impName(x);
+  if (!n) { return ''; }
+  var b = bereiche().filter(function (y) { return y.id === x || impName(y.name) === n; })[0];
+  return b ? b.id : '';
+}
+function impMappe(name) { var n = impName(name); return n ? liste('projekte').filter(function (p) { return p && p.id && impName(p.name) === n; })[0] || null : null; }
+function impDatum(x) { return istDatum(x) ? x : ''; }
+function impDatumText(d) { return kurzDatum(d) + (String(d).slice(0, 4) !== isoDatum().slice(0, 4) ? String(d).slice(0, 4) : ''); }
+var IMP_TAGE = { so: 0, mo: 1, di: 2, mi: 3, do: 4, fr: 5, sa: 6 };
+function impWiederholung(w) {
+  if (!w || typeof w !== 'object') { return null; }
+  var iv = Math.max(1, Math.min(52, Number(w.intervall) || 1));
+  if (w.takt === 'woche') {
+    var t = (Array.isArray(w.tage) ? w.tage : []).map(function (d) {
+      if (typeof d === 'number') { return d === 7 ? 0 : d; }
+      var k = String(d).trim().toLowerCase().slice(0, 2);
+      return IMP_TAGE.hasOwnProperty(k) ? IMP_TAGE[k] : -1;
+    }).filter(function (d, i, l) { return d >= 0 && d <= 6 && l.indexOf(d) === i; }).sort();
+    return t.length ? { takt: 'woche', intervall: iv, tage: t } : null;
+  }
+  if (w.takt === 'monat') { return { takt: 'monat', intervall: iv, tag: Math.min(31, Math.max(1, Number(w.tag) || 1)) }; }
+  return null;
+}
+function impAufgabeDa(titel, pid) {
+  var n = impName(titel);
+  return liste('aufgaben').some(function (a) { return a && a.status !== 'erledigt' && impName(a.titel) === n && (a.projektId || '') === (pid || ''); });
+}
+function impAufgabeInfo(x) {
+  var w = impWiederholung(x.wiederholung), t = [];
+  if (w) { t.push(w.takt === 'woche' ? 'Routine ' + w.tage.map(function (d) { return WT_KURZ[d]; }).join(', ') : 'Routine am ' + w.tag + '.'); }
+  else if (impDatum(x.datum)) { t.push('geplant ' + impDatumText(x.datum)); }
+  if (impDatum(x.frist) && !w) { t.push('bis ' + impDatumText(x.frist)); }
+  return t.join(' · ');
+}
+/* Paket → Posten für die Vorschau (jeder einzeln abwählbar) */
+function importPosten(p) {
+  var posten = [], hinweise = [];
+  (p.projekte || []).forEach(function (x, i) {
+    if (!x || !impText(x.name).trim()) { hinweise.push('Projekt Nr. ' + (i + 1) + ' ohne Namen — übersprungen.'); return; }
+    var da = impMappe(x.name);
+    var b = impBereich(x.bereich);
+    if (x.bereich && !b) { hinweise.push('Bereich „' + impText(x.bereich) + '“ gibt es nicht — „' + impText(x.name) + '“ bleibt ohne Bereich.'); }
+    if (da) { hinweise.push('Die Mappe „' + da.name + '“ gibt es schon — sie wird ergänzt, nicht doppelt angelegt.'); }
+    posten.push({ art: da ? 'ergaenzen' : 'projekt', x: x, p: da, an: true });
+  });
+  (p.ergaenzen || []).forEach(function (x) {
+    var da = x ? impMappe(x.mappe) : null;
+    if (!da) { hinweise.push('Ergänzen: die Mappe „' + impText(x && x.mappe) + '“ gibt es nicht — übersprungen.'); return; }
+    posten.push({ art: 'ergaenzen', x: x, p: da, an: true });
+  });
+  (p.notizen || []).forEach(function (x) {
+    if (!x || (!impText(x.titel).trim() && !impText(x.text, 100000).trim())) { return; }
+    var t = impText(x.text, 100000), da = liste('gedanken').some(function (g) { return g && impName(g.titel) === impName(x.titel) && String(g.text || '') === t; });
+    if (da) { hinweise.push('Die Notiz „' + impText(x.titel) + '“ gibt es schon genauso — übersprungen.'); return; }
+    if (x.bereich && !impBereich(x.bereich)) { hinweise.push('Bereich „' + impText(x.bereich) + '“ gibt es nicht — die Notiz „' + impText(x.titel) + '“ bleibt ohne Bereich.'); }
+    posten.push({ art: 'notiz', x: x, an: true });
+  });
+  (p.aufgaben || []).forEach(function (x) {
+    if (!x || !impText(x.titel).trim()) { return; }
+    var pp = x.mappe ? impMappe(x.mappe) : null;
+    if (x.mappe && !pp) { hinweise.push('Die Mappe „' + impText(x.mappe) + '“ für „' + impText(x.titel) + '“ gibt es nicht — die Aufgabe kommt ohne Mappe ins To-Do.'); }
+    if (impAufgabeDa(x.titel, pp ? pp.id : '')) { hinweise.push('Die Aufgabe „' + impText(x.titel) + '“ ist schon offen — übersprungen.'); return; }
+    posten.push({ art: 'aufgabe', x: x, p: pp, an: true });
+  });
+  return { posten: posten, hinweise: hinweise };
+}
+function importPruefen() {
+  var roh = feld('fImport');
+  try {
+    var p = importLesen(roh), v = importPosten(p), h = spiegelHash(JSON.stringify(p));
+    var e = mappeSatz(EINGANG_ID);
+    IMP = { paket: p, posten: v.posten, hinweise: v.hinweise, hash: h, schon: e && e.pakete && e.pakete[h] ? e.pakete[h] : '' };
+    importVorschau();
+  } catch (f) {
+    fensterAuf('<h3>Von Claude übernehmen</h3><p class="hinweis" style="color:var(--rot)">' + esc(f.message) + '</p>'
+      + '<textarea id="fImport" spellcheck="false" style="min-height:12em;font:13px/1.5 Consolas,monospace">' + esc(roh) + '</textarea>'
+      + '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="importPruefen()">Prüfen</button><button type="button" class="knopf" onclick="fensterZu()">Abbrechen</button></div>');
+  }
+}
+function importZeile(q, i) {
+  var x = q.x, t = '', info = [], tag = '';
+  if (q.art === 'projekt') {
+    var b = impBereich(x.bereich);
+    t = impText(x.name); tag = '<span class="imptag neu">neu</span>';
+    if (b) { info.push(bereichName(b)); }
+    if (impDatum(x.ende)) { info.push('Ende ' + impDatumText(x.ende)); }
+    if (impText(x.zielzustand, 4000).trim()) { info.push('Zielzustand'); }
+    if (x.imPlan) { info.push('im 12-Monats-Plan'); }
+  } else if (q.art === 'ergaenzen') {
+    t = q.p.name; tag = '<span class="imptag dazu">ergänzen</span>';
+    if (impText(x.zielzustand, 4000).trim()) { info.push(String(mappeLesen(q.p).zielzustand || '').trim() ? 'Zielzustand bleibt (schon beschrieben)' : 'Zielzustand'); }
+    if (impDatum(x.ende) && !istDatum(q.p.ende)) { info.push('Ende ' + impDatumText(x.ende)); }
+  } else if (q.art === 'notiz') {
+    t = impText(x.titel) || '(ohne Titel)'; tag = '<span class="imptag neu">Notizblock</span>';
+    var nb = impBereich(x.bereich);
+    var zl = impText(x.text, 100000).split('\n').length;
+    info.push((nb ? bereichName(nb) : 'ohne Bereich') + ' · ' + zl + (zl === 1 ? ' Zeile' : ' Zeilen'));
+  } else {
+    t = impText(x.titel); tag = '<span class="imptag neu">' + (q.p ? 'Aufgabe in „' + esc(q.p.name) + '“' : 'To-Do') + '</span>';
+    var ai = impAufgabeInfo(x); if (ai) { info.push(ai); }
+  }
+  if (q.art === 'projekt' || q.art === 'ergaenzen') {
+    var auf = (Array.isArray(x.aufgaben) ? x.aufgaben : []).filter(function (a) { return a && impText(a.titel).trim() && !(q.p && impAufgabeDa(a.titel, q.p.id)); });
+    var ms = (Array.isArray(x.meilensteine) ? x.meilensteine : []).filter(function (m) { return m && impText(m.titel).trim() && !(q.p && (q.p.meilensteine || []).some(function (y) { return y && impName(y.titel) === impName(m.titel); })); });
+    if (ms.length) { info.push(ms.length + (ms.length === 1 ? ' Meilenstein' : ' Meilensteine')); }
+    if (auf.length) { info.push(auf.length + (auf.length === 1 ? ' Aufgabe' : ' Aufgaben')); }
+    var nz = impText(x.notizen, 100000).trim() ? impText(x.notizen, 100000).split('\n').length : 0;
+    if (nz) { info.push('Notizen (' + nz + (nz === 1 ? ' Zeile)' : ' Zeilen)')); }
+  }
+  return '<button type="button" class="impz' + (q.an ? ' an' : '') + '" onclick="importUm(' + i + ')"><i>' + (q.an ? '✓' : '') + '</i><span><b>' + esc(t) + '</b>' + tag + '<small>' + esc(info.join(' · ')) + '</small></span></button>';
+}
+function importVorschau() {
+  if (!IMP) { return; }
+  var gr = [['projekt', 'Neue Mappen'], ['ergaenzen', 'Ergänzen'], ['notiz', 'Notizblock'], ['aufgabe', 'Aufgaben']], h = '<h3>Von Claude übernehmen</h3>';
+  if (IMP.schon) { h += '<p class="hinweis">Dieses Paket wurde am ' + esc(kurzDatum(IMP.schon)) + ' schon übernommen — was es schon gibt, wird nicht doppelt angelegt.</p>'; }
+  gr.forEach(function (g) {
+    var z = IMP.posten.map(function (q, i) { return q.art === g[0] ? importZeile(q, i) : ''; }).join('');
+    if (z) { h += '<div class="impgr">' + g[1] + '</div>' + z; }
+  });
+  if (!IMP.posten.length) { h += '<p class="hinweis">Nichts zu übernehmen.</p>'; }
+  if (IMP.hinweise.length) { h += '<div class="impgr">Hinweise</div>' + IMP.hinweise.map(function (t) { return '<p class="imphin">' + esc(t) + '</p>'; }).join(''); }
+  var n = IMP.posten.filter(function (q) { return q.an; }).length;
+  h += '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="importUebernehmen()"' + (n ? '' : ' disabled') + '>Übernehmen (' + n + ')</button>'
+    + '<button type="button" class="knopf" onclick="importFenster()">Zurück</button><button type="button" class="knopf" onclick="fensterZu()">Abbrechen</button></div>';
+  fensterAuf(h);
+}
+function importUm(i) { if (IMP && IMP.posten[i]) { IMP.posten[i].an = !IMP.posten[i].an; importVorschau(); } }
+/* Eine Aufgabe in CLIE-Gestalt — wie aufgabeOk */
+function impAufgabeAnlegen(x, p) {
+  var a = { id: neueKennung(), titel: impText(x.titel, 300).replace(/\s+/g, ' ').trim(), beschreibung: impText(x.notiz, 20000), kontext: 'privat', projektId: p ? p.id : null, frist: '', planung: 'backlog', uhrzeit: '',
+            art: 'haupt', wiederholung: null, status: 'offen', erledigtAm: null, zuletztErledigt: null, ablaufSchritt: null, ab: '' };
+  var b = impBereich(x.bereich) || (p ? projektBereich(p) : '');
+  bereichSchreiben(a, b);
+  if (!a.bereich) { a.kontext = p ? (istBeruflich(p) ? 'beruflich' : 'privat') : (x.beruflich ? 'beruflich' : 'privat'); }
+  var w = impWiederholung(x.wiederholung), d = impDatum(x.datum), zeit = /^\d{2}:\d{2}$/.test(String(x.uhrzeit || '')) ? x.uhrzeit : '';
+  if (w) { a.wiederholung = w; a.ab = d || isoDatum(); a.uhrzeit = zeit; }
+  else { a.planung = d || 'backlog'; a.uhrzeit = d ? zeit : ''; }
+  merken('aufgaben', a);
+  if (!w && impDatum(x.frist)) { deadlineSchreiben(a, x.frist); }
+  return a;
+}
+/* Mappe ergänzen — nur dazu: Zielzustand und Ende nur, wenn noch leer */
+function impErgaenzen(p, x) {
+  var n = 0, m = null;
+  (Array.isArray(x.meilensteine) ? x.meilensteine : []).forEach(function (ms) {
+    if (!ms || !impText(ms.titel).trim() || (p.meilensteine || []).some(function (y) { return y && impName(y.titel) === impName(ms.titel); })) { return; }
+    if (!Array.isArray(p.meilensteine)) { p.meilensteine = []; }
+    p.meilensteine.push({ id: 'ms-' + neueKennung(), titel: impText(ms.titel), datum: impDatum(ms.datum), erreicht: false });
+    n++;
+  });
+  if (impDatum(x.ende) && !istDatum(p.ende)) { p.ende = x.ende; n++; }
+  var notiz = impText(x.notizen, 100000).trim();
+  if (notiz && seiteText(p).indexOf(notiz) < 0) { p.flaeche = seiteText(p).trim() ? seiteText(p).replace(/\s+$/, '') + '\n\n' + notiz : notiz; n++; }
+  if (n) { merken('projekte', p); }
+  if (impText(x.zielzustand, 4000).trim() && !String(mappeLesen(p).zielzustand || '').trim()) { m = mappeZumAendern(p); m.zielzustand = impText(x.zielzustand, 4000).trim(); }
+  if (x.imPlan) { m = m || mappeZumAendern(p); m.imPlan = true; }
+  if (m) { merken('mappen', m); }
+  (Array.isArray(x.aufgaben) ? x.aufgaben : []).forEach(function (a) { if (a && impText(a.titel).trim() && !impAufgabeDa(a.titel, p.id)) { impAufgabeAnlegen(a, p); } });
+}
+function importUebernehmen() {
+  if (!IMP) { fensterZu(); return; }
+  var zahl = 0, ersteMappe = '';
+  IMP.posten.forEach(function (q) {
+    if (!q.an) { return; }
+    var x = q.x;
+    if (q.art === 'projekt') {
+      if (impMappe(x.name)) { impErgaenzen(impMappe(x.name), x); zahl++; return; }   /* im selben Paket doppelt */
+      var p = { id: neueKennung(), name: impText(x.name).trim(), kontext: x.beruflich ? 'beruflich' : 'privat', beschreibung: '', start: impDatum(x.start) || isoDatum(), ende: '', status: 'laufend',
+                meilensteine: [], zielzustaende: [], anlagen: [], flaeche: '' };
+      bereichSchreiben(p, impBereich(x.bereich));
+      merken('projekte', p);
+      impErgaenzen(p, x);
+      if (!ersteMappe) { ersteMappe = p.id; }
+    } else if (q.art === 'ergaenzen') {
+      impErgaenzen(q.p, x);
+    } else if (q.art === 'notiz') {
+      var g = { id: neueKennung(), titel: impText(x.titel).trim(), text: impText(x.text, 100000), kontext: x.beruflich ? 'beruflich' : 'privat', ordnung: naechsteOrdnung() };
+      bereichSchreiben(g, impBereich(x.bereich));
+      merken('gedanken', g);
+    } else if (q.art === 'aufgabe') {
+      impAufgabeAnlegen(x, q.p);
+    }
+    zahl++;
+  });
+  var e = mappeSatz(EINGANG_ID) || { id: EINGANG_ID, art: 'eingang', pakete: {} };
+  if (!e.pakete || typeof e.pakete !== 'object') { e.pakete = {}; }
+  e.pakete[IMP.hash] = isoDatum();
+  merken('mappen', e);
+  IMP = null;
+  fensterZu();
+  melde(zahl + (zahl === 1 ? ' Posten' : ' Posten') + ' von Claude übernommen.');
+  zeichne();
+  return zahl;
+}
+
 /* ---------- Kopieren (0.18.0) ----------
    Notiz: als neue Notiz (Duplikat) oder in die Zwischenablage. Projektseite: in die Zwischenablage oder
    als freie Notiz in den Notizblock. Was gerade getippt wird, wird vorher gespeichert. */

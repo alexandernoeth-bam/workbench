@@ -1975,7 +1975,79 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.el('edIn').value = '[] Socken\n[] Schal';
     S.schreibenEnde();
     pruefe(S.finde('gedanken', 'g1').text === 'Davor\n# Packliste\n\n1. Alltagskleidung\n[] Unterhosen\n[] Socken\n[] Schal', 'auch beim Beenden ohne Eingabe-Ereignis: Zeilen bleiben Zeilen');
-    pruefe(/<title>Mappen 0\.18\.1<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.18\.1'/.test(SKRIPT), 'Fassung 0.18.1 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n37. Von Claude übernehmen (0.19.0)');
+  {
+    /* Fehlerart: ein Paket aus dem Chat legt Mappen/Aufgaben/Notizen doppelt an, überschreibt
+       Vorhandenes (Zielzustand, Ende, Notizen), legt Sätze in fremder Gestalt an (CLIE kennt sie nicht),
+       ignoriert die Vorschau (abgewählte Posten), bricht bei kaputtem Paket ohne Hinweis ab oder
+       übernimmt Bereiche, die es nicht gibt. */
+    const b = bestand();
+    b.projekte.filter(p => p.id === 'p-pv')[0].flaeche = 'Angebote vergleichen';
+    b.projekte.filter(p => p.id === 'p-carport')[0].ende = '2026-12-31';
+    b.mappen = (b.mappen || []).filter(m => m.id !== 'mp-p-carport').concat([{ id: 'mp-p-carport', art: 'projekt', projektId: 'p-carport', zielzustand: 'Carport steht' }]);
+    b.aufgaben.push({ id: 'pv1', titel: 'Netzbetreiber anrufen', projektId: 'p-pv', status: 'offen', planung: 'backlog', geaendert: 1 });
+    const sb = mitBestand(b), S = sb.S;
+    S.innerWidth = 2560; S.innerHeight = 1400; S.zeichne();
+    pruefe(/onclick="importFenster\(\)">⇩ Von Claude<\/button>/.test(sb.el('leiste').innerHTML), 'Leiste: „⇩ Von Claude“');
+    const paket = { mappen: 1,
+      projekte: [{ name: 'Hochbeete Garten 2027', bereich: 'haus & projekte', zielzustand: 'Zwei Hochbeete bepflanzt', ende: '2027-05-31', imPlan: true,
+        meilensteine: [{ titel: 'Material bestellt', datum: '2027-03-15' }],
+        aufgaben: [{ titel: 'Maße nehmen', datum: '2026-12-12', uhrzeit: '10:00' }, { titel: 'Angebote Holz', frist: '2027-01-31' }, { titel: 'Gießen', wiederholung: { takt: 'woche', tage: ['Mo', 'Do'] } }],
+        notizen: '## Ideen\n[] Kräuterecke' },
+        { name: 'Carport & Pflaster', zielzustand: 'anders', ende: '2027-06-30', aufgaben: [{ titel: 'Pflastersteine aussuchen' }] }],
+      ergaenzen: [{ mappe: 'PV, Speicher, Wallbox', zielzustand: 'überschreibt nicht', ende: '2027-09-30', aufgaben: [{ titel: 'Netzbetreiber anrufen' }, { titel: 'Wallbox-Förderung prüfen', datum: '2026-12-15' }], notizen: '## Neu\nSpeicher 10 kWh' },
+                  { mappe: 'Gibt es nicht' }],
+      notizen: [{ titel: 'Pflanzplan', bereich: 'Gesundheit', text: '- Tomaten\n- Basilikum' }, { titel: 'Ohne', bereich: 'Quatsch', text: 'x' }],
+      aufgaben: [{ titel: 'Erde bestellen', bereich: 'Haus & Projekte', datum: '2026-12-20' }, { titel: 'In Mappe', mappe: 'Carport & Pflaster' }, { titel: 'Falsche Mappe', mappe: 'Nirgends' }] };
+    S.importFenster('Hier ist das Paket:\n```mappen\n' + JSON.stringify(paket, null, 2) + '\n```\nViel Spaß');
+    pruefe(/<textarea id="fImport"/.test(fenster(sb)), 'Fenster zum Einfügen');
+    sb.el('fImport').value = 'Hier ist das Paket:\n```mappen\n' + JSON.stringify(paket, null, 2) + '\n```\nViel Spaß';
+    S.importPruefen();
+    let f = fenster(sb);
+    pruefe(/Neue Mappen<\/div><button type="button" class="impz an" onclick="importUm\(0\)"><i>✓<\/i><span><b>Hochbeete Garten 2027<\/b><span class="imptag neu">neu<\/span><small>Haus &amp; Projekte · Ende 31\.05\.2027 · Zielzustand · im 12-Monats-Plan · 1 Meilenstein · 3 Aufgaben · Notizen \(2 Zeilen\)/.test(f), 'Vorschau: neue Mappe mit allem, was dazukommt');
+    pruefe(/Die Mappe „Carport &amp; Pflaster“ gibt es schon/.test(f) && /„Gibt es nicht“ gibt es nicht/.test(f) && /Bereich „Quatsch“ gibt es nicht/.test(f) && /für „Falsche Mappe“ gibt es nicht — die Aufgabe kommt ohne Mappe ins To-Do/.test(f), 'Hinweise: schon da, nicht gefunden, unbekannter Bereich');
+    pruefe(/PV, Speicher, Wallbox<\/b><span class="imptag dazu">ergänzen<\/span><small>Zielzustand · Ende 30\.09\.2027 · 1 Aufgabe · Notizen/.test(f), 'Ergänzen: nur, was fehlt (Netzbetreiber ist schon offen)');
+    const iNotiz2 = S.IMP.posten.findIndex(q => q.art === 'notiz' && q.x.titel === 'Ohne');
+    S.importUm(iNotiz2);
+    pruefe(new RegExp('class="impz" onclick="importUm\\(' + iNotiz2 + '\\)"').test(fenster(sb)) && /Übernehmen \(7\)/.test(fenster(sb)), 'abwählen in der Vorschau');
+    const vorher = { p: S.liste('projekte').length, a: S.liste('aufgaben').length, g: S.liste('gedanken').length };
+    S.importUebernehmen();
+    const hb = S.liste('projekte').filter(p => p.name === 'Hochbeete Garten 2027')[0];
+    pruefe(hb && hb.bereich === 'kb-haus' && hb.kontext === 'privat' && hb.status === 'laufend' && hb.start === isoHeute() && hb.ende === '2027-05-31' && Array.isArray(hb.zielzustaende) && hb.flaeche === '## Ideen\n[] Kräuterecke' && hb.meilensteine.length === 1 && hb.meilensteine[0].datum === '2027-03-15' && S.OFFEN['projekte|' + hb.id], 'neue Mappe in CLIE-Gestalt mit Meilenstein und Notizen');
+    const hm = S.mappeSatz('mp-' + hb.id);
+    pruefe(hm && hm.zielzustand === 'Zwei Hochbeete bepflanzt' && hm.imPlan === true, 'Zielzustand und 12-Monats-Plan in der Mappe');
+    const an = t => S.liste('aufgaben').filter(a => a.titel === t)[0];
+    pruefe(an('Maße nehmen').projektId === hb.id && an('Maße nehmen').planung === '2026-12-12' && an('Maße nehmen').uhrzeit === '10:00' && an('Maße nehmen').art === 'haupt' && an('Maße nehmen').bereich === 'kb-haus' && 'zuletztErledigt' in an('Maße nehmen'), 'Aufgabe mit Datum und Uhrzeit, Gestalt wie CLIE');
+    const fu = S.liste('followups').filter(x => x.aufgabeId === an('Angebote Holz').id)[0];
+    pruefe(an('Angebote Holz').planung === 'backlog' && fu && fu.datum === '2027-01-31', 'Frist als Deadline (Follow-up)');
+    pruefe(an('Gießen').wiederholung && an('Gießen').wiederholung.takt === 'woche' && an('Gießen').wiederholung.tage.join() === '1,4' && an('Gießen').planung === 'backlog' && an('Gießen').ab === isoHeute(), 'Routine (Mo, Do)');
+    const pv = S.finde('projekte', 'p-pv');
+    pruefe(S.liste('aufgaben').filter(a => a.titel === 'Netzbetreiber anrufen').length === 1 && an('Wallbox-Förderung prüfen').projektId === 'p-pv', 'Ergänzen: vorhandene Aufgabe nicht doppelt, neue dazu');
+    pruefe(pv.flaeche === 'Angebote vergleichen\n\n## Neu\nSpeicher 10 kWh' && pv.ende === '2027-09-30', 'Notizen angehängt; Ende gesetzt, weil es leer war');
+    pruefe(S.mappeSatz('mp-p-carport').zielzustand === 'Carport steht' && S.finde('projekte', 'p-carport').ende === '2026-12-31', 'Zielzustand und Ende werden nie überschrieben');
+    pruefe(S.liste('projekte').filter(p => p.name === 'Carport & Pflaster').length === 1 && an('Pflastersteine aussuchen').projektId === 'p-carport' && an('In Mappe').projektId === 'p-carport', 'bestehende Mappe über den Namen gefunden — ergänzt, nicht doppelt');
+    const pp = S.liste('gedanken').filter(g => g.titel === 'Pflanzplan')[0];
+    pruefe(pp && pp.text === '- Tomaten\n- Basilikum' && pp.bereich === 'kb-gesundheit' && typeof pp.ordnung === 'number' && !S.liste('gedanken').some(g => g.titel === 'Ohne'), 'Notiz in den Notizblock; abgewählte nicht');
+    pruefe(an('Erde bestellen').projektId === null && an('Erde bestellen').planung === '2026-12-20' && an('Falsche Mappe').projektId === null, 'Aufgaben ohne Mappe ins To-Do');
+    const nach = { p: S.liste('projekte').length, a: S.liste('aufgaben').length };
+    pruefe(nach.p === vorher.p + 1 && nach.a === vorher.a + 8, 'genau eine neue Mappe, acht neue Aufgaben');
+    /* dasselbe Paket noch einmal */
+    S.importFenster(); sb.el('fImport').value = JSON.stringify(paket);
+    S.importPruefen();
+    pruefe(/schon übernommen/.test(fenster(sb)), 'zweites Mal: Hinweis „schon übernommen“');
+    S.importUebernehmen();
+    pruefe(S.liste('projekte').length === nach.p && S.liste('aufgaben').length === nach.a && S.liste('gedanken').filter(g => g.titel === 'Pflanzplan').length === 1 && S.finde('projekte', 'p-pv').flaeche.split('## Neu').length === 2, '… und legt nichts doppelt an');
+    /* kaputt */
+    S.importFenster(); sb.el('fImport').value = '```mappen\n{ "mappen": 1, "projekte": [ }\n```';
+    S.importPruefen();
+    pruefe(/kein gültiges JSON/.test(fenster(sb)) && /<textarea id="fImport"/.test(fenster(sb)), 'kaputtes Paket: verständlicher Hinweis, Text bleibt zum Korrigieren');
+    sb.el('fImport').value = '{ "projekte": [] }'; S.importPruefen();
+    pruefe(/kein Mappen-Paket/.test(fenster(sb)), 'ohne "mappen": 1 — kein Paket');
+    S.fensterZu();
+    pruefe(/<title>Mappen 0\.19\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.19\.0'/.test(SKRIPT), 'Fassung 0.19.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
