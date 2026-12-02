@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.10.2</title>
+<title>Mappen 0.11.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -189,6 +189,11 @@ main{max-width:900px;margin:0 auto;padding:20px 22px 40px}
 .notizen{display:flex;gap:12px;flex-wrap:wrap;margin:4px 0 8px}
 .notizen .nz{position:relative;width:180px;min-height:96px;padding:10px 12px 22px;font:15px/1.3 "Segoe Print","Bradley Hand","Noteworthy",Georgia,serif;box-shadow:0 4px 8px rgba(0,0,0,.2);white-space:pre-wrap;overflow-wrap:anywhere}
 .notizen .nz small{position:absolute;left:12px;bottom:4px;font:600 11px "Segoe UI",sans-serif;color:rgba(0,0,0,.45)}
+.nseite{font:17px/1.55 Georgia,serif;white-space:pre-wrap;overflow-wrap:anywhere;min-height:6em;padding:4px 0 10px;background:repeating-linear-gradient(transparent 0 25.35px,#d9e3ee 25.35px 26.35px) 0 4px}
+.nseite.leer{color:var(--leise);font-style:italic;background:none}
+.nseite a,.nseite .vw{color:#1f4e8c;text-decoration:underline;cursor:pointer}
+.fenster:has(#fSeite){max-width:880px}
+#fSeite{width:100%;min-height:22em;font:16px/1.5 Georgia,serif;padding:8px;border:1px solid #cfc5b2;border-radius:3px;background:#fffef8;box-sizing:border-box}
 .notizen .nz button{position:absolute;right:6px;bottom:3px;border:0;background:none;color:rgba(0,0,0,.45);cursor:pointer}
 .akte:hover{z-index:9 !important}
 .akte .aktedeckel{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;width:100%;height:100%;border:0;border-radius:3px;padding:34px 18px 18px;text-align:left;cursor:pointer;
@@ -229,6 +234,8 @@ main{max-width:900px;margin:0 auto;padding:20px 22px 40px}
 .tz .dl,.tz .rt{flex:0 0 16px;text-align:center;color:#8a4f00;font:700 14px "Segoe UI",sans-serif}
 .tz .rt{color:#5b6e58}
 .heute .hinweis2,.todo .hinweis2{margin:6px 14px 0;font-size:12px;color:var(--leise)}
+.heute .hinweis2.ue{color:var(--rot)}
+.todo .ueber{display:flex;align-items:center;justify-content:space-between;width:calc(100% - 28px);margin:2px 14px 8px;padding:6px 10px;border-radius:6px;background:#fbe3df;border:1px solid #e9b4ab;color:#8f2a20;font:600 13px "Segoe UI",sans-serif;cursor:pointer;text-align:left}
 .heute .hinweis2 button{font-size:12px;background:none;border:1px solid #cfc5b2;border-radius:10px;padding:1px 9px;cursor:pointer;color:var(--tinte)}
 .todo{background:#fffdf6;border-radius:2px;position:relative;padding:16px 0 0;overflow:hidden;display:flex;flex-direction:column}
 .todoliste{flex:1;min-height:0;overflow-y:auto;padding-bottom:8px}
@@ -454,7 +461,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.10.2';
+var APP_VERSION = '0.11.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -1509,7 +1516,16 @@ function zettelAlsNotiz(zid, mid) {
   var z = finde('zettel', zid);
   if (!z) { fensterZu(); return; }
   var p = finde('projekte', mid);
-  var m = p ? mappeZumAendern(p) : sonderMappeZumAendern(mid);
+  if (p) {
+    /* seit 0.11.0: bei Projekten auf die Projektseite — dieselbe Seite wie in CLIE (Memo Pad) */
+    seiteAnhaengen(p, String(z.text || '').trim().slice(0, 2000));
+    entfernen('zettel', zid);
+    fensterZu();
+    melde('Als Notiz auf die Seite von „' + p.name + '“ geschrieben.');
+    zeichne();
+    return;
+  }
+  var m = sonderMappeZumAendern(mid);
   if (!Array.isArray(m.notizen)) { m.notizen = []; }
   m.notizen.push({ id: 'nz-' + neueKennung(), text: String(z.text || '').trim().slice(0, 2000), farbe: z.farbe || ZETTEL_FARBEN[0], datum: isoDatum() });
   merken('mappen', m);
@@ -1526,6 +1542,61 @@ function notizenHtml(m, mid) {
     return '<div class="nz" style="background:' + esc(n.farbe || ZETTEL_FARBEN[0]) + '">' + esc(n.text || '') + '<small>vom Tisch · ' + esc(istDatum(n.datum) ? kurzDatum(n.datum) : '') + '</small>'
       + '<button type="button" onclick="notizWegFrage(\'' + esc(mid) + '\',\'' + esc(n.id) + '\')" aria-label="Notiz entfernen">✕</button></div>';
   }).join('') + '</div>';
+}
+/* ---------- Notizen einer Projektmappe (0.11.0) ----------
+   Die Seite ist das Feld „flaeche“ des Projekts — derselbe Text, den CLIE im Memo Pad als Projektseite zeigt.
+   Verweise aus CLIE ([[projekt:id|Name]] und Links) bleiben im Text, wie sie sind; gelesen werden sie als Name. */
+function seiteText(p) { return String((p && p.flaeche) || ''); }
+function seiteVerweisHtml(p, m) {
+  var t = seiteText(p).trim(), alt = (m && Array.isArray(m.notizen) ? m.notizen.filter(function (n) { return n && n.id; }) : []).length;
+  var erste = t ? seiteLesbar(t.split('\n')[0]).slice(0, 80) : 'Noch leer';
+  var unter = t ? (t.split('\n').length + ' Zeilen · auch in CLIE (Memo Pad)') : 'Dieselbe Seite wie in CLIE (Memo Pad)';
+  if (alt) { unter += ' · ' + alt + (alt === 1 ? ' Zettel' : ' Zettel'); }
+  return '<button type="button" class="verweis" onclick="reiterWahl(\'notizen\')"><span class="ord"></span><span><b>' + esc(erste) + '</b><small>' + esc(unter) + '</small></span><span class="pf">Notizen ›</span></button>';
+}
+function seiteLesbar(t) { return String(t || '').replace(/\[\[(projekt|ziel|flaeche|aufgabe|notiz):[A-Za-z0-9:_-]{1,40}\|([^\]]{0,80})\]\]/g, '$2'); }
+function seiteHtmlText(t) {
+  var re = /\[\[(projekt|ziel|flaeche|aufgabe|notiz):([A-Za-z0-9:_-]{1,40})\|([^\]]{0,80})\]\]|\[([^\]]{1,200})\] ?\((https:\/\/[^\s)]+)\)|(https:\/\/[^\s]+)/g;
+  var o = '', ab = 0, x;
+  while ((x = re.exec(t))) {
+    o += esc(t.slice(ab, x.index));
+    if (x[1]) {
+      var ruf = x[1] === 'projekt' && finde('projekte', x[2]) ? 'mappeOeffnen(\'' + esc(x[2]) + '\')' : (x[1] === 'aufgabe' && finde('aufgaben', x[2]) ? 'aufgabeFenster(\'\',\'' + esc(x[2]) + '\')' : '');
+      o += ruf ? '<span class="vw" onclick="' + ruf + '">' + esc(x[3]) + '</span>' : esc(x[3]);
+    } else {
+      var url = x[5] || x[6];
+      o += '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(x[4] || url) + '</a>';
+    }
+    ab = re.lastIndex;
+  }
+  return o + esc(t.slice(ab));
+}
+function seiteHtml(p) {
+  var m = mappeLesen(p), t = seiteText(p), h = '<div class="lbl" style="margin-top:0">Notizen · ' + esc(p.name) + '</div>';
+  h += t.trim() ? '<div class="nseite" ondblclick="seiteBearbeiten(\'' + esc(p.id) + '\')">' + seiteHtmlText(t) + '</div>' : '<div class="nseite leer">Noch nichts notiert.</div>';
+  if (!istArchiviert(p)) { h += '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="seiteBearbeiten(\'' + esc(p.id) + '\')">Bearbeiten …</button></div>'; }
+  h += notizenHtml(m, p.id);
+  return h + '<p class="hinweis">Das ist dieselbe Seite wie die Projektseite in CLIE (Memo Pad).</p>';
+}
+/* Bearbeiten im Fenster — dort überschreibt ein Abgleich im Hintergrund nichts, was gerade getippt wird */
+function seiteBearbeiten(id) {
+  var p = finde('projekte', id);
+  if (!p) { return; }
+  fensterAuf('<h3>Notizen · ' + esc(p.name) + '</h3><textarea id="fSeite" spellcheck="true">' + esc(seiteText(p)) + '</textarea>' + knopfreihe('seiteOk(\'' + esc(p.id) + '\')'));
+}
+function seiteOk(id) {
+  var p = finde('projekte', id);
+  if (!p) { fensterZu(); return; }
+  var neu = feld('fSeite').replace(/\r\n/g, '\n');
+  if (neu !== seiteText(p)) { p.flaeche = neu.slice(0, 100000); merken('projekte', p); melde('Notizen gespeichert.'); }
+  fensterZu();
+  zeichne();
+}
+function seiteAnhaengen(p, text) {
+  if (!p || !text) { return; }
+  var alt = seiteText(p).replace(/\s+$/, '');
+  p.flaeche = (alt ? alt + '\n\n' : '') + kurzDatum(isoDatum()) + ': ' + text;
+  merken('projekte', p);
 }
 function notizWegFrage(mid, nid) {
   fensterAuf('<h3>Notiz entfernen?</h3><div class="knopfreihe"><button type="button" class="knopf voll" style="background:var(--rot);border-color:var(--rot)" onclick="notizWeg(\'' + esc(mid) + '\',\'' + esc(nid) + '\')">Entfernen</button>'
@@ -1616,7 +1687,8 @@ function aufgabenHeute(is) {
   return liste('aufgaben').filter(function (a) {
     if (!a || !a.id || a.wiederholung || !aufgabePasst(a)) { return false; }
     if (a.status === 'erledigt') { return a.erledigtAm === is; }
-    return istDatum(a.planung) && a.planung <= is;
+    /* seit 0.10.3 nur, was für heute geplant ist — Überfälliges steht im To-Do */
+    return istDatum(a.planung) && a.planung === is;
   }).sort(function (a, b) {
     return (a.status === 'erledigt' ? 1 : 0) - (b.status === 'erledigt' ? 1 : 0) || String(a.uhrzeit || '99').localeCompare(String(b.uhrzeit || '99'))
       || String(a.titel || '').localeCompare(String(b.titel || ''));
@@ -1650,9 +1722,10 @@ function heuteHtml() {
     }).join('');
   }
   h += '<h4>Heute erledigen' + (katGewaehlt() ? ' · ' + esc(bereichName(katGewaehlt())) : '') + '<button type="button" onclick="aufgabeFenster(\'\',\'\',\'' + is + '\')">+ Aufgabe</button></h4>' + (au.length ? au.map(function (a) {
-    var r = a.status !== 'erledigt' && a.planung < is ? '<small class="ue">seit ' + esc(kurzDatum(a.planung)) + '</small>' : (a.uhrzeit ? '<small>' + esc(a.uhrzeit) + '</small>' : '');
-    return aufgabeZeileHtml(a, r + aufgabeMarke(a));
+    return aufgabeZeileHtml(a, (a.uhrzeit ? '<small>' + esc(a.uhrzeit) + '</small>' : '') + aufgabeMarke(a));
   }).join('') : '<p class="hinweis2">Für heute ist nichts geplant.</p>');
+  var ue = ueberfaelligeAufgaben().length;
+  if (ue) { h += '<p class="hinweis2 ue">' + ue + (ue === 1 ? ' überfällige steht' : ' überfällige stehen') + ' im To-Do</p>'; }
   return h;
 }
 
@@ -1714,6 +1787,26 @@ function todoAlle() {
     return true;
   });
 }
+/* Überfällig (0.10.3): einmalige Aufgaben, offen, geplant vor heute — im Privat/Beruf-Filter und der gewählten Kategorie.
+   Routinen sind nie überfällig: sie stehen mit ihrem nächsten offenen Tag (ab heute) darin. */
+function ueberfaelligeAufgaben() {
+  var h = isoDatum();
+  return liste('aufgaben').filter(function (a) {
+    return a && a.id && !a.wiederholung && a.status !== 'erledigt' && aufgabePasst(a) && istDatum(a.planung) && a.planung < h;
+  });
+}
+function ueberfaelligHinweisHtml(z) {
+  var n = ueberfaelligeAufgaben().length;
+  if (!n || (z.tab === 'datum' && z.datum === 'ueber')) { return ''; }
+  return '<button type="button" class="ueber" onclick="ueberfaelligZeigen()"><span>⚠ ' + n + ' überfällig</span><span>anzeigen ›</span></button>';
+}
+function ueberfaelligZeigen() {
+  var v = pultLesen();
+  v.todoTab = 'datum';
+  v.todoDatum = 'ueber';
+  pultSchreiben(v);
+  zeichne();
+}
 function todoSortieren(l, art) {
   var dat = function (x) { return todoDatumVon(x) || '9999-99-99'; };
   return l.slice().sort(function (a, b) {
@@ -1770,14 +1863,14 @@ function todoListeHtml(z) {
       if (z.datum === 'woche' && erl) { return false; }
       if (z.datum === 'ueber') { return d < h && !erl; }
       if (z.datum === 'alle') { return true; }
+      /* Überfälliges nicht mehr unter heute — dafür steht oben der Hinweis (0.10.3) */
+      if (d < h && !erl) { return false; }
       return d <= bis;
     });
     if (!l.length) { return o + '<p class="hinweis2">Nichts mit diesem Datum.</p>'; }
     var gruppen = {}, reihe = [];
     todoSortieren(l, 'datum').forEach(function (a) {
-      var d = todoDatumVon(a), erl = !a.wiederholung && a.status === 'erledigt';
-      /* eine verpasste Planung steht still unter heute — wie in CLIE */
-      var k = (d < h && !erl) ? h : d;
+      var k = todoDatumVon(a);
       if (!gruppen[k]) { gruppen[k] = []; reihe.push(k); }
       gruppen[k].push(a);
     });
@@ -1829,7 +1922,7 @@ function wocheHtml(z) {
 function todoHtml() {
   var z = todoZustand();
   var neuDatum = (z.tab === 'datum' && z.datum !== 'ueber') ? isoDatum() : '';
-  return '<div class="todoliste">' + (katGewaehlt() ? '<h4>To-Do · ' + esc(bereichName(katGewaehlt())) + '</h4>' : '') + todoListeHtml(z) + '</div>'
+  return '<div class="todoliste">' + (katGewaehlt() ? '<h4>To-Do · ' + esc(bereichName(katGewaehlt())) + '</h4>' : '') + ueberfaelligHinweisHtml(z) + todoListeHtml(z) + '</div>'
     + '<div class="tfuss"><div class="tknoepfe"><button type="button" onclick="aufgabeFenster(\'\',\'\',\'' + neuDatum + '\')">Neu</button>'
     + '<button type="button" onclick="todoDetails()">Details…</button><button type="button" onclick="showFenster()">Show…</button></div>'
     + '<div class="ttabs">' + TODO_TABS.map(function (t) {
@@ -2064,13 +2157,18 @@ function ordnerHtml() {
   if (istDokId(mp.id)) { return dokOrdnerHtml(); }
   var p = finde('projekte', mp.id);
   if (!p) { return '<p class="leer">Diese Mappe gibt es nicht mehr. <button type="button" class="knopf" onclick="zumRegal()">Zum Regal</button></p>'; }
-  var reiter = [['deckblatt', 'Deckblatt'], ['aufgaben', 'Aufgaben'], ['dokumente', 'Dokumente']];
+  var reiter = [['deckblatt', 'Deckblatt'], ['aufgaben', 'Aufgaben'], ['notizen', 'Notizen'], ['dokumente', 'Dokumente']];
   if (!reiter.some(function (r) { return r[0] === mp.reiter; })) { mp.reiter = 'deckblatt'; }
+  var blatt = function () {
+    if (mp.reiter === 'aufgaben') { return aufgabenHtml(p); }
+    if (mp.reiter === 'notizen') { return seiteHtml(p); }
+    return mp.reiter === 'dokumente' ? dokumenteHtml(mappeLesen(p), p.name) : deckblattHtml(p);
+  };
   if (istQuer()) {
-    var rechts = mp.reiter === 'aufgaben' ? aufgabenHtml(p) : (mp.reiter === 'dokumente' ? dokumenteHtml(mappeLesen(p), p.name) : deckblattHtml(p));
+    var rechts = blatt();
     return ordnerDoppel(deckelHtml(mappeLesen(p), p.name), rechts, reiter, mp.reiter, farbeVon(projektBereich(p)));
   }
-  var inner = mp.reiter === 'aufgaben' ? aufgabenHtml(p) : (mp.reiter === 'dokumente' ? dokumenteHtml(mappeLesen(p), p.name) : deckblattHtml(p));
+  var inner = blatt();
   return ordnerRahmen(inner, mp.reiter === 'deckblatt', reiter, farbeVon(projektBereich(p)));
 }
 
@@ -2156,7 +2254,7 @@ function deckblattHtml(p) {
     + (String(m.zielzustand || '').trim() ? '<div class="ziel">' + esc(m.zielzustand) + '</div>' : '<div class="ziel leer">Noch nicht beschrieben — „Bearbeiten …“</div>');
   h += '<div class="lbl">Verlauf</div>' + zeitstrahlHtml(p, 'projekte');
   h += '<div class="lbl">Gehört zu</div>' + gehoertZuHtml(m);
-  h += notizenHtml(m, p.id);
+  h += '<div class="lbl">Notizen</div>' + seiteVerweisHtml(p, m);
   h += '<div class="lbl">Dokumente</div>' + dokVerweisHtml(m);
   h += '<div class="knopfreihe">';
   if (istArchiviert(p)) {

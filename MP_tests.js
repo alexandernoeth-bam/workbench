@@ -784,7 +784,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/Aufgaben · /.test(h.slice(h.indexOf('class="blatt rechts"'))) && /class="deckel"/.test(h.slice(0, h.indexOf('class="bund"'))), 'Aufgaben rechts — der Aktendeckel bleibt links');
     sb.S.reiterWahl('dokumente');
     h = inhalt(sb);
-    pruefe(/class="deckel"/.test(h.slice(0, h.indexOf('class="bund"'))) && /Schlüsseldokumente/.test(h.slice(h.indexOf('class="blatt rechts"'))) && /class="t2 an"[^>]*>Dokumente/.test(h), 'Trennblatt Dokumente rechts — der Aktendeckel bleibt links');
+    pruefe(/class="deckel"/.test(h.slice(0, h.indexOf('class="bund"'))) && /Schlüsseldokumente/.test(h.slice(h.indexOf('class="blatt rechts"'))) && /class="t\d an"[^>]*>Dokumente/.test(h), 'Trennblatt Dokumente rechts — der Aktendeckel bleibt links');
     sb.S.mappeOeffnen('mp-plan');
     h = inhalt(sb);
     pruefe(/class="spread"/.test(h) && /class="deckel"/.test(h.slice(0, h.indexOf('class="bund"'))) && /Meilensteine/.test(h.slice(h.indexOf('class="blatt rechts"'))), 'Plan als Doppelseite: Aktendeckel und Deckblatt');
@@ -995,7 +995,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     /* Heute */
     const heute = (inhalt(sb).match(/<section class="heute">[\s\S]*?<\/section>/) || [''])[0];
     pruefe(/Jour fixe QM/.test(heute) && !/>Morgen</.test(heute), 'Heute: die Outlook-Termine von heute, nicht die von morgen');
-    pruefe(/Heute geplant/.test(heute) && /Liegengeblieben/.test(heute) && /seit /.test(heute) && /Heute erledigt/.test(heute), 'Heute: Geplantes, Liegengebliebenes (mit „seit“) und heute Erledigtes');
+    pruefe(/Heute geplant/.test(heute) && !/Liegengeblieben/.test(heute) && /1 überfällige steht im To-Do/.test(heute) && /Heute erledigt/.test(heute), 'Heute: Geplantes und heute Erledigtes; Liegengebliebenes nur als Hinweis (seit 0.10.3)');
     pruefe(!/Routine heute/.test(heute) && !/Später ohne Datum/.test(heute), 'Heute: keine Routinen, nichts Ungeplantes');
     pruefe(/⧗/.test(heute) || /Deadlines/.test(heute), 'Heute: Deadlines der nächsten Tage');
     sb.S.filterSetzen('privat');
@@ -1250,9 +1250,9 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/<div class="tfuss"><div class="tknoepfe"><button[^>]*>Neu<\/button><button[^>]*todoDetails\(\)[^>]*>Details…<\/button><button[^>]*showFenster\(\)[^>]*>Show…<\/button>/.test(todo()), 'Fußzeile: Neu · Details… · Show…');
     pruefe((todo().match(/<div class="ttabs">([\s\S]*?)<\/div>/) || ['', ''])[1].replace(/<[^>]+>/g, '|').split('|').filter(Boolean).join(' ') === 'Datum Kategorie Alle Woche', 'Reiter: Datum · Kategorie · Alle · Woche');
     /* Datum */
-    pruefe(/▼ Diese Woche/.test(todo()) && /Heute dran/.test(todo()) && /Vorgestern liegengeblieben/.test(todo()) && !/In zehn Tagen/.test(todo()) && !/Ohne Datum/.test(todo()), 'Datum · Diese Woche: Geplantes bis Sonntag, Liegengebliebenes, nichts ohne Datum');
+    pruefe(/▼ Diese Woche/.test(todo()) && /Heute dran/.test(todo()) && /⚠ 1 überfällig/.test(todo()) && !/Vorgestern liegengeblieben/.test(todo()) && !/In zehn Tagen/.test(todo()) && !/Ohne Datum/.test(todo()), 'Datum · Diese Woche: Geplantes bis Sonntag, Überfälliges nur als Hinweis (seit 0.10.3), nichts ohne Datum');
     const heuteGruppe = (todo().match(/· heute<\/div>([\s\S]*?)(<div class="gr">|<\/div><div class="tfuss">)/) || ['', ''])[1];
-    pruefe(/Vorgestern liegengeblieben/.test(heuteGruppe) && /Heute dran/.test(heuteGruppe) && /Morgenroutine/.test(heuteGruppe), 'Liegengebliebenes und die Routine von heute stehen unter „heute“');
+    pruefe(/Heute dran/.test(heuteGruppe) && /Morgenroutine/.test(heuteGruppe), 'Geplantes und die Routine von heute stehen unter „heute“');
     sb.S.todoSetzen('todoDatum', 'ueber');
     pruefe(/▼ Überfällig/.test(todo()) && /Vorgestern liegengeblieben/.test(todo()) && !/Heute dran/.test(todo()), 'Datum · Überfällig');
     sb.S.todoSetzen('todoDatum', 'alle');
@@ -1414,7 +1414,90 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/class="tisch offen"/.test(inhalt(sb)), 'am breiten Bildschirm bleibt alles daneben stehen');
     sb.S.innerWidth = 820; sb.S.innerHeight = 1180; sb.S.zeichne();
     pruefe(/class="ordner|class="spread"/.test(inhalt(sb)) && !/class="tisch/.test(inhalt(sb)), 'hochkant wie bisher');
-    pruefe(/<title>Mappen 0\.10\.2<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.10\.2'/.test(SKRIPT), 'Fassung 0.10.2 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n27. Heute nur heute, To-Do mit Hinweis „überfällig“ (0.10.3)');
+  {
+    /* Fehlerart: Heute füllt sich mit Liegengebliebenem; Überfälliges taucht in
+       „Diese Woche“/„Heute“ unter heute auf oder wird bei anderen Reitern übersehen;
+       Routinen zählen fälschlich als überfällig; der Filter Privat/Beruf/Kategorie wird ignoriert. */
+    const b = bestand();
+    const h0 = isoHeute(), wt = new Date().getDay();
+    b.aufgaben.push({ id: 'u1', titel: 'Heute dran', projektId: 'p-carport', status: 'offen', planung: h0, geaendert: 10 },
+                    { id: 'u2', titel: 'Vorgestern liegengeblieben', bereich: 'kb-haus', kontext: 'privat', status: 'offen', planung: plus(h0, -2), geaendert: 10 },
+                    { id: 'u3', titel: 'Letzte Woche liegengeblieben', bereich: 'kb-arbeit', kontext: 'beruflich', status: 'offen', planung: plus(h0, -8), geaendert: 10 },
+                    { id: 'u4', titel: 'Gestern erledigt', kontext: 'privat', status: 'erledigt', erledigtAm: plus(h0, -1), planung: plus(h0, -1), geaendert: 10 },
+                    { id: 'u5', titel: 'Routine von gestern', kontext: 'privat', status: 'offen', planung: 'backlog', wiederholung: { takt: 'woche', intervall: 1, tage: [(wt + 6) % 7] }, ab: plus(h0, -30), geaendert: 10 },
+                    { id: 'u6', titel: 'Morgen dran', kontext: 'privat', status: 'offen', planung: plus(h0, 1), geaendert: 10 });
+    const sb = mitBestand(b);
+    sb.S.innerWidth = 2560; sb.S.innerHeight = 1400; sb.S.zeichne();
+    const teil = (k) => (inhalt(sb).match(new RegExp('<section class="' + k + '">[\\s\\S]*?<\\/section>')) || [''])[0];
+    pruefe(sb.S.ueberfaelligeAufgaben().map(a => a.id).sort().join(',') === 'u2,u3', 'überfällig: nur offene einmalige vor heute — keine Routine, nichts Erledigtes');
+    let heute = teil('heute');
+    pruefe(/Heute dran/.test(heute) && !/liegengeblieben/.test(heute) && !/>seit /.test(heute), 'Heute: nur das für heute Geplante, kein „seit …“');
+    pruefe(/<p class="hinweis2 ue">2 überfällige stehen im To-Do<\/p>/.test(heute), 'Heute: kleiner Hinweis auf die Überfälligen');
+    let todo = teil('todo');
+    pruefe(/<button type="button" class="ueber" onclick="ueberfaelligZeigen\(\)"><span>⚠ 2 überfällig<\/span><span>anzeigen ›<\/span><\/button>/.test(todo), 'To-Do · Diese Woche: Hinweis „⚠ 2 überfällig · anzeigen ›“');
+    pruefe(!/liegengeblieben/.test(todo) && /Heute dran/.test(todo), 'Diese Woche: Überfälliges nicht mehr unter heute');
+    ['heute', '7'].forEach(d => {
+      sb.S.todoSetzen('todoDatum', d); todo = teil('todo');
+      pruefe(/⚠ 2 überfällig/.test(todo) && !/liegengeblieben/.test(todo), 'Datum · ' + d + ': Hinweis da, Überfälliges nicht in der Liste');
+    });
+    ['kategorie', 'alle', 'woche'].forEach(t => {
+      sb.S.todoTab(t);
+      pruefe(/⚠ 2 überfällig/.test(teil('todo')), 'Reiter ' + t + ': Hinweis steht auch hier');
+    });
+    sb.S.todoTab('alle');
+    pruefe(/Vorgestern liegengeblieben<\/span><small class="ue">/.test(teil('todo')), 'Alle: Überfälliges bleibt in der Liste, Datum rot');
+    sb.S.ueberfaelligZeigen();
+    const z = sb.S.todoZustand(); todo = teil('todo');
+    pruefe(z.tab === 'datum' && z.datum === 'ueber' && /▼ Überfällig/.test(todo) && !/class="ueber"/.test(todo) && /Vorgestern liegengeblieben/.test(todo) && /Letzte Woche liegengeblieben/.test(todo), '„anzeigen ›“ wechselt zu Datum · Überfällig — dort ohne Hinweis');
+    sb.S.filterSetzen('privat');
+    pruefe(sb.S.ueberfaelligeAufgaben().length === 1 && /1 überfällige steht im To-Do/.test(teil('heute')), 'Filter Privat: nur die private zählt (Einzahl)');
+    sb.S.filterSetzen('alle'); sb.S.katSetzen('kb-arbeit'); sb.S.todoSetzen('todoDatum', 'woche');
+    pruefe(/⚠ 1 überfällig/.test(teil('todo')), 'Kategorie Arbeit: nur die berufliche zählt');
+    sb.S.katSetzen('');
+    ['u2', 'u3'].forEach(id => { sb.S.finde('aufgaben', id).planung = h0; });
+    sb.S.zeichne();
+    pruefe(!/class="ueber"/.test(teil('todo')) && !/hinweis2 ue/.test(teil('heute')), 'nichts überfällig: kein Hinweis');
+  }
+
+  /* ============================================================ */
+  console.log('\n28. Notizen der Projektmappe = Projektseite aus CLIE (0.11.0)');
+  {
+    /* Fehlerart: Mappen und CLIE schreiben Notizen an verschiedene Stellen; die Projektseite
+       aus CLIE (Feld flaeche) fehlt in Mappen oder wird beim Speichern verstümmelt; Verweise
+       aus CLIE gehen verloren; ein Haftzettel landet bei Projekten neben statt auf der Seite;
+       alte Zettel-Notizen verschwinden (keine Reparatur von außen). */
+    const b = bestand();
+    const pv = b.projekte.filter(p => p.id === 'p-pv')[0];
+    pv.flaeche = 'Angebote vergleichen\nsiehe [[projekt:p-carport|Carport]] und https://example.org/datenblatt\n[] Netzbetreiber anrufen';
+    b.mappen = (b.mappen || []).filter(m => m.id !== 'mp-p-pv').concat([{ id: 'mp-p-pv', art: 'projekt', projektId: 'p-pv', notizen: [{ id: 'nz-alt', text: 'Alter Zettel', farbe: '#fff59d', datum: '2026-11-30' }] }]);
+    const sb = mitBestand(b);
+    sb.S.innerWidth = 820; sb.S.innerHeight = 1180;
+    sb.S.mappeOeffnen('p-pv');
+    let h = inhalt(sb);
+    pruefe(/<button type="button" class="t\d"[^>]*reiterWahl\('notizen'\)">Notizen<\/button>/.test(h), 'Projektmappe hat das Trennblatt „Notizen“');
+    pruefe(/reiterWahl\('notizen'\)"><span class="ord"><\/span><span><b>Angebote vergleichen<\/b><small>3 Zeilen · auch in CLIE \(Memo Pad\) · 1 Zettel/.test(h) && !/class="notizen"/.test(h), 'Deckblatt: Verweis mit erster Zeile statt der Zettel selbst');
+    sb.S.reiterWahl('notizen'); h = inhalt(sb);
+    pruefe(/<div class="nseite"[^>]*>Angebote vergleichen\nsiehe <span class="vw" onclick="mappeOeffnen\('p-carport'\)">Carport<\/span> und <a href="https:\/\/example\.org\/datenblatt"/.test(h), 'Seite: Text aus CLIE, Verweis als Name (öffnet die Mappe), Link klickbar');
+    pruefe(/Alter Zettel/.test(h) && /class="notizen"/.test(h), 'alte Zettel-Notizen bleiben sichtbar');
+    sb.S.seiteBearbeiten('p-pv');
+    pruefe(/\[\[projekt:p-carport\|Carport\]\]/.test(fenster(sb)), 'Bearbeiten im Fenster mit dem Rohtext samt Verweis');
+    sb.el('fSeite').value = pv.flaeche + '\nNeu aus Mappen';
+    sb.S.seiteOk('p-pv');
+    const p2 = sb.S.finde('projekte', 'p-pv');
+    pruefe(p2.flaeche.indexOf('[[projekt:p-carport|Carport]]') > 0 && /Neu aus Mappen$/.test(p2.flaeche) && sb.S.OFFEN['projekte|p-pv'], 'gespeichert im Projekt (flaeche) — Verweise unverändert, zum Abgleich vorgemerkt');
+    pruefe(p2.name && p2.status && Array.isArray(p2.meilensteine), 'übrige Felder des Projekts bleiben');
+    const vor = p2.geaendert; sb.S.seiteBearbeiten('p-pv'); sb.S.seiteOk('p-pv');
+    pruefe(sb.S.finde('projekte', 'p-pv').geaendert === vor, 'ohne Änderung wird nichts geschrieben');
+    sb.S.zettelNeu('#c5e1a5');
+    const zt = sb.S.liste('zettel')[0];
+    sb.S.zettelText(zt.id, 'Wallbox-Förderung prüfen');
+    sb.S.zettelAlsNotiz(zt.id, 'p-pv');
+    pruefe(/\n\n\d\d\.\d\d\.: Wallbox-Förderung prüfen$/.test(sb.S.finde('projekte', 'p-pv').flaeche) && !sb.S.finde('zettel', zt.id) && sb.S.mappeSatz('mp-p-pv').notizen.length === 1, 'Haftzettel als Notiz: mit Datum ans Ende der Projektseite, nicht mehr als eigener Zettel');
+    pruefe(/<title>Mappen 0\.11\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.11\.0'/.test(SKRIPT), 'Fassung 0.11.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
