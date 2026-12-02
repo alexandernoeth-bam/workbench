@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.7.0</title>
+<title>Mappen 0.8.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -103,7 +103,7 @@ main{max-width:900px;margin:0 auto;padding:20px 22px 40px}
 .eintrag small.frist{color:#8a4f00}
 .rblatt .zeile0{height:32px;border-bottom:1px solid #dfe6ee}
 .rblatt h3{border-bottom:1px solid #dfe6ee}
-@media (max-width:1300px){.tisch{grid-template-columns:minmax(0,.9fr) minmax(0,1fr) minmax(0,1.1fr) 290px;gap:14px;padding:16px}.tisch.offen{grid-template-columns:minmax(0,1fr) 290px}.heute .tz small.p{display:none}}
+@media (max-width:1300px){.heute .tz small.p,.todo .tz small.p{display:none}}
 @media (max-width:640px){.pult{flex-direction:column}.register{flex-basis:auto;width:100%}.obenauf{min-height:260px}}
 .archiv{display:flex;align-items:flex-end;gap:10px;padding:0 10px;min-height:92px;overflow-x:auto}
 .karton{flex:0 0 118px;height:78px;background:linear-gradient(#d9c29a,#c8ae83);border-radius:2px;position:relative;border:0;padding:0;cursor:pointer;box-shadow:1px 2px 3px rgba(0,0,0,.25)}
@@ -121,30 +121,50 @@ main{max-width:900px;margin:0 auto;padding:20px 22px 40px}
 .z1:last-child{border-bottom:0}
 .z1 span:last-child{color:var(--leise);white-space:nowrap}
 
-/* ---------- Schreibtisch im Querformat (0.7.0) ---------- */
-.tisch{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1fr) minmax(0,1.15fr) 330px;grid-auto-rows:auto;gap:18px;align-items:start;
-  margin:-20px -28px -30px;padding:20px 24px 30px;min-height:calc(100vh - 56px);background:#8a6a47;
+/* ---------- Schreibtisch im Querformat (0.7.0, Aufteilung seit 0.8.0) ----------
+   Ausgangspunkt sind die drei Akten in A4 (1 : 1,414). Ihre Größe rechnet tischMasse() aus dem
+   Fenster aus; untere Reihe = Höhe einer Akte, obere = halb so hoch. Spalten: Akten | Register
+   und Ablage | Heute und To-Do. */
+.tisch{display:grid;grid-template-columns:var(--akb) var(--ab) minmax(0,1fr);grid-template-rows:var(--r1) var(--r2);gap:var(--g);align-content:start;
+  margin:-20px -28px -30px;padding:var(--pad);min-height:calc(100vh - 56px);background:#8a6a47;
   background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 3px,transparent 3px 11px),repeating-linear-gradient(90deg,rgba(0,0,0,.04) 0 1px,transparent 1px 37px)}
-.tisch.offen{grid-template-columns:minmax(0,1fr) 330px}
-.tischlinks{min-width:0}
-.tischrechts{display:flex;flex-direction:column;gap:16px;position:sticky;top:70px}
-.tisch .wandkarte{grid-column:1 / 4}
-.tisch > *{box-shadow:0 6px 14px rgba(0,0,0,.35)}
-.tisch > .register,.tisch > .tischlinks,.tisch > .tischrechts{box-shadow:none}
-.wandkarte{background:#f3eee2;border-radius:3px;padding:10px 16px 12px;position:relative}
-.wandkarte:before,.wandkarte:after{content:"";position:absolute;top:-6px;width:14px;height:14px;border-radius:50%;background:#b2432f;box-shadow:0 2px 3px rgba(0,0,0,.4)}
-.wandkarte:before{left:18px}.wandkarte:after{right:18px}
-.wandkarte h3{margin:0 0 2px;font:600 16px Georgia,serif;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
-.wandkarte h3 small{font:400 12.5px "Segoe UI",sans-serif;color:var(--leise)}
-.kinhalt{display:flex;gap:16px;align-items:flex-start}
-.kinhalt svg{flex:1;min-width:0;height:auto}
+.tisch > *{min-width:0;min-height:0}
+.tisch .wandkarte{grid-column:1;grid-row:1}
+.tisch > .register{grid-column:2;grid-row:1}
+.tisch .heute{grid-column:3;grid-row:1}
+.tisch .aktenfeld{grid-column:1;grid-row:2}
+.tisch .tablage{grid-column:2;grid-row:2}
+.tisch .todo{grid-column:3;grid-row:2}
+.tisch .tischlinks{grid-column:1;grid-row:1 / 3;overflow:auto}
+.tisch .tischlinks .spread{margin:0 34px 0 0;min-height:0;height:100%}
+.tisch .tischlinks .ordner{margin:0 30px 0 0;min-height:0}
+.wandkarte,.heute,.todo,.tablage{box-shadow:0 6px 14px rgba(0,0,0,.35)}
+.wandkarte{background:#f3eee2;border-radius:3px;padding:8px 14px 8px;position:relative;display:flex;flex-direction:column;overflow:hidden}
+.wandkarte:before,.wandkarte:after{content:"";position:absolute;top:4px;width:12px;height:12px;border-radius:50%;background:#b2432f;box-shadow:0 2px 3px rgba(0,0,0,.4)}
+.wandkarte:before{left:6px}.wandkarte:after{right:6px}
+.wandkarte h3{margin:0 0 2px;font:600 15px Georgia,serif;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.wandkarte h3 small{font:400 12px "Segoe UI",sans-serif;color:var(--leise)}
+.kinhalt{flex:1;min-height:0;display:flex;gap:14px;align-items:stretch}
+.kinhalt svg{flex:1;min-width:0;display:block}
 .kinhalt svg .st{cursor:pointer}
-.weiter{flex:0 0 220px;border-left:1px dashed #cfc5b2;padding-left:14px}
-.weiter h4{margin:4px 0 6px;font:600 11.5px "Segoe UI",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#7a4b00}
-.weiter button{display:flex;gap:8px;width:100%;padding:5px 0;border:0;border-bottom:1px dashed #ddd3c0;background:none;font-size:13px;text-align:left;cursor:pointer;color:var(--tinte)}
-.weiter button i{font-style:normal;font-weight:600;color:#7a4b00;flex:0 0 44px}
+.weiter{flex:0 0 210px;border-left:1px dashed #cfc5b2;padding-left:12px;overflow:auto}
+.weiter h4{margin:2px 0 4px;font:600 11.5px "Segoe UI",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#7a4b00}
+.weiter button{display:flex;gap:8px;width:100%;padding:4px 0;border:0;border-bottom:1px dashed #ddd3c0;background:none;font-size:13px;text-align:left;cursor:pointer;color:var(--tinte)}
+.weiter button i{font-style:normal;font-weight:600;color:#7a4b00;flex:0 0 42px}
 .weiter button.ue i{color:var(--rot)}
-.tablage{background:#6e5338;border-radius:4px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.tisch > .register{display:flex;flex-direction:column;width:auto;flex:none;overflow:hidden}
+.tisch > .register .rblaetter{flex:0 1 auto;min-height:0;overflow:auto}
+.tisch .rdeckel:not(.zu){height:44px}
+.tisch .rdeckel:not(.zu) span{width:auto;height:auto;border:0;font-size:12px}
+.aktenfeld{position:relative}
+.akte{position:absolute;top:0;width:var(--b);height:var(--h)}
+.akte:hover{z-index:9 !important}
+.akte .aktedeckel{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;width:100%;height:100%;border:0;border-radius:3px;padding:34px 18px 18px;text-align:left;cursor:pointer;
+  box-shadow:3px 3px 0 rgba(255,255,255,.35),6px 6px 0 rgba(0,0,0,.08),0 10px 16px rgba(0,0,0,.35)}
+.akte .aktedeckel .etik{display:block;background:var(--papier);padding:12px 16px;border-radius:2px;box-shadow:0 1px 2px rgba(0,0,0,.15);font:600 19px/1.25 Georgia,serif;color:var(--tinte);overflow-wrap:anywhere}
+.akte .pin{position:absolute;left:12px;right:12px;top:8px;display:flex;justify-content:space-between;align-items:center;font:600 11px "Segoe UI",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:rgba(0,0,0,.55);z-index:2;pointer-events:none}
+.akte .pin button{pointer-events:auto;font:600 11px "Segoe UI",sans-serif;letter-spacing:0;text-transform:none;background:rgba(255,255,255,.35);border:1px solid rgba(0,0,0,.25);color:rgba(0,0,0,.65);border-radius:10px;padding:1px 9px;cursor:pointer}
+.tablage{background:#6e5338;border-radius:4px;padding:12px;display:flex;flex-direction:column;gap:10px;overflow:auto}
 .tablage .t{font:600 11px "Segoe UI",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#efe5d2}
 .tablage .brett{min-height:0;margin:0;padding:0;gap:5px;align-items:flex-end;overflow-x:auto}
 .tablage .brettboden,.tablage .lbl2{display:none}
@@ -155,36 +175,41 @@ main{max-width:900px;margin:0 auto;padding:20px 22px 40px}
 .tablage .archiv{min-height:0;padding:0}
 .tablage .karton{flex-basis:100px;height:76px}
 .tablage .karton .etikett{top:16px;left:10px;right:10px;font-size:11.5px}
-.tisch .rdeckel:not(.zu){height:110px}
 .tablage .karte{padding:8px 10px;box-shadow:none}
 .tablage .karte h3{font-size:12.5px;margin:0 0 2px}
 .tablage .z1{font-size:12.5px;padding:3px 0}
-.heute{background:var(--papier);border-radius:2px;padding-bottom:10px}
-.heute .kal{background:#b2432f;color:#fff;text-align:center;padding:10px 0 8px;border-radius:2px 2px 0 0}
-.heute .kal b{display:block;font:600 42px/1 Georgia,serif}
-.heute .kal span{font:600 12px "Segoe UI",sans-serif;letter-spacing:.12em;text-transform:uppercase}
-.heute h4,.todo h4{margin:12px 14px 4px;font:600 11.5px "Segoe UI",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--leise)}
-.tz{display:flex;gap:10px;align-items:center;min-height:32px;padding:4px 14px;border-bottom:1px solid #eee6d6;font-size:14px}
-.tz .zeit{flex:0 0 42px;font-weight:600;color:#5b544b}
+.heute{background:var(--papier);border-radius:2px;padding-bottom:8px;overflow:auto}
+.heute .kal{background:#b2432f;color:#fff;text-align:center;padding:5px 0 4px;border-radius:2px 2px 0 0;position:sticky;top:0;z-index:1}
+.heute .kal b{font:600 24px/1 Georgia,serif;margin:0 8px;vertical-align:-2px}
+.heute .kal span{font:600 11.5px "Segoe UI",sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.heute h4,.todo h4{display:flex;justify-content:space-between;align-items:center;margin:10px 14px 2px;font:600 11.5px "Segoe UI",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--leise)}
+.heute h4 button,.todo h4 button{font:600 12px "Segoe UI",sans-serif;letter-spacing:0;text-transform:none;background:none;border:0;color:#5b544b;cursor:pointer;padding:0}
+.tz{display:flex;gap:10px;align-items:center;min-height:32px;padding:3px 14px;border-bottom:1px solid #e7dfcf;font:15px/1.25 "Segoe Print","Bradley Hand","Noteworthy",Georgia,serif;color:#1f3a5f}
+.tz .zeit{flex:0 0 46px;font-weight:600}
 .tz .bx{flex:0 0 16px;height:16px;border:1.5px solid #8a8378;border-radius:3px;background:none;padding:0;cursor:pointer}
 .tz.ok{color:#9a9388}.tz.ok .tt{text-decoration:line-through}.tz.ok .bx{background:#8a8378}
 .tz .tt{flex:1;min-width:0;cursor:pointer;overflow-wrap:break-word;hyphens:auto}
-.tz small{margin-left:auto;color:var(--leise);font-size:11.5px;white-space:nowrap;padding-left:6px}
-.tz small.p{border-left:4px solid var(--f);padding-left:5px}
+.tz small{margin-left:auto;color:var(--leise);font:600 11.5px "Segoe UI",sans-serif;white-space:nowrap;padding-left:6px}
+.tz small.p{border-left:4px solid var(--f);padding-left:5px;cursor:pointer}
 .tz small.ue{color:var(--rot)}
-.tz .dl{flex:0 0 16px;text-align:center;color:#8a4f00;font-weight:700}
-.heute .hinweis2,.todo .hinweis2{margin:8px 14px 0;font-size:12px;color:var(--leise)}
-.todo{background:#fffdf6;border-radius:2px;position:relative;padding:18px 0 10px}
+.tz .dl,.tz .rt{flex:0 0 16px;text-align:center;color:#8a4f00;font:700 14px "Segoe UI",sans-serif}
+.tz .rt{color:#5b6e58}
+.heute .hinweis2,.todo .hinweis2{margin:6px 14px 0;font-size:12px;color:var(--leise)}
+.heute .hinweis2 button{font-size:12px;background:none;border:1px solid #cfc5b2;border-radius:10px;padding:1px 9px;cursor:pointer;color:var(--tinte)}
+.todo{background:#fffdf6;border-radius:2px;position:relative;padding:16px 0 10px;overflow:auto}
 .todo:before{content:"";position:absolute;left:14px;right:14px;top:-8px;height:18px;background:repeating-linear-gradient(90deg,transparent 0 9px,#9b968d 9px 13px,transparent 13px 22px)}
 .todo .wahl{display:flex;gap:6px;margin:0 14px 2px}
 .todo .wahl button{font-size:12px;padding:2px 10px;border-radius:10px;border:1px solid #cfc5b2;background:none;cursor:pointer;color:var(--tinte)}
 .todo .wahl button.an{background:#3a3632;color:#fff;border-color:#3a3632}
-.todo .tz{border-bottom:1px solid #d7e2ee;font:15px "Segoe Print","Bradley Hand","Noteworthy",Georgia,serif;color:#1f3a5f}
-.todo .tz small{font-family:"Segoe UI",sans-serif}
-.tisch .pult{margin:0;padding:16px}
-.tisch .obenauf{min-height:480px}
+.todo .tz{border-bottom-color:#d7e2ee}
 .obenauf .msz{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px dashed rgba(0,0,0,.12);font-size:13.5px}
-.tisch > .register,.tischrechts .register{width:auto;flex:none}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 4px}
+.chips button{border:1px solid #cfc5b2;border-radius:12px;padding:3px 10px;font-size:13px;background:#fff;cursor:pointer}
+.tagwahl{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0}
+.tagwahl label{display:flex;align-items:center;gap:3px;font-size:13px;border:1px solid #cfc5b2;border-radius:10px;padding:2px 8px;margin:0}
+.zwei{display:flex;gap:10px}.zwei > div{flex:1;min-width:0}
+.wahlliste button{display:flex;justify-content:space-between;width:100%;padding:6px 8px;border:0;border-bottom:1px dashed var(--linie);background:none;text-align:left;cursor:pointer;font-size:14px}
+.wahlliste h4{margin:10px 0 2px;font:600 12px "Segoe UI",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--leise)}
 
 /* ---------- Ordner ---------- */
 .ordner{position:relative;margin:4px 30px 0 0;background:var(--schiefer);border-radius:6px 10px 10px 6px;padding:14px 14px 14px 46px;box-shadow:0 8px 18px rgba(0,0,0,.25);min-height:calc(100vh - 120px)}
@@ -337,7 +362,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 <script>
 'use strict';
 /* ============================================================
-   Mappen 0.7.0 — Pult mit Staffelregister; quer als Schreibtisch mit Landkarte, Heute und To-Do
+   Mappen 0.8.0 — Pult mit Staffelregister; quer als Schreibtisch mit A4-Akten, Landkarte, Heute, To-Do und Kalender
 
    Eigene App für PC und iPad (Hochformat). Sie arbeitet auf derselben
    workbench.json in Google Drive wie CLIE:
@@ -379,7 +404,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.7.0';
+var APP_VERSION = '0.8.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -388,6 +413,9 @@ var LS_META = 'mappen-meta';
 /* Seit 0.3.1: Vorschaubilder — falls Google sie nur mit Leserecht auf Inhalte herausgibt */
 var DRIVE_LESEN = 'https://www.googleapis.com/auth/drive.readonly';
 var LS_LESEN = 'mappen-lesen';
+/* Seit 0.8.0: Google-Kalender wie in CLIE — lesen und Termine schreiben */
+var KAL_RECHTE = 'https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/calendar.events';
+var LS_KAL = 'mappen-kalender';
 var LS_ANSICHT = 'mappen-ansicht';
 var GIS_URL = 'https://accounts.google.com/gsi/client';
 var DRIVE_DATEI = 'workbench.json';
@@ -726,12 +754,18 @@ function leseGewuenscht() {
   try { return window.localStorage.getItem(LS_LESEN) === '1'; } catch (e) { return false; }
 }
 function hatLeseRecht() { return tokenGueltig() && String(sync.rechte || '').indexOf(DRIVE_LESEN) >= 0; }
+function kalGewuenscht() {
+  try { return window.localStorage.getItem(LS_KAL) === '1'; } catch (e) { return false; }
+}
+function hatKalRecht() { return tokenGueltig() && String(sync.rechte || '').indexOf('auth/calendar.events') >= 0; }
 
 /* mitMeta: zusätzlich das Recht, Ordner aufzulisten (einmal von Hand, danach jedes Mal mit) */
 /* mitLesen (0.3.1): dazu das Leserecht für Vorschaubilder — ebenfalls einmal von Hand */
-function anmelden(mitMeta, mitLesen) {
+/* mitKal (0.8.0): dazu das Recht auf den Google-Kalender — ebenfalls einmal von Hand */
+function anmelden(mitMeta, mitLesen, mitKal) {
   var meta = mitMeta === true || metaGewuenscht();
   var lesen = mitLesen === true || leseGewuenscht();
+  var kal = mitKal === true || kalGewuenscht();
   return gisLaden().then(function () {
     return new Promise(function (fertig) {
       if (!sync.klient) {
@@ -744,6 +778,7 @@ function anmelden(mitMeta, mitLesen) {
           sync.rechte = String(a.scope || '');
           if (sync.rechte.indexOf(DRIVE_META) >= 0) { try { window.localStorage.setItem(LS_META, '1'); } catch (e) { /* egal */ } }
           if (sync.rechte.indexOf(DRIVE_LESEN) >= 0) { try { window.localStorage.setItem(LS_LESEN, '1'); } catch (e) { /* egal */ } }
+          if (sync.rechte.indexOf('auth/calendar.events') >= 0) { try { window.localStorage.setItem(LS_KAL, '1'); } catch (e) { /* egal */ } }
           try { window.sessionStorage.setItem(SS_TOKEN, JSON.stringify({ t: sync.token, a: sync.ablauf, r: sync.rechte })); } catch (e) { /* egal */ }
           try { window.localStorage.setItem(LS_ANGEMELDET, '1'); } catch (e) { /* egal */ }
           fertig(true);
@@ -755,10 +790,10 @@ function anmelden(mitMeta, mitLesen) {
       sync.klient.error_callback = function () { melde('Anmeldung nicht abgeschlossen.', 'warn'); fertig(false); };
       var warSchon = false;
       try { warSchon = window.localStorage.getItem(LS_ANGEMELDET) === '1'; } catch (e) { warSchon = false; }
-      var neuesRecht = (mitMeta === true && !metaGewuenscht()) || (mitLesen === true && !leseGewuenscht());
+      var neuesRecht = (mitMeta === true && !metaGewuenscht()) || (mitLesen === true && !leseGewuenscht()) || (mitKal === true && !kalGewuenscht());
       var anfrage = { prompt: (warSchon && !neuesRecht) ? '' : 'consent' };
-      if (meta || lesen) {
-        anfrage.scope = SCOPES + (meta ? ' ' + DRIVE_META : '') + (lesen ? ' ' + DRIVE_LESEN : '');
+      if (meta || lesen || kal) {
+        anfrage.scope = SCOPES + (meta ? ' ' + DRIVE_META : '') + (lesen ? ' ' + DRIVE_LESEN : '') + (kal ? ' ' + KAL_RECHTE : '');
         anfrage.include_granted_scopes = true;
       }
       sync.klient.requestAccessToken(anfrage);
@@ -766,6 +801,7 @@ function anmelden(mitMeta, mitLesen) {
   }).then(function (gut) {
     if (gut) { abgleichen(); }
     if (gut && mitLesen === true) { ablageNeuLaden(); }
+    if (gut && hatKalRecht()) { termineHolen(isoDatum()); }
     zeichne();
     return gut;
   }).catch(function (f) { melde(f.message, 'warn'); return false; });
@@ -949,9 +985,12 @@ function istQuer() {
   return b >= QUER_AB && (!h || b > h);
 }
 var querZuletzt = null;
+var groesseUhr = null;
 function groesseGeaendert() {
   var q = istQuer();
-  if (q !== querZuletzt) { zeichne(); }
+  if (q !== querZuletzt) { zeichne(); return; }
+  /* Am Schreibtisch hängt alles an der Fenstergröße — kurz warten, dann neu zeichnen */
+  if (q && !mp.fenster) { if (groesseUhr) { window.clearTimeout(groesseUhr); } groesseUhr = window.setTimeout(zeichne, 150); }
 }
 /* Installiert (vom Home-Bildschirm) läuft die App schon ohne Leisten — dann kein Knopf */
 function alsAppInstalliert() {
@@ -1102,7 +1141,7 @@ function regalHtml() {
   var blaetter = registerBlaetter();
   var oben = pultMappe(blaetter);
   /* 0.7.0: quer wird die Startseite zum Schreibtisch */
-  if (istQuer()) { return schreibtischHtml(blaetter, oben); }
+  if (istQuer()) { return schreibtischHtml(blaetter); }
   var doks = dokOrdnerAlle().filter(dokPasstFilter).sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || '')); });
   var archiv = archivRegalHtml();
   var leer = !aktiveMappen().length && !doks.length;
@@ -1119,16 +1158,39 @@ function regalHtml() {
    Heute und To-Do aus CLIE, Pult und Register, Ablage. Eine geöffnete
    Mappe liegt links über dem Tisch; Ablage und Register bleiben rechts.
    ============================================================ */
-function schreibtischHtml(blaetter, oben) {
-  return '<div class="tisch"><section class="wandkarte">' + karteHtml() + '</section>' + tischAblageHtml()
-    + '<section class="heute">' + heuteHtml() + '</section><section class="todo">' + todoHtml() + '</section>'
-    + '<div class="pult">' + pultStapelHtml(oben) + '</div>' + registerHtml(blaetter, oben) + '</div>';
+/* Maße des Schreibtischs — alles folgt aus der Akte in A4 */
+function tischMasse() {
+  var W = Number(window.innerWidth || 1600), H = Number(window.innerHeight || 900) - 56;
+  var eng = W < 1500;
+  var g = eng ? 14 : 18, pad = eng ? 14 : 20, ab = eng ? 230 : 300, td = eng ? 280 : 340;
+  var raum = W - 2 * pad - ab - td - 2 * g;
+  var bHoehe = ((H - 2 * pad - g) * 2 / 3) / 1.414;
+  var b;
+  if (3 * bHoehe + 2 * g <= raum) { b = bHoehe; }
+  else if ((raum - 2 * g) / 3 >= 260) { b = (raum - 2 * g) / 3; }
+  else { b = Math.min(bHoehe, raum * 0.6); }
+  b = Math.max(160, Math.floor(b));
+  var h = Math.round(b * 1.414);
+  var akb = Math.max(b, Math.min(raum, 3 * b + 2 * g));
+  var schritt = (3 * b + 2 * g <= akb) ? b + g : Math.max(24, (akb - b) / 2);
+  return { g: g, pad: pad, ab: ab, b: b, h: h, akb: Math.floor(akb), schritt: schritt };
+}
+function tischStil(m) {
+  return '--g:' + m.g + 'px;--pad:' + m.pad + 'px;--ab:' + m.ab + 'px;--akb:' + m.akb + 'px;--r1:' + Math.round(m.h / 2) + 'px;--r2:' + m.h + 'px;--b:' + m.b + 'px;--h:' + m.h + 'px';
+}
+function schreibtischHtml(blaetter) {
+  var m = tischMasse();
+  return '<div class="tisch" style="' + tischStil(m) + '"><section class="wandkarte">' + karteHtml(m.akb - 28, Math.round(m.h / 2) - 40) + '</section>'
+    + registerHtml(blaetter, null) + '<section class="heute">' + heuteHtml() + '</section>'
+    + '<div class="aktenfeld">' + aktenHtml(blaetter, m) + '</div>' + tischAblageHtml()
+    + '<section class="todo">' + todoHtml() + '</section></div>';
 }
 function tischOffenHtml() {
-  var blaetter = registerBlaetter();
+  var blaetter = registerBlaetter(), m = tischMasse();
   var offen = blaetter.reduce(function (l, b) { return l.concat(b.e); }, []).filter(function (e) { return e.id === mp.id; })[0] || null;
-  return '<div class="tisch offen"><div class="tischlinks">' + ordnerHtml() + '</div><aside class="tischrechts">' + tischAblageHtml()
-    + registerHtml(blaetter, offen) + '</aside></div>';
+  return '<div class="tisch offen" style="' + tischStil(m) + '"><div class="tischlinks">' + ordnerHtml() + '</div>'
+    + registerHtml(blaetter, offen) + '<section class="heute">' + heuteHtml() + '</section>' + tischAblageHtml()
+    + '<section class="todo">' + todoHtml() + '</section></div>';
 }
 function tischAblageHtml() {
   var doks = dokOrdnerAlle().filter(dokPasstFilter).sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || '')); });
@@ -1137,6 +1199,54 @@ function tischAblageHtml() {
     + ((doks.length || j.length) ? '<div class="brett">' + doks.map(dokRueckenHtml).join('') + '</div>'
       + (j.length ? '<div class="archiv">' + j.map(function (k) { return kartonHtml(k, false); }).join('') + '</div>' : '') : '')
     + zuletztKarteHtml() + '</div>';
+}
+
+/* ---------- Die drei Akten (0.8.0): je Ansicht (Alle, Privat, Beruf) drei angeheftete Mappen ----------
+   Gespeichert in der Sammlung „mappen“ als Satz mp-tisch, damit PC und iPad dieselben zeigen.
+   Solange nichts gewählt ist, liegen die drei, die am meisten drängen. */
+var TISCH_ID = 'mp-tisch';
+function alleEintraege(blaetter) { return (blaetter || registerBlaetter()).reduce(function (l, b) { return l.concat(b.e); }, []); }
+function aktenIds(blaetter) {
+  var alle = alleEintraege(blaetter), da = {};
+  alle.forEach(function (e) { da[e.id] = true; });
+  var t = mappeSatz(TISCH_ID);
+  var l = (t && t.akten && Array.isArray(t.akten[mp.filter]) ? t.akten[mp.filter] : []).filter(function (id) { return da[id]; });
+  var rest = alle.filter(function (e) { return !e.ruht; }).slice().sort(function (a, b) {
+    return (a.frist ? 0 : 1) - (b.frist ? 0 : 1) || (a.datum || '9999').localeCompare(b.datum || '9999');
+  });
+  rest.forEach(function (e) { if (l.length < 3 && l.indexOf(e.id) < 0) { l.push(e.id); } });
+  return l.slice(0, 3);
+}
+function aktenHtml(blaetter, m) {
+  var alle = alleEintraege(blaetter);
+  return aktenIds(blaetter).map(function (id, i) {
+    var e = alle.filter(function (x) { return x.id === id; })[0];
+    return '<div class="akte" style="left:' + Math.round(i * m.schritt) + 'px;z-index:' + (i + 1) + '"><div class="pin"><span>Akte ' + (i + 1) + '</span>'
+      + '<button type="button" onclick="akteTauschen(' + i + ')">tauschen</button></div>'
+      + '<button type="button" class="aktedeckel" style="background:' + e.farbe + '" onclick="mappeOeffnen(\'' + esc(e.id) + '\')"><span class="etik">' + esc(e.name) + '</span></button></div>';
+  }).join('');
+}
+function akteTauschen(i) {
+  var blaetter = registerBlaetter(), jetzt0 = aktenIds(blaetter)[i];
+  fensterAuf('<h3>Akte ' + (i + 1) + ' tauschen</h3><p class="hinweis" style="margin:0 0 6px">Gilt für die Ansicht „' + ({ alle: 'Alle', privat: 'Privat', beruf: 'Beruf' }[mp.filter]) + '“.</p><div class="wahlliste">'
+    + blaetter.map(function (b) {
+      return '<h4>' + esc(b.name) + '</h4>' + b.e.map(function (e) {
+        return '<button type="button" onclick="akteSetzen(' + i + ',\'' + esc(e.id) + '\')"><span>' + esc(e.name) + '</span><span>' + (e.id === jetzt0 ? '● liegt hier' : '') + '</span></button>';
+      }).join('');
+    }).join('') + '</div><div class="knopfreihe"><button type="button" class="knopf" onclick="fensterZu()">Abbrechen</button></div>');
+}
+function akteSetzen(i, id) {
+  var l = aktenIds();
+  var alt = l.indexOf(id);
+  if (alt >= 0 && alt !== i) { l[alt] = l[i]; }
+  l[i] = id;
+  var t = mappeSatz(TISCH_ID);
+  if (!t) { t = { id: TISCH_ID, art: 'tisch', akten: {} }; }
+  if (!t.akten || typeof t.akten !== 'object') { t.akten = {}; }
+  t.akten[mp.filter] = l.filter(function (x) { return !!x; });
+  merken('mappen', t);
+  fensterZu();
+  zeichne();
 }
 
 /* Passt eine Aufgabe zum Filter oben? Am Projekt entschieden, sonst an Kontext und Kategorie */
@@ -1148,25 +1258,28 @@ function aufgabePasst(a) {
 }
 function aufgabeMarke(a) {
   var p = a.projektId ? finde('projekte', a.projektId) : null;
-  return p ? '<small class="p" style="--f:' + farbeVon(projektBereich(p)) + '">' + esc(rueckenKuerzen(p.name, 1)) + '</small>' : '';
+  return p ? '<small class="p" style="--f:' + farbeVon(projektBereich(p)) + '" onclick="mappeOeffnen(\'' + esc(p.id) + '\',\'aufgaben\')">' + esc(rueckenKuerzen(p.name, 1)) + '</small>' : '';
 }
-function aufgabeZeileHtml(a, rechts) {
-  var ok = a.status === 'erledigt';
-  var ruf = a.projektId && finde('projekte', a.projektId) ? 'mappeOeffnen(\'' + esc(a.projektId) + '\',\'aufgaben\')' : '';
-  return '<div class="tz' + (ok ? ' ok' : '') + '"><button type="button" class="bx" onclick="aufgabeHaken(\'' + esc(a.id) + '\')" aria-label="' + (ok ? 'wieder offen' : 'erledigt') + '"></button>'
-    + '<span class="tt"' + (ruf ? ' onclick="' + ruf + '"' : '') + '>' + esc(String(a.titel || '').trim() || '(ohne Titel)') + '</span>' + (rechts || '') + '</div>';
+/* tag: bei Routinen der Tag, an dem abgehakt wird */
+function aufgabeZeileHtml(a, rechts, tag) {
+  var rt = !!a.wiederholung, ok = rt ? istErledigtAn(a, tag || isoDatum()) : a.status === 'erledigt';
+  return '<div class="tz' + (ok ? ' ok' : '') + '">' + (rt ? '<span class="rt" title="Routine">↻</span>' : '')
+    + '<button type="button" class="bx" onclick="aufgabeHaken(\'' + esc(a.id) + '\'' + (rt ? ',\'' + esc(tag || isoDatum()) + '\'' : '') + ')" aria-label="' + (ok ? 'wieder offen' : 'erledigt') + '"></button>'
+    + '<span class="tt" onclick="aufgabeFenster(\'\',\'' + esc(a.id) + '\')">' + esc(String(a.titel || '').trim() || '(ohne Titel)') + '</span>' + (rechts || '') + '</div>';
 }
 var WOCHENTAGE = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 var MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 
-/* Heute — wie Today in CLIE: Termine (Outlook aus der workbench.json), Deadlines,
-   was für heute geplant ist (auch Liegengebliebenes) und heute Erledigtes. Routinen bleiben in CLIE. */
+/* Heute — wie Today in CLIE: Termine (Google, wenn verbunden, und Outlook aus der workbench.json),
+   Deadlines, Routinen des Tages, was für heute geplant ist (auch Liegengebliebenes) und heute Erledigtes. */
+function terminPasst(x) { return mp.filter === 'alle' || (x.kontext === 'beruflich') === (mp.filter === 'beruf'); }
 function termineHeute(is) {
-  return liste('outlooktermine').filter(function (x) {
-    if (!x || !x.id || !istDatum(x.datum)) { return false; }
-    if (mp.filter !== 'alle' && (x.kontext === 'beruflich') !== (mp.filter === 'beruf')) { return false; }
+  var ol = liste('outlooktermine').filter(function (x) {
+    if (!x || !x.id || !istDatum(x.datum) || !terminPasst(x)) { return false; }
     return x.ganztags ? (x.datum <= is && is <= (istDatum(x.bisDatum) ? x.bisDatum : x.datum)) : x.datum === is;
-  }).sort(function (a, b) { return (a.ganztags ? '' : String(a.zeit || '')).localeCompare(b.ganztags ? '' : String(b.zeit || '')); });
+  }).map(function (x) { return { quelle: 'outlook', id: x.id, titel: x.titel || '', zeit: x.ganztags ? '' : String(x.zeit || ''), bis: x.bis || '', ganztags: !!x.ganztags, ort: x.ort || '', kontext: x.kontext }; });
+  var go = (KAL.tag === is ? KAL.liste : []).filter(terminPasst);
+  return ol.concat(go).sort(function (a, b) { return (a.ganztags ? '' : a.zeit).localeCompare(b.ganztags ? '' : b.zeit); });
 }
 function deadlinesHeute(is) {
   var bis = tagePlus(is, 3);
@@ -1176,6 +1289,10 @@ function deadlinesHeute(is) {
     if (a && (a.status === 'erledigt' || !aufgabePasst(a))) { return false; }
     return true;
   }).sort(function (a, b) { return a.datum < b.datum ? -1 : 1; });
+}
+function routinenHeute(is) {
+  return liste('aufgaben').filter(function (a) { return a && a.id && a.wiederholung && aufgabePasst(a) && (aufgabeFaelligAn(a, is) || istErledigtAn(a, is)); })
+    .sort(function (a, b) { return String(aufgabeZeitAn(a, is) || '99').localeCompare(String(aufgabeZeitAn(b, is) || '99')) || String(a.titel || '').localeCompare(String(b.titel || '')); });
 }
 function aufgabenHeute(is) {
   return liste('aufgaben').filter(function (a) {
@@ -1190,26 +1307,35 @@ function aufgabenHeute(is) {
 function heuteHtml() {
   var is = isoDatum(), d = ausIso(is);
   var h = '<div class="kal"><span>' + WOCHENTAGE[d.getDay()] + '</span><b>' + d.getDate() + '</b><span>' + MONATE[d.getMonth()] + ' ' + d.getFullYear() + '</span></div>';
-  var t = termineHeute(is), dl = deadlinesHeute(is), au = aufgabenHeute(is);
-  if (t.length) {
-    h += '<h4>Termine</h4>' + t.map(function (x) {
-      return '<div class="tz"><span class="zeit">' + esc(x.ganztags ? 'ganzt.' : String(x.zeit || '')) + '</span><span class="tt">' + esc(x.titel || '') + '</span>'
-        + (x.ort ? '<small>' + esc(x.ort) + '</small>' : '') + '</div>';
-    }).join('');
-  }
+  var t = termineHeute(is), dl = deadlinesHeute(is), rt = routinenHeute(is), au = aufgabenHeute(is);
+  h += '<h4>Termine' + (hatKalRecht() ? '<button type="button" onclick="terminFenster(\'google\',\'\')">+ Termin</button>' : '') + '</h4>';
+  h += t.map(function (x) {
+    return '<div class="tz"><span class="zeit">' + esc(x.ganztags ? 'ganzt.' : x.zeit) + '</span><span class="tt" onclick="terminFenster(\'' + x.quelle + '\',\'' + esc(x.id) + '\')">' + esc(x.titel) + '</span>'
+      + '<small>' + esc(x.quelle === 'outlook' ? 'Outlook' : (x.kalName || 'Google')) + '</small></div>';
+  }).join('');
+  if (!t.length) { h += '<p class="hinweis2">Keine Termine.</p>'; }
+  if (!hatKalRecht()) {
+    h += '<p class="hinweis2">' + (tokenGueltig() ? 'Google-Termine: <button type="button" onclick="anmelden(false, false, true)">Kalender verbinden …</button>' : 'Google-Termine erscheinen, sobald Mappen mit Google verbunden ist.') + '</p>';
+  } else if (KAL.fehler) { h += '<p class="hinweis2">' + esc(KAL.fehler) + '</p>'; }
   if (dl.length) {
     h += '<h4>Deadlines</h4>' + dl.map(function (x) {
       var a = x.aufgabeId ? finde('aufgaben', x.aufgabeId) : null;
-      var ruf = a && a.projektId && finde('projekte', a.projektId) ? ' onclick="mappeOeffnen(\'' + esc(a.projektId) + '\',\'aufgaben\')"' : '';
+      var ruf = a ? ' onclick="aufgabeFenster(\'\',\'' + esc(a.id) + '\')"' : '';
       return '<div class="tz"><span class="dl">⧗</span><span class="tt"' + ruf + '>' + esc(x.titel || (a ? a.titel : '') || '') + '</span>'
         + '<small' + (x.datum < is ? ' class="ue"' : '') + '>bis ' + esc(kurzDatum(x.datum)) + '</small></div>';
     }).join('');
   }
-  h += '<h4>Heute erledigen</h4>' + (au.length ? au.map(function (a) {
-    var r = a.status !== 'erledigt' && a.planung < is ? '<small class="ue">seit ' + esc(kurzDatum(a.planung)) + '</small>' : aufgabeMarke(a);
-    return aufgabeZeileHtml(a, r);
+  if (rt.length) {
+    h += '<h4>Routinen</h4>' + rt.map(function (a) {
+      var z = aufgabeZeitAn(a, is);
+      return aufgabeZeileHtml(a, (z ? '<small>' + esc(z) + '</small>' : '') + aufgabeMarke(a), is);
+    }).join('');
+  }
+  h += '<h4>Heute erledigen<button type="button" onclick="aufgabeFenster(\'\',\'\',\'' + is + '\')">+ Aufgabe</button></h4>' + (au.length ? au.map(function (a) {
+    var r = a.status !== 'erledigt' && a.planung < is ? '<small class="ue">seit ' + esc(kurzDatum(a.planung)) + '</small>' : (a.uhrzeit ? '<small>' + esc(a.uhrzeit) + '</small>' : '');
+    return aufgabeZeileHtml(a, r + aufgabeMarke(a));
   }).join('') : '<p class="hinweis2">Für heute ist nichts geplant.</p>');
-  return h + '<p class="hinweis2">Google-Termine und Routinen siehst du in CLIE.</p>';
+  return h;
 }
 
 /* To-Do: offene Aufgaben (ohne Routinen) — diese Woche, später (auch ohne Datum), alle */
@@ -1232,17 +1358,17 @@ function todoHtml() {
   var w = pultLesen().todo;
   if (!TODO_WAHL.some(function (x) { return x[0] === w; })) { w = 'woche'; }
   var is = isoDatum(), so = tagePlus(is, (7 - ausIso(is).getDay()) % 7);
-  var l = todoListe(w), MAX = 14;
+  var l = todoListe(w), MAX = w === 'alle' ? 200 : 30;
   var h = '<div class="wahl">' + TODO_WAHL.map(function (x) {
     return '<button type="button"' + (x[0] === w ? ' class="an"' : '') + ' onclick="todoWahl(\'' + x[0] + '\')">' + x[1] + '</button>';
-  }).join('') + '</div><h4>To-Do</h4>';
+  }).join('') + '</div><h4>To-Do<button type="button" onclick="aufgabeFenster(\'\',\'\',\'\')">+ Aufgabe</button></h4>';
   h += l.slice(0, MAX).map(function (a) {
     var d = istDatum(a.planung) ? a.planung : '';
     var wann = !d ? '' : (d <= so && d > is ? WOCHENTAGE[ausIso(d).getDay()].slice(0, 2) : kurzDatum(d));
     return aufgabeZeileHtml(a, (wann ? '<small' + (d < is ? ' class="ue"' : '') + '>' + esc(wann) + '</small>' : '') + aufgabeMarke(a));
   }).join('');
   if (!l.length) { h += '<p class="hinweis2">' + (w === 'woche' ? 'Für den Rest der Woche ist nichts geplant.' : 'Nichts offen.') + '</p>'; }
-  if (l.length > MAX) { h += '<p class="hinweis2">… und ' + (l.length - MAX) + ' weitere — vollständig in CLIE.</p>'; }
+  if (l.length > MAX) { h += '<p class="hinweis2">… und ' + (l.length - MAX) + ' weitere — unter „Alle“.</p>'; }
   return h;
 }
 
@@ -1283,35 +1409,39 @@ function alsNaechstes(k) {
   /* Überfälliges der letzten 30 Tage zuerst, dann was kommt */
   return l.filter(function (x) { return x.datum >= tagePlus(heute, -30); }).sort(function (a, b) { return a.datum < b.datum ? -1 : 1; }).slice(0, 5);
 }
-function karteHtml() {
+function karteHtml(breite, hoehe) {
   var k = karteDaten(), z = k.z, heute = isoDatum();
-  /* Breite der Zeichnung nach dem Platz, damit die Schrift überall etwa gleich groß bleibt */
-  var W = Math.max(640, Math.min(1400, Math.round(Number(window.innerWidth || 1200) - 640))), X0 = 126, MW = (W - X0 - 24) / 12, Y0 = 46, DY = 48;
+  /* Gezeichnet in der Größe ihres Felds: Monate über die ganze Breite, Linien über die ganze Höhe, Schrift fest */
+  /* Ist das Feld schmal (iPad quer), entfällt die Spalte „Als Nächstes“ — die Karte bekommt die ganze Breite */
+  var mitWeiter = (Number(breite) || 900) >= 760;
+  var W = Math.max(300, Math.round((Number(breite) || 900) - (mitWeiter ? 224 : 4))), HH = Math.max(150, Math.round(Number(hoehe) || 240));
+  var X0 = 118, MW = (W - X0 - 16) / 12, Y0 = 26;
   var von = ausIso(z.von);
   var xVon = function (d) {
     var t = ausIso(d), m = (t.getFullYear() - von.getFullYear()) * 12 + t.getMonth() - von.getMonth();
     var tage = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
     return X0 + (m + (t.getDate() - 1) / tage) * MW;
   };
-  var n = k.linien.length, unten = Y0 + Math.max(n, 1) * DY + 4, H = unten + 30;
-  var h = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, sans-serif" role="img" aria-label="Landkarte des 12-Monats-Plans">';
+  var n = k.linien.length, H = HH, unten = H - 22, DY = (unten - Y0) / Math.max(n, 1);
+  var yVon = function (j) { return Math.round(Y0 + DY * (j + 0.5)); };
+  var h = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, sans-serif" role="img" aria-label="Landkarte des 12-Monats-Plans">';
   for (var i = 0; i < 12; i++) {
     var md = new Date(von.getFullYear(), von.getMonth() + i, 1);
-    h += '<text x="' + (X0 + i * MW + 4).toFixed(1) + '" y="14" font-size="11" font-weight="600" fill="#7a736a">' + MONATE[md.getMonth()].slice(0, 3) + '</text>'
+    h += '<text x="' + (X0 + i * MW + 4).toFixed(1) + '" y="14" font-size="12" font-weight="600" fill="#7a736a">' + MONATE[md.getMonth()].slice(0, 3) + '</text>'
       + (i ? '<line x1="' + (X0 + i * MW).toFixed(1) + '" y1="20" x2="' + (X0 + i * MW).toFixed(1) + '" y2="' + unten + '" stroke="#e6dfd0"/>' : '');
   }
   k.linien.forEach(function (li, j) {
-    var y = Y0 + j * DY;
-    h += '<text x="0" y="' + (y + 4) + '" font-size="11.5" font-weight="600" fill="#2f2c28">' + esc(String(li.name).length > 19 ? String(li.name).slice(0, 18) + '…' : li.name) + '</text>'
+    var y = yVon(j);
+    h += '<text x="0" y="' + (y + 4) + '" font-size="12.5" font-weight="600" fill="#2f2c28">' + esc(String(li.name).length > 19 ? String(li.name).slice(0, 18) + '…' : li.name) + '</text>'
       + '<path d="M' + (X0 - 6) + ' ' + y + ' H' + (W - 10) + '" stroke="' + li.farbe + '" stroke-width="7" stroke-linecap="round" fill="none"/>';
   });
   k.reviews.forEach(function (r) {
     var x = xVon(r.datum);
-    h += '<g class="st" onclick="mappeOeffnen(\'' + PLAN_ID + '\')"><title>' + esc(r.titel + ' · ' + langDatum(r.datum)) + '</title><rect x="' + (x - 10).toFixed(1) + '" y="' + (Y0 - 10) + '" width="20" height="' + (Math.max(n - 1, 0) * DY + 20) + '" rx="10" fill="' + (r.ok ? '#3a3632' : '#fff') + '" stroke="#3a3632" stroke-width="2.5"/>'
-      + '<text x="' + Math.min(x, W - 40).toFixed(1) + '" y="' + (unten + 14) + '" text-anchor="middle" font-size="10.5" font-weight="600" fill="#3b3834">' + esc(rueckenKuerzen(r.titel, 1)) + '</text></g>';
+    h += '<g class="st" onclick="mappeOeffnen(\'' + PLAN_ID + '\')"><title>' + esc(r.titel + ' · ' + langDatum(r.datum)) + '</title><rect x="' + (x - 10).toFixed(1) + '" y="' + (yVon(0) - 11) + '" width="20" height="' + (yVon(Math.max(n - 1, 0)) - yVon(0) + 22) + '" rx="10" fill="' + (r.ok ? '#3a3632' : '#fff') + '" stroke="#3a3632" stroke-width="2.5"/>'
+      + '<text x="' + Math.min(x, W - 40).toFixed(1) + '" y="' + (unten + 16) + '" text-anchor="middle" font-size="11.5" font-weight="600" fill="#3b3834">' + esc(rueckenKuerzen(r.titel, 1)) + '</text></g>';
   });
   k.linien.forEach(function (li, j) {
-    var y = Y0 + j * DY;
+    var y = yVon(j);
     var tage = [];
     li.st.forEach(function (s) {
       var t = tage.filter(function (x) { return x.datum === s.datum; })[0];
@@ -1322,13 +1452,13 @@ function karteHtml() {
       var titel = t.l.map(function (e) { return e.projekt + ': ' + e.titel; }).join(' · ') + ' · ' + langDatum(t.datum);
       h += '<g class="st" onclick="mappeOeffnen(\'' + esc(s.id) + '\')"><title>' + esc(titel) + '</title>'
         + '<circle cx="' + x.toFixed(1) + '" cy="' + y + '" r="7" fill="' + (ok ? '#2f2c28' : '#fff') + '" stroke="' + (ue ? '#b2432f' : '#2f2c28') + '" stroke-width="2.5"/>'
-        + '<text x="' + (x - 6).toFixed(1) + '" y="' + (q % 2 ? y + 21 : y - 12) + '" font-size="10.5" fill="#3b3834">' + esc(rueckenKuerzen(s.titel, 1)) + (t.l.length > 1 ? ' +' + (t.l.length - 1) : '') + '</text></g>';
+        + '<text x="' + (x - 6).toFixed(1) + '" y="' + (q % 2 ? y + 22 : y - 13) + '" font-size="11.5" fill="#3b3834">' + esc(rueckenKuerzen(s.titel, 1)) + (t.l.length > 1 ? ' +' + (t.l.length - 1) : '') + '</text></g>';
     });
   });
   if (heute >= z.von && heute < z.bis) {
     var xh = xVon(heute).toFixed(1);
     h += '<line x1="' + xh + '" y1="20" x2="' + xh + '" y2="' + unten + '" stroke="#b2432f" stroke-width="2" stroke-dasharray="4 3"/>'
-      + '<path transform="translate(' + xh + ' 24)" d="M0 0 C-8 -10 -8 -20 0 -20 C8 -20 8 -10 0 0 Z" fill="#b2432f"/>'
+      + '<path transform="translate(' + xh + ' 22)" d="M0 0 C-8 -10 -8 -20 0 -20 C8 -20 8 -10 0 0 Z" fill="#b2432f"/>'
       + '<text x="' + (Number(xh) + 8) + '" y="' + (unten - 4) + '" font-size="11" font-weight="700" fill="#b2432f">Du bist hier · ' + esc(kurzDatum(heute)) + '</text>';
   }
   h += '</svg>';
@@ -1337,9 +1467,9 @@ function karteHtml() {
   return '<h3>Landkarte ' + esc(sonderMappe(PLAN_ID).name || '12-Monats-Plan') + ' ' + esc(sonderMappe(PLAN_ID).jahr || '')
     + '<small>' + esc(langDatum(z.von)) + ' bis ' + esc(langDatum(tagePlus(z.bis, -1))) + ' · Linien = Lebensbereiche · ○ Meilenstein · ▭ Review'
     + (leer ? ' · noch keine Meilensteine im Zeitraum — sie erscheinen hier als Stationen' : '') + '</small></h3>'
-    + '<div class="kinhalt">' + h + '<div class="weiter"><h4>Als Nächstes</h4>' + (nx.length ? nx.map(function (x) {
+    + '<div class="kinhalt">' + h + (mitWeiter ? '<div class="weiter"><h4>Als Nächstes</h4>' + (nx.length ? nx.map(function (x) {
       return '<button type="button"' + (x.datum < heute ? ' class="ue"' : '') + ' onclick="mappeOeffnen(\'' + esc(x.id) + '\')"><i>' + esc(kurzDatum(x.datum)) + '</i><span>' + esc(x.text) + '</span></button>';
-    }).join('') : '<p class="hinweis2" style="margin:0">Nichts terminiert.</p>') + '</div></div>';
+    }).join('') : '<p class="hinweis2" style="margin:0">Nichts terminiert.</p>') + '</div>' : '') + '</div>';
 }
 
 function dokRueckenHtml(m) {
@@ -2291,37 +2421,320 @@ function meilensteinWeg(sammlung, id, msId) {
 }
 
 /* ---------- Aufgaben (dieselbe Gestalt wie in CLIE) ---------- */
-function aufgabeFenster(pid, aid) {
+/* ---------- Aufgaben öffnen, anlegen, bearbeiten — wie in CLIE (seit 0.8.0) ----------
+   Dieselben Felder und dieselbe Gestalt wie CLIE: planung (Datum oder 'backlog'), uhrzeit,
+   beschreibung, onenote, projektId, bereich/kontext, wiederholung {takt, intervall, tage|tag},
+   Deadline als Follow-up mit aufgabeId. Geändert wird nur, was das Fenster betrifft. */
+var WT_KURZ = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+function aufgabeFenster(pid, aid, vorDatum) {
   var a = aid ? finde('aufgaben', aid) : null;
-  fensterAuf('<h3>' + (a ? 'Aufgabe' : 'Neue Aufgabe') + '</h3>'
-    + '<label for="fTitel">Was ist zu tun?</label><input id="fTitel" type="text" maxlength="300" value="' + esc(a ? a.titel : '') + '">'
-    + '<label for="fDatum">Planen am (optional — heute heißt: in Today)</label><input id="fDatum" type="date" value="' + esc(a && istDatum(a.planung) ? a.planung : '') + '">'
-    + knopfreihe('aufgabeOk(\'' + esc(pid) + '\',\'' + esc(aid || '') + '\')'));
+  if (aid && !a) { melde('Diese Aufgabe gibt es nicht mehr.', 'warn'); return; }
+  var p = a ? (a.projektId ? finde('projekte', a.projektId) : null) : (pid ? finde('projekte', pid) : null);
+  var w = a && a.wiederholung ? a.wiederholung : null;
+  var d = a ? (istDatum(a.planung) ? a.planung : '') : (istDatum(vorDatum) ? vorDatum : '');
+  var dl = a ? deadlineVon(a.id) : null;
+  var bereich = a ? (a.bereich || '') : (p ? projektBereich(p) : '');
+  var tage = w && w.takt === 'woche' && Array.isArray(w.tage) ? w.tage : [];
+  var projekte = liste('projekte').filter(function (x) { return x && x.id && !istArchiviert(x); }).sort(function (x, y) { return String(x.name || '').localeCompare(String(y.name || '')); });
+  var h = '<h3>' + (a ? (w ? 'Routine' : 'Aufgabe') : 'Neue Aufgabe') + '</h3>'
+    + '<label for="fTitel">Titel</label><input id="fTitel" type="text" maxlength="300" value="' + esc(a ? a.titel : '') + '">';
+  if (!w) {
+    h += '<label for="fDatum">Geplant am — wann du dich darum kümmerst</label><div class="chips">'
+      + [['heute', 'Heute'], ['morgen', 'Morgen'], ['spaeter', 'Später']].map(function (x) { return '<button type="button" onclick="planWahl(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('')
+      + '</div><input id="fDatum" type="date" value="' + esc(d) + '">';
+  }
+  h += '<div class="zwei"><div><label for="fZeit">Erinnerung (Uhrzeit)</label><input id="fZeit" type="time" value="' + esc(a ? (a.uhrzeit || '') : '') + '"></div>'
+    + (w ? '' : '<div><label for="fDeadline">Deadline</label><input id="fDeadline" type="date" value="' + esc(dl ? dl.datum : '') + '"></div>') + '</div>'
+    + '<div class="zwei"><div><label for="fProjekt">Projekt</label><select id="fProjekt"><option value="">– keines –</option>' + projekte.map(function (x) {
+      return '<option value="' + esc(x.id) + '"' + (p && p.id === x.id ? ' selected' : '') + '>' + esc(x.name) + '</option>';
+    }).join('') + '</select></div><div><label for="fBereich">Kategorie</label>' + bereichAuswahl('fBereich', bereich) + '</div></div>'
+    + '<label for="fWdh">Wiederholung</label><select id="fWdh"><option value=""' + (!w ? ' selected' : '') + '>keine</option>'
+    + '<option value="woche"' + (w && w.takt === 'woche' ? ' selected' : '') + '>wöchentlich an …</option>'
+    + '<option value="monat"' + (w && w.takt === 'monat' ? ' selected' : '') + '>monatlich am Tag …</option></select>'
+    + '<div class="tagwahl">' + [1, 2, 3, 4, 5, 6, 0].map(function (t) {
+      return '<label><input id="fTag' + t + '" type="checkbox"' + (tage.indexOf(t) >= 0 ? ' checked' : '') + '>' + WT_KURZ[t] + '</label>';
+    }).join('') + '<label>Monatstag <input id="fMonatTag" type="number" min="1" max="31" style="width:56px" value="' + esc(w && w.takt === 'monat' ? String(w.tag || '') : '') + '"></label></div>'
+    + '<label for="fNotiz">Notiz</label><textarea id="fNotiz">' + esc(a ? (a.beschreibung || '') : '') + '</textarea>'
+    + '<label for="fOneNote">OneNote</label><input id="fOneNote" type="text" maxlength="2000" placeholder="Link zur Seite einfügen" value="' + esc(a ? (a.onenote || '') : '') + '">';
+  var extra = '';
+  if (a) {
+    var ok = w ? istErledigtAn(a, isoDatum()) : a.status === 'erledigt';
+    extra = '<button type="button" class="knopf" onclick="aufgabeHaken(\'' + esc(a.id) + '\');fensterZu()">' + (ok ? 'Wieder offen' : (w ? 'Heute erledigt' : 'Erledigt')) + '</button>'
+      + '<button type="button" class="knopf" style="color:var(--rot)" onclick="aufgabeLoeschenFrage(\'' + esc(a.id) + '\')">Löschen</button>';
+  }
+  fensterAuf(h + knopfreihe('aufgabeOk(\'' + esc(pid || '') + '\',\'' + esc(aid || '') + '\')', extra));
+}
+function planWahl(w) {
+  var e = document.getElementById('fDatum');
+  if (e) { e.value = w === 'heute' ? isoDatum() : (w === 'morgen' ? tagePlus(isoDatum(), 1) : ''); }
 }
 function aufgabeOk(pid, aid) {
-  var titel = feld('fTitel').trim();
-  if (!titel) { melde('Bitte die Aufgabe beschreiben.', 'warn'); return; }
-  var p = finde('projekte', pid);
+  var titel = feld('fTitel').replace(/\s+/g, ' ').trim();
+  if (!titel) { melde('Bitte einen Titel eingeben.', 'warn'); return; }
+  var d = feld('fDatum'), zeit = feld('fZeit'), dl = feld('fDeadline');
+  if (d && !istDatum(d)) { melde('Das Datum ist ungültig.', 'warn'); return; }
+  if (zeit && !/^\d{2}:\d{2}$/.test(zeit)) { melde('Die Uhrzeit ist ungültig.', 'warn'); return; }
+  if (dl && !istDatum(dl)) { melde('Die Deadline ist ungültig.', 'warn'); return; }
   var a = aid ? finde('aufgaben', aid) : null;
+  var pEl = document.getElementById('fProjekt');
+  var pidNeu = pEl ? feld('fProjekt') : (a ? (a.projektId || '') : (pid || ''));
+  var p = pidNeu ? finde('projekte', pidNeu) : null;
   if (!a) {
-    a = { id: neueKennung(), titel: '', beschreibung: '', kontext: 'privat', projektId: pid, frist: '', planung: 'backlog', uhrzeit: '',
+    a = { id: neueKennung(), titel: '', beschreibung: '', kontext: 'privat', projektId: null, frist: '', planung: 'backlog', uhrzeit: '',
           art: 'haupt', wiederholung: null, status: 'offen', erledigtAm: null, zuletztErledigt: null, ablaufSchritt: null, ab: '' };
-    if (p) { bereichSchreiben(a, projektBereich(p)); if (!a.bereich) { a.kontext = p.kontext === 'beruflich' ? 'beruflich' : 'privat'; } }
   }
   a.titel = titel.slice(0, 300);
-  var d = feld('fDatum');
-  a.planung = istDatum(d) ? d : (istDatum(a.planung) ? 'backlog' : (a.planung || 'backlog'));
+  a.projektId = p ? p.id : null;
+  if (document.getElementById('fNotiz')) { a.beschreibung = feld('fNotiz'); }
+  if (document.getElementById('fOneNote')) {
+    var on = linkAusText(feld('fOneNote')).trim();
+    if (on) { a.onenote = on.slice(0, 2000); } else { delete a.onenote; }
+  }
+  var bEl = document.getElementById('fBereich');
+  var b = bEl ? feld('fBereich') : (a.bereich || (p ? projektBereich(p) : ''));
+  bereichSchreiben(a, b);
+  if (!a.bereich) { a.kontext = p ? (istBeruflich(p) ? 'beruflich' : 'privat') : (a.kontext === 'beruflich' ? 'beruflich' : 'privat'); }
+  /* Wiederholung: wie CLIE — aus der Aufgabe wird eine Routine (ab = Startdatum, planung backlog) */
+  var wEl = document.getElementById('fWdh'), wdh = wEl ? feld('fWdh') : (a.wiederholung ? a.wiederholung.takt : '');
+  var alt = a.wiederholung;
+  var basis = istDatum(d) ? d : (istDatum(a.ab) ? a.ab : isoDatum());
+  if (wdh === 'woche') {
+    var tage = [1, 2, 3, 4, 5, 6, 0].filter(function (t) { return haken('fTag' + t); });
+    if (!tage.length) { tage = [ausIso(basis).getDay()]; }
+    a.wiederholung = { takt: 'woche', intervall: (alt && Number(alt.intervall)) || 1, tage: tage.sort() };
+  } else if (wdh === 'monat') {
+    var mt = Math.min(31, Math.max(1, Number(feld('fMonatTag')) || Number(basis.slice(8, 10))));
+    a.wiederholung = { takt: 'monat', intervall: (alt && Number(alt.intervall)) || 1, tag: mt };
+  } else if (wEl) { a.wiederholung = null; }
+  if (a.wiederholung) {
+    if (!alt) { a.ab = basis; a.planung = 'backlog'; a.status = 'offen'; a.erledigtAm = null; }
+    a.uhrzeit = zeit || '';
+  } else {
+    if (alt) { a.planung = istDatum(d) ? d : 'backlog'; }
+    else if (document.getElementById('fDatum')) { a.planung = istDatum(d) ? d : 'backlog'; }
+    a.uhrzeit = istDatum(a.planung) ? (zeit || '') : '';
+  }
   merken('aufgaben', a);
+  if (!a.wiederholung && document.getElementById('fDeadline')) { deadlineSchreiben(a, dl); }
   fensterZu();
   zeichne();
 }
-function aufgabeHaken(aid) {
+/* Die Deadline einer Aufgabe — ein Follow-up mit aufgabeId, wie fuDeadlineSchreiben in CLIE */
+function fuKurz(t) {
+  var x = String(t || '').replace(/\s+/g, ' ').trim();
+  if (x.length <= 70) { return x; }
+  var k = x.slice(0, 69), w = k.lastIndexOf(' ');
+  if (w > 35) { k = k.slice(0, w); }
+  return k.replace(/[\s,;:.\-–→>]+$/, '') + '…';
+}
+function deadlineSchreiben(a, datum) {
+  var x = deadlineVon(a.id) || liste('followups').filter(function (f) { return f && f.aufgabeId === a.id && f.status !== 'erledigt'; })[0] || null;
+  if (!istDatum(datum)) { if (x) { entfernen('followups', x.id); } return; }
+  if (!x) { x = { id: 'fu-' + neueKennung(), titel: '', datum: '', status: 'offen', aufgabeId: a.id }; }
+  x.titel = fuKurz(a.titel);
+  x.datum = datum;
+  if (a.bereich) { x.bereich = a.bereich; } else { delete x.bereich; }
+  x.kontext = a.kontext === 'beruflich' ? 'beruflich' : 'privat';
+  merken('followups', x);
+}
+function aufgabeLoeschenFrage(aid) {
   var a = finde('aufgaben', aid);
-  if (!a || a.wiederholung) { return; }
-  if (a.status === 'erledigt') { a.status = 'offen'; a.erledigtAm = null; }
+  if (!a) { fensterZu(); return; }
+  fensterAuf('<h3>Aufgabe löschen?</h3><p>„' + esc(a.titel) + '“ wird gelöscht — auch in CLIE.</p>'
+    + '<div class="knopfreihe"><button type="button" class="knopf voll" style="background:var(--rot);border-color:var(--rot)" onclick="aufgabeLoeschen(\'' + esc(aid) + '\')">Löschen</button>'
+    + '<button type="button" class="knopf" onclick="aufgabeFenster(\'\',\'' + esc(aid) + '\')">Abbrechen</button></div>');
+}
+function aufgabeLoeschen(aid) {
+  liste('followups').filter(function (f) { return f && f.aufgabeId === aid; }).map(function (f) { return f.id; }).forEach(function (id) { entfernen('followups', id); });
+  entfernen('aufgaben', aid);
+  fensterZu();
+  melde('Aufgabe gelöscht.');
+  zeichne();
+}
+/* Routinen — dieselben Regeln wie in CLIE (faelligAn, erledigtTage) */
+function monatsende(jahr, monat) { return new Date(jahr, monat, 0).getDate(); }
+function wochenIndex(is) { return Math.floor((Math.floor(ausIso(is).getTime() / 86400000) + 3) / 7); }
+function monatsIndex(is) { return Number(String(is).slice(0, 4)) * 12 + Number(String(is).slice(5, 7)) - 1; }
+function faelligAn(regel, is) {
+  if (!regel) { return false; }
+  var intervall = Number(regel.intervall) || 1;
+  if (regel.takt === 'woche') {
+    var tage = Array.isArray(regel.tage) ? regel.tage : [];
+    if (tage.indexOf(ausIso(is).getDay()) < 0) { return false; }
+    return intervall <= 1 || (wochenIndex(is) % intervall) === 0;
+  }
+  if (regel.takt === 'monat') {
+    var wunsch = Math.min(Number(regel.tag) || 1, monatsende(Number(is.slice(0, 4)), Number(is.slice(5, 7))));
+    if (Number(is.slice(8, 10)) !== wunsch) { return false; }
+    return intervall <= 1 || (monatsIndex(is) % intervall) === 0;
+  }
+  return false;
+}
+function aufgabeFaelligAn(a, is) {
+  if (!a || !a.wiederholung || a.pausiert) { return false; }
+  if (a.ab && is < a.ab) { return false; }
+  if ((a.zusatzTage || []).indexOf(is) >= 0) { return true; }
+  if ((a.ausfallTage || []).indexOf(is) >= 0) { return false; }
+  return faelligAn(a.wiederholung, is);
+}
+function istErledigtAn(a, is) {
+  if (a.wiederholung) { return a.zuletztErledigt === is || (Array.isArray(a.erledigtTage) && a.erledigtTage.indexOf(is) >= 0); }
+  return a.status === 'erledigt' && (!a.erledigtAm || a.erledigtAm === is);
+}
+function aufgabeZeitAn(a, is) { return (a && a.zeitAusnahmen && a.zeitAusnahmen[is]) || (a && a.uhrzeit) || ''; }
+function wiederholungSetzen(a, is, erledigt) {
+  if (!Array.isArray(a.erledigtTage)) { a.erledigtTage = []; }
+  if (a.zuletztErledigt && a.erledigtTage.indexOf(a.zuletztErledigt) < 0) { a.erledigtTage.push(a.zuletztErledigt); }
+  var i = a.erledigtTage.indexOf(is);
+  if (erledigt && i < 0) { a.erledigtTage.push(is); }
+  if (!erledigt && i >= 0) { a.erledigtTage.splice(i, 1); }
+  a.erledigtTage.sort();
+  a.zuletztErledigt = a.erledigtTage.length ? a.erledigtTage[a.erledigtTage.length - 1] : null;
+}
+function aufgabeHaken(aid, tag) {
+  var a = finde('aufgaben', aid);
+  if (!a) { return; }
+  if (a.wiederholung) {
+    var d = istDatum(tag) ? tag : isoDatum();
+    wiederholungSetzen(a, d, !istErledigtAn(a, d));
+  } else if (a.status === 'erledigt') { a.status = 'offen'; a.erledigtAm = null; }
   else { a.status = 'erledigt'; a.erledigtAm = isoDatum(); }
   merken('aufgaben', a);
   zeichne();
+}
+
+/* ---------- Google-Kalender (seit 0.8.0) — wie CLIE: lesen und schreiben ----------
+   Welche Kalender gelesen werden und ob sie beruflich sind, steht in der workbench.json
+   (einstellungen.kalender, gepflegt in CLIE). Geholt wird nur der heutige Tag. */
+var KAL = { tag: '', liste: [], kalender: [], laeuft: false, fehler: '', stand: 0 };
+function kalenderEinstellung(id) {
+  var e = ROH.einstellungen && Array.isArray(ROH.einstellungen.kalender) ? ROH.einstellungen.kalender : [];
+  return e.filter(function (k) { return k && k.id === id; })[0] || null;
+}
+function zeitAus(dt) { var d = new Date(dt); return isNaN(d.getTime()) ? '' : zwei(d.getHours()) + ':' + zwei(d.getMinutes()); }
+function termineHolen(tag) {
+  if (!hatKalRecht() || KAL.laeuft) { return Promise.resolve(false); }
+  tag = istDatum(tag) ? tag : isoDatum();
+  KAL.laeuft = true;
+  var von = ausIso(tag).toISOString(), bis = ausIso(tagePlus(tag, 1)).toISOString();
+  return window.fetch('https://www.googleapis.com/calendar/v3/users/me/calendarList?maxResults=50&fields=' + encodeURIComponent('items(id,summary,accessRole)'), { headers: kopf() })
+    .then(pruefen).then(function (a) { return a.json(); }).then(function (d) {
+      var kal = ((d && d.items) || []).map(function (k) {
+        var e = kalenderEinstellung(k.id);
+        return { id: k.id, name: k.summary || k.id, schreibbar: k.accessRole === 'owner' || k.accessRole === 'writer', aktiv: !e || e.aktiv !== false, kontext: (e && e.kontext) || 'privat' };
+      });
+      KAL.kalender = kal;
+      return Promise.all(kal.filter(function (k) { return k.aktiv; }).map(function (k) {
+        var url = 'https://www.googleapis.com/calendar/v3/calendars/' + encodeURIComponent(k.id) + '/events?singleEvents=true&orderBy=startTime&maxResults=250'
+          + '&timeMin=' + encodeURIComponent(von) + '&timeMax=' + encodeURIComponent(bis)
+          + '&fields=' + encodeURIComponent('items(id,summary,description,location,status,start,end,recurringEventId)');
+        return window.fetch(url, { headers: kopf() }).then(pruefen).then(function (a) { return a.json(); }).then(function (r) {
+          return ((r && r.items) || []).filter(function (e) { return e && e.status !== 'cancelled' && e.start; }).map(function (e) {
+            var ganz = !!e.start.date;
+            return { quelle: 'google', id: e.id, kalId: k.id, kalName: k.name, titel: e.summary || '(ohne Titel)', ganztags: ganz,
+                     zeit: ganz ? '' : zeitAus(e.start.dateTime), bis: ganz ? '' : zeitAus(e.end && e.end.dateTime),
+                     datum: ganz ? e.start.date : tag, bisDatum: ganz && e.end && e.end.date ? tagePlus(e.end.date, -1) : '',
+                     ort: e.location || '', beschreibung: e.description || '', serieId: e.recurringEventId || '', kontext: k.kontext };
+          });
+        }).catch(function () { return []; });
+      }));
+    }).then(function (teile) {
+      KAL.liste = [].concat.apply([], teile || []);
+      KAL.tag = tag; KAL.fehler = ''; KAL.stand = Date.now(); KAL.laeuft = false;
+      zeichne();
+      return true;
+    }).catch(function (f) {
+      KAL.laeuft = false;
+      KAL.fehler = 'Google-Termine ließen sich nicht laden: ' + (f && f.message ? f.message : 'Fehler');
+      zeichne();
+      return false;
+    });
+}
+function terminFinden(quelle, id) {
+  if (quelle === 'outlook') { return finde('outlooktermine', id); }
+  return KAL.liste.filter(function (t) { return t.id === id; })[0] || null;
+}
+function terminFenster(quelle, id) {
+  var t = id ? terminFinden(quelle, id) : null;
+  if (quelle === 'outlook') {
+    if (!t) { return; }
+    fensterAuf('<h3>' + esc(t.titel || 'Termin') + '</h3><p>' + esc(langDatum(t.datum)) + (t.ganztags ? ' · ganztägig' : ' · ' + esc(t.zeit || '') + (t.bis ? '–' + esc(t.bis) : ''))
+      + (t.ort ? '<br>' + esc(t.ort) : '') + '</p><p class="hinweis">Aus dem Outlook-Kalender eingelesen — ändern lässt er sich nur in Outlook.</p>'
+      + '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="fensterZu()">Schließen</button></div>');
+    return;
+  }
+  if (!hatKalRecht()) { melde('Dafür braucht Mappen das Recht auf deinen Kalender.', 'warn'); return; }
+  var kal = KAL.kalender.filter(function (k) { return k.schreibbar; });
+  if (!kal.length) { melde('Kein Kalender, in den Mappen schreiben darf.', 'warn'); return; }
+  var gewaehlt = t ? t.kalId : (kal.filter(function (k) { return k.aktiv && (mp.filter === 'beruf') === (k.kontext === 'beruflich'); })[0] || kal[0]).id;
+  fensterAuf('<h3>' + (t ? 'Termin' : 'Neuer Termin') + '</h3>'
+    + '<label for="fTTitel">Titel</label><input id="fTTitel" type="text" maxlength="300" value="' + esc(t ? t.titel : '') + '">'
+    + '<div class="zwei"><div><label for="fTDatum">Datum</label><input id="fTDatum" type="date" value="' + esc(t ? t.datum : isoDatum()) + '"></div>'
+    + '<div><label for="fTVon">von</label><input id="fTVon" type="time" value="' + esc(t ? t.zeit : '') + '"></div>'
+    + '<div><label for="fTBis">bis</label><input id="fTBis" type="time" value="' + esc(t ? t.bis : '') + '"></div></div>'
+    + '<label class="haken"><input id="fTGanz" type="checkbox"' + (t && t.ganztags ? ' checked' : '') + '> ganztägig</label>'
+    + '<label for="fTKal">Kalender</label><select id="fTKal"' + (t ? ' disabled' : '') + '>' + kal.map(function (k) {
+      return '<option value="' + esc(k.id) + '"' + (k.id === gewaehlt ? ' selected' : '') + '>' + esc(k.name) + '</option>';
+    }).join('') + '</select>'
+    + '<label for="fTOrt">Ort</label><input id="fTOrt" type="text" maxlength="300" value="' + esc(t ? t.ort : '') + '">'
+    + '<label for="fTNotiz">Notiz</label><textarea id="fTNotiz">' + esc(t ? t.beschreibung : '') + '</textarea>'
+    + (t && t.serieId ? '<p class="hinweis">Teil einer Serie — geändert wird nur dieser eine Termin.</p>' : '')
+    + knopfreihe('terminOk(\'' + esc(t ? t.id : '') + '\')', t ? '<button type="button" class="knopf" style="color:var(--rot)" onclick="terminLoeschenFrage(\'' + esc(t.id) + '\')">Löschen</button>' : ''));
+}
+/* Ortszeit mit Versatz, z. B. 2026-12-02T14:30:00+01:00 */
+function lokalZeit(datum, zeit) {
+  var d = new Date(Number(datum.slice(0, 4)), Number(datum.slice(5, 7)) - 1, Number(datum.slice(8, 10)), Number(zeit.slice(0, 2)), Number(zeit.slice(3, 5)));
+  var v = -d.getTimezoneOffset(), z = v >= 0 ? '+' : '-';
+  v = Math.abs(v);
+  return datum + 'T' + zeit + ':00' + z + zwei(Math.floor(v / 60)) + ':' + zwei(v % 60);
+}
+function terminKoerper() {
+  var titel = feld('fTTitel').trim(), datum = feld('fTDatum'), von = feld('fTVon'), bis = feld('fTBis'), ganz = haken('fTGanz');
+  if (!titel) { return { fehler: 'Bitte einen Titel eingeben.' }; }
+  if (!istDatum(datum)) { return { fehler: 'Bitte ein Datum wählen.' }; }
+  var k = { summary: titel.slice(0, 300), location: feld('fTOrt').trim(), description: feld('fTNotiz') };
+  if (ganz || !von) {
+    k.start = { date: datum }; k.end = { date: tagePlus(datum, 1) };
+  } else {
+    if (!/^\d{2}:\d{2}$/.test(von) || (bis && !/^\d{2}:\d{2}$/.test(bis))) { return { fehler: 'Die Uhrzeit ist ungültig.' }; }
+    if (!bis) { var m = Number(von.slice(0, 2)) * 60 + Number(von.slice(3, 5)) + 60; bis = m >= 1440 ? '23:59' : zwei(Math.floor(m / 60)) + ':' + zwei(m % 60); }
+    if (bis <= von) { return { fehler: '„bis“ muss nach „von“ liegen.' }; }
+    k.start = { dateTime: lokalZeit(datum, von) }; k.end = { dateTime: lokalZeit(datum, bis) };
+  }
+  return { koerper: k };
+}
+function terminOk(id) {
+  var t = id ? terminFinden('google', id) : null;
+  var e = terminKoerper();
+  if (e.fehler) { melde(e.fehler, 'warn'); return; }
+  if (!tokenGueltig()) { melde('Keine Verbindung zu Google — der Termin wurde nicht gespeichert.', 'warn'); return; }
+  var kalId = t ? t.kalId : feld('fTKal');
+  var url = 'https://www.googleapis.com/calendar/v3/calendars/' + encodeURIComponent(kalId) + '/events' + (t ? '/' + encodeURIComponent(t.id) : '');
+  return window.fetch(url, { method: t ? 'PATCH' : 'POST', headers: kopf({ 'Content-Type': 'application/json' }), body: JSON.stringify(e.koerper) })
+    .then(pruefen).then(function () {
+      fensterZu();
+      melde(t ? 'Termin geändert.' : 'Termin im Google-Kalender angelegt.');
+      KAL.tag = '';
+      return termineHolen(isoDatum());
+    }).catch(function (f) { melde('Google hat den Termin nicht angenommen.\n' + (f && f.message ? f.message : ''), 'warn'); });
+}
+function terminLoeschenFrage(id) {
+  var t = terminFinden('google', id);
+  if (!t) { fensterZu(); return; }
+  fensterAuf('<h3>Termin löschen?</h3><p>„' + esc(t.titel) + '“ am ' + esc(langDatum(t.datum)) + ' wird im Google-Kalender gelöscht' + (t.serieId ? ' — nur dieser eine aus der Serie' : '') + '.</p>'
+    + '<div class="knopfreihe"><button type="button" class="knopf voll" style="background:var(--rot);border-color:var(--rot)" onclick="terminLoeschen(\'' + esc(id) + '\')">Löschen</button>'
+    + '<button type="button" class="knopf" onclick="terminFenster(\'google\',\'' + esc(id) + '\')">Abbrechen</button></div>');
+}
+function terminLoeschen(id) {
+  var t = terminFinden('google', id);
+  if (!t || !tokenGueltig()) { fensterZu(); return; }
+  return window.fetch('https://www.googleapis.com/calendar/v3/calendars/' + encodeURIComponent(t.kalId) + '/events/' + encodeURIComponent(t.id), { method: 'DELETE', headers: kopf() })
+    .then(pruefen).then(function () {
+      fensterZu();
+      melde('Termin gelöscht.');
+      KAL.tag = '';
+      return termineHolen(isoDatum());
+    }).catch(function (f) { melde('Löschen hat nicht geklappt.\n' + (f && f.message ? f.message : ''), 'warn'); });
 }
 
 /* ---------- Dokumente ---------- */
@@ -2499,7 +2912,10 @@ function start() {
   tokenAusSitzung();
   zeichne();
   if (tokenGueltig()) { abgleichen(); }
+  if (hatKalRecht()) { termineHolen(isoDatum()); }
   window.setInterval(taktHolen, HOLEN_TAKT);
+  /* Termine alle 10 Minuten und beim Tageswechsel frisch */
+  window.setInterval(function () { if (hatKalRecht() && !document.hidden && (KAL.tag !== isoDatum() || Date.now() - KAL.stand > 600000)) { termineHolen(isoDatum()); } }, 60000);
   document.addEventListener('visibilitychange', function () {
     if (document.hidden && hatOffenes() && tokenGueltig()) { abgleichen(); }
     else if (!document.hidden) { taktHolen(); }

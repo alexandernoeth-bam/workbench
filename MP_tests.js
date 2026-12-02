@@ -47,7 +47,7 @@ function sandbox(start) {
   const els = {};
   const speicher = {};
   const sitzung = {};
-  const drive = { datei: null, zeit: 1, schreibAnzahl: 0, vorDemSchreiben: null, gefunden: true, ordner: {}, listAnzahl: 0, listFehler: 0 };
+  const drive = { alleUrls: [], datei: null, zeit: 1, schreibAnzahl: 0, vorDemSchreiben: null, gefunden: true, ordner: {}, listAnzahl: 0, listFehler: 0 };
   const sb = {
     els, drive,
     el(id) { if (!els[id]) { els[id] = element(id); els[id]._sb = sb; } return els[id]; },
@@ -58,6 +58,7 @@ function sandbox(start) {
   const antwort = (status, body) => Promise.resolve({ ok: status < 300, status, url: '', json: () => Promise.resolve(JSON.parse(body)), text: () => Promise.resolve(body) });
   const fetch = (url, opt) => {
     opt = opt || {};
+    drive.alleUrls.push(String(url));
     if (/in%20parents/.test(url)) {
       drive.listAnzahl++;
       if (drive.listFehler) { return antwort(drive.listFehler, 'File not found'); }
@@ -794,8 +795,8 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/class="spread"/.test(h) && /class="deckel"/.test(h.slice(0, h.indexOf('class="bund"'))) && /Kaufvertrag/.test(h.slice(h.indexOf('class="blatt rechts"'))) && /Inhalt der Ablage/.test(h.slice(h.indexOf('class="blatt rechts"'))), 'Dokumentenordner: links Aktendeckel, rechts Schlüsseldokumente und Inhalt der Ablage');
     sb.S.zumRegal();
     h = inhalt(sb);
-    pruefe(/<div class="tisch"><section class="wandkarte">/.test(h) && /class="tablage"[\s\S]*Zuletzt abgelegt/.test(h) && /class="register"/.test(h), 'quer seit 0.7.0: Startseite als Schreibtisch mit Ablage und Register');
-    pruefe(/\.tisch\{[^}]*grid-template-columns:[^}]*330px/.test(QUELLE) && /\.tisch\.offen\{grid-template-columns:minmax\(0,1fr\) 330px\}/.test(QUELLE), 'quer: rechts eine Spalte von 330 px für Ablage und Register');
+    pruefe(/<div class="tisch" style="[^"]*"><section class="wandkarte">/.test(h) && /class="tablage"[\s\S]*Zuletzt abgelegt/.test(h) && /class="register"/.test(h), 'quer seit 0.7.0: Startseite als Schreibtisch mit Ablage und Register');
+    pruefe(/\.tisch\{[^}]*grid-template-columns:var\(--akb\) var\(--ab\) minmax\(0,1fr\)/.test(QUELLE), 'quer seit 0.8.0: Spalten Akten | Register und Ablage | Heute und To-Do');
     /* Vollbild */
     pruefe(!/vollbildUm/.test(sb.el('leiste').innerHTML), 'ohne Vollbild-Möglichkeit (iPad-Browser): kein Knopf');
     let angefragt = 0, beendet = 0;
@@ -987,7 +988,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const sb = mitBestand(b);
     sb.S.innerWidth = 1600; sb.S.innerHeight = 900; sb.S.zeichne();
     let h = inhalt(sb);
-    pruefe(/<div class="tisch"><section class="wandkarte">[\s\S]*class="tablage"[\s\S]*<section class="heute">[\s\S]*<section class="todo">[\s\S]*<div class="pult">[\s\S]*class="register"/.test(h), 'quer: Landkarte, Ablage, Heute, To-Do, Pult, Register — in dieser Reihenfolge');
+    pruefe(/<div class="tisch" style="[^"]*"><section class="wandkarte">[\s\S]*class="register"[\s\S]*<section class="heute">[\s\S]*<div class="aktenfeld">[\s\S]*class="tablage"[\s\S]*<section class="todo">/.test(h), 'quer seit 0.8.0: Landkarte, Register, Heute — Akten, Ablage, To-Do');
     sb.S.innerWidth = 820; sb.S.innerHeight = 1180; sb.S.zeichne();
     pruefe(!/class="tisch/.test(inhalt(sb)) && /class="regalwand"/.test(inhalt(sb)), 'hochkant: kein Schreibtisch, Pult und Register wie in 0.6.0');
     sb.S.innerWidth = 1600; sb.S.innerHeight = 900; sb.S.zeichne();
@@ -1031,16 +1032,145 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     /* Geöffnete Mappe */
     sb.S.mappeOeffnen('p-pv');
     h = inhalt(sb);
-    pruefe(/<div class="tisch offen"><div class="tischlinks">[\s\S]*class="spread"[\s\S]*<aside class="tischrechts"><div class="tablage">[\s\S]*class="register"/.test(h), 'geöffnete Mappe liegt links über dem Tisch; Ablage und Register bleiben rechts');
+    pruefe(/<div class="tisch offen" style="[^"]*"><div class="tischlinks">[\s\S]*class="spread"[\s\S]*class="register"[\s\S]*class="heute"[\s\S]*class="tablage"[\s\S]*class="todo"/.test(h), 'geöffnete Mappe liegt über Landkarte und Akten; Register, Heute, Ablage und To-Do bleiben');
     pruefe(/<div class="rblatt"[^>]*><h3>Haus &amp; Projekte/.test(h) && /class="eintrag an"[^>]*title="PV, Speicher, Wallbox"/.test(h), 'das Register zeigt das Blatt der offenen Mappe, sie ist markiert');
     pruefe(/‹ Schreibtisch</.test(sb.el('leiste').innerHTML), 'zurück heißt quer „Schreibtisch“');
     sb.S.aufsPult('p-carport');
     pruefe(sb.S.mp.sicht === 'ordner' && sb.S.mp.id === 'p-carport' && /<h2>Carport/.test(inhalt(sb)), 'Register bei offener Mappe: die gewählte schlägt sich gleich auf');
     sb.S.zumRegal();
-    pruefe(/<div class="tisch">/.test(inhalt(sb)) && /class="obenauf"[\s\S]*?<b>Carport/.test(inhalt(sb)), 'zurück: die zuletzt offene Mappe liegt obenauf');
+    pruefe(/<div class="tisch" style=/.test(inhalt(sb)) && /class="aktenfeld"/.test(inhalt(sb)) && JSON.parse(sb.S.localStorage.getItem('mappen-pult')).oben === 'p-carport', 'zurück: Schreibtisch mit den Akten; hochkant liegt die zuletzt offene Mappe obenauf');
     const css = (QUELLE.match(/<style>[\s\S]*?<\/style>/) || [''])[0].replace(/\/\*[\s\S]*?\*\//g, '');
     pruefe(css.split('}').filter(r => /\.(tisch|wandkarte|heute|todo|tablage|tz|weiter)\b/.test(r)).every(r => !/writing-mode/.test(r)), 'Schreibtisch ohne writing-mode');
-    pruefe(/<title>Mappen 0\.7\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.7\.0'/.test(SKRIPT), 'Fassung 0.7.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n20. Schreibtisch nach Skizze: A4-Akten, Aufgaben, Routinen, Termine (0.8.0)');
+  {
+    /* Fehlerarten: Akten nicht in A4 oder größer als der Platz; die Landkarte füllt
+       ihr Feld nicht; Aufgaben/Termine lassen sich nicht öffnen; das Fenster schreibt
+       andere Felder als CLIE, verliert Felder oder Deadlines; Routinen werden wie
+       Aufgaben abgehakt; Löschen hinterlässt keinen Grabstein; der Kalender wird ohne
+       Recht abgefragt oder Termine landen in der workbench.json. */
+    const b = bestand();
+    const h0 = isoHeute();
+    const wt = new Date().getDay();
+    b.aufgaben.push({ id: 'r1', titel: 'Laufen', kontext: 'privat', status: 'offen', planung: 'backlog', uhrzeit: '07:00', wiederholung: { takt: 'woche', intervall: 1, tage: [wt] }, ab: plus(h0, -30), geaendert: 10 },
+                    { id: 'r2', titel: 'Steuer ablegen', kontext: 'privat', status: 'offen', planung: 'backlog', wiederholung: { takt: 'woche', intervall: 1, tage: [(wt + 3) % 7] }, ab: plus(h0, -30), geaendert: 10 });
+    b.outlooktermine = [{ id: 'ol1', titel: 'Jour fixe QM', datum: h0, zeit: '09:00', bis: '09:30', kontext: 'beruflich', geaendert: 1 }];
+    const sb = mitBestand(b);
+    const masse = (w, hh) => { sb.S.innerWidth = w; sb.S.innerHeight = hh; return sb.S.tischMasse(); };
+    [[2560, 1400], [1920, 1080], [1180, 820]].forEach(([w, hh]) => {
+      const m = masse(w, hh);
+      const passt = m.pad * 2 + m.akb + m.ab + 2 * m.g + 260 <= w + 1;
+      pruefe(Math.abs(m.h / m.b - 1.414) < 0.01 && m.h + m.h / 2 + m.g + 2 * m.pad <= hh - 56 + 2 && passt, w + ' × ' + hh + ': Akte ' + m.b + ' × ' + m.h + ' (A4), passt in Höhe und Breite');
+    });
+    const m1 = masse(2560, 1400);
+    pruefe(m1.schritt >= m1.b && m1.akb >= 3 * m1.b, 'breiter Bildschirm: drei Akten nebeneinander');
+    const m3 = masse(1180, 820);
+    pruefe(m3.schritt < m3.b && m3.schritt > 0, 'iPad quer: die Akten liegen leicht überlappend');
+    masse(2560, 1400); sb.S.zeichne();
+    let h = inhalt(sb);
+    const akten = [...h.matchAll(/class="aktedeckel"[^>]*onclick="mappeOeffnen\('([^']+)'\)"><span class="etik">([^<]*)<\/span><\/button>/g)];
+    pruefe(akten.length === 3 && akten.every(x => x[2].trim()), 'drei Akten, nur mit dem Titel, ein Tippen schlägt sie auf');
+    const svg = (h.match(/<svg width="(\d+)" height="(\d+)"/) || []);
+    pruefe(Number(svg[1]) >= m1.akb - 28 - 224 - 1 && Number(svg[2]) >= Math.round(m1.h / 2) - 41, 'Landkarte in der Größe ihres Felds gezeichnet (' + svg[1] + ' × ' + svg[2] + ')');
+    /* Akten anheften */
+    sb.S.akteTauschen(2);
+    pruefe(/Akte 3 tauschen/.test(fenster(sb)) && /akteSetzen\(2,'p-lauf'\)/.test(fenster(sb)), 'tauschen: Auswahl aus allen Mappen des Registers');
+    sb.S.akteSetzen(2, 'p-lauf');
+    const t = sb.S.mappeSatz('mp-tisch');
+    pruefe(t && t.art === 'tisch' && t.akten.alle[2] === 'p-lauf' && sb.S.OFFEN['mappen|mp-tisch'], 'angeheftet in mp-tisch — PC und iPad sehen dieselben Akten');
+    sb.S.filterSetzen('beruf');
+    pruefe(!sb.S.aktenIds().includes('p-lauf'), 'je Ansicht eigene Akten: „Beruf“ hat andere');
+    sb.S.filterSetzen('alle');
+    pruefe(sb.S.aktenIds()[2] === 'p-lauf', 'und „Alle“ behält die gewählte');
+    /* Heute: Termine öffnen, Routinen */
+    h = inhalt(sb);
+    const heute = (h.match(/<section class="heute">[\s\S]*?<\/section>/) || [''])[0];
+    pruefe(/terminFenster\('outlook','ol1'\)/.test(heute), 'Outlook-Termin lässt sich öffnen');
+    sb.S.terminFenster('outlook', 'ol1');
+    pruefe(/Jour fixe QM/.test(fenster(sb)) && /nur in Outlook/.test(fenster(sb)), '… und ist dort nur zu lesen');
+    sb.S.fensterZu();
+    pruefe(/<h4>Routinen<\/h4>[\s\S]*Laufen/.test(heute) && !/Steuer ablegen/.test(heute), 'Routinen des Tages erscheinen, andere nicht');
+    pruefe(/Kalender verbinden/.test(heute) || /erscheinen, sobald/.test(heute), 'ohne Kalenderrecht: Hinweis statt Abfrage');
+    pruefe(!sb.S.hatKalRecht() && sb.drive.alleUrls.every(u => !/calendar/.test(u)), 'ohne Kalenderrecht wird der Kalender nicht angefragt');
+    sb.S.aufgabeHaken('r1', h0);
+    const r1 = sb.S.finde('aufgaben', 'r1');
+    pruefe(r1.status === 'offen' && r1.erledigtTage.indexOf(h0) >= 0 && r1.zuletztErledigt === h0, 'Routine abhaken: erledigtTage wie in CLIE, Status bleibt offen');
+    sb.S.aufgabeHaken('r1', h0);
+    pruefe(r1.erledigtTage.indexOf(h0) < 0, '… und wieder zurück');
+    /* Aufgabe öffnen und bearbeiten */
+    pruefe(/aufgabeFenster\('','h1'\)|aufgabeFenster\(''/.test(heute) || /aufgabeFenster/.test(heute), 'Aufgaben in Heute lassen sich öffnen');
+    sb.S.aufgabeFenster('', 'a1');
+    const f = fenster(sb);
+    pruefe(['fTitel', 'fDatum', 'fZeit', 'fDeadline', 'fProjekt', 'fBereich', 'fWdh', 'fNotiz', 'fOneNote'].every(id => f.indexOf('id="' + id + '"') >= 0), 'Fenster mit allen Feldern wie in CLIE');
+    pruefe(/value="p-carport" selected/.test(f) && f.indexOf('value="' + plus(h0, 3) + '"') > 0, 'Projekt und bestehende Deadline sind vorbelegt');
+    sb.el('fTitel').value = '  Montagetermin   bestätigen  ';
+    sb.el('fDatum').value = h0;
+    sb.el('fZeit').value = '10:15';
+    sb.el('fNotiz').value = 'Herr Maier';
+    sb.el('fOneNote').value = 'Seite onenote:https://x/Carport#Montage';
+    sb.el('fDeadline').value = plus(h0, 6);
+    const vorherProj = JSON.stringify(sb.S.ROH.projekte);
+    sb.S.aufgabeOk('', 'a1');
+    const a1 = sb.S.finde('aufgaben', 'a1');
+    pruefe(a1.titel === 'Montagetermin bestätigen' && a1.planung === h0 && a1.uhrzeit === '10:15' && a1.beschreibung === 'Herr Maier' && a1.onenote === 'onenote:https://x/Carport#Montage' && a1.projektId === 'p-carport', 'gespeichert in der Gestalt von CLIE (planung, uhrzeit, beschreibung, onenote, projektId)');
+    const fu = sb.S.liste('followups').filter(x => x.aufgabeId === 'a1');
+    pruefe(fu.length === 1 && fu[0].id === 'fu1' && fu[0].datum === plus(h0, 6) && fu[0].titel === 'Montagetermin bestätigen' && sb.S.OFFEN['followups|fu1'], 'Deadline: das bestehende Follow-up wird angepasst, kein zweites');
+    pruefe(JSON.stringify(sb.S.ROH.projekte) === vorherProj && a1.geaendert > 10, 'Projekte bleiben unberührt; die Aufgabe ist als geändert markiert');
+    sb.S.aufgabeFenster('', 'a1');
+    sb.el('fDeadline').value = '';
+    sb.S.aufgabeOk('', 'a1');
+    pruefe(!sb.S.liste('followups').some(x => x.aufgabeId === 'a1') && sb.S.STEINE.some(g => g.s === 'followups' && g.id === 'fu1'), 'Deadline leeren: Follow-up entfernt, mit Grabstein');
+    /* Neue Aufgabe aus Heute, zur Routine machen */
+    sb.S.aufgabeFenster('', '', h0);
+    pruefe(fenster(sb).indexOf('id="fDatum" type="date" value="' + h0 + '"') > 0, '„+ Aufgabe“ in Heute: auf heute geplant');
+    sb.el('fTitel').value = 'Wochenreview';
+    sb.el('fWdh').value = 'woche';
+    sb.el('fTag5').checked = true;
+    sb.S.aufgabeOk('', '');
+    const neu = sb.S.liste('aufgaben').filter(x => x.titel === 'Wochenreview')[0];
+    pruefe(neu && neu.wiederholung && neu.wiederholung.takt === 'woche' && neu.wiederholung.tage.join() === '5' && neu.planung === 'backlog' && neu.ab === h0 && neu.status === 'offen', 'Wiederholung: wird zur Routine wie in CLIE (takt, tage, ab, planung backlog)');
+    pruefe(['id', 'titel', 'beschreibung', 'kontext', 'projektId', 'frist', 'planung', 'uhrzeit', 'art', 'wiederholung', 'status', 'erledigtAm', 'zuletztErledigt', 'ablaufSchritt', 'ab'].every(k => k in neu), 'neue Aufgabe hat alle Felder von CLIE');
+    /* Löschen */
+    sb.S.aufgabeLoeschenFrage(neu.id);
+    pruefe(/Aufgabe löschen\?/.test(fenster(sb)), 'Löschen fragt nach');
+    sb.S.aufgabeLoeschen(neu.id);
+    pruefe(!sb.S.finde('aufgaben', neu.id) && sb.S.STEINE.some(g => g.s === 'aufgaben' && g.id === neu.id), 'gelöscht mit Grabstein — verschwindet auch in CLIE');
+    /* Kalender mit Recht (simuliert): Lesen, Anlegen, Ändern, Löschen */
+    sb.S.sync.token = 't'; sb.S.sync.ablauf = Date.now() + 3600000;
+    sb.S.sync.rechte = 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/calendar.events';
+    sb.S.ROH.einstellungen.kalender = [{ id: 'kal-arbeit', aktiv: true, kontext: 'beruflich' }, { id: 'kal-aus', aktiv: false }];
+    const anfragen = [];
+    sb.S.fetch = sb.S.window.fetch = (url, opt) => {
+      anfragen.push({ url, m: (opt && opt.method) || 'GET', body: opt && opt.body });
+      const j = o => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(o), text: () => Promise.resolve('') });
+      if (/calendarList/.test(url)) { return j({ items: [{ id: 'kal-privat', summary: 'Privat', accessRole: 'owner' }, { id: 'kal-arbeit', summary: 'Arbeit', accessRole: 'writer' }, { id: 'kal-aus', summary: 'Feiertage', accessRole: 'reader' }] }); }
+      if (/\/events\?/.test(url)) { return j({ items: /kal-privat/.test(url) ? [{ id: 'ev1', summary: 'Zahnarzt', start: { dateTime: h0 + 'T14:30:00+01:00' }, end: { dateTime: h0 + 'T15:15:00+01:00' }, status: 'confirmed' }] : [] }); }
+      return j({});
+    };
+    await sb.S.termineHolen(h0);
+    pruefe(sb.S.KAL.liste.length === 1 && sb.S.KAL.liste[0].titel === 'Zahnarzt' && !anfragen.some(x => /kal-aus\/events/.test(x.url)), 'Termine von heute aus den gewählten Kalendern (abgewählte nicht)');
+    pruefe(/terminFenster\('google','ev1'\)/.test(inhalt(sb)) && !('termine' in sb.S.ROH) && !sb.S.OFFEN['outlooktermine|ev1'], 'erscheinen in Heute — und landen nicht in der workbench.json');
+    sb.S.terminFenster('google', '');
+    sb.el('fTTitel').value = 'Neuer Termin'; sb.el('fTDatum').value = h0; sb.el('fTVon').value = '16:00'; sb.el('fTBis').value = '15:00';
+    sb.S.terminOk('');
+    pruefe(!anfragen.some(x => x.m === 'POST'), '„bis“ vor „von“: nichts wird angelegt');
+    sb.el('fTBis').value = '17:00';
+    await sb.S.terminOk('');
+    const post = anfragen.filter(x => x.m === 'POST')[0];
+    pruefe(post && /calendars\/kal-privat\/events$/.test(post.url) && /"dateTime":"[^"]*T16:00:00[+-]\d\d:\d\d"/.test(post.body) && /"summary":"Neuer Termin"/.test(post.body), 'neuer Termin: POST mit Ortszeit und Versatz in den passenden Kalender');
+    sb.S.terminFenster('google', 'ev1');
+    sb.el('fTGanz').checked = true;
+    await sb.S.terminOk('ev1');
+    const patch = anfragen.filter(x => x.m === 'PATCH')[0];
+    pruefe(patch && /kal-privat\/events\/ev1$/.test(patch.url) && /"date":"/.test(patch.body), 'ändern: PATCH genau dieses Termins (ganztägig als date)');
+    await sb.S.terminLoeschen('ev1');
+    pruefe(anfragen.some(x => x.m === 'DELETE' && /kal-privat\/events\/ev1$/.test(x.url)), 'löschen: DELETE genau dieses Termins');
+    pruefe(/function anmelden\(mitMeta, mitLesen, mitKal\)/.test(SKRIPT) && /calendar\.events/.test(SKRIPT), 'Kalenderrecht wird nur auf Wunsch angefragt (einmal von Hand)');
+    const css = (QUELLE.match(/<style>[\s\S]*?<\/style>/) || [''])[0].replace(/\/\*[\s\S]*?\*\//g, '');
+    pruefe(css.split('}').filter(r => /\.(akte|aktenfeld|aktedeckel|tisch|heute|tz)\b/.test(r)).every(r => !/writing-mode/.test(r)) && /\.tz\{[^}]*Segoe Print/.test(css), 'Heute in Handschrift wie To-Do; kein writing-mode');
+    pruefe(/<title>Mappen 0\.8\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.8\.0'/.test(SKRIPT), 'Fassung 0.8.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
