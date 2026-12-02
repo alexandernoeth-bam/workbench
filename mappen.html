@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.16.0</title>
+<title>Mappen 0.17.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -217,15 +217,22 @@ main{max-width:900px;margin:0 auto;padding:20px 22px 40px}
 .mded{max-height:62vh;min-height:14em;overflow-y:auto;border:1px solid #cfc5b2;border-radius:4px;background:#fffef8;padding:8px 12px;cursor:text}
 .mded{font:16.5px/1.55 Georgia,serif;color:var(--tinte)}
 .mded #edIn,.mded #fSeite{min-height:0;box-shadow:none}
+.mded.inline{border:0;padding:0;max-height:none;min-height:0;background:none;overflow:visible;cursor:text}
+.mded.inline.lesen .edz{cursor:text}
+.mded .edz.leer{color:var(--leise);font-style:italic;padding:6px 4px}
+.mded .edz .mdbx{pointer-events:auto}
+.edstand{font:11.5px "Segoe UI",sans-serif;color:#b6e08a;margin-right:8px;align-self:center}
+.ntitel{font:600 21px Georgia,serif;margin:0 0 2px;cursor:text}
+input.ntitel{width:100%;border:0;border-bottom:1px dashed #cfc5b2;background:transparent;padding:0;color:var(--tinte);outline:0;box-sizing:border-box}
+.notizblock .meta select{font:12px "Segoe UI",sans-serif;border:1px solid #cfc5b2;border-radius:10px;padding:1px 6px;background:#fff;color:var(--tinte)}
 .mded .edz{min-height:1.55em;border-radius:3px;padding:0 4px;margin:0 -4px}
 .mded .edz:hover{background:#faf5e6}
-.mded .edz a,.mded .edz .vw,.mded .edz .mdbx{pointer-events:none}
+.mded:not(.lesen) .edz a,.mded:not(.lesen) .edz .vw{pointer-events:none}
 .mded .edz.cur{background:#fff7d6;outline:1px dashed #d8b84a}
 .mded #edIn{display:block;width:100%;border:0;outline:0;background:transparent;resize:none;overflow:hidden;padding:0;margin:0;font:16.5px/1.55 Georgia,serif;color:var(--tinte)}
 .mded #edIn.edh1{font:600 22px/1.4 Georgia,serif}.mded #edIn.edh2{font:600 14px/1.9 "Segoe UI",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--leise)}
 .mded #edIn.edh3{font:600 16px/1.6 Georgia,serif}.mded #edIn.edtab{font:13.5px/1.6 Consolas,"Courier New",monospace}
 .mded #fSeite{min-height:20em;border:0;padding:0;font:14px/1.6 Consolas,"Courier New",monospace;background:transparent}
-.mded .edart{float:right;font:11px Consolas,monospace;color:#8a6d00;background:#fff7d6;border:1px dashed #d8b84a;border-radius:3px;padding:0 5px;margin:4px 0 0 6px}
 .edhilfe{font:12px "Segoe UI",sans-serif;color:var(--leise);margin:6px 0 0}
 #fSeite{width:100%;min-height:22em;font:16px/1.5 Georgia,serif;padding:8px;border:1px solid #cfc5b2;border-radius:3px;background:#fffef8;box-sizing:border-box}
 .notizen .nz button{position:absolute;right:6px;bottom:3px;border:0;background:none;color:rgba(0,0,0,.45);cursor:pointer}
@@ -516,7 +523,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.16.0';
+var APP_VERSION = '0.17.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -1644,10 +1651,10 @@ function mdInline(t) {
       else if (x[1] === 'aufgabe' && finde('aufgaben', k)) { ruf = 'aufgabeFenster(\'\',\'' + esc(k) + '\')'; }
       else if (finde('gedanken', k)) { ruf = 'blockOeffnen(\'' + esc(k) + '\')'; }
       else if (finde('projekte', k)) { ruf = 'mappeOeffnen(\'' + esc(k) + '\')'; }
-      o += ruf ? '<span class="vw" onclick="' + ruf + '">' + (x[1] === 'projekt' ? '◎ ' : '') + esc(x[3]) + '</span>' : '<span class="vw tot">' + esc(x[3]) + '</span>';
+      o += ruf ? '<span class="vw" onclick="event.stopPropagation();' + ruf + '">' + (x[1] === 'projekt' ? '◎ ' : '') + esc(x[3]) + '</span>' : '<span class="vw tot">' + esc(x[3]) + '</span>';
     } else {
       var url = x[5] || x[6];
-      o += '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + mdBetonung(esc(x[4] || url)) + '</a>';
+      o += '<a href="' + esc(url) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">' + mdBetonung(esc(x[4] || url)) + '</a>';
     }
     ab = re.lastIndex;
   }
@@ -1662,7 +1669,8 @@ function mdTabelle(zeilen) {
     + reihen.map(function (row) { return '<tr>' + row.map(function (c) { return '<td>' + mdInline(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div>';
 }
 /* Ganzer Text → HTML. art/id: wem der Text gehört ('projekt' → flaeche, 'notiz' → gedanken.text), für Kästchen zum Abhaken */
-function mdHtml(text, art, id) {
+function mdHtml(text, art, id, ab) {
+  ab = ab || 0;
   var h = '', tab = [], haken = !!(art && id);
   var tabAus = function () { if (tab.length) { h += mdTabelle(tab); tab = []; } };
   String(text || '').split('\n').forEach(function (roh, nr) {
@@ -1675,7 +1683,7 @@ function mdHtml(text, art, id) {
     if (k) {
       var st = k[2] === '-' ? ' nein' : (/[xX]/.test(k[2]) ? ' ok' : '');
       h += '<div class="mdcb' + st + '" style="margin-left:' + e(k[1]) + 'px">'
-        + (haken ? '<button type="button" class="mdbx" onclick="mdHaken(\'' + art + '\',\'' + esc(id) + '\',' + nr + ')" aria-label="' + (st ? 'wieder offen' : 'erledigt') + '">' + (st === ' ok' ? '✓' : (st ? '–' : '')) + '</button>'
+        + (haken ? '<button type="button" class="mdbx" onclick="event.stopPropagation();mdHaken(\'' + art + '\',\'' + esc(id) + '\',' + (nr + ab) + ')" aria-label="' + (st ? 'wieder offen' : 'erledigt') + '">' + (st === ' ok' ? '✓' : (st ? '–' : '')) + '</button>'
                  : '<span class="mdbx">' + (st === ' ok' ? '✓' : (st ? '–' : '')) + '</span>')
         + '<span>' + (mdInline(k[3]) || '&nbsp;') + '</span></div>';
       return;
@@ -1694,6 +1702,17 @@ function mdHtml(text, art, id) {
 }
 /* Kästchen beim Lesen umschalten — wie CLIE: [] ↔ [x]; [-] (nicht relevant) wird wieder offen */
 function mdHaken(art, id, nr) {
+  /* während man auf dieser Seite schreibt: im Editor umschalten (und gleich speichern) */
+  if (schreibtGerade(art, id)) {
+    edAbholen();
+    var w = (nr >= 0 && nr < ED.z.length) ? ED.z[nr].match(/^(\s*)\[([ xX-]?)\]/) : null;
+    if (!w) { return; }
+    edMerken(true);
+    ED.z[nr] = w[1] + (/[xX-]/.test(w[2]) ? '[]' : '[x]') + ED.z[nr].slice(w[0].length);
+    edZeichnen(-1);
+    edSpeichern();
+    return;
+  }
   var satz = art === 'projekt' ? finde('projekte', id) : finde('gedanken', id);
   var feldName = art === 'projekt' ? 'flaeche' : 'text';
   if (!satz) { return; }
@@ -1706,29 +1725,14 @@ function mdHaken(art, id, nr) {
   zeichne();
 }
 function seiteHtml(p) {
-  var m = mappeLesen(p), t = seiteText(p), h = '<div class="lbl" style="margin-top:0">Notizen · ' + esc(p.name) + '</div>';
-  h += t.trim() ? '<div class="nseite md">' + mdHtml(t, istArchiviert(p) ? '' : 'projekt', p.id) + '</div>' : '<div class="nseite leer">Noch nichts notiert.</div>';
-  if (!istArchiviert(p)) {
-    h += '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="seiteBearbeiten(\'' + esc(p.id) + '\')">Bearbeiten …</button>'
+  var m = mappeLesen(p), offen = !istArchiviert(p), schreibt = schreibtGerade('projekt', p.id);
+  var h = '<div class="lbl" style="margin-top:0">Notizen · ' + esc(p.name) + '</div>' + schreibFeldHtml('projekt', p.id, seiteText(p), offen, '');
+  if (offen) {
+    h += '<div class="knopfreihe">' + (schreibt ? '<button type="button" class="knopf voll" onclick="schreibenEnde()">Fertig</button>' : '')
       + '<button type="button" class="knopf" onclick="gdocFenster(\'' + esc(p.id) + '\')">+ Notiz als Google Doc</button></div>';
   }
   h += notizenHtml(m, p.id);
   return h + '<p class="hinweis">Das ist dieselbe Seite wie die Projektseite in CLIE (Memo Pad).' + spiegelVerweisHtml('projekt', p.id) + '</p>';
-}
-/* Bearbeiten im Fenster — dort überschreibt ein Abgleich im Hintergrund nichts, was gerade getippt wird */
-function seiteBearbeiten(id) {
-  var p = finde('projekte', id);
-  if (!p) { return; }
-  fensterAuf('<h3>Notizen · ' + esc(p.name) + '</h3>' + edHtml(seiteText(p)) + knopfreihe('seiteOk(\'' + esc(p.id) + '\')'));
-  edZeichnen();
-}
-function seiteOk(id) {
-  var p = finde('projekte', id);
-  if (!p) { fensterZu(); return; }
-  var neu = edText();
-  if (neu !== seiteText(p)) { p.flaeche = neu.slice(0, 100000); merken('projekte', p); melde('Notizen gespeichert.'); }
-  fensterZu();
-  zeichne();
 }
 function seiteAnhaengen(p, text) {
   if (!p || !text) { return; }
@@ -1880,54 +1884,38 @@ function blockHtml() {
   var h = '<div class="notizblock"><div class="li"><div class="bkopf"><span>Notizblock</span><button type="button" onclick="zumRegal()">‹ ' + (istQuer() ? 'Schreibtisch' : 'Pult') + '</button></div>'
     + '<input class="such" type="search" placeholder="Suchen …" aria-label="Notizen durchsuchen" value="' + esc(mp.blockSuche || '') + '" oninput="blockSuchen(this.value)">'
     + '<div class="bliste" id="blockListe">' + blockListeHtml(l, an) + '</div>'
-    + '<div class="bfuss"><button type="button" class="knopf voll" style="margin:0" onclick="notizFenster(\'\')">+ Neu</button>' + katAuswahlHtml() + '</div></div><div class="re">';
+    + '<div class="bfuss"><button type="button" class="knopf voll" style="margin:0" onclick="notizNeu()">+ Neu</button>' + katAuswahlHtml() + '</div></div><div class="re">';
   if (!g) {
     h += '<p class="hinweis">Links eine Notiz wählen oder mit „+ Neu“ eine anlegen.</p>';
   } else {
-    var b = notizBereich(g);
-    h += '<h3>' + esc(notizTitel(g)) + '</h3><div class="meta">' + esc(b ? bereichName(b) : 'ohne Bereich') + ' · ' + (g.kontext === 'beruflich' || istArbeit(g.bereich) ? 'beruflich' : 'privat')
-      + (g.geaendert ? ' · zuletzt geändert ' + esc(wannText(Number(g.geaendert))) : '') + ' · auch in CLIE (Memo Pad)' + spiegelVerweisHtml('notiz', g.id) + '</div>'
-      + (String(g.text || '').trim() ? '<div class="nseite md">' + mdHtml(String(g.text), 'notiz', g.id) + '</div>' : '<div class="nseite leer">Noch nichts notiert.</div>')
-      + '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="notizFenster(\'' + esc(g.id) + '\')">Bearbeiten …</button>'
+    var b = notizBereich(g), schreibt = schreibtGerade('notiz', g.id), privat = (g.kontext === 'beruflich' || istArbeit(g.bereich)) ? 'beruflich' : 'privat';
+    var kopf = schreibt
+      ? '<input id="nTitel" class="ntitel an" type="text" maxlength="200" placeholder="Titel" value="' + esc(g.titel || '') + '" oninput="edSpeichernPlanen()" onkeydown="titelTaste(event)">'
+        + '<div class="meta">' + bereichAuswahl('nBereich', b).replace('<select ', '<select onchange="edSpeichern()" ') + ' · ' + privat + '</div>'
+      : '<h3 class="ntitel" onclick="schreibenAn(\'notiz\',\'' + esc(g.id) + '\',-2)">' + esc(notizTitel(g)) + '</h3><div class="meta">' + esc(b ? bereichName(b) : 'ohne Bereich') + ' · ' + privat
+        + (g.geaendert ? ' · zuletzt geändert ' + esc(wannText(Number(g.geaendert))) : '') + ' · auch in CLIE (Memo Pad)' + spiegelVerweisHtml('notiz', g.id) + '</div>';
+    h += schreibFeldHtml('notiz', g.id, String(g.text || ''), true, kopf)
+      + '<div class="knopfreihe">' + (schreibt ? '<button type="button" class="knopf voll" onclick="schreibenEnde()">Fertig</button>' : '')
       + '<button type="button" class="knopf" onclick="notizMappeFenster(\'' + esc(g.id) + '\')">In Mappe legen …</button>'
       + '<button type="button" class="knopf" onclick="gdocFenster(\'' + esc(g.id) + '\',\'notiz\')">+ als Google Doc</button>'
       + '<span class="luecke"></span><button type="button" class="knopf rot" onclick="notizLoeschFrage(\'' + esc(g.id) + '\')">Löschen …</button></div>';
   }
   return h + '</div></div>';
 }
-function notizFenster(id) {
-  var g = id ? finde('gedanken', id) : null;
-  if (id && !g) { return; }
-  var vorBereich = g ? notizBereich(g) : (katGewaehlt() || (mp.filter === 'beruf' ? ARBEIT : ''));
-  fensterAuf('<h3>' + (g ? 'Notiz' : 'Neue Notiz') + '</h3><label for="fName">Titel</label><input id="fName" type="text" maxlength="200" value="' + esc(g ? g.titel || '' : '') + '">'
-    + '<label for="fBereich">Lebensbereich</label>' + bereichAuswahl('fBereich', vorBereich)
-    + '<label>Text</label>' + edHtml(g ? String(g.text || '') : '')
-    + knopfreihe('notizOk(\'' + esc(id || '') + '\')'));
-  edZeichnen(-1);
-}
 function naechsteOrdnung() {
   return ['projekte', 'ziele', 'themen', 'gedanken'].reduce(function (m, k) {
     return liste(k).reduce(function (x, s) { return Math.max(x, (s && typeof s.ordnung === 'number') ? s.ordnung : 0); }, m);
   }, 0) + 10;
 }
-function notizOk(id) {
-  var titel = feld('fName').trim().slice(0, 200), text = edText().slice(0, 100000);
-  if (!titel && !text.trim()) { melde('Bitte einen Titel oder Text eingeben.', 'warn'); return; }
-  var g = id ? finde('gedanken', id) : null;
-  if (id && !g) { fensterZu(); return; }
-  var neu = !g;
-  if (neu) { g = { id: neueKennung(), titel: '', text: '', kontext: mp.filter === 'beruf' ? 'beruflich' : 'privat', ordnung: naechsteOrdnung() }; }
-  var bAlt = notizBereich(g);
-  if (neu || titel !== String(g.titel || '') || text !== String(g.text || '') || feld('fBereich') !== bAlt) {
-    g.titel = titel || text.trim().split('\n')[0].slice(0, 60);
-    g.text = text;
-    /* den Bereich nur anfassen, wenn er geändert wurde — ein Bereich, den Mappen nicht kennt, bleibt */
-    if (neu || feld('fBereich') !== bAlt) { bereichSchreiben(g, feld('fBereich')); }
-    merken('gedanken', g);
-  }
+/* „+ Neu“: eine leere Notiz, gleich zum Schreiben offen (bleibt sie leer, verschwindet sie beim Beenden wieder) */
+function notizNeu() {
+  if (SCHREIBT) { schreibenEnde(true); }
+  var g = { id: neueKennung(), titel: '', text: '', kontext: mp.filter === 'beruf' ? 'beruflich' : 'privat', ordnung: naechsteOrdnung() };
+  bereichSchreiben(g, katGewaehlt() || (mp.filter === 'beruf' ? ARBEIT : ''));
+  merken('gedanken', g);
   mp.blockId = g.id;
-  fensterZu();
-  zeichne();
+  mp.blockSuche = '';
+  schreibenAn('notiz', g.id, -2, true);
 }
 function notizAnhaengen(id, zeile) {
   var g = finde('gedanken', id);
@@ -2097,24 +2085,156 @@ function spiegelVerweisHtml(art, id) {
 /* ---------- Markdown-Editor (0.15.0) ----------
    Zeile für Zeile wie in CLIE: alle Zeilen stehen gesetzt da, nur die Zeile, in der man schreibt,
    zeigt ihre Zeichen (## , [] , - , **…**). Eine Tabelle wird als Ganzes bearbeitet.
-   „MD“ schaltet auf den Rohtext. Gespeichert wird erst mit OK — derselbe Text wie in CLIE. */
+   „MD“ schaltet auf den Rohtext. Gespeichert wird von selbst — derselbe Text wie in CLIE. */
 var ED = { z: [''], cur: -1, roh: false, zurueck: [], vor: [], zuletzt: 0 };
 var ED_LISTE = /^(\s*)(\[[ xX-]?\] |[-•*] |(\d{1,3})([.)]) )/;
-function edHtml(text) {
-  ED = { z: String(text || '').replace(/\r\n/g, '\n').split('\n'), cur: -1, roh: false, zurueck: [], vor: [], zuletzt: 0 };
+function edLeisteHtml() {
   var k = function (was, zeichen, titel) { return '<button type="button" onpointerdown="event.preventDefault()" onclick="edKnopf(\'' + was + '\')" title="' + titel + '" data-was="' + was + '">' + zeichen + '</button>'; };
   return '<div class="edleiste" id="edLeiste">' + k('h', 'H', 'Überschrift') + k('kasten', '☐', 'Kästchen') + k('punkt', '•', 'Aufzählung') + k('zahl', '1.', 'Nummerierung')
     + '<span class="tr"></span>' + k('fett', 'B', 'fett (Strg+B)') + k('unter', 'U', 'unterstrichen (Strg+U)') + k('durch', 'S', 'durchgestrichen')
     + '<span class="tr"></span>' + k('tabelle', '⊞', 'Tabelle') + k('link', '🔗', 'Link') + k('verweis', '◎', 'Verweis auf eine Mappe')
     + '<span class="tr"></span>' + k('zurueck', '↶', 'Rückgängig (Strg+Z)') + k('vor', '↷', 'Wiederholen')
-    + '<span class="luecke"></span>' + k('roh', 'MD', 'Markdown-Rohtext') + '</div><div class="mded md" id="mdEd"></div>'
-    + '<p class="edhilfe">Zeile antippen zum Schreiben · Enter setzt Listen und Kästchen fort · ## , [] , - oder 1. am Zeilenanfang formatieren · Tab rückt ein</p>';
+    + '<span class="luecke"></span><span class="edstand" id="edStand"></span>' + k('roh', 'MD', 'Markdown-Rohtext') + '</div>';
+}
+/* ---------- Schreiben direkt auf der Seite (0.17.0) ----------
+   Kein Dialog: ein Tipp in eine Zeile öffnet sie zum Schreiben. Gespeichert wird von selbst (kurz nach
+   dem Tippen, beim Zeilenwechsel, bei „Fertig“). Zeichnet ein Abgleich die Seite neu, bleibt der
+   Schreibbereich (#schreibFeld) mit Eingabefeld, Fokus und Cursor stehen. */
+var SCHREIBT = null;
+var ED_UHR = null;
+function schreibtGerade(art, id) { return !!(SCHREIBT && SCHREIBT.art === art && SCHREIBT.id === id); }
+function schreibSatz() { return !SCHREIBT ? null : (SCHREIBT.art === 'projekt' ? finde('projekte', SCHREIBT.id) : finde('gedanken', SCHREIBT.id)); }
+/* Kopf (bei Notizen Titel und Bereich) und Text — lesend: jede Zeile antippbar; schreibend: mit Leiste */
+function schreibFeldHtml(art, id, text, offen, kopf) {
+  var k = art + '|' + id, schreibt = schreibtGerade(art, id);
+  if (schreibt) {
+    return '<div id="schreibFeld" data-k="' + esc(k) + '" data-modus="schreiben">' + kopf + edLeisteHtml()
+      + '<div class="mded md inline" id="mdEd">' + edInnerHtml() + '</div></div>';
+  }
+  var z = String(text || '').split('\n'), h = '';
+  if (!String(text || '').trim()) {
+    h = offen ? '<div class="edz leer" onclick="schreibenAn(\'' + art + '\',\'' + esc(id) + '\',0)">Noch nichts notiert — antippen zum Schreiben.</div>' : '<div class="nseite leer">Noch nichts notiert.</div>';
+  } else {
+    h = edZeilenHtml(z, -1, offen ? art : '', id, offen ? 'schreibenAn' : '');
+    if (offen) { h += '<div class="edz" onclick="schreibenAn(\'' + art + '\',\'' + esc(id) + '\',' + z.length + ')" style="min-height:2.5em"></div>'; }
+  }
+  return '<div id="schreibFeld" data-k="' + esc(k) + '" data-modus="lesen">' + kopf + '<div class="mded md inline lesen">' + h + '</div></div>';
+}
+/* Zeilen als antippbare Einheiten; cur ist die Einheit im Schreibmodus */
+function edZeilenHtml(z, cur, art, id, ruf) {
+  var h = '', i = 0;
+  while (i < z.length) {
+    var u = edEinheit(i, z);
+    if (cur >= u[0] && cur <= u[1]) {
+      var wert = z.slice(u[0], u[1] + 1).join('\n'), a = edArtText(z[u[0]]);
+      h += '<div class="edz cur" title="' + esc(a) + '"><textarea id="edIn" rows="' + (u[1] - u[0] + 1) + '" class="' + edArt(z[u[0]]) + '" spellcheck="true" onkeydown="edTaste(event)" oninput="edGetippt()">' + esc(wert) + '</textarea></div>';
+    } else {
+      var klick = ruf === 'edGehe' ? ' onclick="edGehe(' + u[0] + ')"' : (ruf ? ' onclick="' + ruf + '(\'' + art + '\',\'' + esc(id) + '\',' + u[0] + ')"' : '');
+      h += '<div class="edz"' + klick + '>' + mdHtml(z.slice(u[0], u[1] + 1).join('\n'), art, id, u[0]) + '</div>';
+    }
+    i = u[1] + 1;
+  }
+  return h;
+}
+function edInnerHtml() {
+  if (ED.roh) { return '<textarea id="fSeite" spellcheck="true" oninput="edSpeichernPlanen()">' + esc(ED.z.join('\n')) + '</textarea>'; }
+  return edZeilenHtml(ED.z, ED.cur, SCHREIBT ? SCHREIBT.art : '', SCHREIBT ? SCHREIBT.id : '', 'edGehe')
+    + '<div class="edz" onclick="edGehe(' + ED.z.length + ')" style="min-height:3em"></div>';
+}
+/* Schreiben beginnen: nr = Zeile (über das Ende hinaus: neue Zeile), -2 = Titel */
+function schreibenAn(art, id, nr, neu) {
+  if (SCHREIBT && !schreibtGerade(art, id)) { schreibenEnde(true); }
+  if (!schreibtGerade(art, id)) {
+    var satz = art === 'projekt' ? finde('projekte', id) : finde('gedanken', id);
+    if (!satz) { return; }
+    SCHREIBT = { art: art, id: id, neu: !!neu };
+    if (art === 'notiz') { mp.blockId = id; }
+    var t = String(satz[art === 'projekt' ? 'flaeche' : 'text'] || '');
+    /* imDom: erst wenn der Schreibbereich dieser Seite gezeichnet ist, gilt, was in den Feldern steht */
+    ED = { z: t.split('\n'), cur: -1, roh: false, zurueck: [], vor: [], zuletzt: 0, imDom: false };
+  }
+  if (typeof nr === 'number' && nr >= 0) {
+    if (nr >= ED.z.length) { if (ED.z[ED.z.length - 1] !== '') { ED.z.push(''); } nr = ED.z.length - 1; }
+    ED.cur = edEinheit(nr)[0];
+  }
+  zeichne();
+  if (nr === -2) { var ti = document.getElementById('nTitel'); if (ti && typeof ti.focus === 'function') { try { ti.focus(); } catch (e) { /* egal */ } } }
+  else { edFokus(); }
+}
+/* Speichern: Text (und bei Notizen Titel, Bereich) — nur, wenn sich etwas geändert hat */
+function edSpeichern() {
+  if (ED_UHR) { window.clearTimeout(ED_UHR); ED_UHR = null; }
+  var satz = schreibSatz();
+  if (!satz) { return false; }
+  var text = edText().slice(0, 100000), feldName = SCHREIBT.art === 'projekt' ? 'flaeche' : 'text', neu = false;
+  if (text !== String(satz[feldName] || '')) { satz[feldName] = text; neu = true; }
+  if (SCHREIBT.art === 'notiz') {
+    var ti = ED.imDom === false ? null : document.getElementById('nTitel'), be = ED.imDom === false ? null : document.getElementById('nBereich');
+    var titel = (ti && typeof ti.value === 'string') ? ti.value : SCHREIBT.titel, bereich = (be && typeof be.value === 'string') ? be.value : SCHREIBT.bereich;
+    if (typeof titel === 'string' && titel.trim().slice(0, 200) !== String(satz.titel || '')) { satz.titel = titel.trim().slice(0, 200); neu = true; }
+    /* den Bereich nur anfassen, wenn er geändert wurde — ein Bereich, den Mappen nicht kennt, bleibt */
+    if (typeof bereich === 'string' && bereich !== notizBereich(satz)) { bereichSchreiben(satz, bereich); neu = true; }
+  }
+  if (neu) { merken(SCHREIBT.art === 'projekt' ? 'projekte' : 'gedanken', satz); }
+  var st = document.getElementById('edStand');
+  if (st) { st.textContent = '✓ gespeichert'; }
+  return neu;
+}
+function edSpeichernPlanen() {
+  var st = document.getElementById('edStand');
+  if (st) { st.textContent = '…'; }
+  if (ED_UHR) { window.clearTimeout(ED_UHR); }
+  ED_UHR = window.setTimeout(function () { ED_UHR = null; edSpeichern(); }, 1200);
+}
+/* Fertig: speichern, eine leer gebliebene neue Notiz wieder wegnehmen */
+function schreibenEnde(still) {
+  if (!SCHREIBT) { return; }
+  edSpeichern();
+  var satz = schreibSatz();
+  if (satz && SCHREIBT.neu && SCHREIBT.art === 'notiz' && !String(satz.titel || '').trim() && !String(satz.text || '').trim()) {
+    entfernen('gedanken', satz.id);
+    if (mp.blockId === satz.id) { mp.blockId = ''; }
+  }
+  SCHREIBT = null;
+  if (!still) { zeichne(); }
+}
+function titelTaste(ev) {
+  if (!ev) { return; }
+  if (ev.key === 'Escape') { if (ev.preventDefault) { ev.preventDefault(); } schreibenEnde(); return; }
+  if (ev.key === 'Enter') { if (ev.preventDefault) { ev.preventDefault(); } edSpeichern(); edGehe(ED.cur >= 0 ? ED.cur : 0, 0); }
+}
+/* zeichne(): vorher das Getippte abholen; nachher den alten Schreibbereich wieder einsetzen (Fokus, Cursor) —
+   steht die Seite nicht mehr da (andere Notiz, andere Mappe), wird gespeichert und das Schreiben beendet */
+function schreibFeldVorher() {
+  if (!SCHREIBT || !ED.imDom) { return null; }
+  edAbholen();
+  var alt = document.getElementById('schreibFeld'), a = document.activeElement, sel = null;
+  /* Titel und Bereich merken — falls die Seite gleich nicht mehr dasteht, wird damit gespeichert */
+  var ti = document.getElementById('nTitel'), be = document.getElementById('nBereich');
+  if (ti && typeof ti.value === 'string') { SCHREIBT.titel = ti.value; }
+  if (be && typeof be.value === 'string') { SCHREIBT.bereich = be.value; }
+  if (a && a.id && typeof a.selectionStart === 'number') { sel = { id: a.id, s: a.selectionStart, e: a.selectionEnd }; }
+  return { alt: alt, sel: sel };
+}
+function schreibFeldNachher(v, html) {
+  if (!SCHREIBT) { return; }
+  var k = SCHREIBT.art + '|' + SCHREIBT.id;
+  /* steht nicht mehr da: das Getippte ist schon abgeholt (vorher) — speichern und beenden */
+  if (String(html || '').indexOf('data-k="' + esc(k) + '" data-modus="schreiben"') < 0) { ED.imDom = false; schreibenEnde(true); return; }
+  ED.imDom = true;
+  var neu = document.getElementById('schreibFeld');
+  var attr = function (el, n) { return el && typeof el.getAttribute === 'function' ? el.getAttribute(n) : null; };
+  if (neu && v && v.alt && v.alt !== neu && attr(v.alt, 'data-k') === k && attr(v.alt, 'data-modus') === 'schreiben' && neu.parentNode && typeof neu.parentNode.replaceChild === 'function') {
+    neu.parentNode.replaceChild(v.alt, neu);
+    if (v.sel) { var e = document.getElementById(v.sel.id); if (e && typeof e.focus === 'function') { try { e.focus(); if (e.setSelectionRange) { e.setSelectionRange(v.sel.s, v.sel.e); } } catch (x) { /* egal */ } } }
+  }
 }
 function edIstTab(z) { return /^\s*\|.*\|\s*$/.test(String(z || '')); }
 /* Zeilen, die zusammen bearbeitet werden: eine Tabelle als Block, sonst eine Zeile */
-function edEinheit(i) {
+function edEinheit(i, z) {
+  z = z || ED.z;
   var a = i, b = i;
-  if (edIstTab(ED.z[i])) { while (a > 0 && edIstTab(ED.z[a - 1])) { a--; } while (b < ED.z.length - 1 && edIstTab(ED.z[b + 1])) { b++; } }
+  if (edIstTab(z[i])) { while (a > 0 && edIstTab(z[a - 1])) { a--; } while (b < z.length - 1 && edIstTab(z[b + 1])) { b++; } }
   return [a, b];
 }
 function edArt(z) {
@@ -2128,6 +2248,7 @@ function edArtText(z) {
 }
 /* Den Text aus dem Eingabefeld in die Zeilen übernehmen */
 function edAbholen() {
+  if (ED.imDom === false) { return; }
   if (ED.roh) { ED.z = feld('fSeite').replace(/\r\n/g, '\n').split('\n'); return; }
   var e = document.getElementById('edIn');
   if (ED.cur < 0 || !e || typeof e.value !== 'string') { return; }
@@ -2147,24 +2268,13 @@ function edMerken(fest) {
 function edZeichnen(pos) {
   var c = document.getElementById('mdEd');
   if (!c) { return; }
-  if (ED.roh) {
-    c.innerHTML = '<textarea id="fSeite" spellcheck="true">' + esc(ED.z.join('\n')) + '</textarea>';
-  } else {
-    var h = '', i = 0;
-    while (i < ED.z.length) {
-      var u = edEinheit(i);
-      if (ED.cur >= u[0] && ED.cur <= u[1]) {
-        var wert = ED.z.slice(u[0], u[1] + 1).join('\n'), a = edArtText(ED.z[u[0]]);
-        h += '<div class="edz cur">' + (a ? '<span class="edart">' + esc(a) + '</span>' : '') + '<textarea id="edIn" rows="' + (u[1] - u[0] + 1) + '" class="' + edArt(ED.z[u[0]]) + '" spellcheck="true" onkeydown="edTaste(event)" oninput="edGetippt()">' + esc(wert) + '</textarea></div>';
-      } else {
-        h += '<div class="edz" onclick="edGehe(' + u[0] + ')">' + mdHtml(ED.z.slice(u[0], u[1] + 1).join('\n')) + '</div>';
-      }
-      i = u[1] + 1;
-    }
-    c.innerHTML = h + '<div class="edz" onclick="edGehe(' + ED.z.length + ')" style="min-height:3em"></div>';
-  }
+  c.innerHTML = edInnerHtml();
   var l = document.getElementById('edLeiste');
   if (l && l.querySelectorAll) { Array.prototype.forEach.call(l.querySelectorAll('button[data-was="roh"]'), function (b) { b.className = ED.roh ? 'an' : ''; }); }
+  edFokus(pos);
+  edSpeichernPlanen();
+}
+function edFokus(pos) {
   var e = document.getElementById(ED.roh ? 'fSeite' : 'edIn');
   if (e && typeof e.focus === 'function' && pos !== -1) {
     try { e.focus(); var p = (typeof pos === 'number' && pos >= 0) ? pos : e.value.length; if (e.setSelectionRange) { e.setSelectionRange(p, p); } } catch (x) { /* egal */ }
@@ -2178,6 +2288,7 @@ function edHoehe() {
 /* In eine Zeile wechseln — hinter das Ende des Textes heißt: neue leere Zeile */
 function edGehe(i, pos) {
   edAbholen();
+  edSpeichern();
   if (i >= ED.z.length) { if (ED.z[ED.z.length - 1] !== '') { ED.z.push(''); } i = ED.z.length - 1; }
   ED.cur = Math.max(0, Math.min(i, ED.z.length - 1));
   edZeichnen(pos);
@@ -2188,6 +2299,7 @@ function edGetippt() {
   if (!e) { return; }
   if (!edIstTab(ED.z[ED.cur])) { e.className = edArt(e.value); }
   edHoehe();
+  edSpeichernPlanen();
 }
 function edTaste(ev) {
   var e = document.getElementById('edIn');
@@ -2195,6 +2307,7 @@ function edTaste(ev) {
   var v = String(e.value), a = typeof e.selectionStart === 'number' ? e.selectionStart : v.length, b = typeof e.selectionEnd === 'number' ? e.selectionEnd : a;
   var strg = ev.ctrlKey || ev.metaKey, tab = edIstTab(ED.z[ED.cur]);
   var halt = function () { if (ev.preventDefault) { ev.preventDefault(); } };
+  if (ev.key === 'Escape') { halt(); schreibenEnde(); return; }
   if (strg && (ev.key === 'b' || ev.key === 'B')) { halt(); edKnopf('fett'); return; }
   if (strg && (ev.key === 'u' || ev.key === 'U')) { halt(); edKnopf('unter'); return; }
   if (strg && (ev.key === 'z' || ev.key === 'Z')) { halt(); edKnopf(ev.shiftKey ? 'vor' : 'zurueck'); return; }
@@ -3430,7 +3543,10 @@ function zeichne() {
   var l = document.getElementById('leiste');
   if (l) { l.innerHTML = leisteHtml(); }
   var i = document.getElementById('inhalt');
-  if (i) { i.innerHTML = mp.sicht === 'ordner' ? ((querZuletzt && !tischEng()) ? tischOffenHtml() : ordnerHtml()) : (mp.sicht === 'archiv' ? archivHtml() : regalHtml()); }
+  var schreibVorher = schreibFeldVorher();
+  var html = mp.sicht === 'ordner' ? ((querZuletzt && !tischEng()) ? tischOffenHtml() : ordnerHtml()) : (mp.sicht === 'archiv' ? archivHtml() : regalHtml());
+  if (i) { i.innerHTML = html; }
+  schreibFeldNachher(schreibVorher, html);
   fensterZeichnen();
   standZeichnen();
 }

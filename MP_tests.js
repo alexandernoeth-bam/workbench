@@ -1481,16 +1481,16 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/<button type="button" class="t\d"[^>]*reiterWahl\('notizen'\)">Notizen<\/button>/.test(h), 'Projektmappe hat das Trennblatt „Notizen“');
     pruefe(/reiterWahl\('notizen'\)"><span class="ord"><\/span><span><b>Angebote vergleichen<\/b><small>3 Zeilen · auch in CLIE \(Memo Pad\) · 1 Zettel/.test(h) && !/class="notizen"/.test(h), 'Deckblatt: Verweis mit erster Zeile statt der Zettel selbst');
     sb.S.reiterWahl('notizen'); h = inhalt(sb);
-    pruefe(/<div class="nseite md"><div class="mdp">Angebote vergleichen<\/div><div class="mdp">siehe <span class="vw" onclick="mappeOeffnen\('p-carport'\)">◎ Carport<\/span> und <a href="https:\/\/example\.org\/datenblatt"/.test(h), 'Seite: Text aus CLIE, Verweis als Name (öffnet die Mappe), Link klickbar');
+    pruefe(/<div class="edz" onclick="schreibenAn\('projekt','p-pv',0\)"><div class="mdp">Angebote vergleichen<\/div><\/div><div class="edz" onclick="schreibenAn\('projekt','p-pv',1\)"><div class="mdp">siehe <span class="vw" onclick="event\.stopPropagation\(\);mappeOeffnen\('p-carport'\)">◎ Carport<\/span> und <a href="https:\/\/example\.org\/datenblatt"/.test(h), 'Seite: Text aus CLIE, jede Zeile antippbar, Verweis als Name (öffnet die Mappe), Link klickbar');
     pruefe(/Alter Zettel/.test(h) && /class="notizen"/.test(h), 'alte Zettel-Notizen bleiben sichtbar');
-    sb.S.seiteBearbeiten('p-pv'); sb.S.edKnopf('roh');
-    pruefe(/\[\[projekt:p-carport\|Carport\]\]/.test(sb.el('mdEd').innerHTML), 'Bearbeiten im Fenster, als MD mit dem Rohtext samt Verweis');
+    sb.S.schreibenAn('projekt', 'p-pv', 0); sb.S.edKnopf('roh');
+    pruefe(/data-modus="schreiben"/.test(inhalt(sb)) && /\[\[projekt:p-carport\|Carport\]\]/.test(sb.el('mdEd').innerHTML) && !sb.S.mp.fenster, 'Schreiben auf der Seite (kein Dialog), als MD mit dem Rohtext samt Verweis');
     sb.el('fSeite').value = pv.flaeche + '\nNeu aus Mappen';
-    sb.S.seiteOk('p-pv');
+    sb.S.schreibenEnde();
     const p2 = sb.S.finde('projekte', 'p-pv');
     pruefe(p2.flaeche.indexOf('[[projekt:p-carport|Carport]]') > 0 && /Neu aus Mappen$/.test(p2.flaeche) && sb.S.OFFEN['projekte|p-pv'], 'gespeichert im Projekt (flaeche) — Verweise unverändert, zum Abgleich vorgemerkt');
     pruefe(p2.name && p2.status && Array.isArray(p2.meilensteine), 'übrige Felder des Projekts bleiben');
-    const vor = p2.geaendert; sb.S.seiteBearbeiten('p-pv'); sb.S.seiteOk('p-pv');
+    const vor = p2.geaendert; sb.S.schreibenAn('projekt', 'p-pv', 0); sb.S.schreibenEnde();
     pruefe(sb.S.finde('projekte', 'p-pv').geaendert === vor, 'ohne Änderung wird nichts geschrieben');
     sb.S.zettelNeu('#c5e1a5');
     const zt = sb.S.liste('zettel')[0];
@@ -1584,29 +1584,30 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.S.blockOeffnen('');
     h = inhalt(sb);
     pruefe(/<div class="tisch offen"[^>]*><div class="tischlinks"><div class="notizblock">/.test(h) && /class="e an" onclick="blockWahl\('g1'\)"/.test(h), 'aufgeschlagen wie eine Mappe — die neueste gewählt');
-    pruefe(/<h3>Fragen an den Steuerberater<\/h3>/.test(h) && /<span class="vw" onclick="mappeOeffnen\('p-pv'\)">◎ PV<\/span>/.test(h) && /auch in CLIE \(Memo Pad\)/.test(h), 'rechts die Seite, Verweise lesbar');
+    pruefe(/<h3 class="ntitel"[^>]*>Fragen an den Steuerberater<\/h3>/.test(h) && /<span class="vw" onclick="event\.stopPropagation\(\);mappeOeffnen\('p-pv'\)">◎ PV<\/span>/.test(h) && /auch in CLIE \(Memo Pad\)/.test(h), 'rechts die Seite, Verweise lesbar');
     sb.S.blockWahl('g3');
-    pruefe(/<h3>Packliste Borkum<\/h3>/.test(inhalt(sb)), 'Tipp links wählt die Notiz');
+    pruefe(/<h3 class="ntitel"[^>]*>Packliste Borkum<\/h3>/.test(inhalt(sb)), 'Tipp links wählt die Notiz');
     const vorher = inhalt(sb);
     sb.S.blockSuchen('pairing');
     pruefe(/blockWahl\('g2'\)/.test(sb.el('blockListe').innerHTML) && !/blockWahl\('g1'\)/.test(sb.el('blockListe').innerHTML) && inhalt(sb) === vorher, 'Suche in Titel und Text — nur die Liste wird neu gefüllt');
     sb.S.blockSuchen('');
     /* Bearbeiten */
-    sb.S.notizFenster('g1'); sb.S.edKnopf('roh');
-    pruefe(/<h3>Notiz<\/h3>/.test(fenster(sb)) && /\[\[projekt:p-pv\|PV\]\]/.test(sb.el('mdEd').innerHTML), 'Bearbeiten im Fenster, als MD mit Rohtext');
-    sb.el('fName').value = 'Fragen an den Steuerberater'; sb.el('fBereich').value = 'kb-gesundheit';
+    sb.S.schreibenAn('notiz', 'g1', 0); sb.S.edKnopf('roh');
+    pruefe(/<input id="nTitel"[^>]*value="Fragen an den Steuerberater"/.test(inhalt(sb)) && /<select onchange="edSpeichern\(\)" id="nBereich">/.test(inhalt(sb)) && /\[\[projekt:p-pv\|PV\]\]/.test(sb.el('mdEd').innerHTML) && !sb.S.mp.fenster, 'Schreiben auf der Seite: Titel, Bereich, Text (als MD mit Rohtext)');
+    sb.el('nTitel').value = 'Fragen an den Steuerberater'; sb.el('nBereich').value = 'kb-gesundheit';
     sb.el('fSeite').value = 'Abschreibung PV\nsiehe [[projekt:p-pv|PV]]\nArbeitszimmer';
-    sb.S.notizOk('g1');
+    sb.S.schreibenEnde();
     const g1 = sb.S.finde('gedanken', 'g1');
     pruefe(/Arbeitszimmer$/.test(g1.text) && g1.ordnung === 40 && g1.stern === true && g1.bereich === 'kb-gesundheit' && g1.kontext === 'privat' && sb.S.OFFEN['gedanken|g1'], 'gespeichert — ordnung, stern, Bereich bleiben; zum Abgleich vorgemerkt');
     const g3 = sb.S.finde('gedanken', 'g3'); g3.bereich = 'kb-unbekannt';
-    sb.S.notizFenster('g3'); sb.S.edKnopf('roh'); sb.el('fSeite').value = g3.text + '\n[] Sonnencreme';
-    sb.S.notizOk('g3');
+    sb.el('nBereich').value = undefined; sb.el('nTitel').value = undefined;
+    sb.S.blockWahl('g3'); sb.S.schreibenAn('notiz', 'g3', 0); sb.S.edKnopf('roh'); sb.el('fSeite').value = g3.text + '\n[] Sonnencreme';
+    sb.S.schreibenEnde();
     pruefe(g3.bereich === 'kb-unbekannt' && /Sonnencreme$/.test(g3.text), 'ein Bereich, den Mappen nicht kennt, bleibt beim Bearbeiten');
     /* Neu */
-    sb.S.notizFenster(''); sb.S.edKnopf('roh');
-    sb.el('fName').value = 'Ideen Garten 2027'; sb.el('fBereich').value = 'kb-haus'; sb.el('fSeite').value = 'Hochbeet';
-    sb.S.notizOk('');
+    sb.S.notizNeu(); sb.S.edKnopf('roh');
+    sb.el('nTitel').value = 'Ideen Garten 2027'; sb.el('nBereich').value = 'kb-haus'; sb.el('fSeite').value = 'Hochbeet';
+    sb.S.schreibenEnde();
     const neu = sb.S.liste('gedanken').filter(g => g.titel === 'Ideen Garten 2027')[0];
     pruefe(neu && neu.text === 'Hochbeet' && neu.kontext === 'privat' && neu.bereich === 'kb-haus' && neu.ordnung === 50 && neu.geaendert && sb.S.mp.blockId === neu.id, 'neue Notiz in CLIE-Gestalt (titel, text, kontext, bereich, ordnung) und gleich gewählt');
     /* Löschen */
@@ -1672,7 +1673,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/<div class="mdcb ok"/.test(h) && /<div class="mdcb nein"/.test(h) && /<div class="mdcb" style="margin-left:22px">/.test(h), '[x] erledigt, [-] nicht relevant, Einzug');
     pruefe(/<div class="mdli"[^>]*><span class="mdz">•<\/span><span>Punkt/.test(h) && /<div class="mdli" style="margin-left:22px"><span class="mdz">•<\/span><span>Unterpunkt/.test(h) && /<span class="mdz">1\.<\/span><span>erstens/.test(h), 'Punkte mit Einzug, Nummern');
     pruefe(/<hr class="mdtr">/.test(h) && /<div class="mdtab"><table><tr><th>Firma<\/th><th>kWp<\/th><\/tr><tr><td>ZEO<\/td><td>9,8<\/td><\/tr><\/table>/.test(h), 'Trenner und Tabelle mit Kopf');
-    pruefe(/<span class="vw" onclick="mappeOeffnen\('p-carport'\)">◎ Carport<\/span>/.test(h) && /<a href="https:\/\/example\.org\/a__b__c"[^>]*>Datenblatt<\/a>/.test(h), 'Verweis als Marke, Link ohne Betonung im Ziel');
+    pruefe(/<span class="vw" onclick="event\.stopPropagation\(\);mappeOeffnen\('p-carport'\)">◎ Carport<\/span>/.test(h) && /<a href="https:\/\/example\.org\/a__b__c"[^>]*>Datenblatt<\/a>/.test(h), 'Verweis als Marke, Link ohne Betonung im Ziel');
     pruefe(!/<script>/.test(h) && /&lt;script&gt;/.test(h) && /class="mdskizze"/.test(h), 'HTML wird nicht ausgeführt; Skizze als Hinweis');
     sb.S.mdHaken('projekt', 'p-pv', 4);
     let f = sb.S.finde('projekte', 'p-pv').flaeche.split('\n');
@@ -1703,14 +1704,15 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const tippen = (v, pos) => { ein().value = v; ein().selectionStart = ein().selectionEnd = (pos === undefined ? v.length : pos); };
     S.innerWidth = 820; S.innerHeight = 1180;
     S.mappeOeffnen('p-pv', 'notizen');
-    S.seiteBearbeiten('p-pv');
+    S.schreibenAn('projekt', 'p-pv', -1); S.edZeichnen(-1);
     let ed = sb.el('mdEd').innerHTML;
-    pruefe(/id="edLeiste"/.test(fenster(sb)) && /<div class="edz" onclick="edGehe\(0\)"><div class="mdh2">Offen<\/div>/.test(ed) && !/id="edIn"/.test(ed), 'Editor: Leiste, alle Zeilen gesetzt, noch keine im Schreibmodus');
+    pruefe(/id="edLeiste"/.test(inhalt(sb)) && /<div class="edz" onclick="edGehe\(0\)"><div class="mdh2">Offen<\/div>/.test(ed) && !/id="edIn"/.test(ed), 'Editor: Leiste, alle Zeilen gesetzt, noch keine im Schreibmodus');
     pruefe(/onclick="edGehe\(4\)"><div class="mdtab">/.test(ed) && !/edGehe\(5\)/.test(ed), 'Tabelle ist ein Block');
-    fenster(sb); sb.el('fenster').innerHTML += '<!--getippt-->'; S.zeichne();
-    pruefe(/<!--getippt-->/.test(fenster(sb)), 'zeichne() im Hintergrund schreibt das offene Fenster nicht neu');
+    S.fensterAuf('<p>x</p>'); sb.el('fenster').innerHTML += '<!--getippt-->'; S.zeichne();
+    pruefe(/<!--getippt-->/.test(fenster(sb)), 'zeichne() im Hintergrund schreibt ein offenes Fenster nicht neu');
+    S.fensterZu();
     S.edGehe(1);
-    pruefe(/<span class="edart">\[\]<\/span><textarea id="edIn"[^>]*>\[\] eins ⟦m1234⟧<\/textarea>/.test(sb.el('mdEd').innerHTML), 'Zeile antippen: nur sie zeigt ihre Zeichen');
+    pruefe(/<div class="edz cur" title="\[\]"><textarea id="edIn"[^>]*>\[\] eins ⟦m1234⟧<\/textarea>/.test(sb.el('mdEd').innerHTML), 'Zeile antippen: nur sie zeigt ihre Zeichen');
     tippen('[] eins ⟦m1234⟧'); taste('Enter');
     pruefe(S.ED.z[2] === '[] ' && S.ED.cur === 2, 'Enter in Kästchen-Zeile: neues Kästchen');
     tippen('[] '); taste('Enter');
@@ -1751,12 +1753,15 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/<textarea id="fSeite"[^>]*>## Offen\n/.test(sb.el('mdEd').innerHTML), 'MD: der ganze Rohtext');
     sb.el('fSeite').value = vorRoh; S.edKnopf('roh');
     pruefe(S.edText() === vorRoh && !S.ED.roh, 'MD hin und zurück verliert nichts');
-    S.seiteOk('p-pv');
+    S.schreibenEnde();
     const f = S.finde('projekte', 'p-pv').flaeche.split('\n');
     pruefe(f[0] === '## Offen' && f[1] === '[] eins ⟦m1234⟧' && f.indexOf('  - eingerückt') > 0 && f.indexOf('| 3 | 4 |') > 0 && f[f.length - 1] === 'siehe [[projekt:p-carport|Carport]]' && S.OFFEN['projekte|p-pv'], 'gespeichert: unberührte Zeilen genau wie vorher');
-    S.notizFenster('');
-    pruefe(/id="mdEd"/.test(fenster(sb)) && S.ED.z.length === 1 && S.ED.z[0] === '', 'neue Notiz: leerer Editor');
-    S.fensterZu();
+    S.blockOeffnen('');
+    const vorAnzahl = S.liste('gedanken').length;
+    S.notizNeu();
+    pruefe(/<input id="nTitel"/.test(inhalt(sb)) && S.ED.z.length === 1 && S.ED.z[0] === '' && S.liste('gedanken').length === vorAnzahl + 1, '„+ Neu“: leere Notiz, gleich zum Schreiben offen');
+    S.schreibenEnde();
+    pruefe(S.liste('gedanken').length === vorAnzahl && !S.SCHREIBT, 'leer geblieben: verschwindet beim Beenden wieder');
   }
 
   /* ============================================================ */
@@ -1853,7 +1858,61 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     await S.spiegelPruefen();
     pruefe(/- \[ \] Angebote vergleichen/.test(docVon('projekt|p-pv').md), 'Projektseite geändert: Doc folgt');
     pruefe(/spiegelPruefen\(\);\n    return true;/.test(SKRIPT), 'läuft nach jedem Abgleich (fängt auch Änderungen aus CLIE)');
-    pruefe(/<title>Mappen 0\.16\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.16\.0'/.test(SKRIPT), 'Fassung 0.16.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n34. Schreiben direkt auf der Seite, ohne Dialog (0.17.0)');
+  {
+    /* Fehlerart: Bearbeiten nur über einen Dialog; ein Abgleich (zeichne) wirft das Getippte weg oder
+       beendet das Schreiben; Wechsel zu einer anderen Notiz verliert ungespeicherten Text oder Titel;
+       Getipptes landet in der falschen Notiz; Abhaken während des Schreibens geht am Editor vorbei;
+       archivierte Projekte lassen sich beschreiben; leere neue Notizen bleiben liegen. */
+    const b = bestand();
+    b.gedanken = [
+      { id: 'g1', titel: 'Steuer', text: 'Belege\n[] Spenden\nEnde', kontext: 'privat', ordnung: 10, geaendert: 2 },
+      { id: 'g2', titel: 'Retro', text: 'gut', kontext: 'privat', ordnung: 20, geaendert: 1 }];
+    const sb = mitBestand(b), S = sb.S;
+    S.innerWidth = 2560; S.innerHeight = 1400;
+    S.blockOeffnen('g1');
+    let h = inhalt(sb);
+    pruefe(!/Bearbeiten …/.test(h) && /<h3 class="ntitel" onclick="schreibenAn\('notiz','g1',-2\)">Steuer<\/h3>/.test(h) && /<div class="edz" onclick="schreibenAn\('notiz','g1',2\)"><div class="mdp">Ende/.test(h), 'lesen: kein „Bearbeiten …“, Titel und jede Zeile antippbar');
+    pruefe(/onclick="event\.stopPropagation\(\);mdHaken\('notiz','g1',1\)"/.test(h), 'Kästchen hakt nur ab (öffnet nicht das Schreiben)');
+    S.schreibenAn('notiz', 'g1', 2);
+    h = inhalt(sb);
+    pruefe(/data-k="notiz\|g1" data-modus="schreiben"/.test(h) && /<textarea id="edIn"[^>]*>Ende<\/textarea>/.test(h) && /<input id="nTitel"/.test(h) && /id="edLeiste"/.test(h) && /onclick="schreibenEnde\(\)">Fertig</.test(h) && !S.mp.fenster, 'schreiben: Zeile offen, Titel, Leiste, „Fertig“ — kein Dialog');
+    sb.el('edIn').value = 'Ende und mehr';
+    S.zeichne();
+    pruefe(S.SCHREIBT && S.ED.z[2] === 'Ende und mehr' && /<textarea id="edIn"[^>]*>Ende und mehr<\/textarea>/.test(inhalt(sb)), 'zeichne() (Abgleich) beendet nichts und verliert nichts');
+    pruefe(S.finde('gedanken', 'g1').text === 'Belege\n[] Spenden\nEnde', '… gespeichert wird erst kurz danach');
+    S.edSpeichern();
+    pruefe(S.finde('gedanken', 'g1').text === 'Belege\n[] Spenden\nEnde und mehr' && S.OFFEN['gedanken|g1'] && sb.el('edStand').textContent === '✓ gespeichert', 'speichert von selbst, Anzeige „✓ gespeichert“');
+    sb.el('edIn').value = 'Ende!'; S.edGehe(0);
+    pruefe(S.finde('gedanken', 'g1').text === 'Belege\n[] Spenden\nEnde!', 'Zeilenwechsel speichert sofort');
+    S.mdHaken('notiz', 'g1', 1);
+    pruefe(S.ED.z[1] === '[x] Spenden' && S.finde('gedanken', 'g1').text === 'Belege\n[x] Spenden\nEnde!', 'Abhaken während des Schreibens: im Editor und gespeichert');
+    sb.el('edIn').value = 'Belege 2026'; sb.el('nTitel').value = 'Steuer 2026';
+    S.blockWahl('g2');
+    const g1 = S.finde('gedanken', 'g1');
+    pruefe(!S.SCHREIBT && g1.text.split('\n')[0] === 'Belege 2026' && g1.titel === 'Steuer 2026' && S.finde('gedanken', 'g2').text === 'gut', 'andere Notiz gewählt: Text und Titel gespeichert, Schreiben beendet, nichts in die andere');
+    S.schreibenAn('notiz', 'g2', 0);
+    S.edTaste({ key: 'Escape', preventDefault() {} });
+    pruefe(!S.SCHREIBT && !/data-modus="schreiben"/.test(inhalt(sb)), 'Esc beendet das Schreiben');
+    S.schreibenAn('notiz', 'g2', -2);
+    S.titelTaste({ key: 'Enter', preventDefault() {} });
+    pruefe(S.SCHREIBT && S.ED.cur === 0, 'Enter im Titel springt in den Text');
+    S.schreibenEnde();
+    /* Projekte */
+    S.innerWidth = 820; S.innerHeight = 1180;
+    S.mappeOeffnen('p-pv', 'notizen');
+    pruefe(/schreibenAn\('projekt','p-pv',0\)/.test(inhalt(sb)) && !/Bearbeiten …<\/button><button[^>]*gdocFenster/.test(inhalt(sb)), 'Notizblatt der Mappe: antippen statt „Bearbeiten …“');
+    S.schreibenAn('projekt', 'p-pv', 0);
+    S.reiterWahl('aufgaben');
+    pruefe(!S.SCHREIBT, 'anderes Trennblatt: Schreiben endet');
+    const arch = S.liste('projekte').filter(p => S.istArchiviert(p))[0];
+    if (arch) { arch.flaeche = 'Alt'; S.mappeOeffnen(arch.id, 'notizen'); }
+    pruefe(!arch || (!/schreibenAn\('projekt'/.test(inhalt(sb)) && /Alt/.test(inhalt(sb))), 'archiviertes Projekt: nur lesen');
+    pruefe(!/function notizFenster|function seiteBearbeiten|function notizOk|function seiteOk/.test(SKRIPT), 'die alten Dialoge sind entfernt');
+    pruefe(/<title>Mappen 0\.17\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.17\.0'/.test(SKRIPT), 'Fassung 0.17.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
