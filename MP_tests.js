@@ -1170,7 +1170,26 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/function anmelden\(mitMeta, mitLesen, mitKal\)/.test(SKRIPT) && /calendar\.events/.test(SKRIPT), 'Kalenderrecht wird nur auf Wunsch angefragt (einmal von Hand)');
     const css = (QUELLE.match(/<style>[\s\S]*?<\/style>/) || [''])[0].replace(/\/\*[\s\S]*?\*\//g, '');
     pruefe(css.split('}').filter(r => /\.(akte|aktenfeld|aktedeckel|tisch|heute|tz)\b/.test(r)).every(r => !/writing-mode/.test(r)) && /\.tz\{[^}]*Segoe Print/.test(css), 'Heute in Handschrift wie To-Do; kein writing-mode');
-    pruefe(/<title>Mappen 0\.8\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.8\.0'/.test(SKRIPT), 'Fassung 0.8.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n21. Schreibtisch: Register öffnet, Blätter scrollen (0.8.1)');
+  {
+    /* Fehlerarten: am Schreibtisch tat ein Klick im Register nichts, solange
+       keine Mappe offen war (er legte sie auf ein Pult, das es quer nicht gibt);
+       lange Blätter (115 Dateien in der Ablage) wurden abgeschnitten statt zu scrollen. */
+    const sb = mitBestand();
+    sb.S.innerWidth = 2560; sb.S.innerHeight = 1400; sb.S.zeichne();
+    pruefe(sb.S.mp.sicht === 'regal' && /class="aktenfeld"/.test(inhalt(sb)), 'Ausgang: Schreibtisch ohne offene Mappe');
+    sb.S.blattWahl('kb-haus');
+    sb.S.aufsPult('p-pv');
+    pruefe(sb.S.mp.sicht === 'ordner' && sb.S.mp.id === 'p-pv' && /class="tisch offen"/.test(inhalt(sb)), 'Klick im Register öffnet die Mappe gleich — ohne Umweg über die Akten');
+    sb.S.innerWidth = 820; sb.S.innerHeight = 1180; sb.S.zumRegal();
+    sb.S.aufsPult('p-carport');
+    pruefe(sb.S.mp.sicht === 'regal' && /class="obenauf"[\s\S]*?<b>Carport/.test(inhalt(sb)), 'hochkant bleibt es beim Pult: der Eintrag legt die Mappe obenauf');
+    const css = (QUELLE.match(/<style>[\s\S]*?<\/style>/) || [''])[0].replace(/\/\*[\s\S]*?\*\//g, '');
+    pruefe(/\.tisch \.tischlinks \.spread \.papier,\.tisch \.tischlinks \.spread \.deckel\{overflow-y:auto/.test(css) && /\.tisch \.tischlinks \.spread\{[^}]*height:100%/.test(css), 'am Schreibtisch scrollen Blatt und Aktendeckel in sich');
+    pruefe(/<title>Mappen 0\.8\.1<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.8\.1'/.test(SKRIPT), 'Fassung 0.8.1 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');

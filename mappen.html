@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.8.0</title>
+<title>Mappen 0.8.1</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -135,8 +135,12 @@ main{max-width:900px;margin:0 auto;padding:20px 22px 40px}
 .tisch .aktenfeld{grid-column:1;grid-row:2}
 .tisch .tablage{grid-column:2;grid-row:2}
 .tisch .todo{grid-column:3;grid-row:2}
-.tisch .tischlinks{grid-column:1;grid-row:1 / 3;overflow:auto}
+.tisch .tischlinks{grid-column:1;grid-row:1 / 3}
 .tisch .tischlinks .spread{margin:0 34px 0 0;min-height:0;height:100%}
+/* 0.8.1: am Schreibtisch hat die offene Mappe eine feste Höhe — die Blätter scrollen in sich */
+.tisch .tischlinks{overflow:hidden}
+.tisch .tischlinks .spread .blatt{min-height:0}
+.tisch .tischlinks .spread .papier,.tisch .tischlinks .spread .deckel{overflow-y:auto;overscroll-behavior:contain}
 .tisch .tischlinks .ordner{margin:0 30px 0 0;min-height:0}
 .wandkarte,.heute,.todo,.tablage{box-shadow:0 6px 14px rgba(0,0,0,.35)}
 .wandkarte{background:#f3eee2;border-radius:3px;padding:8px 14px 8px;position:relative;display:flex;flex-direction:column;overflow:hidden}
@@ -362,7 +366,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 <script>
 'use strict';
 /* ============================================================
-   Mappen 0.8.0 — Pult mit Staffelregister; quer als Schreibtisch mit A4-Akten, Landkarte, Heute, To-Do und Kalender
+   Mappen 0.8.1 — Pult mit Staffelregister; quer als Schreibtisch mit A4-Akten, Landkarte, Heute, To-Do und Kalender
 
    Eigene App für PC und iPad (Hochformat). Sie arbeitet auf derselben
    workbench.json in Google Drive wie CLIE:
@@ -404,7 +408,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.8.0';
+var APP_VERSION = '0.8.1';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -1132,8 +1136,8 @@ function registerHtml(blaetter, oben) {
 function blattWahl(id) { var v = pultLesen(); if (id) { v.blatt = String(id); } else { delete v.blatt; } pultSchreiben(v); zeichne(); }
 function aufsPult(id) {
   var v = pultLesen(); v.oben = String(id || ''); pultSchreiben(v);
-  /* am Schreibtisch mit offener Mappe: gleich die gewählte aufschlagen */
-  if (mp.sicht === 'ordner' && istQuer()) { mappeOeffnen(id); return; }
+  /* am Schreibtisch gibt es kein Pult: die gewählte Mappe schlägt sich gleich auf (0.8.1 — vorher nur bei schon offener Mappe) */
+  if (istQuer()) { mappeOeffnen(id); return; }
   zeichne();
 }
 
