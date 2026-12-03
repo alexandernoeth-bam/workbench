@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.27.0</title>
+<title>Mappen 0.27.1</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -689,7 +689,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.27.0';
+var APP_VERSION = '0.27.1';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -927,13 +927,17 @@ function entfernen(s, id) {
    Gerät beim Speichern, aus CLIE beim Abgleich (Tag des neueren Stempels). Öffnen zählt nicht.
    Gespeichert in der Mappe als m.bearbeitet = ['JJJJ-MM-TT', …] (aufsteigend, höchstens 24). */
 var BEARB = { still: false, max: 24, ab: 1577836800000 }; /* Stempel vor 2020 gelten nicht als echte Bearbeitung */
-var BEARB_SAMMLUNGEN = ['projekte', 'aufgaben', 'followups', 'ziele'];
+var BEARB_SAMMLUNGEN = ['projekte', 'aufgaben', 'followups', 'ziele', 'datensaetze'];
 function bearbeitZiel(s, satz) {
   if (!satz) { return ''; }
   if (s === 'projekte') { return satz.id || ''; }
   if (s === 'aufgaben') { return satz.projektId || ''; }
   if (s === 'followups') { var a = satz.aufgabeId ? finde('aufgaben', satz.aufgabeId) : null; return (a && a.projektId) || ''; }
   if (s === 'ziele') { return ZIELE_ID; }
+  if (s === 'datensaetze') {
+    var pz = satz.sammlung ? liste('projekte').filter(function (p) { var m = p && p.id ? mappeVon(p) : null; return m && m.sammlungId === satz.sammlung; })[0] : null;
+    return pz ? pz.id : '';
+  }
   if (s === 'mappen') {
     if (satz.art === 'projekt') { return satz.projektId || ''; }
     if (satz.id === PLAN_ID || satz.id === ZIELE_ID) { return satz.id; }
@@ -981,16 +985,37 @@ function fremdeBearbeitungen(alt) {
   });
   return zahl;
 }
-/* Die Tage für den Deckel; ohne Liste rückwirkend der Tag der letzten Änderung */
+/* Die Tage für den Deckel (0.27.1): die gespeicherten Tage plus die Spuren, die es schon gibt —
+   letzte Änderung von Mappe, Projekt, Aufgaben, Deadlines und Einträgen, Erledigt-Tage der Aufgaben
+   und Routinen, Tage mit Ergebnis im verknüpften Trainingsbuch. Geschrieben wird dabei nichts. */
+function bearbeitSpuren(id) {
+  var t = {}, heute = isoDatum();
+  var tag = function (d) { if (istDatum(d) && d <= heute && d >= '2020-01-01') { t[d] = true; } };
+  var stempel = function (x) { if (x && (Number(x.geaendert) || 0) >= BEARB.ab) { tag(isoDatum(new Date(Number(x.geaendert)))); } };
+  stempel((id === PLAN_ID || id === ZIELE_ID) ? mappeSatz(id) : mappeSatz('mp-' + id));
+  BEARB_SAMMLUNGEN.forEach(function (s) {
+    liste(s).forEach(function (x) {
+      if (!x || bearbeitZiel(s, x) !== id) { return; }
+      stempel(x);
+      if (s === 'aufgaben') {
+        if (istDatum(x.erledigtAm)) { tag(x.erledigtAm); }
+        (Array.isArray(x.erledigtTage) ? x.erledigtTage : []).forEach(tag);
+      }
+      if (s === 'datensaetze') {
+        var sa = saFinden(x.sammlung), d = sa ? saWert(sa, x, 'datum') : null;
+        var getan = sa && (saWert(sa, x, 'ergebnis') || saZahlLesen(saWert(sa, x, 'imin')) || saZahlLesen(saWert(sa, x, 'ikm')));
+        if (getan) { tag(d); }
+      }
+    });
+  });
+  return Object.keys(t);
+}
 function bearbeitTage(id) {
   var m = (id === PLAN_ID || id === ZIELE_ID) ? mappeSatz(id) : mappeSatz('mp-' + id);
-  if (m && Array.isArray(m.bearbeitet) && m.bearbeitet.filter(istDatum).length) { return m.bearbeitet.filter(istDatum).slice().sort(); }
-  var z = 0;
-  if (m && (Number(m.geaendert) || 0) >= BEARB.ab) { z = Number(m.geaendert); }
-  BEARB_SAMMLUNGEN.forEach(function (s) {
-    liste(s).forEach(function (x) { if (x && (Number(x.geaendert) || 0) >= BEARB.ab && bearbeitZiel(s, x) === id) { z = Math.max(z, Number(x.geaendert)); } });
-  });
-  return z ? [isoDatum(new Date(z))] : [];
+  var t = {};
+  (m && Array.isArray(m.bearbeitet) ? m.bearbeitet : []).filter(istDatum).forEach(function (d) { t[d] = true; });
+  bearbeitSpuren(id).forEach(function (d) { t[d] = true; });
+  return Object.keys(t).sort().slice(-BEARB.max);
 }
 function bearbHtml(id, zeilen) {
   var tage = bearbeitTage(id);
@@ -3904,6 +3929,8 @@ function mappeOeffnen(id, reiter) {
     pultSchreiben(pv);
     /* 0.10.0: für die sechs zuletzt genutzten Akten — in mp-tisch, damit das iPad es auch weiß */
     if (bl) { zuletztMerken(mid); }
+    /* 0.27.1: auch Ansehen kommt auf den Deckel (ein Tag je Mappe) */
+    bearbeitetVermerken(mid, isoDatum());
   }
   mp.reiter = reiter || 'deckblatt';
   zeichne();

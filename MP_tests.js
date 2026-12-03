@@ -238,7 +238,8 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.S.mappeBearbeiten('p-pv');
     pruefe(/id="fZiel"/.test(fenster(sb)) && /id="fAblage"/.test(fenster(sb)) && /id="fPlan"/.test(fenster(sb)), 'Bearbeiten: Zielzustand, Ablage, Plan, Ziel');
     sb.S.mappeOk('p-pv');
-    pruefe(!sb.S.mappeSatz('mp-p-pv') && Object.keys(sb.S.OFFEN).every(k => k === 'mappen|mp-tisch'), 'unverändert: keine Mappe angelegt, nichts offen (außer „zuletzt genutzt“ seit 0.10.0)');
+    const mvb = sb.S.mappeSatz('mp-p-pv');
+    pruefe(mvb && Object.keys(mvb).filter(k => ['id', 'art', 'projektId', 'dokumente', 'bearbeitet', 'geaendert'].indexOf(k) < 0).length === 0 && Object.keys(sb.S.OFFEN).every(k => k === 'mappen|mp-tisch' || k === 'mappen|mp-p-pv'), 'unverändert: die Mappe trägt nur den Tag des Ansehens (seit 0.27.1), sonst nichts');
     sb.S.mappeBearbeiten('p-pv');
     sb.el('fZiel').value = 'Anlage läuft, Auto lädt zu Hause.';
     sb.el('fAblage').value = 'Seite in OneNote onenote:https://d.docs.live.net/x/PV.one#Abschnitt&end ([Webansicht](https://onedrive.live.com/x))';
@@ -313,7 +314,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.el('fDatum').value = '2026-10-20';
     sb.el('fLink').value = 'ftp://falsch';
     sb.S.dokumentOk('mp-p-pv', '');
-    pruefe(!sb.S.mappeSatz('mp-p-pv') && sb.S.mp.fenster, 'ungültiger Link: kein Dokument, keine Mappe');
+    pruefe(!(sb.S.mappeSatz('mp-p-pv') || { dokumente: [] }).dokumente.length && sb.S.mp.fenster, 'ungültiger Link: kein Dokument');
     sb.el('fLink').value = 'https://drive.google.com/file/d/123/view';
     sb.S.dokumentOk('mp-p-pv', '');
     const m = sb.S.mappeSatz('mp-p-pv');
@@ -2201,9 +2202,12 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     b.mappen = [{ id: 'mp-p-pv', art: 'projekt', projektId: 'p-pv', dokumente: [], zielzustand: 'Läuft', geaendert: 10 }];
     const sb = mitBestand(b), S = sb.S;
     const h0 = isoHeute();
-    pruefe(!S.mappeSatz('mp-p-pv').bearbeitet && S.bearbeitTage('p-pv').length === 0, 'alte Stempel (vor 2020, Testbestand) ergeben keinen Tag');
+    pruefe(!S.mappeSatz('mp-p-pv').bearbeitet && S.bearbeitTage('p-pv').every(d => d >= '2020-01-01'), 'alte Stempel (vor 2020, Testbestand) ergeben keinen Tag');
     S.mappeOeffnen('p-pv'); S.zumRegal();
-    pruefe(!S.mappeSatz('mp-p-pv').bearbeitet && !Object.keys(S.OFFEN).some(k => k === 'mappen|mp-p-pv'), 'Öffnen allein trägt nichts ein');
+    pruefe(JSON.stringify(S.mappeSatz('mp-p-pv').bearbeitet) === JSON.stringify([h0]) && S.OFFEN['mappen|mp-p-pv'], 'Ansehen trägt den Tag ein (seit 0.27.1)');
+    S.mappeOeffnen('p-pv'); S.zumRegal();
+    pruefe(S.mappeSatz('mp-p-pv').bearbeitet.length === 1, '… einmal je Tag');
+    delete S.mappeSatz('mp-p-pv').bearbeitet;
     S.aufgabeHaken('a2');
     const m = S.mappeSatz('mp-p-pv');
     pruefe(JSON.stringify(m.bearbeitet) === JSON.stringify([h0]) && m.zielzustand === 'Läuft' && S.OFFEN['mappen|mp-p-pv'], 'Aufgabe geändert: heute steht auf dem Deckel ihres Projekts, sonst bleibt die Mappe');
@@ -2220,7 +2224,8 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(m.bearbeitet.length === 24 && m.bearbeitet.slice().sort().join() === m.bearbeitet.join() && m.bearbeitet[23] === S.isoDatum(new Date(basis - T)), 'aufsteigend sortiert, die jüngsten 24');
     const deck = S.bearbHtml('p-pv', 3);
     const zellen = [...deck.matchAll(/<span class="bz( bzu)?">([^<]*)<\/span>/g)].map(x => x[2]);
-    pruefe(zellen.length === 12 && zellen.every(z => /^\d\d\.\d\d\.$/.test(z)) && zellen[11] === S.kurzDatum(S.isoDatum(new Date(basis - T))), 'drei Zeilen à vier: die letzten 12 Tage, nur „TT.MM.“, der jüngste zuletzt');
+    const erw = S.bearbeitTage('p-pv').slice(-12).map(d => S.kurzDatum(d));
+    pruefe(zellen.length === 12 && zellen.every(z => /^\d\d\.\d\d\.$/.test(z)) && zellen.join() === erw.join() && S.bearbeitTage('p-pv').slice().sort().join() === S.bearbeitTage('p-pv').join(), 'drei Zeilen à vier: die letzten 12 Tage, nur „TT.MM.“, der jüngste zuletzt');
     pruefe((deck.match(/ bzu/g) || []).length === 4 && /class="bkopf">Bearbeitet</.test(deck), 'letzte Zeile ohne Unterstrich, Kopf „Bearbeitet“');
     const eine = S.bearbHtml('p-pv', 1);
     pruefe((eine.match(/class="bz/g) || []).length === 4, 'Akte (9er-Ansicht): eine Zeile mit den letzten vier');
@@ -2287,12 +2292,12 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const vs = (h.match(/<div class="vorderseite">[\s\S]*?<\/span><\/span><\/div>/) || [''])[0];
     const z = [...vs.matchAll(/<span class="bz( bzu)?">([^<]*)<\/span>/g)].map(x => x[2]);
     pruefe(/class="deckel vorne"><div class="vorderseite">/.test(h) && /<span class="etik">PV, Speicher, Wallbox<\/span>/.test(vs), 'umgeklappt: Vorderseite mit Etikett');
-    pruefe(z.length === 24 && z[0] === S.kurzDatum(tage[6]) && z[23] === S.kurzDatum(tage[29]), 'alle 24 gespeicherten Tage, sechs Zeilen à vier, der jüngste zuletzt');
+    pruefe(z.length === 24 && z.join() === S.bearbeitTage('p-pv').slice(-24).map(d => S.kurzDatum(d)).join() && z[23] === S.kurzDatum(isoHeute()), 'die letzten 24 Tage, sechs Zeilen à vier, der jüngste (heute angesehen) zuletzt');
     pruefe(/class="papier deck"/.test(h) && /onclick="reiterWahl\('aufgaben'\)"/.test(h), 'rechte Seite und Reiter bleiben');
     pruefe(JSON.parse(S.localStorage.getItem('mappen-pult')).vorne === true && JSON.stringify(Object.keys(S.OFFEN).sort()) === offenVor, 'gemerkt nur auf dem Gerät, nichts für die workbench.json');
     S.zumRegal(); S.mappeOeffnen('p-carport');
     h = inhalt(sb);
-    pruefe(/class="deckel vorne"/.test(h) && /Noch nicht bearbeitet/.test(h), 'die nächste Mappe öffnet ebenfalls vorne; ohne Tage ein Hinweis');
+    pruefe(/class="deckel vorne"/.test(h) && new RegExp('<span class="bz[^"]*">' + S.kurzDatum(isoHeute()).replace(/\./g, '\\.') + '</span>').test(h), 'die nächste Mappe öffnet ebenfalls vorne; das Ansehen steht schon drauf');
     S.deckelSeite(false);
     pruefe(/class="deckel"><div class="aufdruck">/.test(inhalt(sb)) && JSON.parse(S.localStorage.getItem('mappen-pult')).vorne === false, '„↺ Innenseite“ klappt zurück');
     S.mappeOeffnen('mp-plan');
@@ -2622,7 +2627,37 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     await fertig(sb.S.abgleichen());
     const datei = JSON.parse(sb.drive.datei);
     pruefe(JSON.stringify(datei.sammlungen) === vorSam && datei.datensaetze.some(d => d.id === neu.id && d.werte.pkm === 10.5) && !datei.datensaetze.some(d => d.id === 'd3'), 'Abgleich: Sammlungen unverändert, neue Einträge drin, gelöschte weg');
-    pruefe(/<title>Mappen 0\.27\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.27\.0'/.test(SKRIPT), 'Fassung 0.27.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n47. Deckel-Historie aus Spuren, Ansehen zählt (0.27.1)');
+  {
+    /* Fehlerart: die Bearbeitet-Tabelle zeigt nach der ersten Eintragung nur noch heute — der rückwirkend
+       gezeigte Tag verschwindet; Erledigt-Tage, Routinen und Trainingstage fehlen; Einträge im Trainingsbuch
+       zählen nicht; Spuren werden in die workbench.json geschrieben; künftige Tage erscheinen. */
+    const h0 = isoHeute(), T = n => plus(h0, n), ms = d => new Date(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10)), 12).getTime();
+    const b = bestand();
+    b.projekte.filter(p => p.id === 'p-lauf')[0].geaendert = ms(T(-40));
+    b.aufgaben.push({ id: 'sp1', titel: 'Erledigt', projektId: 'p-lauf', status: 'erledigt', erledigtAm: T(-20), planung: T(-20), geaendert: ms(T(-19)) });
+    b.aufgaben.push({ id: 'sp2', titel: 'Routine', projektId: 'p-lauf', status: 'offen', planung: 'backlog', wiederholung: { takt: 'woche', intervall: 1, tage: [0, 1, 2, 3, 4, 5, 6] }, erledigtTage: [T(-15), T(-14), T(3)], geaendert: ms(T(-14)) });
+    b.sammlungen = [{ id: 'sa1', name: 'Training', art: 'training', felder: [{ id: 'dat', name: 'Datum', typ: 'datum' }, { id: 'ikm', name: 'Ist km', typ: 'zahl' }, { id: 'erg', name: 'Ergebnis', typ: 'auswahl', werte: ['geschafft'] }],
+      rollen: { datum: 'dat', ikm: 'ikm', ergebnis: 'erg' }, geaendert: 5 }];
+    b.datensaetze = [{ id: 'x1', sammlung: 'sa1', werte: { dat: T(-10), ikm: 5 }, geaendert: ms(T(-10)) }, { id: 'x2', sammlung: 'sa1', werte: { dat: T(-8) }, geaendert: 5 }, { id: 'x3', sammlung: 'sa1', werte: { dat: T(2), erg: 'geschafft' }, geaendert: 5 }];
+    b.mappen = [{ id: 'mp-p-lauf', art: 'projekt', projektId: 'p-lauf', dokumente: [], sammlungId: 'sa1', geaendert: 5 }];
+    const sb = mitBestand(b), S = sb.S;
+    const tage = S.bearbeitTage('p-lauf');
+    pruefe([T(-40), T(-20), T(-19), T(-15), T(-14), T(-10)].every(d => tage.indexOf(d) >= 0), 'Spuren: letzte Änderung, erledigt am, Routinentage, Trainingstag mit Ist');
+    pruefe(tage.indexOf(T(-8)) < 0 && tage.indexOf(T(3)) < 0 && tage.indexOf(T(2)) < 0, 'geplante Einheit ohne Ist und künftige Tage zählen nicht');
+    pruefe(!S.mappeSatz('mp-p-lauf').bearbeitet && !Object.keys(S.OFFEN).length, 'Spuren werden nur gezeigt, nicht geschrieben');
+    S.innerWidth = 1600; S.innerHeight = 1000;
+    S.mappeOeffnen('p-lauf');
+    const nach = S.bearbeitTage('p-lauf');
+    pruefe(nach.indexOf(h0) >= 0 && [T(-40), T(-20), T(-10)].every(d => nach.indexOf(d) >= 0), 'nach dem ersten Eintrag bleibt die Historie stehen (Fehler aus 0.22.0)');
+    S.zumRegal();
+    const ds = S.liste('datensaetze').filter(d => d.id === 'x2')[0];
+    ds.werte.ikm = 4; S.mappeSatz('mp-p-lauf').bearbeitet = []; S.merken('datensaetze', ds);
+    pruefe(JSON.stringify(S.mappeSatz('mp-p-lauf').bearbeitet) === JSON.stringify([h0]), 'ein Eintrag im verknüpften Trainingsbuch zählt als Bearbeitung der Mappe');
+    pruefe(/<title>Mappen 0\.27\.1<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.27\.1'/.test(SKRIPT), 'Fassung 0.27.1 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
