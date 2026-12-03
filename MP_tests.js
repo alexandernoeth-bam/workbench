@@ -796,7 +796,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/class="spread"/.test(h) && /class="deckel"/.test(h.slice(0, h.indexOf('class="bund"'))) && /Kaufvertrag/.test(h.slice(h.indexOf('class="blatt rechts"'))) && /Inhalt der Ablage/.test(h.slice(h.indexOf('class="blatt rechts"'))), 'Dokumentenordner: links Aktendeckel, rechts Schlüsseldokumente und Inhalt der Ablage');
     sb.S.zumRegal();
     h = inhalt(sb);
-    pruefe(/<div class="tisch" style="[^"]*"><section class="wandkarte">/.test(h) && /class="tablage"[\s\S]*Zuletzt abgelegt/.test(h) && /class="register"/.test(h), 'quer seit 0.7.0: Startseite als Schreibtisch mit Ablage und Register');
+    pruefe(/<div class="tisch" style="[^"]*"><section class="wandkarte">/.test(h) && /class="schrank"[\s\S]*schubladeAuf\('ablage'\)/.test(h) && !/class="register"/.test(h), 'quer seit 0.7.0: Startseite als Schreibtisch (seit 0.25.0 mit Schubladenschrank statt Register und Ablage)');
     pruefe(/\.tisch\{[^}]*grid-template-columns:var\(--akb\) var\(--ab\) minmax\(0,1fr\)/.test(QUELLE), 'quer seit 0.8.0: Spalten Akten | Register und Ablage | Heute und To-Do');
     /* Vollbild */
     pruefe(!/vollbildUm/.test(sb.el('leiste').innerHTML), 'ohne Vollbild-Möglichkeit (iPad-Browser): kein Knopf');
@@ -921,6 +921,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.el('fName').value = 'Hausunterlagen'; sb.el('fBereich').value = 'kb-haus';
     sb.S.mappeNeuOk();
     sb.S.innerWidth = 820; sb.S.innerHeight = 1180; sb.S.hochSeiteSetzen('mappen'); sb.S.zumRegal();
+    sb.S.schubladeAuf('ablage');
     const html = inhalt(sb);
     const schilder = [...html.matchAll(/<span class="schild[^"]*"><span>([^<]*)<\/span><\/span>/g)].map(x => x[1]);
     const ruecken = (html.match(/class="ruecken /g) || []).length;
@@ -961,7 +962,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/class="obenauf"[^>]*onclick="mappeOeffnen\('mp-plan'\)"/.test(inhalt(sb)), 'auch der Plan lässt sich aufs Pult legen');
     pruefe(sb.drive.schreibAnzahl === 0 && !Object.keys(sb.S.OFFEN).length, 'nichts davon landet in der workbench.json');
     sb.S.innerWidth = 1180; sb.S.innerHeight = 820; sb.S.zeichne();
-    pruefe(sb.S.document.body.klassen.has('quer') && /class="tisch"/.test(inhalt(sb)) && /class="register"/.test(inhalt(sb)), 'quer: Pult und Register liegen auf dem Schreibtisch');
+    pruefe(sb.S.document.body.klassen.has('quer') && /class="tisch"/.test(inhalt(sb)) && /class="schrank"/.test(inhalt(sb)), 'quer: der Schubladenschrank steht auf dem Schreibtisch');
   }
 
   /* ============================================================ */
@@ -989,7 +990,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const sb = mitBestand(b);
     sb.S.innerWidth = 1600; sb.S.innerHeight = 900; sb.S.zeichne();
     let h = inhalt(sb);
-    pruefe(/<div class="tisch" style="[^"]*"><section class="wandkarte">[\s\S]*class="register"[\s\S]*<section class="heute">[\s\S]*<div class="aktenfeld">[\s\S]*class="tablage"[\s\S]*<section class="todo">/.test(h), 'quer seit 0.8.0: Landkarte, Register, Heute — Akten, Ablage, To-Do');
+    pruefe(/<div class="tisch" style="[^"]*"><section class="wandkarte">[\s\S]*<div class="schrank">[\s\S]*<div class="trechts"[^>]*><section class="heute">[\s\S]*class="teiler"[\s\S]*<section class="todo">[\s\S]*<div class="aktenfeld">/.test(h), 'quer: Landkarte, Schrank, Today | Teiler | To-Do, Akten (seit 0.25.0)');
     sb.S.innerWidth = 820; sb.S.innerHeight = 1180; sb.S.zeichne();
     pruefe(!/class="tisch/.test(inhalt(sb)) && /class="hoch /.test(inhalt(sb)), 'hochkant: kein Schreibtisch (seit 0.21.0 zwei Seiten)');
     sb.S.innerWidth = 1600; sb.S.innerHeight = 900; sb.S.zeichne();
@@ -1034,8 +1035,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     /* Geöffnete Mappe */
     sb.S.mappeOeffnen('p-pv');
     h = inhalt(sb);
-    pruefe(/<div class="tisch offen" style="[^"]*"><div class="tischlinks">[\s\S]*class="spread"[\s\S]*class="register"[\s\S]*class="heute"[\s\S]*class="tablage"[\s\S]*class="todo"/.test(h), 'geöffnete Mappe liegt über Landkarte und Akten; Register, Heute, Ablage und To-Do bleiben');
-    pruefe(/<div class="rblatt"[^>]*><h3>Haus &amp; Projekte/.test(h) && /class="eintrag an"[^>]*title="PV, Speicher, Wallbox"/.test(h), 'das Register zeigt das Blatt der offenen Mappe, sie ist markiert');
+    pruefe(/<div class="tisch offen" style="[^"]*"><div class="tischlinks">[\s\S]*class="spread"[\s\S]*class="schrank"[\s\S]*class="heute"[\s\S]*class="todo"/.test(h), 'geöffnete Mappe liegt über Landkarte und Akten; Schrank, Today und To-Do bleiben');
     pruefe(/‹ Schreibtisch</.test(sb.el('leiste').innerHTML), 'zurück heißt quer „Schreibtisch“');
     sb.S.aufsPult('p-carport');
     pruefe(sb.S.mp.sicht === 'ordner' && sb.S.mp.id === 'p-carport' && /<h2>Carport/.test(inhalt(sb)), 'Register bei offener Mappe: die gewählte schlägt sich gleich auf');
@@ -1585,7 +1585,10 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.S.innerWidth = 2560; sb.S.innerHeight = 1400; sb.S.zeichne();
     let h = inhalt(sb);
     pruefe(sb.S.blockNotizen().map(g => g.id).join(',') === 'g1,g2,g3', 'nur freie Notizen (ohne Checklisten, Vorlagen, Kompass), neueste zuerst');
-    pruefe(/class="tablage"[\s\S]*<div class="t">Notizblock<\/div><button type="button" class="nblock" onclick="blockOeffnen\(''\)"><b>Notizen · 3<\/b><span class="n">Fragen an den Steuerberater<\/span>/.test(h), 'Schreibtisch: Notizblock in der Spalte Ablage, oben die zuletzt geänderten');
+    pruefe(/schubladeAuf\('notiz'\)[^>]*><span class="lkarte"[^>]*><b>Notizblock<\/b><small>3 · /.test(h), 'Schreibtisch: Schublade „Notizblock“ mit Zahl (seit 0.25.0)');
+    sb.S.schubladeAuf('notiz');
+    pruefe(/<div class="lnotiz"><button type="button" onclick="schubladeNotiz\('g1'\)"><span>Fragen an den Steuerberater<\/span>/.test(inhalt(sb)), '… herausgezogen: die Notizen, die zuletzt geänderte oben');
+    sb.S.schubladeZu();
     sb.S.filterSetzen('beruf');
     pruefe(sb.S.blockNotizen().map(g => g.id).join(',') === 'g2', 'Filter Beruf: nur berufliche');
     sb.S.filterSetzen('alle'); sb.S.katSetzen('kb-gesundheit');
@@ -1655,7 +1658,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/^# Fragen an den Steuerberater\n\nAbschreibung PV/.test(notizInhalt), 'das Doc bekommt den Inhalt der Notiz (seit 0.16.0)');
     /* hochkant */
     sb.S.innerWidth = 820; sb.S.innerHeight = 1180; sb.S.hochSeiteSetzen('mappen'); sb.S.zumRegal();
-    pruefe(/class="hoch mappenseite"[\s\S]*class="tablage"[\s\S]*class="nblock"/.test(inhalt(sb)), 'hochkant, Seite „Mappen“: Notizblock in der Ablage');
+    pruefe(/class="hoch mappenseite"[\s\S]*class="schrank"[\s\S]*schubladeAuf\('notiz'\)/.test(inhalt(sb)), 'hochkant, Seite „Mappen“: Notizblock als Schublade');
     sb.S.blockOeffnen('');
     pruefe(/^<div class="notizblock">/.test(inhalt(sb)) && /‹ Pult<\/button>/.test(inhalt(sb)), 'hochkant aufgeschlagen über die ganze Seite, zurück zum Pult');
   }
@@ -2152,7 +2155,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/class="hseiten"><button type="button" class="an" onclick="hochSeiteSetzen\('tag'\)">Tag<\/button><button type="button" onclick="hochSeiteSetzen\('mappen'\)">Mappen<\/button>/.test(sb.el('leiste').innerHTML), 'Kopfleiste: Umschalter „Tag | Mappen“');
     S.hochSeiteSetzen('mappen');
     const h = inhalt(sb);
-    pruefe(/<div class="hoch mappenseite"[^>]*><section class="strahl">[\s\S]*<div class="hmappen"><div class="hakten">[\s\S]*class="register"[\s\S]*<div class="hunten"><div class="tablage">[\s\S]*class="pinnwand"/.test(h) && !/class="heute"/.test(h), 'Seite „Mappen“: Strahl, Akten, Register, Ablage, Haftzettel — ohne Heute/To-Do');
+    pruefe(/<div class="hoch mappenseite"[^>]*><section class="strahl">[\s\S]*<div class="hmappen"><div class="hakten">[\s\S]*<div class="schrank">[\s\S]*<div class="hunten"><div class="hpin">[\s\S]*class="pinnwand"/.test(h) && !/class="heute"/.test(h), 'Seite „Mappen“: Strahl, Akten, Schrank, Haftzettel — ohne Heute/To-Do');
     pruefe(JSON.parse(S.localStorage.getItem('mappen-pult')).hochSeite === 'mappen' && !Object.keys(S.OFFEN).length, 'die Seite merkt sich das Gerät (nicht in der workbench.json)');
     const svg = (h.match(/<svg[^>]*aria-label="Jahresstrahl[\s\S]*?<\/svg>/) || [''])[0];
     pruefe(/Angebote da/.test(svg) && !/Außerhalb/.test(svg) && /mappeOeffnen\('p-pv'\)/.test(svg), 'Meilensteine im Plan als Punkte, mit Weg zur Mappe — nichts außerhalb');
@@ -2428,14 +2431,79 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     b.mappen = [dk('a', '2023'), dk('b', '2024'), dk('c', '2025'), dk('d', '2026'), dk('e', '2022'), dk('f', 'Versicherungen', 'Allianz'), dk('g', 'ordner 10'), dk('h', 'Ordner 9')];
     const sb = mitBestand(b), S = sb.S;
     S.innerWidth = 1600; S.innerHeight = 1000; S.zeichne();
-    const tab = (inhalt(sb).match(/<div class="tablage">[\s\S]*?<div class="t">Notizblock/) || [''])[0];
+    S.schubladeAuf('ablage');
+    const tab = (inhalt(sb).match(/<div class="aus aabl"[\s\S]*?Zuletzt abgelegt/) || [''])[0];
     const reihe = [...tab.matchAll(/onclick="mappeOeffnen\('mp-dok-([a-z])'\)"/g)].map(x => 'dk-' + x[1]).join();
     pruefe(reihe === 'dk-e,dk-a,dk-b,dk-c,dk-d,dk-f,dk-h,dk-g', 'alphabetisch nach der Aufschrift, Zahlen der Größe nach (2022 zuerst, „Allianz“ statt Versicherungen, 9 vor 10)');
-    pruefe(/<div class="brett" style="--sp:4">/.test(tab), 'zwei Reihen: acht Ordner in vier Spalten');
+    pruefe(/<div class="lbrett" style="--sp:4">/.test(tab), 'zwei Reihen: acht Ordner in vier Spalten (seit 0.25.0 in der Schublade)');
     S.filterSetzen('alle');
-    pruefe(/\.tablage \.brett\{flex:0 0 auto;display:grid;grid-template-columns:repeat\(var\(--sp,3\),minmax\(0,58px\)\)/.test(QUELLE) && /\.tablage\{[^}]*overflow-x:hidden/.test(QUELLE), 'Raster statt Querscroll');
-    pruefe(/\.tablage \.ruecken \.schild span\{font-size:13px\}/.test(QUELLE) && /\.tablage \.ruecken\{width:100%;height:150px\}/.test(QUELLE), 'Aufschrift größer (13 statt 10,5 px), breitere Rücken');
-    pruefe(/<title>Mappen 0\.24\.1<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.24\.1'/.test(SKRIPT), 'Fassung 0.24.1 im Titel und in APP_VERSION');
+    pruefe(/\.aus \.lbrett\{display:grid;grid-template-columns:repeat\(var\(--sp,3\),64px\)/.test(QUELLE), 'Raster statt Querscroll');
+    pruefe(/\.aus \.lbrett \.ruecken \.schild span\{font-size:14px\}/.test(QUELLE), 'Aufschrift groß (14 px)');
+  }
+
+  /* ============================================================ */
+  console.log('\n44. Schubladenschrank, Today | To-Do zum Ziehen (0.25.0)');
+  {
+    /* Fehlerart: eine Schublade fehlt, zeigt fremde Mappen oder lässt sich nicht schließen; zwei sind
+       zugleich offen; die offene Schublade landet in der workbench.json; Öffnen einer Mappe lässt die
+       Schublade offen; „＋ Mappe“ kennt den Bereich nicht; der Teiler zwischen Today und To-Do merkt sich
+       nichts oder lässt sich ins Leere ziehen. */
+    const b = bestand();
+    b.gedanken = (b.gedanken || []).concat([{ id: 'nz1', titel: 'Packliste', text: 'x', geaendert: Date.now() - 1000 }]);
+    const sb = mitBestand(b), S = sb.S;
+    S.innerWidth = 1600; S.innerHeight = 1000; S.zeichne();
+    let h = inhalt(sb);
+    const fronten = [...h.matchAll(/onclick="schubladeAuf\('([^']+)'\)"[^>]*><span class="lkarte"[^>]*><b>([^<]*)<\/b>(?:<small[^>]*>([^<]*)<\/small>)?/g)].map(x => [x[1], x[2], x[3] || '']);
+    const ids = fronten.map(f => f[0]);
+    const bl = S.registerBlaetter().filter(x => x.id !== 'plan');
+    pruefe(JSON.stringify(ids.slice(0, bl.length)) === JSON.stringify(bl.map(x => x.id)) && ids.slice(-3).join() === 'plan,ablage,notiz', 'je Lebensbereich eine Schublade, darunter Plan & Ziele, Ablage, Notizblock');
+    const haus = bl.filter(x => x.id === 'kb-haus')[0], fh = fronten.filter(f => f[0] === 'kb-haus')[0];
+    pruefe(haus && fh && fh[1] === haus.name.replace(/&/g, '&amp;') && fh[2].indexOf(String(haus.e.length)) === 0, 'Front: Name und Zahl der Mappen');
+    pruefe(!/class="ausschub"/.test(h) && !/class="register"/.test(h) && !/class="tablage"/.test(h), 'geschlossen: keine Schublade draußen, kein Register, keine Ablage-Spalte');
+    S.schubladeAuf('kb-haus'); h = inhalt(sb);
+    const aus = (h.match(/<div class="ausschub"[\s\S]*$/) || [''])[0];
+    pruefe(/class="lade offen"[^>]*onclick="schubladeAuf\('kb-haus'\)"/.test(h) && /<div class="aus" role="dialog"/.test(aus), 'Klick zieht die Schublade heraus, ihre Front ist markiert');
+    pruefe(haus.e.every(e => aus.indexOf("schubladeMappe('" + e.id + "')") > 0) && !/schubladeMappe\('p-lauf'\)/.test(aus), 'darin alle Mappen des Bereichs als Karteikarten — keine fremden');
+    pruefe(/schubladeNeu\('kb-haus'\)">＋ Mappe in diesem Bereich/.test(aus), '„＋ Mappe in diesem Bereich“');
+    S.schubladeAuf('ablage');
+    pruefe((inhalt(sb).match(/class="ausschub"/g) || []).length === 1 && /class="aus aabl"/.test(inhalt(sb)), 'immer nur eine Schublade offen');
+    S.schubladeAuf('ablage');
+    pruefe(!/class="ausschub"/.test(inhalt(sb)), 'Klick auf die offene Front schiebt sie zu');
+    S.schubladeAuf('kb-haus'); S.schubladeZu();
+    pruefe(!S.mp.lade && !/class="ausschub"/.test(inhalt(sb)), '✕ / daneben: zu');
+    S.schubladeAuf('kb-haus');
+    pruefe(/<div class="ausschub" onclick="schubladeZu\(\)"><div class="aus" role="dialog"[^>]*onclick="event\.stopPropagation\(\)">/.test(inhalt(sb)), 'Klick daneben schließt, in der Schublade nicht');
+    S.schubladeMappe('p-pv');
+    pruefe(!S.mp.lade && S.mp.sicht === 'ordner' && S.mp.id === 'p-pv' && /class="tisch offen"/.test(inhalt(sb)), 'Karteikarte öffnet die Mappe, die Schublade geht zu');
+    pruefe(!Object.keys(S.OFFEN).some(k => /lade/.test(k)) && !/lade/.test(S.localStorage.getItem('mappen-pult') || ''), 'offene Schublade wird nirgends gespeichert');
+    S.zumRegal(); S.schubladeNeu('kb-haus');
+    pruefe(/<option value="kb-haus" selected/.test(fenster(sb)) && !S.mp.lade, '„＋ Mappe“: Bereich vorbelegt');
+    S.fensterZu(); S.mappeNeuFenster();
+    pruefe(!/<option value="kb-haus" selected/.test(fenster(sb)), '„+ Mappe“ oben: ohne Vorbelegung');
+    S.fensterZu();
+    S.schubladeAuf('plan');
+    pruefe(/schubladeMappe\('mp-plan'\)/.test(inhalt(sb)) && !/schubladeNeu/.test((inhalt(sb).match(/<div class="ausschub"[\s\S]*$/) || [''])[0]), 'Plan & Ziele: Plan und Ziele, ohne „＋ Mappe“');
+    S.schubladeAuf('notiz');
+    pruefe(/schubladeNotiz\('nz1'\)/.test(inhalt(sb)) && /schubladeNotiz\(''\)">＋ Notiz/.test(inhalt(sb)), 'Notizblock: Notizen und „＋ Notiz“');
+    S.schubladeZu();
+    /* Teiler */
+    pruefe(/<div class="trechts" style="--th:60%"><section class="heute">/.test(inhalt(sb)), 'Today nimmt 60 % der rechten Spalte');
+    const r = { getBoundingClientRect: () => ({ top: 100, height: 800 }), style: { setProperty: (k, v) => { r.v = v; } } };
+    S.teilerStart({ target: { closest: () => r }, preventDefault() {} });
+    S.teilerZiehen({ clientY: 100 + 800 * 0.7 });
+    S.teilerEnde();
+    pruefe(r.v === '70%' && JSON.parse(S.localStorage.getItem('mappen-pult')).todayAnteil === 0.7, 'Ziehen verteilt die Höhe und merkt sie auf dem Gerät');
+    S.zeichne();
+    pruefe(/<div class="trechts" style="--th:70%">/.test(inhalt(sb)), '… und gilt beim nächsten Zeichnen');
+    S.teilerStart({ target: { closest: () => r }, preventDefault() {} });
+    S.teilerZiehen({ clientY: 100 + 800 * 1.5 });
+    S.teilerEnde();
+    pruefe(S.todayAnteil() === 0.85, 'nicht ins Leere: höchstens 85 %');
+    /* hochkant */
+    S.innerWidth = 820; S.innerHeight = 1180; S.hochSeiteSetzen('mappen'); S.zumRegal();
+    S.schubladeAuf('kb-haus');
+    pruefe(/class="hoch mappenseite"[\s\S]*<div class="schrank">[\s\S]*<div class="ausschub"/.test(inhalt(sb)), 'hochkant: derselbe Schrank, Schublade fährt über die Seite');
+    pruefe(/<title>Mappen 0\.25\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.25\.0'/.test(SKRIPT), 'Fassung 0.25.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');

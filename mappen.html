@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.24.1</title>
+<title>Mappen 0.25.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -291,9 +291,66 @@ input.ntitel{width:100%;border:0;border-bottom:1px dashed #cfc5b2;background:tra
 .hoch .hakte small{margin-top:auto;font:11px "Segoe UI",sans-serif;color:#3a3632;opacity:.75}
 .hoch .register{flex:none;width:auto;grid-column:2;grid-row:1 / span 2;align-self:start}
 .hoch .rdeckel:not(.zu){height:36px}.hoch .rdeckel:not(.zu) span{width:auto;height:auto;border:0;font-size:12px}
-.hoch .hunten{grid-column:1;display:grid;grid-template-columns:1fr 1fr;gap:12px;min-height:190px}
+.hoch .hunten{grid-column:1;display:grid;grid-template-columns:1fr;gap:12px;min-height:190px}
 .hoch .hunten .tablage{min-height:0;max-height:320px}
 .hoch .hpin{position:relative;min-height:190px}
+/* 0.25.0: Schubladenschrank */
+.tisch{position:relative}
+.tisch > .schrank{grid-column:2;grid-row:1 / 3}
+.tisch > .trechts{grid-column:3;grid-row:1 / 3}
+.trechts{display:flex;flex-direction:column;min-height:0}
+.trechts > .heute{flex:0 0 calc(var(--th,60%) - 7px);min-height:0}
+.trechts > .todo{flex:1 1 0;min-height:0}
+.teiler{flex:0 0 14px;cursor:row-resize;display:flex;align-items:center;justify-content:center;touch-action:none}
+.teiler span{width:64px;height:6px;border-radius:3px;background:rgba(255,255,255,.55);box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.teiler:hover span{background:#fff}
+.schrank{background:linear-gradient(90deg,#6a4d33,#7a5a3c 8%,#7a5a3c 92%,#6a4d33);border-radius:6px;padding:10px 10px 12px;box-shadow:0 8px 18px rgba(0,0,0,.4),inset 0 0 0 2px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:7px;overflow-y:auto;min-height:0}
+.schrank .schkopf{font:600 11px "Segoe UI",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#efe5d2;margin:0 2px}
+.schrank .strenn{flex:0 0 2px;background:rgba(0,0,0,.28);margin:3px 0}
+.lade{flex:0 0 52px;display:flex;align-items:center;gap:10px;width:100%;padding:0 10px;border:0;border-radius:4px;background:linear-gradient(#a88458,#94724a);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 -2px 0 rgba(0,0,0,.25),0 2px 3px rgba(0,0,0,.3);cursor:pointer;text-align:left}
+.lade.klein{flex-basis:44px}
+.lade.offen{box-shadow:inset 0 0 0 2px #fff59d,0 2px 3px rgba(0,0,0,.3)}
+.lade:hover .lgriff{background:linear-gradient(#fff,#bdb5a5)}
+.lkarte{flex:1;min-width:0;height:34px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 8px;background:var(--papier);border:1px solid rgba(0,0,0,.25);border-left:6px solid var(--f,#c9a66b);border-radius:2px;color:var(--tinte);font:inherit;text-align:left}
+.lkarte b{font:600 14px Georgia,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.lkarte small{font:600 11.5px "Segoe UI",sans-serif;color:var(--leise);white-space:nowrap;flex:0 0 auto}
+.lkarte small.ue{color:var(--rot)}
+.lgriff{flex:0 0 42px;height:12px;border-radius:7px;background:linear-gradient(#e9e2d2,#a79f8f);box-shadow:0 1px 2px rgba(0,0,0,.5)}
+.ausschub{position:absolute;inset:0;z-index:40;background:rgba(20,15,10,.28)}
+.tisch .ausschub .aus{position:absolute;top:var(--pad);bottom:var(--pad);left:calc(var(--pad) + max(0px, var(--akb) - 720px));width:min(var(--akb),720px)}
+.hoch{position:relative}
+.hoch .ausschub .aus{position:absolute;top:14px;left:14px;right:14px;max-height:calc(100% - 28px)}
+.aus{display:flex;flex-direction:column;border-radius:6px;background:linear-gradient(#a88458,#94724a);box-shadow:0 22px 44px rgba(0,0,0,.55);padding:10px 12px 14px;box-sizing:border-box;animation:ausziehen .18s ease-out}
+@keyframes ausziehen{from{transform:translateX(40px);opacity:.4}to{transform:none;opacity:1}}
+.aus .afront{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex:0 0 auto}
+.aus .afront .lkarte{cursor:pointer}
+.aus .afront .lkarte b{font-size:16px}
+.aus .ax{background:none;border:0;color:#fff;font-size:18px;cursor:pointer;padding:0 4px}
+.aus .ainnen{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;background:#efe7d6;border-radius:3px;box-shadow:inset 0 3px 8px rgba(0,0,0,.35);padding:14px 12px 10px}
+.aus.aabl .ainnen{background:#6e5338;display:flex;flex-direction:column;gap:12px}
+.kk{position:relative;display:flex;justify-content:space-between;align-items:baseline;gap:10px;width:100%;background:var(--papier);color:var(--tinte);border:1px solid #d9cfbc;border-bottom:0;border-radius:3px 3px 0 0;padding:7px 12px 8px;margin-top:-1px;box-shadow:0 -1px 2px rgba(0,0,0,.08);cursor:pointer;text-align:left}
+.kk:last-of-type{border-bottom:1px solid #d9cfbc}
+.kk:hover{background:#fffbe9}
+.kk b{font:16px/1.25 "Segoe Print","Bradley Hand","Noteworthy",Georgia,serif;color:#1f3a5f;font-weight:400;min-width:0;overflow-wrap:anywhere}
+.kk small{font:600 12px "Segoe UI",sans-serif;color:var(--leise);white-space:nowrap}
+.kk small.ue{color:var(--rot)}
+.kk.ruht b{color:#9a9388}
+.kk .kreiter{position:absolute;top:-7px;width:44px;height:7px;background:var(--papier);border:1px solid #d9cfbc;border-bottom:0;border-radius:3px 3px 0 0}
+.kk:first-child{margin-top:6px}
+.aus .lleer{font:13px "Segoe UI",sans-serif;color:#5e4a2c;margin:6px 2px}
+.aus.aabl .lleer{color:#efe5d2}
+.aus .lfuss{display:flex;gap:8px;margin:12px 0 2px}
+.aus .lbrett{display:grid;grid-template-columns:repeat(var(--sp,3),64px);gap:10px 8px;justify-content:start}
+.aus .lbrett .ruecken{width:100%;height:160px}
+.aus .lbrett .ruecken .schild{left:5px;right:5px;top:6px;bottom:40px;--sh:112px;--sw:52px}
+.aus .lbrett .ruecken .schild span{font-size:14px}.aus .lbrett .ruecken .schild.eigen span{font-size:17px}.aus .lbrett .ruecken .schild.eigen.lang span{font-size:14px}
+.aus .larchiv{display:flex;flex-wrap:wrap;gap:10px}
+.aus .larchiv .karton{flex:0 0 120px;height:84px}
+.aus .lnotiz{background:#fffef8;border:1px solid #d9cfbc;border-top:8px solid #3a3330;border-radius:2px;padding:6px 12px}
+.aus .lnotiz button{display:flex;justify-content:space-between;align-items:baseline;gap:10px;width:100%;background:none;border:0;border-bottom:1px solid #cfe0ee;padding:5px 0;cursor:pointer;text-align:left;color:var(--tinte)}
+.aus .lnotiz button span{font:16px "Segoe Print","Bradley Hand",Georgia,serif;min-width:0;overflow-wrap:anywhere}
+.aus .lnotiz button small{font:11.5px "Segoe UI",sans-serif;color:var(--leise);white-space:nowrap}
+.hoch .schrank{grid-column:2;grid-row:1 / span 2;align-self:stretch;max-height:none}
 .hoch .hpin .pinnwand{left:0!important;right:0;width:auto!important}
 .tablage{background:#6e5338;border-radius:4px;padding:12px;display:flex;flex-direction:column;gap:10px;overflow-x:hidden;overflow-y:auto}
 .nblock{position:relative;display:block;width:100%;text-align:left;background:#fffef6;border:0;border-radius:2px 2px 4px 4px;box-shadow:0 6px 14px rgba(0,0,0,.35);padding:22px 12px 10px;transform:rotate(-1.2deg);cursor:pointer;color:var(--tinte);flex:0 0 auto}
@@ -605,7 +662,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.24.1';
+var APP_VERSION = '0.25.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -1462,6 +1519,106 @@ function aufsPult(id) {
   zeichne();
 }
 
+/* ---------- Schubladenschrank (0.25.0) ----------
+   Am Schreibtisch und hochkant ersetzt ein Schrank Register, Ablage und Notizblock: je Lebensbereich eine
+   Schublade (vorn Name, Zahl der Mappen, nächster Termin), darunter Plan & Ziele, Ablage und Notizblock.
+   Ein Klick zieht die Schublade groß heraus (immer nur eine); ✕, ein Klick daneben, auf die Front oder Esc
+   schiebt sie zu. Welche offen ist, gilt nur für diese Sitzung (mp.lade). Das Telefon behält das Pult. */
+function schubladeAuf(id) { mp.lade = mp.lade === String(id) ? '' : String(id || ''); zeichne(); }
+function schubladeZu() { if (mp.lade) { mp.lade = ''; zeichne(); } }
+function schubladeMappe(id) { mp.lade = ''; mappeOeffnen(id); }
+function schubladeNotiz(id) { mp.lade = ''; if (id) { blockOeffnen(id); } else { notizNeu(); } }
+function schubladeNeu(bereich) { mp.lade = ''; zeichne(); mappeNeuFenster('projekt', bereich); }
+function ladeFrontHtml(id, name, farbe, info, ue, klein) {
+  return '<button type="button" class="lade' + (klein ? ' klein' : '') + (mp.lade === id ? ' offen' : '') + '" onclick="schubladeAuf(\'' + esc(id) + '\')" aria-expanded="' + (mp.lade === id ? 'true' : 'false') + '">'
+    + '<span class="lkarte" style="--f:' + farbe + '"><b>' + esc(name) + '</b>' + (info ? '<small' + (ue ? ' class="ue"' : '') + '>' + esc(info) + '</small>' : '') + '</span><span class="lgriff"></span></button>';
+}
+function schrankHtml(blaetter) {
+  var heute = isoDatum(), h = '<div class="schrank"><div class="schkopf">Mappen</div>';
+  blaetter.forEach(function (b) {
+    if (b.id === 'plan') { return; }
+    var fr = naechsteFrist(b);
+    h += ladeFrontHtml(b.id, b.name, b.farbe, b.e.length + (fr ? ' · ' + kurzDatum(fr) : ''), fr && fr < heute, false);
+  });
+  var plan = blaetter.filter(function (b) { return b.id === 'plan'; })[0];
+  var doks = dokOrdnerAlle().filter(dokPasstFilter).length, nb = blockNotizen();
+  h += '<div class="strenn"></div>'
+    + (plan ? ladeFrontHtml('plan', 'Plan & Ziele', plan.farbe, String(plan.e.length), false, true) : '')
+    + ladeFrontHtml('ablage', 'Ablage', '#5c5146', doks + (doks === 1 ? ' Ordner' : ' Ordner'), false, true)
+    + ladeFrontHtml('notiz', 'Notizblock', '#3a3330', nb.length + (nb.length && nb[0].geaendert ? ' · ' + wannText(Number(nb[0].geaendert)) : ''), false, true);
+  return h + '</div>' + schubladeHtml(blaetter);
+}
+function schubladeHtml(blaetter) {
+  var id = mp.lade;
+  if (!id) { return ''; }
+  var name = '', farbe = '', info = '', innen = '', breit = '';
+  var b = blaetter.filter(function (x) { return x.id === id; })[0];
+  if (b) {
+    var ruhen = b.e.filter(function (e) { return e.ruht; }).length;
+    name = b.name; farbe = b.farbe;
+    info = b.e.length + (b.e.length === 1 ? ' Mappe' : ' Mappen') + (ruhen ? ' · ' + ruhen + ' ruh' + (ruhen === 1 ? 't' : 'en') : '');
+    innen = b.e.map(function (e, i) {
+      return '<button type="button" class="kk' + (e.ruht ? ' ruht' : '') + '" onclick="schubladeMappe(\'' + esc(e.id) + '\')" title="' + esc(e.name) + '">'
+        + '<span class="kreiter" style="left:' + (10 + (i % 8) * 54) + 'px"></span><b>' + esc(e.name) + '</b>'
+        + (e.info ? '<small' + (e.frist && e.datum && e.datum < isoDatum() ? ' class="ue"' : '') + '>' + esc(e.info) + '</small>' : '') + '</button>';
+    }).join('') + (b.e.length ? '' : '<p class="lleer">Keine Mappe in dieser Auswahl.</p>')
+      + (id !== 'plan' ? '<p class="lfuss"><button type="button" class="knopf" onclick="schubladeNeu(\'' + esc(id === '-' ? '' : id) + '\')">＋ Mappe in diesem Bereich</button></p>' : '');
+  } else if (id === 'ablage') {
+    var doks = dokOrdnerAlle().filter(dokPasstFilter).sort(function (x, y) {
+      return dokRueckenText(x).localeCompare(dokRueckenText(y), 'de', { numeric: true, sensitivity: 'base' });
+    });
+    var j = archivJahre();
+    name = 'Ablage'; farbe = '#5c5146'; info = 'Dokumentenordner · Archiv'; breit = ' aabl';
+    innen = (doks.length ? '<div class="lbrett" style="--sp:' + Math.max(1, Math.ceil(doks.length / 2)) + '">' + doks.map(dokRueckenHtml).join('') + '</div>' : '<p class="lleer">Noch keine Dokumentenordner — „+ Mappe“ legt einen an.</p>')
+      + (j.length ? '<div class="larchiv">' + j.map(function (k) { return kartonHtml(k, false); }).join('') + '</div>' : '')
+      + zuletztKarteHtml();
+  } else if (id === 'notiz') {
+    var nb = blockNotizen();
+    name = 'Notizblock'; farbe = '#3a3330'; info = nb.length + (nb.length === 1 ? ' Notiz' : ' Notizen');
+    innen = '<div class="lnotiz">' + (nb.length ? nb.map(function (g) {
+      return '<button type="button" onclick="schubladeNotiz(\'' + esc(g.id) + '\')"><span>' + esc(notizTitel(g)) + '</span>'
+        + (g.geaendert ? '<small>' + esc(wannText(Number(g.geaendert))) + '</small>' : '') + '</button>';
+    }).join('') : '<p class="lleer">Noch keine Notizen.</p>') + '</div>'
+      + '<p class="lfuss"><button type="button" class="knopf" onclick="schubladeNotiz(\'\')">＋ Notiz</button>'
+      + '<button type="button" class="knopf" onclick="mp.lade=\'\';blockOeffnen(\'\')">Notizblock öffnen</button></p>';
+  } else {
+    mp.lade = '';
+    return '';
+  }
+  return '<div class="ausschub" onclick="schubladeZu()"><div class="aus' + breit + '" role="dialog" aria-label="' + esc(name) + '" onclick="event.stopPropagation()">'
+    + '<div class="afront"><button type="button" class="lkarte" style="--f:' + farbe + '" onclick="schubladeZu()"><b>' + esc(name) + '</b><small>' + esc(info) + '</small></button>'
+    + '<button type="button" class="ax" onclick="schubladeZu()" aria-label="Schublade schließen">✕</button></div>'
+    + '<div class="ainnen">' + innen + '</div></div></div>';
+}
+/* Today | To-Do: Anteil von Today an der Höhe der rechten Spalte, zum Ziehen (nur dieses Gerät) */
+var TEILER = null;
+function todayAnteil() { var a = Number(pultLesen().todayAnteil); return a >= 0.2 && a <= 0.85 ? a : 0.6; }
+function rechtsHtml() {
+  return '<div class="trechts" style="--th:' + Math.round(todayAnteil() * 1000) / 10 + '%"><section class="heute">' + heuteHtml() + '</section>'
+    + '<div class="teiler" onpointerdown="teilerStart(event)" role="separator" aria-orientation="horizontal" aria-label="Today und To-Do: Höhe verteilen"><span></span></div>'
+    + '<section class="todo">' + todoHtml() + '</section></div>';
+}
+function teilerStart(ev) {
+  var r = ev && ev.target && ev.target.closest ? ev.target.closest('.trechts') : null;
+  if (!r || !r.getBoundingClientRect) { return; }
+  if (ev.preventDefault) { ev.preventDefault(); }
+  TEILER = { el: r, box: r.getBoundingClientRect(), anteil: todayAnteil() };
+}
+function teilerZiehen(ev) {
+  if (!TEILER || !ev) { return; }
+  var b = TEILER.box, a = (ev.clientY - b.top) / Math.max(1, b.height);
+  a = Math.max(0.2, Math.min(0.85, a));
+  TEILER.anteil = a;
+  TEILER.el.style.setProperty('--th', Math.round(a * 1000) / 10 + '%');
+}
+function teilerEnde() {
+  if (!TEILER) { return; }
+  var v = pultLesen();
+  v.todayAnteil = Math.round(TEILER.anteil * 100) / 100;
+  pultSchreiben(v);
+  TEILER = null;
+}
+
 function regalHtml() {
   var blaetter = registerBlaetter();
   var oben = pultMappe(blaetter);
@@ -1536,15 +1693,15 @@ function hochHtml(blaetter) {
     + '<div class="hmappen"><div class="hakten">' + oben.map(function (id, i) { return akte(id, 'Akte ' + (i + 1)); }).join('')
     + unten.map(function (id) { return akte(id, zuletztZeit(id) ? wannText(zuletztZeit(id)) : ''); }).join('')
     + (alle.length ? '' : '<p class="leer">Noch keine Mappe — „+ Mappe“ legt eine an.</p>') + '</div>'
-    + registerHtml(blaetter, null)
-    + '<div class="hunten">' + tischAblageHtml() + '<div class="hpin">' + pinnwandHtml(0, Math.max(220, Math.floor((W - 140 - 230 - 12) / 2)), 190) + '</div></div></div>'
+    + schrankHtml(blaetter)
+    + '<div class="hunten"><div class="hpin">' + pinnwandHtml(0, Math.max(220, W - 140 - 230 - 12), 190) + '</div></div></div>'
     + '<div class="hpunkte" aria-hidden="true">○ ●</div></div>';
 }
 /* Wischen (hochkant, Startseite): waagerecht mit einem Finger wechselt die Seite.
    Nicht auf Zetteln, Eingabefeldern und während ein Zettel gezogen wird. */
 var WISCH = null;
 function wischStart(ev) {
-  if (!hochkantPult() || mp.sicht !== 'regal' || ZIEHEN || mp.fenster || !ev || ev.isPrimary === false) { WISCH = null; return; }
+  if (!hochkantPult() || mp.sicht !== 'regal' || ZIEHEN || mp.fenster || mp.lade || !ev || ev.isPrimary === false) { WISCH = null; return; }
   var t = ev.target;
   if (t && t.closest && t.closest('.zettel, textarea, input, select, .pinnwand')) { WISCH = null; return; }
   WISCH = { x: ev.clientX, y: ev.clientY, t: Date.now() };
@@ -1614,27 +1771,13 @@ function strahlHtml(breite) {
 function schreibtischHtml(blaetter) {
   var m = tischMasse();
   return '<div class="tisch" style="' + tischStil(m) + '"><section class="wandkarte">' + karteHtml(m.akb - 28, Math.round(m.h / 2) - 40) + '</section>'
-    + registerHtml(blaetter, null) + '<section class="heute">' + heuteHtml() + '</section>'
-    + '<div class="aktenfeld">' + aktenHtml(blaetter, m) + '</div>' + tischAblageHtml()
-    + '<section class="todo">' + todoHtml() + '</section></div>';
+    + schrankHtml(blaetter) + rechtsHtml()
+    + '<div class="aktenfeld">' + aktenHtml(blaetter, m) + '</div></div>';
 }
 function tischOffenHtml() {
   var blaetter = registerBlaetter(), m = tischMasse();
-  var offen = blaetter.reduce(function (l, b) { return l.concat(b.e); }, []).filter(function (e) { return e.id === mp.id; })[0] || null;
   return '<div class="tisch offen" style="' + tischStil(m) + '"><div class="tischlinks">' + ordnerHtml() + '</div>'
-    + registerHtml(blaetter, offen) + '<section class="heute">' + heuteHtml() + '</section>' + tischAblageHtml()
-    + '<section class="todo">' + todoHtml() + '</section></div>';
-}
-function tischAblageHtml() {
-  /* 0.24.1: alphabetisch nach der Aufschrift auf dem Rücken (Zahlen der Größe nach), in zwei Reihen */
-  var doks = dokOrdnerAlle().filter(dokPasstFilter).sort(function (a, b) {
-    return dokRueckenText(a).localeCompare(dokRueckenText(b), 'de', { numeric: true, sensitivity: 'base' });
-  });
-  var j = archivJahre();
-  return '<div class="tablage"><div class="t">Ablage</div>'
-    + ((doks.length || j.length) ? '<div class="brett" style="--sp:' + Math.max(1, Math.ceil(doks.length / 2)) + '">' + doks.map(dokRueckenHtml).join('') + '</div>'
-      + (j.length ? '<div class="archiv">' + j.map(function (k) { return kartonHtml(k, false); }).join('') + '</div>' : '') : '')
-    + zuletztKarteHtml() + '<div class="t">Notizblock</div>' + blockKarteHtml() + '</div>';
+    + schrankHtml(blaetter) + rechtsHtml() + '</div>';
 }
 
 /* ---------- Die Akten (0.8.0, neun seit 0.10.0) ----------
@@ -3699,6 +3842,7 @@ function abschlussText(a) {
    Anzeige: Ordner
    ============================================================ */
 function mappeOeffnen(id, reiter) {
+  mp.lade = '';
   mp.sicht = 'ordner';
   mp.id = String(id || '');
   /* 0.7.0: was man aufschlägt, liegt danach obenauf (nur auf diesem Gerät gemerkt) */
@@ -4372,15 +4516,16 @@ function bereichSchreiben(satz, bereich) {
 }
 
 /* ---------- Neue Mappe = neues Projekt ---------- */
-function mappeNeuFenster(art) {
+function mappeNeuFenster(art, vorBereich) {
   var dok = art === 'dokumente';
+  if (typeof vorBereich === 'string') { mp.neuBereich = vorBereich; } else if (art === undefined) { mp.neuBereich = ''; }
   mp.neuArt = dok ? 'dokumente' : 'projekt';
   fensterAuf('<h3>Neu ins Regal</h3><div class="wahl2">'
     + '<button type="button"' + (dok ? '' : ' class="an"') + ' onclick="mappeNeuFenster(\'projekt\')"><b>Projektmappe</b>Mit Ende: Zielzustand, Meilensteine, Aufgaben, Dokumente. Erscheint als Vorhaben auch in CLIE.</button>'
     + '<button type="button"' + (dok ? ' class="an"' : '') + ' onclick="mappeNeuFenster(\'dokumente\')"><b>Dokumentenordner</b>Ohne Ende: nur Ablage und Schlüsseldokumente, z. B. Versicherungen. Nicht in CLIE.</button></div>'
     + '<label for="fName">' + (dok ? 'Name' : 'Name des Projekts') + '</label><input id="fName" type="text" maxlength="200">'
     + '<label for="fRuecken">Rückenschild (optional)</label><input id="fRuecken" type="text" maxlength="30">'
-    + '<label for="fBereich">Lebensbereich</label>' + bereichAuswahl('fBereich', mp.filter === 'beruf' ? ARBEIT : '')
+    + '<label for="fBereich">Lebensbereich</label>' + bereichAuswahl('fBereich', mp.neuBereich || (mp.filter === 'beruf' ? ARBEIT : ''))
     + (dok ? '' : '<label for="fZiel">Zielzustand (optional)</label><textarea id="fZiel"></textarea>')
     + '<label for="fAblage">Ablage (Drive-Ordner oder OneNote-Abschnitt, optional)</label><input id="fAblage" type="url" inputmode="url" spellcheck="false" placeholder="https://drive.google.com/drive/folders/…">'
     + knopfreihe('mappeNeuOk()'));
@@ -5318,7 +5463,9 @@ function start() {
     if (document.hidden && hatOffenes() && tokenGueltig()) { abgleichen(); }
     else if (!document.hidden) { taktHolen(); }
   });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && mp.fenster) { fensterZu(); } });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && mp.fenster) { fensterZu(); } else if (e.key === 'Escape' && mp.lade) { schubladeZu(); } });
+  document.addEventListener('pointermove', teilerZiehen);
+  document.addEventListener('pointerup', teilerEnde);
   window.addEventListener('resize', groesseGeaendert);
   window.addEventListener('orientationchange', groesseGeaendert);
   document.addEventListener('fullscreenchange', zeichne);
