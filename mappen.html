@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.28.0</title>
+<title>Mappen 0.29.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -642,6 +642,24 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 .foto .abzug .ic{transform:scale(2)}
 .foto .unterschrift{position:absolute;left:9px;right:9px;bottom:7px;font:italic 13px Georgia,serif;color:#4a4238;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .foto .klammer{position:absolute;top:-24px;left:30px;width:22px;height:62px;z-index:2;pointer-events:none}
+.fotoplatz{position:relative}
+/* 0.29.0: Haftzettel im Innendeckel */
+.zschicht{position:absolute;inset:0;pointer-events:none;z-index:5}
+.zschicht > *{pointer-events:auto}
+.zettel.mz{width:150px;height:118px;z-index:6}
+.zettel.mz textarea{font-size:14px;padding:3px 8px}
+.zettel.mz.klebt{width:118px;height:92px}
+.zettel.mz.klebt textarea{font-size:12.5px}
+.zettel.mz .zf span{font-size:11px}
+.zblock{position:absolute;left:28px;bottom:8px;width:84px;height:30px;border:0;background:#fff59d;cursor:pointer;font:600 12px "Segoe UI",sans-serif;color:#7a6d3a;
+  box-shadow:0 1px 0 #e6dc8a,0 2px 0 #fff59d,0 3px 0 #e6dc8a,0 5px 7px rgba(0,0,0,.28)}
+.fotoplatz.zziel .foto{outline:4px solid #fff59d;outline-offset:2px}
+.zleiste{flex:0 0 58px;margin:-14px 8px -14px -14px;padding:10px 6px;background:rgba(0,0,0,.28);border-radius:8px 0 0 8px;display:flex;flex-direction:column;align-items:center;gap:8px;overflow-y:auto}
+.zleiste.zziel{outline:3px solid #fff59d;outline-offset:-3px}
+.zleiste .t{font:600 9.5px "Segoe UI",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#f1e4d0;writing-mode:vertical-rl;transform:rotate(180deg);flex:0 0 auto}
+.zleiste .leer3{font-size:10px;color:rgba(255,255,255,.6);writing-mode:vertical-rl;transform:rotate(180deg)}
+.zmini{flex:0 0 auto;width:46px;height:42px;padding:3px;overflow:hidden;font:9.5px/1.15 "Segoe Print","Bradley Hand",Georgia,serif;color:#333;box-shadow:1px 2px 4px rgba(0,0,0,.4);cursor:grab;touch-action:none;word-break:break-word}
+.zmini.zieht{width:46px;z-index:200}
 .deckel .fuss3{position:absolute;right:28px;bottom:12px;font-size:13px;color:rgba(70,45,15,.7)}
 .k.heft{font-size:11px}
 .spread .links .papier{border-radius:4px 0 0 4px;box-shadow:inset -10px 0 14px -10px rgba(0,0,0,.25);padding:26px 32px}
@@ -701,7 +719,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.28.0';
+var APP_VERSION = '0.29.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -1976,7 +1994,86 @@ function akteSetzen(i, id) {
    ob er dort Aufgabe oder Notiz wird. „→ Akte“ geht ohne Ziehen. */
 var ZETTEL_FARBEN = ['#fff59d', '#f8bbd0', '#c5e1a5', '#b3e5fc', '#ffe0b2'];
 var ZETTEL_B = 180, ZETTEL_H = 146;
-function zettelListe() { return liste('zettel').filter(function (z) { return z && z.id; }); }
+function zettelListe() { return liste('zettel').filter(function (z) { return z && z.id && !z.mappe; }); }
+/* 0.29.0: Zettel auf dem Innendeckel einer Mappe (z.mappe = Projekt-Id bzw. Id der Sondermappe).
+   Frei: px/py in Prozent der Deckelfläche. Am Dokument: z.an = Datei-Id, ax/ay in Prozent des Fotos —
+   so wandert er mit, wenn die Fotos anders liegen. px/py bleiben auch dann, falls das Foto nicht zu sehen ist. */
+function mappeZettel(key) { return liste('zettel').filter(function (z) { return z && z.id && key && z.mappe === key; }); }
+function deckelSchluessel(m) { return m ? String(m.projektId || m.id || '') : ''; }
+function prozent(v, max) { v = Number(v); return isFinite(v) ? Math.max(0, Math.min(max, Math.round(v * 10) / 10)) : 0; }
+function mzettelHtml(z, klebt) {
+  var x = klebt ? prozent(z.ax, 80) : prozent(z.px, 88), y = klebt ? prozent(z.ay, 80) : prozent(z.py, 90);
+  return '<div class="zettel mz' + (klebt ? ' klebt' : '') + '" data-zettel="' + esc(z.id) + '" data-wo="mappe" style="left:' + x + '%;top:' + y + '%;background:' + esc(z.farbe || ZETTEL_FARBEN[0]) + ';transform:rotate(' + (Number(z.dreh) || 0) + 'deg)">'
+    + '<div class="griff" onpointerdown="zettelZiehen(event,\'' + esc(z.id) + '\')" title="Ziehen — frei auf den Deckel, auf ein Dokument, auf Today, ins To-Do oder zurück auf den Schreibtisch"></div>'
+    + '<textarea aria-label="Zettel" onchange="zettelText(\'' + esc(z.id) + '\', this.value)">' + esc(z.text || '') + '</textarea>'
+    + '<div class="zf"><span>' + (klebt ? '📌' : '') + '</span><button type="button" onclick="zettelWegFrage(\'' + esc(z.id) + '\')" aria-label="Wegwerfen">✕</button></div></div>';
+}
+/* die an einem Foto klebenden Zettel (im Platz des Fotos) */
+function angeklebtHtml(key, fid) {
+  return mappeZettel(key).filter(function (z) { return z.an === fid; }).map(function (z) { return mzettelHtml(z, true); }).join('');
+}
+/* die Zettelschicht über dem Deckel: freie Zettel, Zettel an nicht sichtbaren Fotos, der Zettelblock */
+function deckelZettelHtml(m, gezeigt) {
+  var key = deckelSchluessel(m);
+  if (!key) { return ''; }
+  return '<div class="zschicht" data-zdeckel="' + esc(key) + '">' + mappeZettel(key).filter(function (z) { return !z.an || gezeigt.indexOf(z.an) < 0; })
+    .map(function (z) { return mzettelHtml(z, false); }).join('')
+    + '<button type="button" class="zblock" onclick="zettelNeuInMappe(\'' + esc(key) + '\')" title="Neuer Haftzettel auf diesem Deckel">＋ Zettel</button></div>';
+}
+function zettelNeuInMappe(key) {
+  if (!key) { return; }
+  var n = mappeZettel(key).length;
+  var z = { id: 'zt-' + neueKennung(), text: '', farbe: ZETTEL_FARBEN[n % ZETTEL_FARBEN.length], mappe: String(key),
+            px: 6 + (n % 4) * 18, py: 12 + (Math.floor(n / 4) % 4) * 18, dreh: [-3, 2, -1, 3, -2][n % 5], angelegt: isoDatum() };
+  merken('zettel', z);
+  zeichne();
+  var t = document.querySelector ? document.querySelector('[data-zettel="' + z.id + '"] textarea') : null;
+  if (t && t.focus) { t.focus(); }
+}
+/* schmale Leiste links an der offenen Mappe: die Zettel vom Schreibtisch, zum Hinein- und Zurückziehen */
+function zettelLeisteHtml() {
+  var l = zettelListe();
+  return '<div class="zleiste" data-zleiste="1"><span class="t">Schreibtisch</span>' + (l.length ? l.map(function (z) {
+    return '<div class="zmini" data-zettel="' + esc(z.id) + '" data-wo="mini" style="background:' + esc(z.farbe || ZETTEL_FARBEN[0]) + '" onpointerdown="zettelZiehen(event,\'' + esc(z.id) + '\')" title="In die Mappe ziehen">'
+      + esc(String(z.text || '').trim().slice(0, 60) || '(leer)') + '</div>';
+  }).join('') : '<span class="leer3">keine Zettel</span>') + '</div>';
+}
+/* Ziel beim Loslassen in der offenen Mappe: Foto, freie Deckelfläche oder die Schreibtisch-Leiste */
+function deckelZielUnter(x, y, ohne) {
+  var v = ohne ? ohne.style.visibility : '';
+  if (ohne) { ohne.style.visibility = 'hidden'; }
+  var t = document.elementFromPoint ? document.elementFromPoint(x, y) : null;
+  if (ohne) { ohne.style.visibility = v; }
+  if (!t || !t.closest) { return null; }
+  if (t.closest('[data-zleiste]')) { return { art: 'leiste' }; }
+  var d = t.closest('.deckel');
+  var sch = d && d.querySelector ? d.querySelector('[data-zdeckel]') : null;
+  if (!sch) { return null; }
+  var platz = t.closest('[data-dok]');
+  return { art: platz ? 'dok' : 'deckel', key: sch.getAttribute('data-zdeckel'), deckel: d, platz: platz, fid: platz ? platz.getAttribute('data-dok') : '' };
+}
+function zettelAblegen(zs, ziel, el) {
+  if (ziel.art === 'leiste') {
+    var n = zettelListe().length;
+    delete zs.mappe; delete zs.an;
+    zs.x = 16 + (n % 4) * 200; zs.y = 40 + (Math.floor(n / 4) % 3) * 160;
+    merken('zettel', zs);
+    melde('Der Zettel liegt wieder auf dem Schreibtisch.');
+    return;
+  }
+  var r = el.getBoundingClientRect(), d = ziel.deckel.getBoundingClientRect();
+  zs.mappe = ziel.key;
+  /* ganz auf dem Deckel lassen — nicht über den Rand hinaus */
+  zs.px = prozent(Math.min(r.left - d.left, d.width - r.width) / Math.max(1, d.width) * 100, 88);
+  zs.py = prozent(Math.min(r.top - d.top, d.height - r.height - 4) / Math.max(1, d.height) * 100, 90);
+  if (ziel.art === 'dok' && ziel.fid) {
+    var f = ziel.platz.getBoundingClientRect();
+    zs.an = ziel.fid;
+    zs.ax = prozent((r.left - f.left) / Math.max(1, f.width) * 100, 80);
+    zs.ay = prozent((r.top - f.top) / Math.max(1, f.height) * 100, 80);
+  } else { delete zs.an; }
+  merken('zettel', zs);
+}
 function pinnwandHtml(x, b, h) {
   var l = zettelListe();
   return '<div class="pinnwand" style="left:' + Math.round(x) + 'px;width:' + Math.round(b) + 'px;height:' + Math.round(h) + 'px"><div class="pkopf"><span>Haftzettel</span><span class="farben">'
@@ -2022,6 +2119,14 @@ function zettelZiehen(ev, id) {
   if (!el || !ev) { return; }
   if (ev.preventDefault) { ev.preventDefault(); }
   ZIEHEN = { id: id, el: el, x0: ev.clientX, y0: ev.clientY, l0: parseFloat(el.style.left) || 0, t0: parseFloat(el.style.top) || 0, ziel: '' };
+  var wo = el.getAttribute ? el.getAttribute('data-wo') : '';
+  if ((wo === 'mappe' || wo === 'mini') && el.getBoundingClientRect && document.body) {
+    /* 0.29.0: aus der Mappe heraus — der Zettel hängt sich solange an body, sonst schneidet ihn der Deckel ab */
+    var r = el.getBoundingClientRect();
+    ZIEHEN.frei = true; ZIEHEN.l0 = r.left; ZIEHEN.t0 = r.top;
+    document.body.appendChild(el);
+    el.style.position = 'fixed'; el.style.left = r.left + 'px'; el.style.top = r.top + 'px'; el.style.width = r.width + 'px'; el.style.height = r.height + 'px'; el.style.zIndex = '200';
+  }
   el.classList.add('zieht');
   /* beim Ziehen darf der Zettel die Pinnwand verlassen (sonst schneidet sie ihn ab) */
   if (el.parentNode && el.parentNode.style) { el.parentNode.style.overflow = 'visible'; el.parentNode.style.zIndex = '40'; }
@@ -2057,6 +2162,11 @@ function zettelBewegen(ev) {
   ZIEHEN.el.style.top = (ZIEHEN.t0 + ev.clientY - ZIEHEN.y0) + 'px';
   var ab = akteUnter(ev.clientX, ev.clientY, ZIEHEN.el) ? '' : ablageUnter(ev.clientX, ev.clientY, ZIEHEN.el);
   if (ab !== (ZIEHEN.ablage || '')) { ablageMarke(ZIEHEN.ablage, false); ablageMarke(ab, true); ZIEHEN.ablage = ab; }
+  if (ZIEHEN.frei) {
+    var dz = ab ? null : deckelZielUnter(ev.clientX, ev.clientY, ZIEHEN.el);
+    var pl = dz && dz.platz ? dz.platz : (dz && dz.art === 'leiste' && document.querySelector ? document.querySelector('[data-zleiste]') : null);
+    if (pl !== ZIEHEN.platz) { if (ZIEHEN.platz) { ZIEHEN.platz.classList.remove('zziel'); } if (pl) { pl.classList.add('zziel'); } ZIEHEN.platz = pl; }
+  }
   var ziel = akteUnter(ev.clientX, ev.clientY, ZIEHEN.el);
   if (ziel !== ZIEHEN.ziel) {
     var alt = ZIEHEN.ziel ? document.querySelector('[data-akte="' + ZIEHEN.ziel + '"]') : null;
@@ -2075,6 +2185,14 @@ function zettelLoslassen(ev) {
   if (!zs) { zeichne(); return; }
   if (z.ziel) { zettelInAkte(z.id, z.ziel); return; }
   if (z.ablage) { ablageMarke(z.ablage, false); zeichne(); zettelAufgabeFenster(z.id, z.ablage); return; }
+  if (z.frei) {
+    if (z.platz) { z.platz.classList.remove('zziel'); }
+    var dz = ev ? deckelZielUnter(ev.clientX, ev.clientY, z.el) : null;
+    if (dz && !(dz.art === 'leiste' && !zs.mappe)) { zettelAblegen(zs, dz, z.el); }
+    if (z.el.parentNode) { z.el.parentNode.removeChild(z.el); }
+    zeichne();
+    return;
+  }
   zs.x = Math.round(parseFloat(z.el.style.left) || 0);
   zs.y = Math.round(parseFloat(z.el.style.top) || 0);
   merken('zettel', zs);
@@ -2107,7 +2225,19 @@ function zettelInAkte(zid, mid) {
   fensterAuf('<h3>In „' + esc(name) + '“</h3><p class="hinweis" style="margin:0 0 8px">„' + esc(String(z.text).slice(0, 120)) + '“</p><div class="knopfreihe">'
     + (p ? '<button type="button" class="knopf voll" onclick="zettelAlsAufgabe(\'' + esc(zid) + '\',\'' + esc(mid) + '\')">als Aufgabe</button>' : '')
     + '<button type="button" class="knopf' + (p ? '' : ' voll') + '" onclick="zettelAlsNotiz(\'' + esc(zid) + '\',\'' + esc(mid) + '\')">als Notiz</button>'
+    + (mid !== BLOCK_ID ? '<button type="button" class="knopf" onclick="zettelAufDeckel(\'' + esc(zid) + '\',\'' + esc(mid) + '\')">auf den Innendeckel</button>' : '')
     + '<button type="button" class="knopf" onclick="fensterZu();zeichne()">Abbrechen</button></div>');
+  zeichne();
+}
+function zettelAufDeckel(zid, mid) {
+  var z = finde('zettel', zid);
+  if (!z || !mid) { fensterZu(); return; }
+  var n = mappeZettel(mid).length;
+  z.mappe = String(mid); delete z.an;
+  z.px = 6 + (n % 4) * 18; z.py = 12 + (Math.floor(n / 4) % 4) * 18;
+  merken('zettel', z);
+  fensterZu();
+  melde('Der Zettel klebt jetzt im Innendeckel.');
   zeichne();
 }
 function zettelAlsAufgabe(zid, pid) {
@@ -3998,7 +4128,7 @@ function ordnerDoppel(deckel, rechts, reiter, aktiv, farbe) {
   }).join('');
   var f = farbe || 'var(--schiefer)';
   var vorne = String(deckel).indexOf('class="vorderseite"') >= 0;
-  return '<div class="spread"><div class="blatt links" style="background:' + f + '"><div class="deckel' + (vorne ? ' vorne' : '') + '">' + deckel + '</div></div>'
+  return '<div class="spread"><div class="blatt links" style="background:' + f + '">' + (vorne ? '' : zettelLeisteHtml()) + '<div class="deckel' + (vorne ? ' vorne' : '') + '">' + deckel + '</div></div>'
     + '<div class="bund" style="background-color:' + f + '"><i style="top:180px"></i><i style="top:560px"></i></div>'
     + '<div class="blatt rechts" style="background:' + f + '"><div class="papier' + (aktiv === 'deckblatt' ? ' deck' : '') + '">' + rechts + '</div>'
     + (tabs ? '<div class="trenn">' + tabs + '</div>' : '') + '</div></div>';
@@ -4742,6 +4872,13 @@ var KLAMMER_SVG = '<svg class="klammer" viewBox="0 0 22 62" aria-hidden="true"><
   + '<path d="M6 40 V8 a5 5 0 0 1 10 0 V48 a7 7 0 0 1 -14 0 V14" fill="none" stroke="#e8ecef" stroke-width="1" stroke-linecap="round"/></svg>';
 
 function deckelHtml(m, titel) {
+  var h = deckelInhaltHtml(m, titel);
+  if (h.indexOf('class="vorderseite"') >= 0) { return h; }
+  var gezeigt = [], re = /data-dok="([^"]+)"/g, t;
+  while ((t = re.exec(h))) { gezeigt.push(t[1]); }
+  return h + deckelZettelHtml(m, gezeigt);
+}
+function deckelInhaltHtml(m, titel) {
   var umklappbar = !!bearbZielVonMappe(m);
   if (umklappbar && deckelVorne()) { return vorderseiteHtml(m, titel); }
   var wurzel = ordnerIdAus(m.ablage);
@@ -4756,11 +4893,11 @@ function deckelHtml(m, titel) {
   if (stuecke === null) { return h + '<p class="hinweis">lädt …</p>'; }
   if (!stuecke.length) { return h + '<p class="hinweis">Noch nichts angeheftet — „📎 anheften …“ oder Fotos in die Ablage legen.</p>'; }
   var kom = (m.kommentare && typeof m.kommentare === 'object') ? m.kommentare : {};
-  var eigene = angeheftet(m).length;
+  var eigene = angeheftet(m).length, key = deckelSchluessel(m);
   return h + '<div class="fotos">' + stuecke.map(function (f, i) {
     var unter = String(kom[f.id] || '').trim() || String(f.name || '').replace(/\.[a-z0-9]{2,4}$/i, '');
-    return '<button type="button" class="foto" style="transform:rotate(' + DECKEL_DREHUNG[i % DECKEL_DREHUNG.length] + 'deg)" onclick="dateiOeffnen(\'' + esc(f.id) + '\')">'
-      + KLAMMER_SVG + '<span class="abzug">' + bildHtml(f, dateiArt(f)) + '</span><span class="unterschrift">' + esc(unter) + '</span></button>';
+    return '<div class="fotoplatz" data-dok="' + esc(f.id) + '"><button type="button" class="foto" style="transform:rotate(' + DECKEL_DREHUNG[i % DECKEL_DREHUNG.length] + 'deg)" onclick="dateiOeffnen(\'' + esc(f.id) + '\')">'
+      + KLAMMER_SVG + '<span class="abzug">' + bildHtml(f, dateiArt(f)) + '</span><span class="unterschrift">' + esc(unter) + '</span></button>' + angeklebtHtml(key, f.id) + '</div>';
   }).join('') + '</div><span class="fuss3">' + (eigene ? eigene + ' angeheftet' : 'die neuesten Fotos aus der Ablage') + '</span>';
 }
 

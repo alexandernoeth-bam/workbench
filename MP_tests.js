@@ -2749,7 +2749,51 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.zettelAufgabeFenster('zt-2', 'todo');
     pruefe(!S.mp.fenster && /noch leer/.test(sb.el('meldung').textContent), 'leerer Zettel: nur ein Hinweis');
     pruefe(/if \(z\.ziel\) \{ zettelInAkte\(z\.id, z\.ziel\); return; \}\s*if \(z\.ablage\)/.test(SKRIPT), 'eine Akte unter dem Zettel hat Vorrang');
-    pruefe(/<title>Mappen 0\.28\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.28\.0'/.test(SKRIPT), 'Fassung 0.28.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n51. Haftzettel im Innendeckel der offenen Mappe (0.29.0)');
+  {
+    /* Fehlerart: Mappen-Zettel tauchen auf der Schreibtisch-Pinnwand auf (oder umgekehrt), kleben nicht am Foto,
+       verschwinden, wenn das Foto nicht zu sehen ist, oder lassen sich nicht zurück auf den Schreibtisch legen. */
+    const b = bestand();
+    b.zettel = [{ id: 'zt-t', text: 'Schreibtisch', farbe: '#fff59d', x: 20, y: 40, geaendert: 5 },
+                { id: 'zt-f', text: 'frei im Deckel', farbe: '#f8bbd0', mappe: 'p-pv', px: 30, py: 40, geaendert: 5 },
+                { id: 'zt-a', text: 'Seite 3 prüfen', farbe: '#c5e1a5', mappe: 'p-pv', an: 'f-1', ax: 20, ay: 30, px: 10, py: 10, geaendert: 5 }];
+    const sb = mitBestand(b), S = sb.S;
+    pruefe(S.zettelListe().map(z => z.id).join() === 'zt-t', 'Schreibtisch-Pinnwand zeigt nur Zettel ohne Mappe');
+    pruefe(S.mappeZettel('p-pv').length === 2 && !S.mappeZettel('').length, 'Zettel der Mappe über z.mappe');
+    pruefe(S.deckelSchluessel({ id: 'mp-p-pv', projektId: 'p-pv' }) === 'p-pv' && S.deckelSchluessel({ id: 'mp-plan' }) === 'mp-plan', 'Schlüssel: Projekt-Id bzw. Id der Sondermappe');
+    let h = S.deckelZettelHtml({ id: 'mp-p-pv', projektId: 'p-pv' }, ['f-1']);
+    pruefe(/class="zschicht" data-zdeckel="p-pv"/.test(h) && /data-zettel="zt-f" data-wo="mappe" style="left:30%;top:40%/.test(h) && h.indexOf('zt-a') < 0 && /zettelNeuInMappe\('p-pv'\)/.test(h), 'Schicht: freie Zettel in Prozent, Zettelblock');
+    h = S.deckelZettelHtml({ id: 'mp-p-pv', projektId: 'p-pv' }, []);
+    pruefe(/data-zettel="zt-a" data-wo="mappe" style="left:10%;top:10%/.test(h), 'Foto nicht zu sehen: der Zettel bleibt frei sichtbar (px/py)');
+    h = S.angeklebtHtml('p-pv', 'f-1');
+    pruefe(/class="zettel mz klebt" data-zettel="zt-a"[^>]*left:20%;top:30%/.test(h) && /📌/.test(h), 'am Foto: im Platz des Fotos, mit 📌');
+    pruefe(/class="fotoplatz" data-dok="' \+ esc\(f\.id\) \+ '"/.test(SKRIPT) && /angeklebtHtml\(key, f\.id\)/.test(SKRIPT), 'jedes Foto hat seinen Platz mit den Zetteln daran');
+    pruefe(S.ordnerDoppel('x', 'y', [], 'deckblatt', '#000').indexOf('class="zleiste" data-zleiste="1"') > 0 && /data-zettel="zt-t" data-wo="mini"/.test(S.ordnerDoppel('x', 'y', [], 'deckblatt', '#000')), 'offene Mappe: Leiste mit den Schreibtisch-Zetteln');
+    pruefe(S.ordnerDoppel('<div class="vorderseite">', 'y', [], 'deckblatt', '#000').indexOf('zleiste') < 0, 'Vorderseite: keine Leiste');
+    /* Ablegen */
+    const rect = (l, t, w, hh) => ({ getBoundingClientRect: () => ({ left: l, top: t, width: w, height: hh }) });
+    const deck = rect(100, 100, 400, 600), platz = rect(150, 200, 200, 160), el = rect(190, 248, 120, 90);
+    const zt = S.finde('zettel', 'zt-t');
+    S.zettelAblegen(zt, { art: 'dok', key: 'p-pv', deckel: deck, platz: platz, fid: 'f-2' }, el);
+    pruefe(zt.mappe === 'p-pv' && zt.an === 'f-2' && zt.ax === 20 && zt.ay === 30 && zt.px === 22.5 && zt.py === 24.7 && S.OFFEN['zettel|zt-t'], 'auf ein Foto: klebt dort (Prozent im Foto), gemerkt');
+    S.zettelAblegen(zt, { art: 'deckel', key: 'p-pv', deckel: deck }, el);
+    pruefe(zt.mappe === 'p-pv' && !('an' in zt) && zt.px === 22.5, 'frei auf den Deckel: löst sich vom Foto');
+    S.zettelAblegen(zt, { art: 'leiste' }, el);
+    pruefe(!('mappe' in zt) && S.zettelListe().some(z => z.id === 'zt-t') && zt.text === 'Schreibtisch' && zt.farbe === '#fff59d', 'in die Leiste: zurück auf dem Schreibtisch, Text und Farbe bleiben');
+    S.zettelNeuInMappe('p-pv');
+    const nz = S.mappeZettel('p-pv').filter(z => ['zt-f', 'zt-a'].indexOf(z.id) < 0)[0];
+    pruefe(nz && nz.mappe === 'p-pv' && nz.px >= 0 && nz.py >= 0 && !S.zettelListe().some(z => z.id === nz.id), 'Zettelblock: neuer Zettel im Deckel, nicht auf dem Schreibtisch');
+    S.zettelText('zt-t', 'Schreibtisch');
+    S.zettelInAkte('zt-t', 'p-pv');
+    pruefe(/zettelAufDeckel\('zt-t','p-pv'\)">auf den Innendeckel/.test(fenster(sb)), 'Akte-Dialog: auch „auf den Innendeckel“');
+    S.zettelAufDeckel('zt-t', 'p-pv');
+    pruefe(S.finde('zettel', 'zt-t').mappe === 'p-pv' && !S.mp.fenster, 'auf den Innendeckel: klebt in der Mappe');
+    pruefe(/if \(z\.ablage\) \{[^\n]*\}\s*if \(z\.frei\)/.test(SKRIPT), 'aus der Mappe auf Today/To-Do: wird Aufgabe (vor dem Ablegen geprüft)');
+    pruefe(/document\.body\.appendChild\(el\)/.test(SKRIPT) && /el\.style\.position = 'fixed'/.test(SKRIPT), 'beim Ziehen aus der Mappe: über allem (nicht abgeschnitten)');
+    pruefe(/<title>Mappen 0\.29\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.29\.0'/.test(SKRIPT), 'Fassung 0.29.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
