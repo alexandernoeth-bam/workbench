@@ -993,7 +993,8 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.S.innerWidth = 820; sb.S.innerHeight = 1180; sb.S.zeichne();
     pruefe(!/class="tisch/.test(inhalt(sb)) && /class="hoch /.test(inhalt(sb)), 'hochkant: kein Schreibtisch (seit 0.21.0 zwei Seiten)');
     sb.S.innerWidth = 1600; sb.S.innerHeight = 900; sb.S.zeichne();
-    /* Heute */
+    /* Heute — Uhrzeit-Termine seit 0.24.0 wie in CLIE erst über ◷ */
+    sb.S.tdTermineUm();
     const heute = (inhalt(sb).match(/<section class="heute">[\s\S]*?<\/section>/) || [''])[0];
     pruefe(/Jour fixe QM/.test(heute) && !/>Morgen</.test(heute), 'Heute: die Outlook-Termine von heute, nicht die von morgen');
     pruefe(/Heute geplant/.test(heute) && !/Liegengeblieben/.test(heute) && /1 überfällige steht im To-Do/.test(heute) && /Heute erledigt/.test(heute), 'Heute: Geplantes und heute Erledigtes; Liegengebliebenes nur als Hinweis (seit 0.10.3)');
@@ -1086,13 +1087,14 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.S.filterSetzen('alle');
     pruefe(sb.S.aktenIds()[2] === 'p-lauf', 'und „Alle“ behält die gewählte');
     /* Heute: Termine öffnen, Routinen */
+    if (!sb.S.tdZustand().termine) { sb.S.tdTermineUm(); }
     h = inhalt(sb);
     const heute = (h.match(/<section class="heute">[\s\S]*?<\/section>/) || [''])[0];
     pruefe(/terminFenster\('outlook','ol1'\)/.test(heute), 'Outlook-Termin lässt sich öffnen');
     sb.S.terminFenster('outlook', 'ol1');
     pruefe(/Jour fixe QM/.test(fenster(sb)) && /nur in Outlook/.test(fenster(sb)), '… und ist dort nur zu lesen');
     sb.S.fensterZu();
-    pruefe(/<h4>Routinen<\/h4>[\s\S]*Laufen/.test(heute) && !/Steuer ablegen/.test(heute), 'Routinen des Tages erscheinen, andere nicht');
+    pruefe(/Erinnerungen \/ Deadlines …<\/div>[\s\S]*Laufen[\s\S]*Daran arbeite ich/.test(heute) && !/Steuer ablegen/.test(heute), 'Routinen des Tages erscheinen, andere nicht');
     pruefe(/Kalender verbinden/.test(heute) || /erscheinen, sobald/.test(heute), 'ohne Kalenderrecht: Hinweis statt Abfrage');
     pruefe(!sb.S.hatKalRecht() && sb.drive.alleUrls.every(u => !/calendar/.test(u)), 'ohne Kalenderrecht wird der Kalender nicht angefragt');
     sb.S.aufgabeHaken('r1', h0);
@@ -1104,7 +1106,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/aufgabeFenster\('','h1'\)|aufgabeFenster\(''/.test(heute) || /aufgabeFenster/.test(heute), 'Aufgaben in Heute lassen sich öffnen');
     sb.S.aufgabeFenster('', 'a1');
     const f = fenster(sb);
-    pruefe(['fTitel', 'fDatum', 'fZeit', 'fDeadline', 'fProjekt', 'fBereich', 'fWdh', 'fNotiz', 'fOneNote'].every(id => f.indexOf('id="' + id + '"') >= 0), 'Fenster mit allen Feldern wie in CLIE');
+    pruefe(['fTitel', 'fBereich', 'fPrivat', 'fProjekt', 'fDatum', 'fZeit', 'fNotiz', 'fDeadline', 'fOneNote'].every(id => f.indexOf('id="' + id + '"') >= 0), 'Fenster mit allen Feldern wie in CLIE');
     pruefe(/value="p-carport" selected/.test(f) && f.indexOf('value="' + plus(h0, 3) + '"') > 0, 'Projekt und bestehende Deadline sind vorbelegt');
     sb.el('fTitel').value = '  Montagetermin   bestätigen  ';
     sb.el('fDatum').value = h0;
@@ -1127,9 +1129,11 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.S.aufgabeFenster('', '', h0);
     pruefe(fenster(sb).indexOf('id="fDatum" type="date" value="' + h0 + '"') > 0, '„+ Aufgabe“ in Heute: auf heute geplant');
     sb.el('fTitel').value = 'Wochenreview';
-    sb.el('fWdh').value = 'woche';
-    sb.el('fTag5').checked = true;
-    sb.S.aufgabeOk('', '');
+    sb.S.aufgabeWiederholung();
+    pruefe(/<h3>Routine<\/h3>/.test(fenster(sb)), '„Einrichten…“ führt in den Routinen-Dialog (wie CLIE)');
+    const wd = new Date(Number(h0.slice(0, 4)), Number(h0.slice(5, 7)) - 1, Number(h0.slice(8, 10))).getDay();
+    if (wd !== 5) { sb.S.routineWahl('tag', String(wd)); sb.S.routineWahl('tag', '5'); }
+    sb.S.routineOk();
     const neu = sb.S.liste('aufgaben').filter(x => x.titel === 'Wochenreview')[0];
     pruefe(neu && neu.wiederholung && neu.wiederholung.takt === 'woche' && neu.wiederholung.tage.join() === '5' && neu.planung === 'backlog' && neu.ab === h0 && neu.status === 'offen', 'Wiederholung: wird zur Routine wie in CLIE (takt, tage, ab, planung backlog)');
     pruefe(['id', 'titel', 'beschreibung', 'kontext', 'projektId', 'frist', 'planung', 'uhrzeit', 'art', 'wiederholung', 'status', 'erledigtAm', 'zuletztErledigt', 'ablaufSchritt', 'ab'].every(k => k in neu), 'neue Aufgabe hat alle Felder von CLIE');
@@ -1152,6 +1156,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     };
     await sb.S.termineHolen(h0);
     pruefe(sb.S.KAL.liste.length === 1 && sb.S.KAL.liste[0].titel === 'Zahnarzt' && !anfragen.some(x => /kal-aus\/events/.test(x.url)), 'Termine von heute aus den gewählten Kalendern (abgewählte nicht)');
+    if (!sb.S.tdZustand().termine) { sb.S.tdTermineUm(); }
     pruefe(/terminFenster\('google','ev1'\)/.test(inhalt(sb)) && !('termine' in sb.S.ROH) && !sb.S.OFFEN['outlooktermine|ev1'], 'erscheinen in Heute — und landen nicht in der workbench.json');
     sb.S.terminFenster('google', '');
     sb.el('fTTitel').value = 'Neuer Termin'; sb.el('fTDatum').value = h0; sb.el('fTVon').value = '16:00'; sb.el('fTBis').value = '15:00';
@@ -1216,7 +1221,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/Haus heute/.test(heute()) && /Lauf heute/.test(heute()) && /Arbeit heute/.test(heute()), 'ohne Wahl: alle Kategorien');
     sb.S.katSetzen('kb-haus');
     pruefe(/Haus heute/.test(heute()) && !/Lauf heute/.test(heute()) && !/Arbeit heute/.test(heute()), 'Haus & Projekte: nur deren Aufgaben — auch über das Projekt zugeordnete');
-    pruefe(/Heute erledigen · Haus &amp; Projekte/.test(heute()) && /class="katwahl an"/.test(leiste()), 'die gewählte Kategorie steht in der Überschrift und ist in der Leiste markiert');
+    pruefe(/Daran arbeite ich heute · Haus &amp; Projekte …/.test(heute()) && /class="katwahl an"/.test(leiste()), 'die gewählte Kategorie steht in der Überschrift und ist in der Leiste markiert');
     pruefe(/Jour fixe|Termine/.test(heute()), 'Termine bleiben (sie haben keine Kategorie)');
     sb.S.todoTab('alle');
     const todo = (inhalt(sb).match(/<section class="todo">[\s\S]*?<\/section>/) || [''])[0];
@@ -1287,10 +1292,10 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.S.todoTippen('t4');
     pruefe(!sb.S.mp.fenster && /class="tz an"><button[^>]*aufgabeHaken\('t4'\)/.test(todo()), 'erster Tipp wählt (hinterlegt)');
     sb.S.todoDetails();
-    pruefe(/id="fTitel"[^>]*value="Ohne Datum"/.test(fenster(sb)), 'Details… öffnet die gewählte');
+    pruefe(/id="fTitel"[^>]*>Ohne Datum<\/textarea>/.test(fenster(sb)), 'Details… öffnet die gewählte');
     sb.S.fensterZu();
     sb.S.todoTippen('t4');
-    pruefe(/value="Ohne Datum"/.test(fenster(sb)), 'zweiter Tipp öffnet ebenso');
+    pruefe(/>Ohne Datum<\/textarea>/.test(fenster(sb)), 'zweiter Tipp öffnet ebenso');
     sb.S.fensterZu();
     /* Neu */
     sb.S.todoTab('datum'); sb.S.todoSetzen('todoDatum', 'woche');
@@ -2121,7 +2126,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.liste('aufgaben').push({ id: 'ar1', titel: 'Archiv-Aufgabe', projektId: pz.id, status: 'offen', planung: 'backlog', kontext: 'privat' });
     S.aufgabeFenster('', 'ar1');
     pruefe(new RegExp('<option value="' + pz.id + '" selected>').test(fenster(sb)), 'archivierte Mappe der Aufgabe steht zur Wahl (vorgewählt)');
-    sb.el('fTitel').value = 'Archiv-Aufgabe'; sb.el('fProjekt').value = pz.id; sb.el('fDatum').value = ''; sb.el('fDeadline').value = '2027-01-10'; sb.el('fZeit').value = ''; sb.el('fWdh').value = ''; sb.el('fBereich').value = '';
+    sb.el('fTitel').value = 'Archiv-Aufgabe'; sb.el('fProjekt').value = pz.id; sb.el('fDatum').value = ''; sb.el('fDeadline').value = '2027-01-10'; sb.el('fZeit').value = ''; sb.el('fBereich').value = '';
     S.aufgabeOk('', 'ar1');
     pruefe(S.finde('aufgaben', 'ar1').projektId === pz.id && S.deadlineVon('ar1') && S.deadlineVon('ar1').datum === '2027-01-10', 'gespeichert mit Deadline — die Mappe bleibt');
   }
@@ -2256,7 +2261,162 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     b3.projekte.filter(p => p.id === 'p-carport')[0].geaendert = gestern;
     const sb3 = mitBestand(b3);
     pruefe(JSON.stringify(sb3.S.bearbeitTage('p-carport')) === JSON.stringify([sb3.S.isoDatum(new Date(gestern))]) && !sb3.S.mappeSatz('mp-p-carport'), 'rückwirkend: Tag der letzten Änderung, ohne etwas zu schreiben');
-    pruefe(/<title>Mappen 0\.22\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.22\.0'/.test(SKRIPT), 'Fassung 0.22.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n41. Vorderseite in der offenen Mappe, Datum wächst mit der Akte (0.23.0)');
+  {
+    /* Fehlerart: der Deckel lässt sich nicht umklappen oder nicht zurück; die Vorderseite zeigt nicht alle
+       gespeicherten Tage oder fremde Daten; das Umklappen schreibt in die workbench.json; Dokument-Ordner
+       bekommen einen sinnlosen Knopf; die Datumsschrift auf den Akten wächst nicht mit oder sprengt. */
+    const T = 86400000, basis = new Date(2026, 11, 3, 12).getTime();
+    const b = bestand();
+    const tage = []; for (let i = 30; i >= 1; i--) { const d = new Date(basis - i * T); tage.push(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')); }
+    b.mappen = [{ id: 'mp-p-pv', art: 'projekt', projektId: 'p-pv', dokumente: [], bearbeitet: tage.slice(-24), geaendert: 10 }];
+    const sb = mitBestand(b), S = sb.S;
+    S.innerWidth = 1600; S.innerHeight = 1000;
+    S.mappeOeffnen('p-pv');
+    const offenVor = JSON.stringify(Object.keys(S.OFFEN).sort());
+    let h = inhalt(sb);
+    pruefe(/class="deckel"><div class="aufdruck">[\s\S]*onclick="deckelSeite\(true\)">↺ Vorderseite</.test(h) && !/class="vorderseite"/.test(h), 'offen: Innenseite wie bisher, mit Knopf „↺ Vorderseite“');
+    S.deckelSeite(true);
+    h = inhalt(sb);
+    const vs = (h.match(/<div class="vorderseite">[\s\S]*?<\/span><\/span><\/div>/) || [''])[0];
+    const z = [...vs.matchAll(/<span class="bz( bzu)?">([^<]*)<\/span>/g)].map(x => x[2]);
+    pruefe(/class="deckel vorne"><div class="vorderseite">/.test(h) && /<span class="etik">PV, Speicher, Wallbox<\/span>/.test(vs), 'umgeklappt: Vorderseite mit Etikett');
+    pruefe(z.length === 24 && z[0] === S.kurzDatum(tage[6]) && z[23] === S.kurzDatum(tage[29]), 'alle 24 gespeicherten Tage, sechs Zeilen à vier, der jüngste zuletzt');
+    pruefe(/class="papier deck"/.test(h) && /onclick="reiterWahl\('aufgaben'\)"/.test(h), 'rechte Seite und Reiter bleiben');
+    pruefe(JSON.parse(S.localStorage.getItem('mappen-pult')).vorne === true && JSON.stringify(Object.keys(S.OFFEN).sort()) === offenVor, 'gemerkt nur auf dem Gerät, nichts für die workbench.json');
+    S.zumRegal(); S.mappeOeffnen('p-carport');
+    h = inhalt(sb);
+    pruefe(/class="deckel vorne"/.test(h) && /Noch nicht bearbeitet/.test(h), 'die nächste Mappe öffnet ebenfalls vorne; ohne Tage ein Hinweis');
+    S.deckelSeite(false);
+    pruefe(/class="deckel"><div class="aufdruck">/.test(inhalt(sb)) && JSON.parse(S.localStorage.getItem('mappen-pult')).vorne === false, '„↺ Innenseite“ klappt zurück');
+    S.mappeOeffnen('mp-plan');
+    pruefe(/deckelSeite\(true\)/.test(inhalt(sb)), 'auch der 12-Monats-Plan lässt sich umklappen');
+    pruefe(S.deckelHtml({ id: 'dk-x', art: 'dokumente', name: 'Steuer' }, 'Steuer').indexOf('deckelSeite') < 0, 'Dokument-Ordner: kein Umklapp-Knopf');
+    /* Datum wächst mit der Akte */
+    pruefe(S.bearbSchrift(150) === 8 && S.bearbSchrift(190) === 10 && S.bearbSchrift(240) === 13 && S.bearbSchrift(400) === 13 && S.bearbSchrift(0) === 8, 'Datumsschrift 8 bis 13 px nach Aktenbreite');
+    S.zumRegal(); S.innerWidth = 2560; S.innerHeight = 1400; S.zeichne();
+    const m = inhalt(sb).match(/class="aktenneun" style="[^"]*--ab9:(\d+)px[^"]*--bf9:(\d+)px/);
+    pruefe(m && Number(m[2]) === S.bearbSchrift(Number(m[1])), 'Akten tragen die passende Schriftgröße (--bf9)');
+    pruefe(/\.aktenneun \.akte \.bearb \.bz\{font-size:var\(--bf9,8px\)\}/.test(QUELLE), 'CSS nutzt --bf9 für die Daten');
+  }
+
+  /* ============================================================ */
+  console.log('\n42. Today und Aufgaben-Dialoge wie in CLIE (0.24.0)');
+  {
+    /* Fehlerart: Today zeigt nicht den Aufbau von CLIE (Kalenderblatt, Balken, Symbole), Uhrzeit-Termine
+       erscheinen ungefragt oder gar nicht, andere Tage lassen sich nicht ansehen oder zeigen Falsches;
+       Deadlines außerhalb des Vorlaufs; die Dialoge verlieren Getipptes beim Antippen der Wahlknöpfe,
+       schreiben eine andere Gestalt als CLIE, oder „Nur diesmal“ ändert die Regel statt der Ausführung. */
+    const b = bestand();
+    const h0 = isoHeute(), morgen = plus(h0, 1);
+    b.outlooktermine = [{ id: 'olg', titel: 'Urlaub Kollege', datum: h0, bisDatum: plus(h0, 5), ganztags: true, kontext: 'beruflich', geaendert: 1 },
+                        { id: 'olz', titel: 'Jour fixe', datum: h0, zeit: '09:00', kontext: 'beruflich', geaendert: 1 }];
+    b.aufgaben.push({ id: 'w1', titel: 'Belege ziehen', projektId: 'p-pv', status: 'offen', planung: h0, uhrzeit: '19:00', geaendert: 10 });
+    b.aufgaben.push({ id: 'w2', titel: 'Morgen dran', status: 'offen', planung: morgen, geaendert: 10 });
+    b.aufgaben.push({ id: 'w3', titel: 'Liegt rum', status: 'offen', planung: plus(h0, -3), geaendert: 10 });
+    b.aufgaben.push({ id: 'r1', titel: 'Laufen', status: 'offen', planung: 'backlog', wiederholung: { takt: 'woche', intervall: 1, tage: [0, 1, 2, 3, 4, 5, 6] }, ab: plus(h0, -30), uhrzeit: '06:30', geaendert: 10 });
+    b.followups = [{ id: 'fuA', aufgabeId: 'a1', titel: 'Montage', datum: plus(h0, 2), status: 'offen', geaendert: 10 },
+                   { id: 'fuF', titel: 'Diensthandy zurück', datum: plus(h0, -3), status: 'offen', geaendert: 10 },
+                   { id: 'fuW', titel: 'Weit weg', datum: plus(h0, 20), status: 'offen', geaendert: 10 }];
+    const sb = mitBestand(b), S = sb.S;
+    S.innerWidth = 1600; S.innerHeight = 900; S.zeichne();
+    const heute = () => (inhalt(sb).match(/<section class="heute">[\s\S]*?<\/section>/) || [''])[0];
+    let h = heute();
+    pruefe(/<span class="tdtab">Today<\/span>/.test(h) && new RegExp('<span class="tdz">' + Number(h0.slice(8, 10)) + '</span>').test(h) && /· heute<\/small>/.test(h), 'Kalenderblatt: „Today“, große Tageszahl, Wochentag, „· heute“');
+    pruefe(/tdGehe\(-1\)/.test(h) && /tdGehe\(1\)/.test(h) && !/tdGehe\(0\)/.test(h), '◀ ▶, aber kein „Heute“, solange heute zu sehen ist');
+    const bal = [...h.matchAll(/<div class="tdbal">([^<]*)<\/div>/g)].map(x => x[1]);
+    pruefe(bal[0] === 'Erinnerungen / Deadlines …' && /^Daran arbeite ich heute …$/.test(bal[1]) && bal.length === 2, 'Balken „Erinnerungen / Deadlines …“ und „Daran arbeite ich heute …“');
+    const erin = h.split('Daran arbeite ich')[0], arbeit = h.split('Daran arbeite ich')[1];
+    pruefe(/aria-label="ganztägig"[\s\S]*Urlaub Kollege/.test(erin) && !/Jour fixe/.test(h), 'ganztägiger Termin mit Kalendersymbol; Uhrzeit-Termin erst über ◷');
+    pruefe(/class="tduhr"[^>]*onclick="tdTermineUm\(\)"[^>]*>.*?1<\/button>/.test(h), '◷ zeigt die Zahl der Uhrzeit-Termine');
+    S.tdTermineUm(); h = heute();
+    pruefe(/<div class="tdbal">Termine …<\/div>[\s\S]*Jour fixe[\s\S]*Daran arbeite/.test(h) && /class="tduhr an"/.test(h), '◷: Balken „Termine …“ zwischen Erinnerungen und Arbeit');
+    S.tdTermineUm();
+    pruefe(/aria-label="Deadline"[\s\S]*Montage[\s\S]*bis /.test(erin) && /Diensthandy zurück<\/span><small class="bis ue">bis /.test(erin) && !/Weit weg/.test(erin) || (new Date().getDay() === 1 && /Weit weg/.test(erin)), 'Deadlines mit Zielscheibe, „bis TT.MM.“, Überschrittenes fett; Fernes nur montags');
+    pruefe(/Laufen/.test(erin) && /<i class="tdzeit">06:30<\/i>Laufen/.test(erin) && /routineFenster\('r1','/.test(erin), 'Routine des Tages unter Erinnerungen, mit Uhrzeit, öffnet den Routinen-Dialog');
+    pruefe(/<i class="tdzeit">19:00<\/i>Belege ziehen/.test(arbeit) && !/Morgen dran/.test(arbeit) && !/Liegt rum/.test(arbeit) && /überfällige steht im To-Do/.test(arbeit), 'Arbeit: was heute geplant ist; Überfälliges bleibt im To-Do (Hinweis)');
+    /* anderer Tag */
+    S.tdGehe(1); h = heute();
+    pruefe(/tdGehe\(0\)/.test(h) && !/· heute/.test(h) && /Daran arbeite ich am \S+ \d\d\.\d\d\. …/.test(h) && /Morgen dran/.test(h) && !/Belege ziehen/.test(h) && !/überfällige/.test(h), '▶ morgen: „Heute“-Knopf, „Daran arbeite ich am …“, dessen Aufgaben, kein Überfällig-Hinweis');
+    pruefe(!/Diensthandy zurück/.test(h), 'anderer Tag: Überschrittenes erscheint nicht');
+    S.tdGehe(0);
+    pruefe(S.tdTag() === h0 && /· heute/.test(heute()), '„Heute“ springt zurück');
+    pruefe(!Object.keys(S.OFFEN).length && !S.localStorage.getItem('mappen-pult') || !/td/.test(S.localStorage.getItem('mappen-pult') || ''), 'Blättern schreibt nichts');
+    /* Erledigtes verbergen */
+    S.aufgabeHaken('w1');
+    pruefe(/tdErlUm\(\)">Erledigtes verbergen/.test(heute()), 'Erledigtes: Knopf „Erledigtes verbergen“');
+    S.tdErlUm();
+    pruefe(!/Belege ziehen/.test(heute()) && /1 erledigt · zeigen/.test(heute()), 'verborgen, mit Zahl zum Zurückholen');
+    S.tdErlUm(); S.aufgabeHaken('w1');
+    /* Neu */
+    S.tdNeuFenster();
+    pruefe(/tdNeu\('aufgabe'\)/.test(fenster(sb)) && /tdNeu\('deadline'\)/.test(fenster(sb)) && !/tdNeu\('termin'\)/.test(fenster(sb)), 'Neu: Aufgabe, Deadline (Termin nur mit Kalender)');
+    S.tdGehe(1); S.tdNeu('deadline');
+    pruefe(fenster(sb).indexOf('id="fFuDatum" type="date" value="' + morgen + '"') > 0, 'Deadline für den sichtbaren Tag vorbelegt');
+    sb.el('fFuTitel').value = 'Formular abgeben'; sb.el('fFuDatum').value = morgen; sb.el('fBereich').value = '';
+    S.deadlineOk('');
+    const nf = S.liste('followups').filter(x => x.titel === 'Formular abgeben')[0];
+    pruefe(nf && nf.datum === morgen && nf.status === 'offen' && !nf.aufgabeId && S.OFFEN['followups|' + nf.id], 'freie Deadline in der Gestalt von CLIE');
+    pruefe(new RegExp("deadlineFenster\\('" + nf.id + "'\\)").test(heute()), 'freie Deadline öffnet ihren eigenen Dialog');
+    S.deadlineErledigt(nf.id);
+    pruefe(S.finde('followups', nf.id).status === 'erledigt' && !/Formular abgeben/.test(heute()), '„Erledigt“ nimmt sie aus Today');
+    S.tdNeu('aufgabe');
+    pruefe(fenster(sb).indexOf('id="fDatum" type="date" value="' + morgen + '"') > 0 && /<button type="button" class="an" onclick="aufgabeTagWahl\('morgen'\)">Morgen/.test(fenster(sb)), 'Neue Aufgabe: für den sichtbaren Tag, „Morgen“ markiert');
+    S.tdGehe(0);
+    /* Aufgabe-Dialog */
+    sb.el('fTitel').value = 'Tippen bleibt';
+    S.aufgabeTagWahl('heute');
+    let f = fenster(sb);
+    pruefe(/>Tippen bleibt<\/textarea>/.test(f) && f.indexOf('value="' + h0 + '"') > 0 && /class="an" onclick="aufgabeTagWahl\('heute'\)"/.test(f), 'Wahlknopf zeichnet neu, Getipptes bleibt, „Heute“ markiert');
+    sb.el('fZeit').value = '08:00';
+    S.aufgabeTagWahl('kein');
+    f = fenster(sb);
+    pruefe(/id="fDatum" type="date" value=""/.test(f) && /id="fZeit" type="time" value=""/.test(f) && /class="an" onclick="aufgabeTagWahl\('kein'\)">Kein Datum/.test(f), '„Kein Datum“ leert auch die Uhrzeit');
+    pruefe(/Wiederholung:<\/label><div class="fzeile"><span>keine<\/span><button[^>]*aufgabeWiederholung\(\)">Einrichten…/.test(f) && /Deadline — zugesagt oder von außen festgelegt/.test(f) && /aufgabeDeadlineLeeren\(\)/.test(f), 'Wiederholung „keine · Einrichten…“, Deadline mit ✕ wie in CLIE');
+    sb.el('fPrivat').checked = true; sb.el('fProjekt').value = ''; sb.el('fBereich').value = 'kb-haus'; sb.el('fDeadline').value = ''; sb.el('fNotiz').value = ''; sb.el('fOneNote').value = '';
+    S.aufgabeOk();
+    const tb = S.liste('aufgaben').filter(x => x.titel === 'Tippen bleibt')[0];
+    pruefe(tb && tb.privat === true && tb.planung === 'backlog' && tb.uhrzeit === '' && tb.bereich === 'kb-haus' && !S.mp.fenster, 'gespeichert: privat, ohne Datum, Kategorie');
+    S.aufgabeFenster('', 'r1');
+    pruefe(/<h3>Routine<\/h3>/.test(fenster(sb)), 'eine Routine öffnet den Routinen-Dialog');
+    /* Routinen-Dialog */
+    f = fenster(sb);
+    pruefe(/id="rtName"[^>]*value="Laufen"/.test(f) && /class="an" onclick="routineWahl\('takt','woche'\)">wöchentlich/.test(f) && (f.match(/class="an" onclick="routineWahl\('tag'/g) || []).length === 7 && /id="rtIntervall"/.test(f) && /id="rtAb"/.test(f) && /▢ pausiert/.test(f), 'Name, Rhythmus, sieben Tage gewählt, alle n Woche(n), Ab, pausiert');
+    pruefe(/Nur diese Ausführung:[\s\S]*routineDiesmal\(\)">Auslassen \/ Verlegen…/.test(f), '„Nur diese Ausführung · Auslassen / Verlegen…“');
+    sb.el('rtName').value = 'Laufen locker';
+    S.routineWahl('takt', 'monat');
+    f = fenster(sb);
+    pruefe(/value="Laufen locker"/.test(f) && /id="rtTag"/.test(f) && /Monat\(e\)/.test(f), 'monatlich: „am X. · alle n Monat(e)“, Name bleibt');
+    S.routineWahl('takt', 'woche');
+    [0, 1, 2, 3, 4, 5, 6].forEach(t => S.routineWahl('tag', String(t)));
+    S.routineOk();
+    pruefe(/mindestens einen Wochentag/.test(sb.el('meldung').textContent) && S.mp.fenster, 'ohne Wochentag: Hinweis, nichts gespeichert');
+    S.routineWahl('tag', '1'); S.routineWahl('tag', '4');
+    sb.el('rtIntervall').value = '2'; sb.el('rtZeit').value = '07:00'; sb.el('rtAb').value = h0; sb.el('fBereich').value = 'kb-gesundheit'; sb.el('fProjekt').value = 'p-lauf';
+    S.routineWahl('pausiert', '');
+    sb.el('rtName').value = 'Laufen locker';
+    S.routineOk();
+    const r1 = S.finde('aufgaben', 'r1');
+    pruefe(r1.titel === 'Laufen locker' && JSON.stringify(r1.wiederholung.tage) === '[1,4]' && r1.wiederholung.intervall === 2 && r1.wiederholung.takt === 'woche'
+      && r1.uhrzeit === '07:00' && r1.ab === h0 && r1.pausiert === true && r1.projektId === 'p-lauf' && r1.bereich === 'kb-gesundheit', 'Routine in der Gestalt von CLIE (wiederholung, uhrzeit, ab, pausiert)');
+    S.aufgabeFenster('', 'r1'); S.routineWahl('pausiert', ''); S.routineOk();
+    pruefe(!('pausiert' in S.finde('aufgaben', 'r1')), 'pausiert wieder aus: Feld entfernt');
+    /* Nur diesmal */
+    const r = S.finde('aufgaben', 'r1');
+    r.wiederholung = { takt: 'woche', intervall: 1, tage: [0, 1, 2, 3, 4, 5, 6], tag: 1 }; r.ab = plus(h0, -30);
+    S.routineFenster('r1', h0);
+    S.routineDiesmal();
+    pruefe(/Nur diesmal · Laufen locker/.test(fenster(sb)) && /die Regel bleibt/.test(fenster(sb)), 'Nur diesmal: für den angetippten Tag, die Regel bleibt');
+    S.routineAuslassen(h0);
+    pruefe(r.ausfallTage.indexOf(h0) >= 0 && !S.aufgabeFaelligAn(r, h0) && JSON.stringify(r.wiederholung.tage) === '[0,1,2,3,4,5,6]', 'Auslassen: nur dieser Tag fällt aus');
+    S.routineFenster('r1', morgen); S.routineDiesmal();
+    sb.el('rtZu').value = plus(h0, 9); sb.el('rtZuZeit').value = '18:00';
+    S.routineVerlegen(morgen);
+    pruefe(r.ausfallTage.indexOf(morgen) >= 0 && r.zeitAusnahmen[plus(h0, 9)] === '18:00' && S.aufgabeZeitAn(r, plus(h0, 9)) === '18:00', 'Verlegen: alter Tag fällt aus, neuer mit eigener Uhrzeit');
+    pruefe(/<title>Mappen 0\.24\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.24\.0'/.test(SKRIPT), 'Fassung 0.24.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
