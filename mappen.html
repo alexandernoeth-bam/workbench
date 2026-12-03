@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.29.0</title>
+<title>Mappen 0.30.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -382,6 +382,21 @@ section.heute.zziel,section.todo.zziel{outline:4px solid #fff59d;outline-offset:
 .echip.heute{outline:2px solid #1f565f;outline-offset:1px}
 .pdiag{display:block;width:100%;max-width:640px;height:auto}
 .satabw{overflow-x:auto}
+/* 0.30.0: Kopfwerte und Diagramme der Sammlung (wie in CLIE) */
+.sakw{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:2px solid var(--tinte);padding:2px;margin:0 0 14px;background:#fff}
+.sakw.drei{grid-template-columns:repeat(3,minmax(0,1fr))}
+.sakw div{border:1px solid #cfc4b2;margin:2px;padding:4px 8px;min-width:0}
+.sakw small{display:block;font-size:12px;color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sakw b{display:block;font:500 20px "Segoe UI",sans-serif;color:var(--tinte);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sadkopf{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 0 6px}
+.sazr{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--leise)}
+.sazr b{color:var(--tinte);min-width:38px;text-align:center}
+.sazr button{border:1px solid var(--tinte);background:#fff;border-radius:12px;padding:1px 8px;cursor:pointer;font-size:11px}
+.sadias{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin:0 0 14px}
+.sadia{background:#fff;border:1px solid #e1d8c8;padding:8px 10px;min-width:0}
+.sadk{display:flex;justify-content:space-between;gap:8px;font:600 14px "Segoe UI",sans-serif;border-bottom:1.5px solid var(--tinte);padding-bottom:3px;margin-bottom:4px}
+.sadk small{font-weight:400;color:#1f565f;white-space:nowrap}
+.sadsvg{display:block;width:100%;height:auto}
 .satab{width:100%;border-collapse:collapse;font-size:13.5px}
 .satab td{white-space:nowrap}
 .satab th{text-align:left;font:600 11px "Segoe UI",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--leise);border-bottom:1.5px solid var(--tinte);padding:4px 6px}
@@ -719,7 +734,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.29.0';
+var APP_VERSION = '0.30.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -4227,7 +4242,7 @@ function saTagNr(is) {
   return Math.round(t.getTime() / 86400000);
 }
 /* Formeln wie in CLIE: Zahlen, + − × ÷, Klammern, [Feld] oder [fester Wert]; heute als Tageszahl.
-   vorher[…] und Verweise auf andere Sammlungen kennt Mappen nicht — sie ergeben ein leeres Feld. */
+   Seit 0.30.0 auch vorher[…] (der Eintrag davor) und [Sammlung: Wert] (aus einer anderen Sammlung). */
 function saFormelTeile(text) {
   var teile = [], s = String(text || ''), i = 0;
   var ops = { '+': '+', '-': '-', '−': '-', '*': '*', '×': '*', '·': '*', '/': '/', '÷': '/', ':': '/', '(': '(', ')': ')' };
@@ -4271,7 +4286,7 @@ function saFormelAuswerten(text, wert) {
     if (x.art === '+') { return faktor(); }
     if (x.art === 'zahl') { return x.w; }
     if (x.art === 'heute') { return saTagNr(isoDatum()); }
-    if (x.art === 'name') { return x.vorher ? null : wert(x.w); }
+    if (x.art === 'name') { return wert(x.w, x.vorher); }
     if (x.art === '(') { var r = ausdruck(); if (!t[p] || t[p].art !== ')') { throw new Error('„)“ fehlt'); } p++; return r; }
     throw new Error('„' + x.art + '“ steht an falscher Stelle');
   };
@@ -4296,7 +4311,419 @@ function saNamensWert(s, d, name, ohne, tiefe) {
   return null;
 }
 function saFormelWert(s, d, f, tiefe) {
-  try { return saFormelAuswerten(f.formel, function (name) { return saNamensWert(s, d, name, f, tiefe || 0); }); } catch (e) { return null; }
+  try {
+    return saFormelAuswerten(f.formel, function (name, vorher) {
+      var e = vorher ? saVorher(s, d) : d;
+      if (e && saVerweisTeilen(name) && !saEigenerName(s, name)) { return saFremdZahl(name, saEintragDatum(s, e), (tiefe || 0) + 1); }
+      if (!vorher) { return saNamensWert(s, d, name, f, tiefe || 0); }
+      return e ? saNamensWert(s, e, name, null, (tiefe || 0) + 1) : null;
+    });
+  } catch (e) { return null; }
+}
+/* ---- 0.30.0: wie in CLIE — Verweise, Vorgänger, Kopfwerte und Diagramme ---- */
+function saVerweisTeilen(name) {
+  var i = String(name || '').indexOf(':');
+  if (i <= 0) { return null; }
+  var a = String(name).slice(0, i).trim(), b = String(name).slice(i + 1).trim();
+  return (a && b) ? { sammlung: a, wert: b } : null;
+}
+function saEigenerName(s, name) {
+  var n = String(name || '').toLowerCase();
+  return (s.felder || []).some(function (f) { return String(f.name).toLowerCase() === n; })
+    || (s.werte || []).some(function (w) { return String(w.name).toLowerCase() === n; });
+}
+/* Datum eines Eintrags: erstes Datumsfeld, sonst Anlage */
+function saEintragDatum(s, d) {
+  var df = (s.felder || []).filter(function (f) { return f.typ === 'datum'; })[0];
+  var w = df ? String((d.werte || {})[df.id] || '') : '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(w)) { return w; }
+  var z = Number(d.angelegt || d.geaendert);
+  return z ? isoDatum(new Date(z)) : isoDatum();
+}
+/* Zahl eines Felds in einem Eintrag (Formel gerechnet, Datum als Tageszahl) */
+function saFeldZahl(s, d, f, tiefe) {
+  if (f.typ === 'formel') { return (tiefe < 5) ? saFormelWert(s, d, f, tiefe) : null; }
+  var w = (d.werte || {})[f.id];
+  if (f.typ === 'datum') { return saTagNr(w); }
+  return (w === null || w === undefined || w === '' || typeof w === 'boolean') ? null : saZahlLesen(w);
+}
+function saLetzterZahl(s, f, bis, tiefe) {
+  var l = saSaetze(s).filter(function (d) { return !bis || saEintragDatum(s, d) <= bis; });
+  l.sort(function (a, b) {
+    var da = saEintragDatum(s, a), db = saEintragDatum(s, b);
+    if (da !== db) { return da < db ? -1 : 1; }
+    return (Number(a.angelegt || a.geaendert) || 0) - (Number(b.angelegt || b.geaendert) || 0);
+  });
+  for (var i = l.length - 1; i >= 0; i--) { var z = saFeldZahl(s, l[i], f, tiefe); if (z !== null) { return z; } }
+  return null;
+}
+function saFremdZahl(name, bis, tiefe) {
+  var v = saVerweisTeilen(name);
+  if (!v || tiefe > 5) { return null; }
+  var sn = v.sammlung.toLowerCase();
+  var s = saAlle().filter(function (x) { return String(x.name).toLowerCase() === sn; })[0];
+  if (!s) { return null; }
+  var n = v.wert.toLowerCase();
+  var k = (s.kopfwerte || []).filter(function (x) {
+    var nx = String(saKopfwertName(s, x)).toLowerCase();
+    return nx === n || (x.art === 'letzter' && !x.name && 'letzter wert ' + nx === n);
+  })[0];
+  if (k) { return saKopfwertZahl(s, k, bis, tiefe); }
+  var f = (s.felder || []).filter(function (x) { return String(x.name).toLowerCase() === n; })[0];
+  if (f) { return saLetzterZahl(s, f, bis, tiefe); }
+  var w = (s.werte || []).filter(function (x) { return String(x.name).toLowerCase() === n; })[0];
+  if (w) { return w.typ === 'datum' ? saTagNr(w.wert) : saZahlLesen(w.wert); }
+  return null;
+}
+function saKopfwertZahl(s, k, bis, tiefe) {
+  if (k.art === 'wert') {
+    var w = (s.werte || []).filter(function (x) { return x.id === k.wert; })[0];
+    return w ? (w.typ === 'datum' ? saTagNr(w.wert) : saZahlLesen(w.wert)) : null;
+  }
+  if (k.art === 'fremd') { return (tiefe < 5) ? saFremdZahl(k.ref, bis, tiefe + 1) : null; }
+  var l = saZeitraumListe(s, k.zeitraum || '');
+  if (k.art === 'anzahl') { return l.length; }
+  var f = saFeld(s, k.feld);
+  if (!f) { return null; }
+  if (k.art === 'letzter') { return saLetzterZahl(s, f, bis, tiefe); }
+  return saAuswerten(k.art, l.map(function (d) { return saFeldZahl(s, d, f, tiefe); }));
+}
+var saVorherSpeicher = { schluessel: '', vor: {} };
+function saVorher(s, d) {
+  var l = saSaetze(s);
+  var stand = l.reduce(function (n, x) { return Math.max(n, Number(x.geaendert) || 0); }, 0);
+  var schluessel = s.id + ':' + l.length + ':' + stand + ':' + (Number(s.geaendert) || 0);
+  if (saVorherSpeicher.schluessel !== schluessel) {
+    var df = (s.felder || []).filter(function (f) { return f.typ === 'datum'; })[0];
+    var zeit = function (x) { return Number(x.angelegt || x.geaendert) || 0; };
+    l.sort(function (a, b) {
+      var da = df ? String((a.werte || {})[df.id] || '') : '', db = df ? String((b.werte || {})[df.id] || '') : '';
+      if (da !== db) { return da < db ? -1 : 1; }
+      return zeit(a) - zeit(b);
+    });
+    var vor = {};
+    l.forEach(function (x, i) { vor[x.id] = i > 0 ? l[i - 1] : null; });
+    saVorherSpeicher = { schluessel: schluessel, vor: vor };
+  }
+  return saVorherSpeicher.vor[d.id] || null;
+}
+function saAuswerten(art, werte) {
+  var z = werte.filter(function (w) { return w !== null && w !== undefined && w !== '' && isFinite(Number(w)); }).map(Number);
+  if (art === 'anzahl') { return werte.filter(function (w) { return w !== null && w !== undefined && w !== ''; }).length; }
+  if (!z.length) { return null; }
+  if (art === 'summe') { return z.reduce(function (a, b) { return a + b; }, 0); }
+  if (art === 'schnitt') { return z.reduce(function (a, b) { return a + b; }, 0) / z.length; }
+  if (art === 'min') { return Math.min.apply(null, z); }
+  if (art === 'max') { return Math.max.apply(null, z); }
+  return null;
+}
+/* Eine Zahl so zeigen, wie das Feld es tut */
+function saZahlNachFeld(f, n) {
+  if (n === null || n === undefined || !isFinite(n)) { return ''; }
+  if (f.typ === 'formel') { var t = saZahlText(n, (f.dez >= 0 && f.dez <= 3) ? f.dez : 2); return (f.vorzeichen && n > 0) ? '+' + t : t; }
+  if (f.typ === 'betrag') { return saZahlText(n, Math.round(n * 100) % 100 === 0 ? 0 : 2) + ' €'; }
+  return saZahlKurz(n);
+}
+function saAuswertungText(f, art, n) {
+  if (n === null || n === undefined) { return ''; }
+  if (art === 'anzahl') { return String(n); }
+  if (f.typ === 'formel') { return saZahlNachFeld(f, n); }
+  if (art === 'schnitt' || f.typ === 'bewertung') { return saZahlText(n, 1); }
+  return saZahlNachFeld(f, n);
+}
+function saFesterWertText(w) {
+  if (!w) { return '—'; }
+  if (w.typ === 'datum') { return istDatum(w.wert) ? w.wert.slice(8, 10) + '.' + w.wert.slice(5, 7) + '.' + w.wert.slice(0, 4) : '—'; }
+  return saZahlKurz(Number(w.wert)) + (w.einheit ? ' ' + w.einheit : '');
+}
+/* Kopfwerte: bis zu sechs Kacheln, eingerichtet in CLIE */
+var SA_KOPF_MAX = 6;
+var SA_ZEITRAEUME = [['', 'alle'], ['woche', 'diese Woche'], ['monat', 'dieser Monat'], ['jahr', 'dieses Jahr'], ['7', 'letzte 7 Tage'], ['30', 'letzte 30 Tage']];
+var SA_KW_ARTEN = [['letzter', 'letzter Wert'], ['summe', 'Summe'], ['schnitt', 'Ø'], ['min', 'Min'], ['max', 'Max'],
+                   ['anzahl', 'Anzahl der Einträge'], ['wert', 'fester Wert'], ['fremd', 'aus anderer Sammlung']];
+function saZeitraumListe(s, zr) {
+  var l = saSaetze(s);
+  if (!zr) { return l; }
+  var df = (s.felder || []).filter(function (f) { return f.typ === 'datum'; })[0];
+  var heute = isoDatum(), von, bis = heute;
+  if (zr === 'woche') { von = wocheMontag(heute); bis = tagePlus(von, 6); }
+  else if (zr === 'monat') { von = heute.slice(0, 8) + '01'; bis = heute.slice(0, 8) + '31'; }
+  else if (zr === 'jahr') { von = heute.slice(0, 4) + '-01-01'; bis = heute.slice(0, 4) + '-12-31'; }
+  else { von = tagePlus(heute, -(Math.max(1, Number(zr) || 1) - 1)); }
+  return l.filter(function (d) {
+    var t = df ? String((d.werte || {})[df.id] || '') : ((d.angelegt || d.geaendert) ? isoDatum(new Date(Number(d.angelegt || d.geaendert))) : '');
+    return t && t >= von && t <= bis;
+  });
+}
+function saKennzahlNach(s, kz, l) {
+  kz = kz || {};
+  if (!kz.art) { return null; }
+  l = l || saSaetze(s);
+  if (kz.art === 'anzahl') { return String(l.length); }
+  if (kz.art === 'fremd') { var fz = saFremdZahl(kz.ref, '', 0); return fz === null ? '—' : saZahlKurz(fz); }
+  if (kz.art === 'wert') { return saFesterWertText((s.werte || []).filter(function (x) { return x.id === kz.wert; })[0] || null); }
+  var f = kz.feld ? saFeld(s, kz.feld) : null;
+  if (!f) { return null; }
+  if (kz.art === 'letzter') {
+    var df = (s.felder || []).filter(function (x) { return x.typ === 'datum'; })[0];
+    var schl = function (d) { return (df ? String((d.werte || {})[df.id] || '') : '') + '|' + String(1e15 + (Number(d.angelegt || d.geaendert) || 0)); };
+    var letzter = null;
+    l.forEach(function (d) { if (!letzter || schl(d) > schl(letzter)) { letzter = d; } });
+    return letzter ? (saWertText(s, letzter, f) || '—') : '—';
+  }
+  var n = saAuswerten(kz.art, l.map(function (d) { return f.typ === 'formel' ? saFormelWert(s, d, f, 0) : (d.werte || {})[f.id]; }));
+  return (n === null) ? '—' : saAuswertungText(f, kz.art, n);
+}
+function saKopfwertText(s, k) {
+  var t = saKennzahlNach(s, k, (k.art === 'wert') ? null : saZeitraumListe(s, k.zeitraum || ''));
+  return (t === null || t === '') ? '—' : t;
+}
+function saKopfwertName(s, k) {
+  if (k.name) { return k.name; }
+  var art = (SA_KW_ARTEN.filter(function (a) { return a[0] === k.art; })[0] || ['', ''])[1];
+  var f = saFeld(s, k.feld), w = (s.werte || []).filter(function (x) { return x.id === k.wert; })[0];
+  var zr = (SA_ZEITRAEUME.filter(function (z) { return z[0] === (k.zeitraum || ''); })[0] || ['', ''])[1];
+  if (k.art === 'wert') { return w ? w.name : art; }
+  if (k.art === 'fremd') { return String(k.ref || '').replace(/^.*?:\s*/, '') || art; }
+  if (k.art === 'letzter' && f) { return f.name + (k.zeitraum ? ' · ' + zr : ''); }
+  return art + (k.art !== 'anzahl' && f ? ' ' + f.name : '') + (k.zeitraum ? ' · ' + zr : '');
+}
+function saKopfwerteHtml(s) {
+  var l = (Array.isArray(s.kopfwerte) ? s.kopfwerte : []).filter(function (k) { return k && k.art; }).slice(0, SA_KOPF_MAX);
+  if (!l.length) { return ''; }
+  return '<div class="lbl">Kopfwerte</div><div class="sakw' + (l.length > 4 ? ' drei' : '') + '">' + l.map(function (k) {
+    return '<div title="' + esc(saKopfwertName(s, k) + ': ' + saKopfwertText(s, k)) + '"><small>' + esc(saKopfwertName(s, k)) + '</small><b>' + esc(saKopfwertText(s, k)) + '</b></div>';
+  }).join('') + '</div>';
+}
+/* ---- Diagramme (bis zu drei je Sammlung, wie in CLIE) ---- */
+var SA_DIA_MAX = 3;
+var SA_DIA_ZR = [['30', '1 M'], ['90', '3 M'], ['365', 'Jahr'], ['', 'alles']];
+var SA_DIA_PX = '#2c2620', SA_DIA_MI = '#5f7f45', SA_DIA_ZA = '#d9cfbd', SA_DIA_HELL = '#cfdcc0', SA_DIA_SCHRIFT = '#7a736a';
+function saDiagramme(s) { return Array.isArray(s && s.diagramme) ? s.diagramme.filter(function (g) { return g && g.art; }).slice(0, SA_DIA_MAX) : []; }
+/* Zeitraum je Sammlung — auf dem Gerät gemerkt (mappen-pult) */
+function saDiaZr(s) {
+  var w = (pultLesen().saZeitraum || {})[s.id];
+  return SA_DIA_ZR.some(function (x) { return x[0] === w; }) ? w : '90';
+}
+function saDiaZrUm(sid, r) {
+  var s = saFinden(sid);
+  if (!s) { return; }
+  var i = SA_DIA_ZR.map(function (x) { return x[0]; }).indexOf(saDiaZr(s));
+  var pu = pultLesen();
+  pu.saZeitraum = (pu.saZeitraum && typeof pu.saZeitraum === 'object') ? pu.saZeitraum : {};
+  pu.saZeitraum[s.id] = SA_DIA_ZR[(i + r + SA_DIA_ZR.length) % SA_DIA_ZR.length][0];
+  pultSchreiben(pu);
+  zeichne();
+}
+function saDiaVon(s) { var zr = saDiaZr(s); return zr ? tagePlus(isoDatum(), -(Number(zr) - 1)) : ''; }
+function saDiaEintraege(s) {
+  var von = saDiaVon(s);
+  return saSaetze(s).map(function (d) { return { d: d, t: saEintragDatum(s, d) }; })
+    .filter(function (x) { return !von || x.t >= von; })
+    .sort(function (a, b) { return a.t < b.t ? -1 : (a.t > b.t ? 1 : 0); });
+}
+function saDiaName(s, g) {
+  if (g.name) { return g.name; }
+  var f = saFeld(s, g.feld), gf = saFeld(s, g.gruppe);
+  var was = (g.wie === 'anzahl') ? 'Einträge' : ((g.wie === 'schnitt' ? 'Ø ' : '') + (f ? f.name : '?'));
+  if (g.art === 'linie') { return (f ? f.name : '?') + (g.wie === 'woche' ? ' · Ø je Woche' : (g.wie === 'monat' ? ' · Ø je Monat' : '')); }
+  if (g.art === 'zeit') { return was + (g.takt === 'woche' ? ' je Woche' : ' je Monat'); }
+  if (g.art === 'torte') { return 'Anteile ' + was + ' je ' + (gf ? gf.name : '?'); }
+  return was + ' je ' + (gf ? gf.name : '?');
+}
+function saDiaRechnen(wie, werte) {
+  var z = werte.filter(function (v) { return v !== null && isFinite(v); });
+  if (wie === 'anzahl') { return werte.length; }
+  if (!z.length) { return null; }
+  var sum = z.reduce(function (a, b) { return a + b; }, 0);
+  return (wie === 'schnitt') ? sum / z.length : sum;
+}
+function saDiaSkala(min, max, teile) {
+  var roh = Math.max((max - min) / teile, 1e-9);
+  var zehn = Math.pow(10, Math.floor(Math.log(roh) / Math.LN10));
+  var schritt = [1, 2, 2.5, 5, 10].map(function (x) { return x * zehn; }).filter(function (x) { return x >= roh; })[0] || 10 * zehn;
+  var lo = Math.floor(min / schritt + 1e-9) * schritt, hi = Math.ceil(max / schritt - 1e-9) * schritt;
+  if (hi <= lo) { hi = lo + schritt; }
+  return { lo: lo, hi: hi, schritt: schritt };
+}
+function saDiaZahl(v, schritt) {
+  if (Math.abs(v) < schritt / 1000) { return '0'; }
+  if (schritt >= 1000) { return saZahlKurz(Math.round(v / 100) / 10) + 'k'; }
+  var genau = (Math.abs(schritt - Math.round(schritt)) < 1e-9) ? 0 : (Math.abs(schritt * 10 - Math.round(schritt * 10)) < 1e-9 ? 1 : 2);
+  return saZahlText(v, genau);
+}
+function saDiaText(x, y, t, opt) {
+  return '<text x="' + Math.round(x) + '" y="' + Math.round(y) + '" font-size="' + ((opt && opt.gross) || 10) + '"' + (opt && opt.anker ? ' text-anchor="' + opt.anker + '"' : '')
+    + ' fill="' + ((opt && opt.farbe) || SA_DIA_SCHRIFT) + '">' + esc(t) + '</text>';
+}
+function saDiaKurz(d) { return Number(d.slice(8, 10)) + '.' + Number(d.slice(5, 7)) + '.'; }
+function saDiaLinieDaten(s, g) {
+  var f = saFeld(s, g.feld);
+  if (!f) { return []; }
+  var p = saDiaEintraege(s).map(function (x) { return { t: x.t, v: saFeldZahl(s, x.d, f, 0) }; }).filter(function (x) { return x.v !== null && isFinite(x.v); });
+  if (g.wie !== 'woche' && g.wie !== 'monat') { return p; }
+  var eimer = {}, reihe = [];
+  p.forEach(function (x) {
+    var k = (g.wie === 'woche') ? wocheMontag(x.t) : x.t.slice(0, 8) + '01';
+    if (!eimer[k]) { eimer[k] = []; reihe.push(k); }
+    eimer[k].push(x.v);
+  });
+  return reihe.map(function (k) { return { t: k, v: saDiaRechnen('schnitt', eimer[k]) }; });
+}
+function saDiaLinieSvg(s, g) {
+  var p = saDiaLinieDaten(s, g);
+  if (p.length < 1) { return ''; }
+  var B = 300, H = 170, L = 34, R = 6, O = 8, U = 18, ziel = null, i, gv;
+  var zw = (s.werte || []).filter(function (w) { return w.id === g.ziel && w.typ !== 'datum'; })[0];
+  if (zw) { ziel = saZahlLesen(zw.wert); }
+  var werte = p.map(function (x) { return x.v; }).concat(ziel !== null ? [ziel] : []);
+  var min = Math.min.apply(null, werte), max = Math.max.apply(null, werte);
+  if (max === min) { max += 1; min -= 1; }
+  var sk = saDiaSkala(min, max, 4);
+  min = sk.lo; max = sk.hi;
+  var von = saDiaVon(s) || p[0].t;
+  var bis = (p[p.length - 1].t > isoDatum()) ? p[p.length - 1].t : isoDatum();
+  var t0 = saTagNr(von), t1 = Math.max(saTagNr(bis), t0 + 1);
+  var X = function (t) { return L + (B - L - R) * (saTagNr(t) - t0) / (t1 - t0); };
+  var Y = function (v) { return O + (H - O - U) * (max - v) / (max - min); };
+  var h = '';
+  for (gv = min; gv <= max + sk.schritt / 2; gv += sk.schritt) {
+    var gy = Math.round(Y(gv));
+    h += '<rect x="' + L + '" y="' + gy + '" width="' + (B - L - R) + '" height="1" fill="' + SA_DIA_ZA + '"/>' + saDiaText(L - 4, gy + 4, saDiaZahl(gv, sk.schritt), { anker: 'end' });
+  }
+  if (ziel !== null) {
+    var zy = Math.round(Y(ziel));
+    for (i = L; i < B - R; i += 6) { h += '<rect x="' + i + '" y="' + (zy - 1) + '" width="3" height="2" fill="#b2432f"/>'; }
+    h += saDiaText(B - R, zy - 4, (zw.name || 'Ziel') + ' ' + saZahlKurz(ziel), { anker: 'end', farbe: '#b2432f' });
+  }
+  var mitte = tagePlus(von, Math.round((saTagNr(bis) - t0) / 2));
+  h += saDiaText(L, H - 4, saDiaKurz(von)) + saDiaText((L + B - R) / 2, H - 4, saDiaKurz(mitte), { anker: 'middle' }) + saDiaText(B - R, H - 4, saDiaKurz(bis), { anker: 'end' });
+  if (p.length > 1) {
+    h += '<path d="' + p.map(function (x, k) { return (k ? 'L' : 'M') + Math.round(X(x.t)) + ' ' + Math.round(Y(x.v)); }).join('') + '" stroke="' + SA_DIA_PX + '" stroke-width="2" fill="none"/>';
+  }
+  p.forEach(function (x) {
+    var px = Math.round(X(x.t)), py = Math.round(Y(x.v));
+    h += '<rect x="' + (px - 2) + '" y="' + (py - 2) + '" width="4" height="4" fill="' + SA_DIA_PX + '"><title>' + esc(langDatum(x.t) + ': ' + saZahlKurz(Math.round(x.v * 100) / 100)) + '</title></rect>';
+  });
+  return '<svg class="sadsvg" viewBox="0 0 ' + B + ' ' + H + '" shape-rendering="crispEdges" font-family="Segoe UI, sans-serif">' + h + '</svg>';
+}
+function saDiaZeitDaten(s, g) {
+  var f = saFeld(s, g.feld);
+  if (!f && g.wie !== 'anzahl') { return []; }
+  var l = saDiaEintraege(s), woche = (g.takt === 'woche');
+  var schluessel = function (t) { return woche ? wocheMontag(t) : t.slice(0, 8) + '01'; };
+  var k = schluessel(saDiaVon(s) || (l.length ? l[0].t : isoDatum())), ende = schluessel(isoDatum());
+  if (l.length && schluessel(l[l.length - 1].t) > ende) { ende = schluessel(l[l.length - 1].t); }
+  var eimer = [], n = 0;
+  while (k <= ende && n < 200) {
+    eimer.push({ k: k, werte: [] });
+    k = woche ? tagePlus(k, 7) : (Number(k.slice(5, 7)) === 12 ? (Number(k.slice(0, 4)) + 1) + '-01-01' : k.slice(0, 5) + zwei(Number(k.slice(5, 7)) + 1) + '-01');
+    n++;
+  }
+  eimer = eimer.slice(-24);
+  var nachK = {};
+  eimer.forEach(function (e) { nachK[e.k] = e; });
+  l.forEach(function (x) { var e = nachK[schluessel(x.t)]; if (e) { e.werte.push(f ? saFeldZahl(s, x.d, f, 0) : 1); } });
+  return eimer.map(function (e) {
+    var v = saDiaRechnen(g.wie, e.werte);
+    return { k: e.k, name: woche ? 'KW ' + kalenderwoche(e.k) : MONATE[Number(e.k.slice(5, 7)) - 1].slice(0, 3), v: (v === null ? 0 : v) };
+  });
+}
+function saDiaSaeulenSvg(daten) {
+  if (!daten.length) { return ''; }
+  var B = 300, H = 150, L = 34, R = 6, O = 14, U = 18, gv;
+  var max = Math.max.apply(null, daten.map(function (x) { return x.v; }).concat([0]));
+  var min = Math.min.apply(null, daten.map(function (x) { return x.v; }).concat([0]));
+  if (max === min) { max = min + 1; }
+  var sk = saDiaSkala(min, max, 3);
+  min = sk.lo; max = sk.hi;
+  var Y = function (v) { return O + (H - O - U) * (max - v) / (max - min); };
+  var h = '';
+  for (gv = min; gv <= max + sk.schritt / 2; gv += sk.schritt) {
+    var gy = Math.round(Y(gv));
+    h += '<rect x="' + L + '" y="' + gy + '" width="' + (B - L - R) + '" height="1" fill="' + SA_DIA_ZA + '"/>' + saDiaText(L - 4, gy + 4, saDiaZahl(gv, sk.schritt), { anker: 'end' });
+  }
+  var bw = (B - L - R) / daten.length, jede = Math.ceil(daten.length / 6);
+  daten.forEach(function (x, k) {
+    var y0 = Math.round(Y(0)), y1 = Math.round(Y(x.v));
+    var bx = Math.round(L + k * bw + bw * 0.15), w = Math.max(2, Math.round(bw * 0.7));
+    h += '<rect x="' + bx + '" y="' + Math.min(y0, y1) + '" width="' + w + '" height="' + Math.max(1, Math.abs(y0 - y1)) + '" fill="' + (k === daten.length - 1 ? '#1f565f' : SA_DIA_MI) + '"><title>' + esc(x.name + ': ' + saZahlKurz(Math.round(x.v * 10) / 10)) + '</title></rect>';
+    if (k % jede === 0 || k === daten.length - 1) { h += saDiaText(bx + w / 2, H - 4, x.name, { anker: 'middle' }); }
+    if (daten.length <= 8 && x.v) { h += saDiaText(bx + w / 2, Math.min(y0, y1) - 3, saZahlKurz(Math.round(x.v * 10) / 10), { anker: 'middle', farbe: SA_DIA_PX }); }
+  });
+  return '<svg class="sadsvg" viewBox="0 0 ' + B + ' ' + H + '" shape-rendering="crispEdges" font-family="Segoe UI, sans-serif">' + h + '</svg>';
+}
+function saDiaGruppenDaten(s, g, hoechstens) {
+  var f = saFeld(s, g.feld), gf = saFeld(s, g.gruppe);
+  if (!gf || (!f && g.wie !== 'anzahl')) { return []; }
+  var nach = {}, reihe = [];
+  saDiaEintraege(s).forEach(function (x) {
+    var name = String(saWertText(s, x.d, gf) || '').trim() || '—';
+    if (!nach[name]) { nach[name] = []; reihe.push(name); }
+    nach[name].push(f ? saFeldZahl(s, x.d, f, 0) : 1);
+  });
+  var l = reihe.map(function (n) { var v = saDiaRechnen(g.wie, nach[n]); return { name: n, v: (v === null ? 0 : v) }; }).sort(function (a, b) { return b.v - a.v; });
+  if (l.length > hoechstens) {
+    var rest = l.slice(hoechstens - 1);
+    l = l.slice(0, hoechstens - 1);
+    if (g.wie !== 'schnitt') { l.push({ name: 'Übrige', v: rest.reduce(function (a, b) { return a + b.v; }, 0) }); }
+  }
+  return l;
+}
+function saDiaBalkenSvg(daten) {
+  if (!daten.length) { return ''; }
+  var B = 300, Z = 24, LB = 92, h = '';
+  var max = Math.max.apply(null, daten.map(function (x) { return Math.abs(x.v); }).concat([1]));
+  daten.forEach(function (x, k) {
+    var y = 4 + k * Z, w = Math.max(1, Math.round((B - LB - 60) * Math.abs(x.v) / max));
+    var name = x.name.length > 11 ? x.name.slice(0, 10) + '…' : x.name;
+    h += saDiaText(0, y + 13, name, { gross: 12, farbe: SA_DIA_PX })
+       + '<rect x="' + LB + '" y="' + (y + 2) + '" width="' + w + '" height="14" fill="' + (k ? SA_DIA_MI : '#1f565f') + '"/>'
+       + saDiaText(LB + w + 4, y + 13, saZahlKurz(Math.round(x.v * 10) / 10), { gross: 11, farbe: SA_DIA_PX });
+  });
+  return '<svg class="sadsvg" viewBox="0 0 ' + B + ' ' + (daten.length * Z + 6) + '" shape-rendering="crispEdges" font-family="Segoe UI, sans-serif">' + h + '</svg>';
+}
+function saDiaTorteSvg(daten, nr) {
+  var l = daten.filter(function (x) { return x.v > 0; });
+  var summe = l.reduce(function (a, b) { return a + b.v; }, 0);
+  if (!l.length || !summe) { return ''; }
+  var muster = 'saSchr' + nr, farben = ['#1f565f', SA_DIA_MI, '#a8b98f', 'url(#' + muster + ')', SA_DIA_HELL];
+  var cx = 62, cy = 62, r = 56, winkel = -Math.PI / 2;
+  var h = '<defs><pattern id="' + muster + '" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="' + SA_DIA_HELL + '"/><rect width="2" height="5" fill="' + SA_DIA_PX + '"/></pattern></defs>';
+  l.forEach(function (x, k) {
+    var teil = x.v / summe, fill = farben[k % farben.length];
+    if (teil >= 0.9999) {
+      h += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + fill + '" stroke="' + SA_DIA_PX + '" stroke-width="2"/>';
+    } else {
+      var w2 = winkel + teil * 2 * Math.PI;
+      var pk = function (w) { return (cx + r * Math.cos(w)).toFixed(1) + ' ' + (cy + r * Math.sin(w)).toFixed(1); };
+      h += '<path d="M' + cx + ' ' + cy + 'L' + pk(winkel) + 'A' + r + ' ' + r + ' 0 ' + (teil > 0.5 ? 1 : 0) + ' 1 ' + pk(w2) + 'Z" fill="' + fill + '" stroke="' + SA_DIA_PX + '" stroke-width="1.5"/>';
+      winkel = w2;
+    }
+    var ly = 10 + k * 22, name = x.name.length > 12 ? x.name.slice(0, 11) + '…' : x.name;
+    h += '<rect x="140" y="' + ly + '" width="14" height="14" fill="' + fill + '" stroke="' + SA_DIA_PX + '" stroke-width="1.5"/>'
+       + saDiaText(160, ly + 12, name, { gross: 12, farbe: SA_DIA_PX }) + saDiaText(298, ly + 12, Math.round(teil * 100) + ' %', { gross: 12, anker: 'end', farbe: SA_DIA_PX });
+  });
+  return '<svg class="sadsvg" viewBox="0 0 300 ' + Math.max(128, 14 + l.length * 22) + '" font-family="Segoe UI, sans-serif">' + h + '</svg>';
+}
+function saDiaHtml(s, g, nr) {
+  var svg = '', neben = '';
+  if (g.art === 'linie') {
+    var p = saDiaLinieDaten(s, g);
+    svg = saDiaLinieSvg(s, g);
+    if (p.length > 1) { var dv = p[p.length - 1].v - p[0].v; neben = (dv > 0 ? '▲ +' : (dv < 0 ? '▼ −' : '► ')) + saZahlKurz(Math.abs(Math.round(dv * 10) / 10)); }
+  } else if (g.art === 'zeit') { svg = saDiaSaeulenSvg(saDiaZeitDaten(s, g)); }
+  else if (g.art === 'gruppe') { svg = saDiaBalkenSvg(saDiaGruppenDaten(s, g, 8)); }
+  else if (g.art === 'torte') { svg = saDiaTorteSvg(saDiaGruppenDaten(s, g, 5), nr); }
+  return '<div class="sadia"><div class="sadk"><span>' + esc(saDiaName(s, g)) + '</span><small>' + esc(neben) + '</small></div>' + (svg || '<p class="hinweis2">Im Zeitraum keine Werte.</p>') + '</div>';
+}
+function saDiagrammeHtml(s) {
+  var l = saDiagramme(s);
+  if (!l.length) { return ''; }
+  var zr = saDiaZr(s), name = (SA_DIA_ZR.filter(function (x) { return x[0] === zr; })[0] || ['', ''])[1];
+  return '<div class="sadkopf"><span class="lbl" style="margin:0">Diagramme</span><span class="sazr">Zeitraum <button type="button" onclick="saDiaZrUm(\'' + esc(s.id) + '\',-1)" aria-label="kürzer">◀</button><b>' + esc(name)
+    + '</b><button type="button" onclick="saDiaZrUm(\'' + esc(s.id) + '\',1)" aria-label="länger">▶</button></span></div>'
+    + '<div class="sadias">' + l.map(function (g, i) { return saDiaHtml(s, g, i); }).join('') + '</div>';
 }
 function saWertText(s, d, f) {
   var w = f.typ === 'formel' ? saFormelWert(s, d, f, 0) : (d.werte || {})[f.id];
@@ -4389,7 +4816,8 @@ function programmDiagrammSvg(s, wochen) {
 function sammlungBlattHtml(p) {
   var s = mappeSammlung(p);
   if (!s) { return '<p class="leer">Die verknüpfte Sammlung gibt es in CLIE nicht mehr.</p>'; }
-  var h = '<div class="kopf2"><h2>' + esc(s.name || 'Sammlung') + '</h2></div><div class="meta">Sammlung aus CLIE · ' + saSaetze(s).length + ' Einträge · dieselben Daten wie am Pixel</div>';
+  var h = '<div class="kopf2"><h2>' + esc(s.name || 'Sammlung') + '</h2></div><div class="meta">Sammlung aus CLIE · ' + saSaetze(s).length + ' Einträge · dieselben Daten wie am Pixel</div>'
+    + saKopfwerteHtml(s) + saDiagrammeHtml(s);
   if (istTraining(s)) {
     var pr = programmWochen(p, s), heute = isoDatum();
     var proz = pr.n ? Math.round(pr.nr * 100 / pr.n) : 0;
@@ -4416,7 +4844,7 @@ function sammlungBlattHtml(p) {
       + sammlungTabelleHtml(s, spalten, woche ? function (d) { var t = saWert(s, d, 'datum'); return istDatum(t) && t >= mo && t <= tagePlus(mo, 6); } : null, true);
     return h;
   }
-  return h + sammlungTabelleHtml(s);
+  return h + (saKopfwerteHtml(s) || saDiagramme(s).length ? '<div class="lbl">Einträge</div>' : '') + sammlungTabelleHtml(s);
 }
 function sammlungTabelleHtml(s, spalten, filter, ohneNeu) {
   var felder = Array.isArray(spalten) ? spalten.filter(function (id, i) { return id && spalten.indexOf(id) === i; }).map(function (id) { return saFeld(s, id); }).filter(function (f) { return f; })

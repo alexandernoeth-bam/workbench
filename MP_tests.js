@@ -2793,7 +2793,50 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(S.finde('zettel', 'zt-t').mappe === 'p-pv' && !S.mp.fenster, 'auf den Innendeckel: klebt in der Mappe');
     pruefe(/if \(z\.ablage\) \{[^\n]*\}\s*if \(z\.frei\)/.test(SKRIPT), 'aus der Mappe auf Today/To-Do: wird Aufgabe (vor dem Ablegen geprüft)');
     pruefe(/document\.body\.appendChild\(el\)/.test(SKRIPT) && /el\.style\.position = 'fixed'/.test(SKRIPT), 'beim Ziehen aus der Mappe: über allem (nicht abgeschnitten)');
-    pruefe(/<title>Mappen 0\.29\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.29\.0'/.test(SKRIPT), 'Fassung 0.29.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n52. Kopfwerte und Diagramme der Sammlung wie in CLIE (0.30.0)');
+  {
+    /* Fehlerart: in der Mappe fehlen Kopfwerte/Diagramme, die in CLIE eingerichtet sind; Werte weichen von CLIE ab
+       (letzter Wert, Zeitraum, Formeln mit vorher[…] oder [Sammlung: Wert]); der Zeitraum wird nicht gemerkt. */
+    const h0 = isoHeute(), T = n => plus(h0, n);
+    const b = bestand();
+    b.sammlungen = [{ id: 'sa-g', name: 'Gewicht', art: 'frei', geaendert: 5,
+      felder: [{ id: 'dat', name: 'Datum', typ: 'datum', spalte: true }, { id: 'kg', name: 'Gewicht', typ: 'zahl', spalte: true },
+               { id: 'ort', name: 'Waage', typ: 'auswahl', werte: ['Bad', 'Gym'] },
+               { id: 'bmi', name: 'BMI', typ: 'formel', formel: '[Gewicht] / ([Größe] × [Größe])', dez: 1 },
+               { id: 'ab', name: 'Abnahme', typ: 'formel', formel: 'vorher[Gewicht] − [Gewicht]', dez: 1 }],
+      werte: [{ id: 'w1', name: 'Zielgewicht', wert: 78 }, { id: 'w2', name: 'Größe', wert: 1.78 }],
+      kopfwerte: [{ art: 'wert', wert: 'w1' }, { art: 'letzter', feld: 'kg', name: 'Aktuelles Gewicht' }, { art: 'letzter', feld: 'bmi' },
+                  { art: 'anzahl' }, { art: 'schnitt', feld: 'kg', zeitraum: '30' }, { art: 'fremd', ref: 'Training: Ist km' }],
+      diagramme: [{ art: 'linie', feld: 'kg', wie: 'eintrag', ziel: 'w1' }, { art: 'zeit', feld: 'kg', wie: 'schnitt', takt: 'woche' }, { art: 'torte', gruppe: 'ort', wie: 'anzahl' }] },
+      { id: 'sa-t', name: 'Training', art: 'frei', geaendert: 5, felder: [{ id: 'dat', name: 'Datum', typ: 'datum' }, { id: 'ikm', name: 'Ist km', typ: 'zahl' }] }];
+    b.datensaetze = [{ id: 'g1', sammlung: 'sa-g', werte: { dat: T(-60), kg: 106, ort: 'Bad' }, geaendert: 5 },
+      { id: 'g2', sammlung: 'sa-g', werte: { dat: T(-14), kg: 103.5, ort: 'Bad' }, geaendert: 5 },
+      { id: 'g3', sammlung: 'sa-g', werte: { dat: T(-3), kg: 102.7, ort: 'Gym' }, geaendert: 5 },
+      { id: 't1', sammlung: 'sa-t', werte: { dat: T(-2), ikm: 6.5 }, geaendert: 5 }];
+    b.mappen = [{ id: 'mp-p-pv', art: 'projekt', projektId: 'p-pv', dokumente: [], sammlungId: 'sa-g', geaendert: 5 }];
+    const sb = mitBestand(b), S = sb.S, s = S.saFinden('sa-g');
+    pruefe(S.saFormelWert(s, S.finde('datensaetze', 'g3'), s.felder[4], 0) === 103.5 - 102.7 || Math.abs(S.saFormelWert(s, S.finde('datensaetze', 'g3'), s.felder[4], 0) - 0.8) < 1e-9, 'Formel mit vorher[…]: der Eintrag davor');
+    pruefe(S.saFremdZahl('Training: Ist km', '', 0) === 6.5, 'Verweis [Sammlung: Wert] auf eine andere Sammlung');
+    const kw = S.saKopfwerteHtml(s);
+    pruefe(/<small>Zielgewicht<\/small><b>78<\/b>/.test(kw) && /<small>Aktuelles Gewicht<\/small><b>102,7<\/b>/.test(kw) && /<small>BMI<\/small><b>32,4<\/b>/.test(kw), 'Kopfwerte: fester Wert, letzter Wert, Formel (BMI)');
+    pruefe(/<small>Anzahl der Einträge<\/small><b>3<\/b>/.test(kw) && /<small>Ø Gewicht · letzte 30 Tage<\/small><b>103,1<\/b>/.test(kw) && /<small>Ist km<\/small><b>6,5<\/b>/.test(kw), 'Kopfwerte: Anzahl, Ø mit Zeitraum, aus anderer Sammlung');
+    pruefe(/class="sakw drei"/.test(kw), 'ab fünf Kacheln drei nebeneinander');
+    const dia = S.saDiagrammeHtml(s);
+    pruefe((dia.match(/class="sadia"/g) || []).length === 3 && /<span>Gewicht<\/span><small>▼ −3,3<\/small>/.test(dia) && /Zielgewicht 78/.test(dia), 'Diagramme: Linie mit Ziellinie und Veränderung im Zeitraum (3 M)');
+    pruefe(/Gewicht je Woche/.test(dia) && /KW \d+/.test(dia) && /Anteile Einträge je Waage/.test(dia) && /67 %/.test(dia), 'Balken je Woche und Torte');
+    pruefe(/<b>3 M<\/b>/.test(dia), 'Zeitraum: Standard 3 M');
+    S.saDiaZrUm('sa-g', 1);
+    pruefe(S.saDiaZr(s) === '365' && JSON.parse(S.localStorage.getItem('mappen-pult')).saZeitraum['sa-g'] === '365', 'Zeitraum umschalten — auf dem Gerät gemerkt (mappen-pult)');
+    S.saDiaZrUm('sa-g', -2);
+    pruefe(S.saDiaZr(s) === '30' && /<span>Gewicht<\/span><small>▼ −0,8<\/small>/.test(S.saDiagrammeHtml(s)), '1 M: nur die Werte des letzten Monats');
+    S.mappeOeffnen('p-pv'); S.reiterWahl('sammlung');
+    const h = inhalt(sb);
+    pruefe(h.indexOf('class="sakw') > 0 && h.indexOf('class="sadias"') > h.indexOf('class="sakw') && h.indexOf('class="satab"') > h.indexOf('class="sadias"'), 'Trennblatt: Kopfwerte, dann Diagramme, dann die Tabelle');
+    pruefe(S.saKopfwerteHtml(S.saFinden('sa-t')) === '' && S.saDiagrammeHtml(S.saFinden('sa-t')) === '', 'ohne Einrichtung in CLIE: nichts zusätzlich');
+    pruefe(/<title>Mappen 0\.30\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.30\.0'/.test(SKRIPT), 'Fassung 0.30.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
