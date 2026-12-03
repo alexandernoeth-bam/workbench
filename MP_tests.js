@@ -2503,7 +2503,38 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.innerWidth = 820; S.innerHeight = 1180; S.hochSeiteSetzen('mappen'); S.zumRegal();
     S.schubladeAuf('kb-haus');
     pruefe(/class="hoch mappenseite"[\s\S]*<div class="schrank">[\s\S]*<div class="ausschub"/.test(inhalt(sb)), 'hochkant: derselbe Schrank, Schublade fährt über die Seite');
-    pruefe(/<title>Mappen 0\.25\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.25\.0'/.test(SKRIPT), 'Fassung 0.25.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n45. Geplantes Ende einer Mappe wird sichtbar (0.26.0)');
+  {
+    /* Fehlerart: das Feld „Ende“ steht nur auf dem Deckblatt und wirkt sonst nirgends; ein überschrittenes
+       Ende fällt niemandem auf; ein näherer Meilenstein wird vom Ende verdrängt; archivierte Mappen mahnen. */
+    const h0 = isoHeute();
+    const b = bestand();
+    const pv = b.projekte.filter(p => p.id === 'p-pv')[0], cp = b.projekte.filter(p => p.id === 'p-carport')[0];
+    pv.meilensteine = []; pv.ende = plus(h0, 40);
+    cp.ende = plus(h0, -2);
+    const sb = mitBestand(b), S = sb.S;
+    S.innerWidth = 1600; S.innerHeight = 1000; S.zeichne();
+    const pvp = S.finde('projekte', 'p-pv');
+    pruefe(S.faelligVon(pvp).art === 'ende' && S.faelligVon(pvp).datum === plus(h0, 40), 'ohne Näheres: das Ende ist der nächste Termin der Mappe');
+    pvp.meilensteine = [{ id: 'mz', titel: 'Zwischenziel', datum: plus(h0, 10), erreicht: false }];
+    pruefe(S.faelligVon(pvp).art === 'meilenstein' && S.faelligVon(pvp).datum === plus(h0, 10), 'ein näherer Meilenstein bleibt vorn');
+    pvp.meilensteine = [];
+    const h = inhalt(sb);
+    const fahnen = (h.match(/Ende geplant · /g) || []).length;
+    pruefe(fahnen >= 2 && /\d ⚑ Ende ·|· ⚑ Ende ·/.test(h), 'Landkarte: Zielfahne je Mappe mit Ende, Legende „⚑ Ende“');
+    pruefe(/<title>Carport &amp; Pflaster: Ende geplant · [^<]*<\/title><path[^>]*\/><path[^>]*fill="#b2432f"/.test(h), 'überschrittenes Ende: rote Fahne');
+    pruefe(/Als Nächstes[\s\S]*Ende geplant/.test(h), '„Als Nächstes“ nennt das Ende');
+    S.mappeOeffnen('p-carport');
+    pruefe(/class="endeue">Ende [^<]* überschritten<\/b>/.test(inhalt(sb)), 'Deckblatt: „Ende … überschritten“ in Rot');
+    S.mappeOeffnen('p-pv');
+    pruefe(/· Ende /.test(inhalt(sb)) && !/class="endeue"/.test(inhalt(sb)), 'Deckblatt: künftiges Ende unauffällig');
+    S.zumRegal();
+    S.innerWidth = 820; S.innerHeight = 1180; S.hochSeiteSetzen('mappen'); S.zumRegal();
+    pruefe(/class="strahl"[\s\S]*Ende geplant|class="strahl"[\s\S]*Ende Carport/.test(inhalt(sb)), 'Jahresstrahl (hochkant): Fahne ebenso');
+    pruefe(/<title>Mappen 0\.26\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.26\.0'/.test(SKRIPT), 'Fassung 0.26.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');

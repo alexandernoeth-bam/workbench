@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.25.0</title>
+<title>Mappen 0.26.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -352,6 +352,7 @@ input.ntitel{width:100%;border:0;border-bottom:1px dashed #cfc5b2;background:tra
 .aus .lnotiz button small{font:11.5px "Segoe UI",sans-serif;color:var(--leise);white-space:nowrap}
 .hoch .schrank{grid-column:2;grid-row:1 / span 2;align-self:stretch;max-height:none}
 .hoch .hpin .pinnwand{left:0!important;right:0;width:auto!important}
+.endeue{color:var(--rot)}
 .tablage{background:#6e5338;border-radius:4px;padding:12px;display:flex;flex-direction:column;gap:10px;overflow-x:hidden;overflow-y:auto}
 .nblock{position:relative;display:block;width:100%;text-align:left;background:#fffef6;border:0;border-radius:2px 2px 4px 4px;box-shadow:0 6px 14px rgba(0,0,0,.35);padding:22px 12px 10px;transform:rotate(-1.2deg);cursor:pointer;color:var(--tinte);flex:0 0 auto}
 .nblock:before{content:"";position:absolute;left:0;right:0;top:0;height:12px;background:#3a3632;border-radius:2px 2px 0 0}
@@ -662,7 +663,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.25.0';
+var APP_VERSION = '0.26.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -829,6 +830,8 @@ function faelligVon(p) {
     var d = deadlineVon(a.id);
     if (d) { kand.push({ datum: d.datum, text: a.titel, art: 'deadline' }); }
   });
+  /* 0.26.0: das geplante Ende zählt mit — es steht vorn, wenn nichts Näheres ansteht */
+  if (istDatum(p.ende) && !istArchiviert(p)) { kand.push({ datum: p.ende, text: 'Ende geplant', art: 'ende' }); }
   kand.sort(function (a, b) { return a.datum < b.datum ? -1 : 1; });
   return kand[0] || null;
 }
@@ -1729,6 +1732,7 @@ function strahlHtml(breite) {
   var punkte = [];
   k.linien.forEach(function (li) { li.st.forEach(function (s) { punkte.push({ datum: s.datum, titel: s.titel, ok: s.ok, id: s.id, farbe: li.farbe, projekt: s.projekt, review: false }); }); });
   k.reviews.forEach(function (r) { punkte.push({ datum: r.datum, titel: r.titel, ok: r.ok, id: PLAN_ID, farbe: '#3a3632', projekt: '', review: true }); });
+  k.linien.forEach(function (li) { (li.ziele || []).forEach(function (g) { punkte.push({ datum: g.datum, titel: 'Ende ' + g.projekt, ok: false, id: g.id, farbe: li.farbe, projekt: g.projekt, ende: true }); }); });
   punkte.sort(function (a, b) { return a.datum < b.datum ? -1 : 1; });
   var h = '<svg width="' + W + '" height="' + HH + '" viewBox="0 0 ' + W + ' ' + HH + '" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, sans-serif" role="img" aria-label="Jahresstrahl des 12-Monats-Plans">';
   for (var i = 0; i < 12; i++) {
@@ -1745,7 +1749,7 @@ function strahlHtml(breite) {
     var x = xVon(p.datum), ue = !p.ok && p.datum < heute;
     var titel = (p.projekt ? p.projekt + ': ' : '') + p.titel + ' · ' + langDatum(p.datum);
     h += '<g class="st" onclick="mappeOeffnen(\'' + esc(p.id) + '\')"><title>' + esc(titel) + '</title>'
-      + (p.review ? '<rect x="' + (x - 5).toFixed(1) + '" y="' + (Y - 5) + '" width="10" height="10" rx="2" fill="' + (p.ok ? '#3a3632' : '#fff') + '" stroke="#3a3632" stroke-width="2.2"/>'
+      + (p.ende ? zielfahneSvg(x, Y, p.farbe, ue) : p.review ? '<rect x="' + (x - 5).toFixed(1) + '" y="' + (Y - 5) + '" width="10" height="10" rx="2" fill="' + (p.ok ? '#3a3632' : '#fff') + '" stroke="#3a3632" stroke-width="2.2"/>'
                   : '<circle cx="' + x.toFixed(1) + '" cy="' + Y + '" r="6" fill="' + (p.ok ? p.farbe : '#fff') + '" stroke="' + (ue ? '#b2432f' : p.farbe) + '" stroke-width="2.8"/>');
     var lw = Math.min(150, 6.2 * String(p.titel).length + 6), lx = Math.max(X0, Math.min(x - lw / 2, X1 - lw));
     var frei = function (r) { return !belegt.some(function (b) { return b.r === r && !(lx + lw < b.a || lx > b.b); }); };
@@ -3667,6 +3671,12 @@ function planZeitraum() {
   var b = ausIso(von); b.setMonth(b.getMonth() + 12);
   return { von: von, bis: isoDatum(b) };
 }
+/* 0.26.0: das geplante Ende einer Mappe (p.ende, aus CLIE) als Zielfahne */
+function zielfahneSvg(x, y, farbe, ue) {
+  var f = ue ? '#b2432f' : farbe;
+  return '<path d="M' + x.toFixed(1) + ' ' + (y + 6) + ' V' + (y - 16) + '" stroke="#2f2c28" stroke-width="2" stroke-linecap="round"/>'
+    + '<path d="M' + x.toFixed(1) + ' ' + (y - 16) + ' l11 4 l-11 4 Z" fill="' + f + '" stroke="#2f2c28" stroke-width="1.2" stroke-linejoin="round"/>';
+}
 function karteDaten() {
   var z = planZeitraum();
   var linien = registerBlaetter().filter(function (b) { return b.id !== 'plan'; }).map(function (b) {
@@ -3678,7 +3688,12 @@ function karteDaten() {
         if (istDatum(m.datum) && m.datum >= z.von && m.datum < z.bis) { st.push({ datum: m.datum, titel: m.titel || '', ok: !!m.erreicht, id: p.id, projekt: p.name }); }
       });
     });
-    return { name: b.name, farbe: b.farbe, st: st.sort(function (x, y) { return x.datum < y.datum ? -1 : 1; }) };
+    var ziele = [];
+    b.e.forEach(function (e) {
+      var p = finde('projekte', e.id);
+      if (p && istDatum(p.ende) && p.ende >= z.von && p.ende < z.bis) { ziele.push({ datum: p.ende, id: p.id, projekt: p.name }); }
+    });
+    return { name: b.name, farbe: b.farbe, st: st.sort(function (x, y) { return x.datum < y.datum ? -1 : 1; }), ziele: ziele };
   });
   var reviews = meilensteine(sonderMappe(PLAN_ID)).filter(function (m) { return istDatum(m.datum) && m.datum >= z.von && m.datum < z.bis; })
     .map(function (m) { return { datum: m.datum, titel: m.titel || 'Review', ok: !!m.erreicht, id: PLAN_ID }; });
@@ -3688,6 +3703,7 @@ function alsNaechstes(k) {
   var heute = isoDatum(), l = [];
   k.linien.forEach(function (li) { li.st.forEach(function (s) { if (!s.ok) { l.push({ datum: s.datum, text: s.projekt + ': ' + s.titel, id: s.id }); } }); });
   k.reviews.forEach(function (r) { if (!r.ok) { l.push({ datum: r.datum, text: r.titel, id: PLAN_ID }); } });
+  k.linien.forEach(function (li) { (li.ziele || []).forEach(function (g) { l.push({ datum: g.datum, text: g.projekt + ': Ende geplant', id: g.id }); }); });
   liste('followups').forEach(function (x) {
     if (!x || x.status === 'erledigt' || !istDatum(x.datum)) { return; }
     var a = x.aufgabeId ? finde('aufgaben', x.aufgabeId) : null;
@@ -3730,6 +3746,9 @@ function karteHtml(breite, hoehe) {
   });
   k.linien.forEach(function (li, j) {
     var y = yVon(j);
+    (li.ziele || []).forEach(function (g) {
+      h += '<g class="st" onclick="mappeOeffnen(\'' + esc(g.id) + '\')"><title>' + esc(g.projekt + ': Ende geplant · ' + langDatum(g.datum)) + '</title>' + zielfahneSvg(xVon(g.datum), y, li.farbe, g.datum < heute) + '</g>';
+    });
     var tage = [];
     li.st.forEach(function (s) {
       var t = tage.filter(function (x) { return x.datum === s.datum; })[0];
@@ -3753,7 +3772,7 @@ function karteHtml(breite, hoehe) {
   var nx = alsNaechstes(k);
   var leer = !k.linien.some(function (li) { return li.st.length; }) && !k.reviews.length;
   return '<h3>Landkarte ' + esc(sonderMappe(PLAN_ID).name || '12-Monats-Plan') + ' ' + esc(sonderMappe(PLAN_ID).jahr || '')
-    + '<small>' + esc(langDatum(z.von)) + ' bis ' + esc(langDatum(tagePlus(z.bis, -1))) + ' · Linien = Lebensbereiche · ○ Meilenstein · ▭ Review'
+    + '<small>' + esc(langDatum(z.von)) + ' bis ' + esc(langDatum(tagePlus(z.bis, -1))) + ' · Linien = Lebensbereiche · ○ Meilenstein · ⚑ Ende · ▭ Review'
     + (leer ? ' · noch keine Meilensteine im Zeitraum — sie erscheinen hier als Stationen' : '') + '</small></h3>'
     + '<div class="kinhalt">' + h + (mitWeiter ? '<div class="weiter"><h4>Als Nächstes</h4>' + (nx.length ? nx.map(function (x) {
       return '<button type="button"' + (x.datum < heute ? ' class="ue"' : '') + ' onclick="mappeOeffnen(\'' + esc(x.id) + '\')"><i>' + esc(kurzDatum(x.datum)) + '</i><span>' + esc(x.text) + '</span></button>';
@@ -3982,7 +4001,7 @@ function deckblattHtml(p) {
   var b = projektBereich(p);
   var h = '<div class="kopf2"><h2>' + esc(p.name) + '</h2>' + stempelHtml(p) + '</div>'
     + '<div class="meta">' + esc(bereichName(b) || 'ohne Bereich') + ' · ' + (istBeruflich(p) ? 'beruflich' : 'privat')
-    + (istDatum(p.ende) ? ' · Ende ' + esc(langDatum(p.ende)) : '') + '</div>';
+    + (istDatum(p.ende) ? (p.ende < isoDatum() && !istArchiviert(p) ? ' · <b class="endeue">Ende ' + esc(langDatum(p.ende)) + ' überschritten</b>' : ' · Ende ' + esc(langDatum(p.ende))) : '') + '</div>';
   if (istArchiviert(p) && m.archiv) { h += '<p class="ziel">Archiviert ' + esc(langDatum(m.archiv.datum)) + ': ' + esc(abschlussText(m.archiv)) + '</p>'; }
   h += '<div class="lbl">Zielzustand</div>'
     + (String(m.zielzustand || '').trim() ? '<div class="ziel">' + esc(m.zielzustand) + '</div>' : '<div class="ziel leer">Noch nicht beschrieben — „Bearbeiten …“</div>');
