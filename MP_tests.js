@@ -2153,7 +2153,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const t = inhalt(sb);
     pruefe(/<div class="hoch tagseite"><div class="hmitte" style="height:\d+px"><section class="heute">[\s\S]*<section class="todo">/.test(t) && !/class="strahl"/.test(t) && !/class="hakte"/.test(t), 'Seite „Tag“ (Standard): nur Heute | To-Do, über die ganze Höhe');
     pruefe(/Heute dran/.test(t) && /class="tfuss"/.test(t) && /class="ttabs"/.test(t), 'Heute und To-Do mit allem wie auf dem Schreibtisch');
-    pruefe(/class="hseiten"><button type="button" class="an" onclick="hochSeiteSetzen\('tag'\)">Tag<\/button><button type="button" onclick="hochSeiteSetzen\('mappen'\)">Mappen<\/button>/.test(sb.el('leiste').innerHTML), 'Kopfleiste: Umschalter „Tag | Mappen“');
+    pruefe(/class="hseiten"><button type="button" class="an" data-ablage="heute" onclick="hochSeiteSetzen\('tag'\)">Tag<\/button><button type="button" onclick="hochSeiteSetzen\('mappen'\)">Mappen<\/button>/.test(sb.el('leiste').innerHTML), 'Kopfleiste: Umschalter „Tag | Mappen“');
     S.hochSeiteSetzen('mappen');
     const h = inhalt(sb);
     pruefe(/<div class="hoch mappenseite"[^>]*><section class="strahl">[\s\S]*<div class="hmappen"><div class="hakten">[\s\S]*<div class="schrank">[\s\S]*<div class="hunten"><div class="hpin">[\s\S]*class="pinnwand"/.test(h) && !/class="heute"/.test(h), 'Seite „Mappen“: Strahl, Akten, Schrank, Haftzettel — ohne Heute/To-Do');
@@ -2702,7 +2702,54 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/class="bearb wachsend"><span class="bkopf">Bearbeitet<\/span><span class="bwrap"><span class="bgitter">/.test(h), 'Akte: wachsende Tabelle');
     pruefe(z.length === Math.ceil(alle.length / 4) * 4 && z.filter(x => x).length === alle.length && z[alle.length - 1] === S.kurzDatum(alle[alle.length - 1]) && z[0] === S.kurzDatum(alle[0]), 'so viele Zeilen wie Tage, der jüngste zuletzt, leere Felder nur in der letzten Zeile');
     pruefe(/\.bearb\.wachsend \.bwrap\{display:flex;flex-direction:column;justify-content:flex-end;min-height:0;overflow:hidden/.test(QUELLE) && /\.bearb\.wachsend\{[^}]*flex:0 1 auto;min-height:0;overflow:hidden/.test(QUELLE), 'zu viele Zeilen: unten verankert, oben (die ältesten) abgeschnitten');
-    pruefe(/<title>Mappen 0\.27\.3<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.27\.3'/.test(SKRIPT), 'Fassung 0.27.3 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n50. Haftzettel auf Today / To-Do ziehen wird Aufgabe (0.28.0)');
+  {
+    /* Fehlerart: der Zettel landet nicht als Aufgabe, der Dialog ist leer oder ohne „heute“; der Zettel
+       verschwindet schon bei Abbrechen oder bleibt nach OK kleben; Akten haben keinen Vorrang mehr. */
+    const h0 = isoHeute();
+    const b = bestand();
+    b.zettel = [{ id: 'zt-1', text: 'Zahnarzt anrufen\nwegen Termin im Januar\nVormittags', farbe: '#fff59d', x: 20, y: 40, geaendert: 5 },
+                { id: 'zt-2', text: '', farbe: '#fff59d', x: 220, y: 40, geaendert: 5 }];
+    const sb = mitBestand(b), S = sb.S;
+    S.innerWidth = 1600; S.innerHeight = 1000; S.zeichne();
+    /* Ziel unter dem Finger */
+    const knoten = was => ({ closest: sel => (sel.indexOf(was) >= 0 ? {} : null) });
+    S.document.elementFromPoint = () => knoten('section.heute');
+    pruefe(S.ablageUnter(1, 1, null) === 'heute', 'über Today: Ziel „heute“');
+    S.document.elementFromPoint = () => knoten('section.todo');
+    pruefe(S.ablageUnter(1, 1, null) === 'todo', 'über dem To-Do: Ziel „todo“');
+    S.document.elementFromPoint = () => knoten('[data-ablage="heute"]');
+    pruefe(S.ablageUnter(1, 1, null) === 'heute', 'hochkant über dem Knopf „Tag“: Ziel „heute“');
+    S.document.elementFromPoint = () => knoten('nichts');
+    pruefe(S.ablageUnter(1, 1, null) === '', 'anderswo: kein Ziel');
+    /* Dialog */
+    S.zettelAufgabeFenster('zt-1', 'todo');
+    let f = fenster(sb);
+    pruefe(/Neue Aufgabe <small class="vomzettel">vom Haftzettel<\/small>/.test(f) && />Zahnarzt anrufen<\/textarea>/.test(f) && />wegen Termin im Januar\nVormittags<\/textarea>/.test(f), 'Dialog: erste Zeile Titel, Rest Notiz');
+    pruefe(f.indexOf('id="fDatum" type="date" value="' + h0 + '"') > 0 && /class="an" onclick="aufgabeTagWahl\('heute'\)"/.test(f), 'geplant für heute vorbelegt');
+    S.fensterZu();
+    pruefe(S.finde('zettel', 'zt-1') && !S.liste('aufgaben').some(a => a.titel === 'Zahnarzt anrufen'), 'Abbrechen: Zettel bleibt, keine Aufgabe');
+    S.tdGehe(1);
+    S.zettelAufgabeFenster('zt-1', 'heute');
+    pruefe(fenster(sb).indexOf('id="fDatum" type="date" value="' + plus(h0, 1) + '"') > 0, 'auf Today: der Tag, der gerade zu sehen ist');
+    S.tdGehe(0);
+    S.zettelAufgabeFenster('zt-1', 'heute');
+    sb.el('fTitel').value = 'Zahnarzt anrufen'; sb.el('fNotiz').value = 'wegen Termin im Januar\nVormittags'; sb.el('fDatum').value = h0; sb.el('fZeit').value = '';
+    sb.el('fDeadline').value = ''; sb.el('fOneNote').value = ''; sb.el('fBereich').value = ''; sb.el('fProjekt').value = ''; sb.el('fPrivat').checked = false;
+    S.aufgabeOk();
+    const a = S.liste('aufgaben').filter(x => x.titel === 'Zahnarzt anrufen')[0];
+    pruefe(a && a.planung === h0 && a.beschreibung === 'wegen Termin im Januar\nVormittags' && a.status === 'offen', 'OK: Aufgabe für heute, Notiz aus dem Zettel');
+    pruefe(!S.finde('zettel', 'zt-1') && S.STEINE.some(g => g.s === 'zettel' && g.id === 'zt-1'), 'OK: der Zettel ist weg (mit Grabstein)');
+    S.aufgabeFenster('', '', h0);
+    pruefe(!/vom Haftzettel/.test(fenster(sb)) && !S.mp.af.zettel, 'normale neue Aufgabe: kein Zettelbezug');
+    S.fensterZu();
+    S.zettelAufgabeFenster('zt-2', 'todo');
+    pruefe(!S.mp.fenster && /noch leer/.test(sb.el('meldung').textContent), 'leerer Zettel: nur ein Hinweis');
+    pruefe(/if \(z\.ziel\) \{ zettelInAkte\(z\.id, z\.ziel\); return; \}\s*if \(z\.ablage\)/.test(SKRIPT), 'eine Akte unter dem Zettel hat Vorrang');
+    pruefe(/<title>Mappen 0\.28\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.28\.0'/.test(SKRIPT), 'Fassung 0.28.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');

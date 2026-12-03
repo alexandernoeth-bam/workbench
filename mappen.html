@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.27.3</title>
+<title>Mappen 0.28.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -353,6 +353,10 @@ input.ntitel{width:100%;border:0;border-bottom:1px dashed #cfc5b2;background:tra
 .hoch .schrank{grid-column:2;grid-row:1 / span 2;align-self:stretch;max-height:none}
 .hoch .hpin .pinnwand{left:0!important;right:0;width:auto!important}
 .endeue{color:var(--rot)}
+/* 0.28.0: Haftzettel auf Today / To-Do ziehen */
+section.heute.zziel,section.todo.zziel{outline:4px solid #fff59d;outline-offset:3px}
+.hseiten button.zziel{outline:3px solid #fff59d;outline-offset:2px}
+.vomzettel{font:600 11px "Segoe UI",sans-serif;color:var(--leise);background:#fff59d;border-radius:3px;padding:1px 6px;vertical-align:middle}
 /* 0.27.3: auf den Akten wächst die Tabelle nach unten; zu viele Zeilen → die ältesten oben fallen heraus */
 .bearb.wachsend{display:flex;flex-direction:column;flex:0 1 auto;min-height:0;overflow:hidden}
 .bearb.wachsend .bkopf{flex:0 0 auto}
@@ -697,7 +701,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.27.3';
+var APP_VERSION = '0.28.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -1417,7 +1421,7 @@ function leisteHtml() {
   h += '<span class="luecke"></span>';
   if (mp.sicht === 'regal' && hochkantPult()) {
     h += '<span class="hseiten">' + [['tag', 'Tag'], ['mappen', 'Mappen']].map(function (x) {
-      return '<button type="button"' + (hochSeite() === x[0] ? ' class="an"' : '') + ' onclick="hochSeiteSetzen(\'' + x[0] + '\')">' + x[1] + '</button>';
+      return '<button type="button"' + (hochSeite() === x[0] ? ' class="an"' : '') + (x[0] === 'tag' ? ' data-ablage="heute"' : '') + ' onclick="hochSeiteSetzen(\'' + x[0] + '\')">' + x[1] + '</button>';
     }).join('') + '</span><span class="luecke"></span>';
   }
   if (mp.sicht === 'regal') { h += '<button type="button" class="knopfL claude" onclick="importFenster()">⇩ Von Claude</button><button type="button" class="knopfL" onclick="mappeNeuFenster()">+ Mappe</button>'; }
@@ -1982,7 +1986,7 @@ function pinnwandHtml(x, b, h) {
     + l.map(function (z) {
       var zx = Math.max(0, Math.min(b - ZETTEL_B - 6, Number(z.x) || 0)), zy = Math.max(30, Math.min(h - ZETTEL_H - 6, Number(z.y) || 40));
       return '<div class="zettel" data-zettel="' + esc(z.id) + '" style="left:' + Math.round(zx) + 'px;top:' + Math.round(zy) + 'px;background:' + esc(z.farbe || ZETTEL_FARBEN[0]) + ';transform:rotate(' + (Number(z.dreh) || 0) + 'deg)">'
-        + '<div class="griff" onpointerdown="zettelZiehen(event,\'' + esc(z.id) + '\')" title="Ziehen — auf eine Akte, um ihn zu übertragen"></div>'
+        + '<div class="griff" onpointerdown="zettelZiehen(event,\'' + esc(z.id) + '\')" title="Ziehen — auf eine Akte, auf Today oder ins To-Do"></div>'
         + '<textarea aria-label="Zettel" onchange="zettelText(\'' + esc(z.id) + '\', this.value)">' + esc(z.text || '') + '</textarea>'
         + '<div class="zf"><button type="button" onclick="zettelZielFenster(\'' + esc(z.id) + '\')">→ Akte</button><button type="button" onclick="zettelWegFrage(\'' + esc(z.id) + '\')" aria-label="Wegwerfen">✕</button></div></div>';
     }).join('') + '</div>';
@@ -2032,10 +2036,27 @@ function akteUnter(x, y, ohne) {
   var a = t && t.closest ? t.closest('[data-akte]') : null;
   return a ? a.getAttribute('data-akte') : '';
 }
+/* 0.28.0: liegt der Zettel über Today oder dem To-Do (hochkant: über dem Knopf „Tag“), wird er zur Aufgabe */
+function ablageUnter(x, y, ohne) {
+  var el = ohne ? ohne.style.visibility : '';
+  if (ohne) { ohne.style.visibility = 'hidden'; }
+  var t = document.elementFromPoint ? document.elementFromPoint(x, y) : null;
+  if (ohne) { ohne.style.visibility = el; }
+  if (!t || !t.closest) { return ''; }
+  if (t.closest('[data-ablage="heute"]') || t.closest('section.heute')) { return 'heute'; }
+  return t.closest('section.todo') ? 'todo' : '';
+}
+function ablageMarke(was, an) {
+  if (!was || !document.querySelectorAll) { return; }
+  var l = document.querySelectorAll(was === 'todo' ? 'section.todo' : 'section.heute, [data-ablage="heute"]');
+  for (var i = 0; i < l.length; i++) { if (an) { l[i].classList.add('zziel'); } else { l[i].classList.remove('zziel'); } }
+}
 function zettelBewegen(ev) {
   if (!ZIEHEN) { return; }
   ZIEHEN.el.style.left = (ZIEHEN.l0 + ev.clientX - ZIEHEN.x0) + 'px';
   ZIEHEN.el.style.top = (ZIEHEN.t0 + ev.clientY - ZIEHEN.y0) + 'px';
+  var ab = akteUnter(ev.clientX, ev.clientY, ZIEHEN.el) ? '' : ablageUnter(ev.clientX, ev.clientY, ZIEHEN.el);
+  if (ab !== (ZIEHEN.ablage || '')) { ablageMarke(ZIEHEN.ablage, false); ablageMarke(ab, true); ZIEHEN.ablage = ab; }
   var ziel = akteUnter(ev.clientX, ev.clientY, ZIEHEN.el);
   if (ziel !== ZIEHEN.ziel) {
     var alt = ZIEHEN.ziel ? document.querySelector('[data-akte="' + ZIEHEN.ziel + '"]') : null;
@@ -2053,10 +2074,21 @@ function zettelLoslassen(ev) {
   ZIEHEN = null;
   if (!zs) { zeichne(); return; }
   if (z.ziel) { zettelInAkte(z.id, z.ziel); return; }
+  if (z.ablage) { ablageMarke(z.ablage, false); zeichne(); zettelAufgabeFenster(z.id, z.ablage); return; }
   zs.x = Math.round(parseFloat(z.el.style.left) || 0);
   zs.y = Math.round(parseFloat(z.el.style.top) || 0);
   merken('zettel', zs);
   zeichne();
+}
+/* Der Dialog „Neue Aufgabe“ mit dem Zettel: erste Zeile = Titel, der Rest = Notiz, geplant heute
+   (in Today der Tag, der gerade zu sehen ist). Nach OK ist der Zettel weg, bei Abbrechen bleibt er. */
+function zettelAufgabeFenster(zid, wo) {
+  var z = finde('zettel', zid);
+  if (!z) { return; }
+  var text = String(z.text || '').trim();
+  if (!text) { melde('Der Zettel ist noch leer.', 'warn'); return; }
+  var zeilen = text.split(/\n/), titel = zeilen[0].replace(/\s+/g, ' ').trim(), rest = zeilen.slice(1).join('\n').trim();
+  aufgabeFenster('', '', wo === 'heute' ? tdTag() : isoDatum(), { titel: titel, notiz: rest, zettel: zid });
 }
 function zettelZielFenster(id) {
   var blaetter = registerBlaetter();
@@ -5217,7 +5249,7 @@ var WT_KURZ = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
    Datum ◉ Uhrzeit, „Wiederholung: keine · Einrichten…“ (führt in den Routinen-Dialog), Notiz,
    Deadline mit ✕, OneNote. Routinen öffnen gleich den Routinen-Dialog. Der Zustand liegt in mp.af,
    damit die Wahlknöpfe neu zeichnen können, ohne Getipptes zu verlieren. */
-function aufgabeFenster(pid, aid, vorDatum) {
+function aufgabeFenster(pid, aid, vorDatum, vor) {
   var a = aid ? finde('aufgaben', aid) : null;
   if (aid && !a) { melde('Diese Aufgabe gibt es nicht mehr.', 'warn'); return; }
   if (a && a.wiederholung) { routineFenster(a.id); return; }
@@ -5226,6 +5258,11 @@ function aufgabeFenster(pid, aid, vorDatum) {
   mp.af = { pid: pid || '', id: a ? a.id : '', titel: a ? (a.titel || '') : '', bereich: a ? (a.bereich || '') : (p ? projektBereich(p) : (katGewaehlt() || '')),
             privat: !!(a && a.privat), projekt: p ? p.id : '', datum: a ? (istDatum(a.planung) ? a.planung : '') : (istDatum(vorDatum) ? vorDatum : ''),
             zeit: a ? (a.uhrzeit || '') : '', notiz: a ? (a.beschreibung || '') : '', deadline: dl ? dl.datum : '', onenote: a ? (a.onenote || '') : '' };
+  if (!a && vor && typeof vor === 'object') {
+    if (vor.titel) { mp.af.titel = String(vor.titel).slice(0, 300); }
+    if (vor.notiz) { mp.af.notiz = String(vor.notiz); }
+    if (vor.zettel) { mp.af.zettel = String(vor.zettel); }
+  }
   fensterAuf(aufgabeFensterHtml());
 }
 function aufgabeFensterLesen() {
@@ -5255,7 +5292,7 @@ function projektAuswahl(id, gewaehlt) {
 function aufgabeFensterHtml() {
   var f = mp.af, a = f.id ? finde('aufgaben', f.id) : null, h = isoDatum();
   var chip = function (w, text, an) { return '<button type="button"' + (an ? ' class="an"' : '') + ' onclick="aufgabeTagWahl(\'' + w + '\')">' + text + '</button>'; };
-  return '<h3>' + (a ? 'Aufgabe' : 'Neue Aufgabe') + '</h3>'
+  return '<h3>' + (a ? 'Aufgabe' : 'Neue Aufgabe') + (f.zettel ? ' <small class="vomzettel">vom Haftzettel</small>' : '') + '</h3>'
     + '<label for="fTitel">Titel:</label><textarea id="fTitel" class="kurz" rows="2" maxlength="300">' + esc(f.titel) + '</textarea>'
     + '<label for="fBereich">Kategorie:</label>' + bereichAuswahl('fBereich', f.bereich)
     + '<label class="haken"><input id="fPrivat" type="checkbox"' + (f.privat ? ' checked' : '') + '> privat</label>'
@@ -5316,6 +5353,8 @@ function aufgabeUebernehmen() {
   merken('aufgaben', a);
   if (!a.wiederholung) { deadlineSchreiben(a, f.deadline); }
   f.id = a.id;
+  /* 0.28.0: vom Haftzettel — der Zettel ist jetzt eine Aufgabe und kommt weg */
+  if (f.zettel) { if (finde('zettel', f.zettel)) { entfernen('zettel', f.zettel); } delete f.zettel; }
   return a;
 }
 function aufgabeOk() {
