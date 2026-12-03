@@ -2416,7 +2416,26 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.el('rtZu').value = plus(h0, 9); sb.el('rtZuZeit').value = '18:00';
     S.routineVerlegen(morgen);
     pruefe(r.ausfallTage.indexOf(morgen) >= 0 && r.zeitAusnahmen[plus(h0, 9)] === '18:00' && S.aufgabeZeitAn(r, plus(h0, 9)) === '18:00', 'Verlegen: alter Tag fällt aus, neuer mit eigener Uhrzeit');
-    pruefe(/<title>Mappen 0\.24\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.24\.0'/.test(SKRIPT), 'Fassung 0.24.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n43. Ablage: Ordner alphabetisch in zwei Reihen, größere Aufschrift (0.24.1)');
+  {
+    /* Fehlerart: Ordner in Anlegereihenfolge statt alphabetisch („2022“ hinter „2026“, „10“ vor „9“),
+       eine einzige überlaufende Reihe mit Querscroll, Aufschrift zu klein. */
+    const b = bestand();
+    const dk = (id, name, ruecken) => Object.assign({ id: 'mp-dok-' + id, art: 'dokumente', name, dokumente: [], geaendert: 10 }, ruecken ? { ruecken } : {});
+    b.mappen = [dk('a', '2023'), dk('b', '2024'), dk('c', '2025'), dk('d', '2026'), dk('e', '2022'), dk('f', 'Versicherungen', 'Allianz'), dk('g', 'ordner 10'), dk('h', 'Ordner 9')];
+    const sb = mitBestand(b), S = sb.S;
+    S.innerWidth = 1600; S.innerHeight = 1000; S.zeichne();
+    const tab = (inhalt(sb).match(/<div class="tablage">[\s\S]*?<div class="t">Notizblock/) || [''])[0];
+    const reihe = [...tab.matchAll(/onclick="mappeOeffnen\('mp-dok-([a-z])'\)"/g)].map(x => 'dk-' + x[1]).join();
+    pruefe(reihe === 'dk-e,dk-a,dk-b,dk-c,dk-d,dk-f,dk-h,dk-g', 'alphabetisch nach der Aufschrift, Zahlen der Größe nach (2022 zuerst, „Allianz“ statt Versicherungen, 9 vor 10)');
+    pruefe(/<div class="brett" style="--sp:4">/.test(tab), 'zwei Reihen: acht Ordner in vier Spalten');
+    S.filterSetzen('alle');
+    pruefe(/\.tablage \.brett\{flex:0 0 auto;display:grid;grid-template-columns:repeat\(var\(--sp,3\),minmax\(0,58px\)\)/.test(QUELLE) && /\.tablage\{[^}]*overflow-x:hidden/.test(QUELLE), 'Raster statt Querscroll');
+    pruefe(/\.tablage \.ruecken \.schild span\{font-size:13px\}/.test(QUELLE) && /\.tablage \.ruecken\{width:100%;height:150px\}/.test(QUELLE), 'Aufschrift größer (13 statt 10,5 px), breitere Rücken');
+    pruefe(/<title>Mappen 0\.24\.1<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.24\.1'/.test(SKRIPT), 'Fassung 0.24.1 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');

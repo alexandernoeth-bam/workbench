@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.24.0</title>
+<title>Mappen 0.24.1</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -295,7 +295,7 @@ input.ntitel{width:100%;border:0;border-bottom:1px dashed #cfc5b2;background:tra
 .hoch .hunten .tablage{min-height:0;max-height:320px}
 .hoch .hpin{position:relative;min-height:190px}
 .hoch .hpin .pinnwand{left:0!important;right:0;width:auto!important}
-.tablage{background:#6e5338;border-radius:4px;padding:12px;display:flex;flex-direction:column;gap:10px;overflow:auto}
+.tablage{background:#6e5338;border-radius:4px;padding:12px;display:flex;flex-direction:column;gap:10px;overflow-x:hidden;overflow-y:auto}
 .nblock{position:relative;display:block;width:100%;text-align:left;background:#fffef6;border:0;border-radius:2px 2px 4px 4px;box-shadow:0 6px 14px rgba(0,0,0,.35);padding:22px 12px 10px;transform:rotate(-1.2deg);cursor:pointer;color:var(--tinte);flex:0 0 auto}
 .nblock:before{content:"";position:absolute;left:0;right:0;top:0;height:12px;background:#3a3632;border-radius:2px 2px 0 0}
 .nblock b{display:block;font:600 13px Georgia,serif;margin-bottom:4px}
@@ -318,11 +318,12 @@ input.ntitel{width:100%;border:0;border-bottom:1px dashed #cfc5b2;background:tra
 .notizblock .re h3{font:600 21px Georgia,serif;margin:0 0 2px}.notizblock .re .meta{font:12px "Segoe UI",sans-serif;color:#8a8378;margin-bottom:10px}
 .notizblock .re .nseite{flex:1}
 .tablage .t{font:600 11px "Segoe UI",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#efe5d2}
-.tablage .brett{min-height:0;margin:0;padding:0;gap:5px;align-items:flex-end;overflow-x:auto}
+.tablage .brett{flex:0 0 auto;display:grid;grid-template-columns:repeat(var(--sp,3),minmax(0,58px));justify-content:start;min-height:0;margin:0;padding:0;gap:8px 6px;align-items:end;overflow:hidden}
 .tablage .brettboden,.tablage .lbl2{display:none}
-.tablage .ruecken{flex:0 0 46px;height:146px}
-.tablage .ruecken .schild{left:4px;right:4px;top:6px;bottom:38px;--sh:100px;--sw:36px}
-.tablage .ruecken .schild span,.tablage .ruecken .schild.eigen span,.tablage .ruecken .schild.eigen.lang span{font-size:10.5px}
+.tablage .ruecken{width:100%;height:150px}
+.tablage .ruecken .schild{left:4px;right:4px;top:6px;bottom:38px;--sh:104px;--sw:48px}
+.tablage .ruecken .schild span{font-size:13px}
+.tablage .ruecken .schild.eigen span{font-size:16px}.tablage .ruecken .schild.eigen.lang span{font-size:13.5px}
 .tablage .ruecken .band{bottom:30px}.tablage .ruecken .loch{width:12px;height:12px;margin-left:-6px;bottom:10px}
 .tablage .archiv{min-height:0;padding:0}
 .tablage .karton{flex-basis:100px;height:76px}
@@ -604,7 +605,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.24.0';
+var APP_VERSION = '0.24.1';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -1625,10 +1626,13 @@ function tischOffenHtml() {
     + '<section class="todo">' + todoHtml() + '</section></div>';
 }
 function tischAblageHtml() {
-  var doks = dokOrdnerAlle().filter(dokPasstFilter).sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || '')); });
+  /* 0.24.1: alphabetisch nach der Aufschrift auf dem Rücken (Zahlen der Größe nach), in zwei Reihen */
+  var doks = dokOrdnerAlle().filter(dokPasstFilter).sort(function (a, b) {
+    return dokRueckenText(a).localeCompare(dokRueckenText(b), 'de', { numeric: true, sensitivity: 'base' });
+  });
   var j = archivJahre();
   return '<div class="tablage"><div class="t">Ablage</div>'
-    + ((doks.length || j.length) ? '<div class="brett">' + doks.map(dokRueckenHtml).join('') + '</div>'
+    + ((doks.length || j.length) ? '<div class="brett" style="--sp:' + Math.max(1, Math.ceil(doks.length / 2)) + '">' + doks.map(dokRueckenHtml).join('') + '</div>'
       + (j.length ? '<div class="archiv">' + j.map(function (k) { return kartonHtml(k, false); }).join('') + '</div>' : '') : '')
     + zuletztKarteHtml() + '<div class="t">Notizblock</div>' + blockKarteHtml() + '</div>';
 }
@@ -3613,6 +3617,7 @@ function karteHtml(breite, hoehe) {
     }).join('') : '<p class="hinweis2" style="margin:0">Nichts terminiert.</p>') + '</div>' : '') + '</div>';
 }
 
+function dokRueckenText(m) { return String((m && (String(m.ruecken || '').trim() || m.name)) || '').trim(); }
 function dokRueckenHtml(m) {
   var eigen = String(m.ruecken || '').trim();
   var titel = eigen || m.name;
