@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.21.0</title>
+<title>Mappen 0.22.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -250,6 +250,14 @@ input.ntitel{width:100%;border:0;border-bottom:1px dashed #cfc5b2;background:tra
 .akte .aktedeckel .etik{display:block;background:var(--papier);padding:12px 16px;border-radius:2px;box-shadow:0 1px 2px rgba(0,0,0,.15);font:600 19px/1.25 Georgia,serif;color:var(--tinte);overflow-wrap:anywhere}
 .aktenneun .akte .aktedeckel .etik{font-size:var(--af9,19px);padding:10px 12px}
 .aktenneun .akte .aktedeckel{padding:32px 12px 12px}
+.bearb{display:block;margin-top:10px;background:var(--papier);border-radius:2px;box-shadow:0 1px 2px rgba(0,0,0,.15);padding:6px 10px 6px;color:var(--tinte)}
+.bearb .bkopf{display:block;font:600 10px "Segoe UI",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--leise);padding-bottom:3px}
+.bearb .bgitter{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid #8a7d66}
+.bearb .bz{display:block;font:italic 11px/1.9 Georgia,serif;border-right:1px solid #8a7d66;border-bottom:1px solid #8a7d66;text-align:center;min-height:1.9em;white-space:nowrap;overflow:hidden}
+.bearb .bz:nth-child(4n){border-right:0}
+.bearb .bz.bzu{border-bottom:0}
+.obenauf .bearb{max-width:320px}
+.akte .bearb,.hoch .hakte .bearb{padding:3px 5px 3px;margin-top:8px}.akte .bearb .bkopf,.hoch .hakte .bearb .bkopf{font-size:8px}.akte .bearb .bz,.hoch .hakte .bearb .bz{font-size:8px;line-height:1.8}
 .akte .pin{position:absolute;left:12px;right:12px;top:8px;display:flex;justify-content:space-between;align-items:center;font:600 11px "Segoe UI",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:rgba(0,0,0,.55);z-index:2;pointer-events:none}
 .akte .pin button{pointer-events:auto;font:600 11px "Segoe UI",sans-serif;letter-spacing:0;text-transform:none;background:rgba(255,255,255,.35);border:1px solid rgba(0,0,0,.25);color:rgba(0,0,0,.65);border-radius:10px;padding:1px 9px;cursor:pointer}
 .hoch{display:flex;flex-direction:column;gap:12px;padding:12px 14px 6px;box-sizing:border-box}
@@ -557,7 +565,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.21.0';
+var APP_VERSION = '0.22.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -773,6 +781,7 @@ function merken(s, satz) {
     ROH[s].push(satz);
   }
   OFFEN[s + '|' + satz.id] = true;
+  if (!BEARB.still) { bearbeitetVermerken(bearbeitZiel(s, satz), isoDatum()); }
   lokalSichern();
   abgleichPlanen();
 }
@@ -783,6 +792,89 @@ function entfernen(s, id) {
   STEINE.push({ s: s, id: id, z: jetzt() });
   lokalSichern();
   abgleichPlanen();
+}
+
+/* ---------- Bearbeitet-Tabelle auf dem Aktendeckel (0.22.0) ----------
+   Wie früher auf dem Aktendeckel: unter dem Titel eine Tabelle, vier Spalten breit, in die der Tag
+   jeder Bearbeitung eingetragen wird (nur „11.12.“, ohne Jahr). Eingetragen wird automatisch, wenn
+   sich etwas an der Mappe, ihrem Projekt, ihren Aufgaben oder Wiedervorlagen ändert — auf diesem
+   Gerät beim Speichern, aus CLIE beim Abgleich (Tag des neueren Stempels). Öffnen zählt nicht.
+   Gespeichert in der Mappe als m.bearbeitet = ['JJJJ-MM-TT', …] (aufsteigend, höchstens 24). */
+var BEARB = { still: false, max: 24, ab: 1577836800000 }; /* Stempel vor 2020 gelten nicht als echte Bearbeitung */
+var BEARB_SAMMLUNGEN = ['projekte', 'aufgaben', 'followups', 'ziele'];
+function bearbeitZiel(s, satz) {
+  if (!satz) { return ''; }
+  if (s === 'projekte') { return satz.id || ''; }
+  if (s === 'aufgaben') { return satz.projektId || ''; }
+  if (s === 'followups') { var a = satz.aufgabeId ? finde('aufgaben', satz.aufgabeId) : null; return (a && a.projektId) || ''; }
+  if (s === 'ziele') { return ZIELE_ID; }
+  if (s === 'mappen') {
+    if (satz.art === 'projekt') { return satz.projektId || ''; }
+    if (satz.id === PLAN_ID || satz.id === ZIELE_ID) { return satz.id; }
+  }
+  return '';
+}
+function bearbeitetVermerken(ziel, tag) {
+  if (!ziel || !istDatum(tag)) { return; }
+  var m;
+  if (ziel === PLAN_ID || ziel === ZIELE_ID) { m = sonderMappeZumAendern(ziel); } else {
+    var p = finde('projekte', ziel);
+    if (!p) { return; }
+    m = mappeZumAendern(p);
+  }
+  var l = Array.isArray(m.bearbeitet) ? m.bearbeitet.filter(istDatum) : [];
+  if (l.indexOf(tag) >= 0) { return; }
+  l.push(tag);
+  l.sort();
+  m.bearbeitet = l.slice(-BEARB.max);
+  BEARB.still = true;
+  try { merken('mappen', m); } finally { BEARB.still = false; }
+}
+/* Nach dem Abgleich: was ein anderes Gerät (CLIE) neuer gestempelt hat, trägt den Tag seines Stempels ein.
+   Beim ersten Laden (alte Sammlung leer) wird nichts nachgetragen. Mappen selbst bringen ihre Liste mit. */
+function fremdeBearbeitungen(alt) {
+  if (!alt || typeof alt !== 'object') { return 0; }
+  var zahl = 0;
+  BEARB_SAMMLUNGEN.forEach(function (s) {
+    var vorher = Array.isArray(alt[s]) ? alt[s] : [];
+    if (!vorher.length) { return; }
+    var idx = {};
+    vorher.forEach(function (x) { if (x && x.id) { idx[x.id] = x; } });
+    liste(s).forEach(function (x) {
+      if (!x || !x.id || !((Number(x.geaendert) || 0) >= BEARB.ab)) { return; }
+      var o = idx[x.id];
+      if (o && (Number(x.geaendert) || 0) <= (Number(o.geaendert) || 0)) { return; }
+      var ziel = bearbeitZiel(s, x);
+      if (!ziel) { return; }
+      var tag = isoDatum(new Date(Number(x.geaendert)));
+      var m = (ziel === PLAN_ID || ziel === ZIELE_ID) ? mappeSatz(ziel) : mappeSatz('mp-' + ziel);
+      if (m && Array.isArray(m.bearbeitet) && m.bearbeitet.indexOf(tag) >= 0) { return; }
+      bearbeitetVermerken(ziel, tag);
+      zahl++;
+    });
+  });
+  return zahl;
+}
+/* Die Tage für den Deckel; ohne Liste rückwirkend der Tag der letzten Änderung */
+function bearbeitTage(id) {
+  var m = (id === PLAN_ID || id === ZIELE_ID) ? mappeSatz(id) : mappeSatz('mp-' + id);
+  if (m && Array.isArray(m.bearbeitet) && m.bearbeitet.filter(istDatum).length) { return m.bearbeitet.filter(istDatum).slice().sort(); }
+  var z = 0;
+  if (m && (Number(m.geaendert) || 0) >= BEARB.ab) { z = Number(m.geaendert); }
+  BEARB_SAMMLUNGEN.forEach(function (s) {
+    liste(s).forEach(function (x) { if (x && (Number(x.geaendert) || 0) >= BEARB.ab && bearbeitZiel(s, x) === id) { z = Math.max(z, Number(x.geaendert)); } });
+  });
+  return z ? [isoDatum(new Date(z))] : [];
+}
+function bearbHtml(id, zeilen) {
+  var tage = bearbeitTage(id);
+  if (!tage.length) { return ''; }
+  var reihen = Math.max(1, zeilen || 1);
+  var l = tage.slice(-reihen * 4), h = '', i;
+  for (i = 0; i < reihen * 4; i++) {
+    h += '<span class="bz' + (i >= (reihen - 1) * 4 ? ' bzu' : '') + '">' + (l[i] ? esc(kurzDatum(l[i])) : '') + '</span>';
+  }
+  return '<span class="bearb"><span class="bkopf">Bearbeitet</span><span class="bgitter">' + h + '</span></span>';
 }
 
 /* Die Mappe zu einem Projekt — angelegt erst, wenn etwas an ihr geändert wird */
@@ -1062,9 +1154,11 @@ function abgleichen(versuch) {
     });
     var neueSteine = STEINE.slice(steineZahl);
     neueSteine.forEach(function (g) { fremd[g.s] = (Array.isArray(fremd[g.s]) ? fremd[g.s] : []).filter(function (x) { return !(x && x.id === g.id); }); });
+    var vorherRoh = ROH;
     ROH = fremd;
     OFFEN = bleibt;
     STEINE = neueSteine;
+    fremdeBearbeitungen(vorherRoh);
     rohSichern();
     lokalSichern();
     if (hatOffenes()) { abgleichPlanen(); }
@@ -1245,7 +1339,8 @@ function pultMappe(blaetter) {
 function pultStapelHtml(e) {
   if (!e) { return '<div class="stapel"><p class="leer">Noch keine Mappe — „+ Mappe“ legt eine an.</p></div>'; }
   var h = '<div class="stapel"><button type="button" class="obenauf" style="background:' + e.farbe + '" onclick="mappeOeffnen(\'' + esc(e.id) + '\')">'
-    + '<span class="etik"><b>' + esc(e.name) + '</b><small>' + esc(e.bereich) + (e.ruht ? ' · ruht' : '') + '</small></span>';
+    + '<span class="etik"><b>' + esc(e.name) + '</b><small>' + esc(e.bereich) + (e.ruht ? ' · ruht' : '') + '</small></span>'
+    + bearbHtml(e.id, 3);
   if (e.text) {
     h += '<span class="notiz' + (e.frist ? ' frist' : '') + '"><i>Als Nächstes</i>' + esc(e.text) + (e.datum ? ' · ' + esc(kurzDatum(e.datum)) : '') + '</span>';
   }
@@ -1367,7 +1462,7 @@ function hochHtml(blaetter) {
   var oben = aktenIds(blaetter), unten = zuletztIds(blaetter).slice(0, 3);
   var akte = function (id, klein) {
     var x = e(id);
-    return x ? '<button type="button" class="hakte" data-akte="' + esc(x.id) + '" style="background:' + x.farbe + '" onclick="mappeOeffnen(\'' + esc(x.id) + '\')"><span class="etik">' + esc(x.name) + '</span>'
+    return x ? '<button type="button" class="hakte" data-akte="' + esc(x.id) + '" style="background:' + x.farbe + '" onclick="mappeOeffnen(\'' + esc(x.id) + '\')"><span class="etik">' + esc(x.name) + '</span>' + bearbHtml(x.id, 1)
       + '<small>' + esc(klein) + '</small></button>' : '';
   };
   /* Akten in A4: drei nebeneinander links vom Register — Breite und Höhe macht das CSS (aspect-ratio) */
@@ -1546,7 +1641,7 @@ function aktenLage(m) {
 }
 function akteHtml(e, x, y, z, kopf, knopf) {
   return '<div class="akte" data-akte="' + esc(e.id) + '" style="left:' + Math.round(x) + 'px;top:' + Math.round(y) + 'px;z-index:' + z + '"><div class="pin"><span>' + esc(kopf) + '</span>'
-    + knopf + '</div><button type="button" class="aktedeckel" style="background:' + e.farbe + '" onclick="mappeOeffnen(\'' + esc(e.id) + '\')"><span class="etik">' + esc(e.name) + '</span></button></div>';
+    + knopf + '</div><button type="button" class="aktedeckel" style="background:' + e.farbe + '" onclick="mappeOeffnen(\'' + esc(e.id) + '\')"><span class="etik">' + esc(e.name) + '</span>' + bearbHtml(e.id, 1) + '</button></div>';
 }
 function aktenHtml(blaetter, m) {
   var alle = alleEintraege(blaetter), L = aktenLage(m);

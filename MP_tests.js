@@ -365,7 +365,8 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.S.zielOk('');
     const z = sb.S.liste('ziele').filter(x => x.name === 'Halbmarathon unter 2 Stunden')[0];
     pruefe(z && z.zieltermin === '2027-06-20' && z.bereich === 'kb-gesundheit' && z.kontext === 'privat' && Array.isArray(z.einzahler) && z.status === 'laufend', 'neues Ziel in der Gestalt der Workbench');
-    pruefe(!sb.S.mappeSatz('mp-ziele'), 'die Ziele-Mappe selbst wird erst angelegt, wenn man sie bearbeitet');
+    const zm = sb.S.mappeSatz('mp-ziele');
+    pruefe(!zm || Object.keys(zm).filter(k => ['id', 'art', 'name', 'jahr', 'dokumente', 'bearbeitet', 'geaendert'].indexOf(k) < 0).length === 0, 'die Ziele-Mappe bekommt nur den Bearbeitungstag (0.22.0), sonst nichts');
     sb.S.mappeOeffnen('mp-plan');
     h = inhalt(sb);
     pruefe(/12-Monats-Plan/.test(h) && /Mappen im Plan · 0/.test(h), 'Plan: noch keine Mappe darin');
@@ -490,7 +491,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const sb = mitBestand();
     sb.S.aufgabeHaken('a1');
     sb.S.vorziehenUm('p-lauf');
-    pruefe(/Verbinden · 2 offen/.test(sb.S.standText()), 'Kopfleiste zeigt: nicht verbunden, 2 offen');
+    pruefe(/Verbinden · 3 offen/.test(sb.S.standText()), 'Kopfleiste zeigt: nicht verbunden, 3 offen (zwei Änderungen + Bearbeitungstag auf dem Carport-Deckel, 0.22.0)');
     const gemerkt = sb.speicher['mappen-offen'];
     const sb2 = sandbox(x => { x.speicher['mappen-roh'] = JSON.stringify(bestand()); x.speicher['mappen-offen'] = gemerkt; x.S.lokalLaden(); });
     pruefe(sb2.S.finde('aufgaben', 'a1').status === 'erledigt' && sb2.S.mappeSatz('mp-p-lauf').vorgezogen && sb2.S.OFFEN['aufgaben|a1'], 'nach dem Neuladen sind die Änderungen wieder da und offen');
@@ -1006,7 +1007,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const vorher = JSON.stringify(sb.S.ROH.projekte);
     sb.S.aufgabeHaken('h1');
     const a = sb.S.finde('aufgaben', 'h1');
-    pruefe(a.status === 'erledigt' && a.erledigtAm === h0 && sb.S.OFFEN['aufgaben|h1'] && Object.keys(sb.S.OFFEN).length === 1, 'abhaken: nur diese eine Aufgabe wird geändert und vorgemerkt');
+    pruefe(a.status === 'erledigt' && a.erledigtAm === h0 && sb.S.OFFEN['aufgaben|h1'] && sb.S.OFFEN['mappen|mp-p-pv'] && Object.keys(sb.S.OFFEN).length === 2, 'abhaken: nur diese eine Aufgabe wird geändert und vorgemerkt (dazu ihr Bearbeitungstag auf dem Deckel, 0.22.0)');
     pruefe(Array.isArray(sb.S.ROH.projekte) && JSON.stringify(sb.S.ROH.projekte) === vorher && /class="tz ok"><button[^>]*aufgabeHaken\('h1'\)/.test(inhalt(sb)), 'Projekte bleiben unberührt; die Aufgabe steht abgehakt da');
     sb.S.aufgabeHaken('h1');
     pruefe(sb.S.finde('aufgaben', 'h1').status === 'offen' && !sb.S.finde('aufgaben', 'h1').erledigtAm, 'und lässt sich wieder öffnen');
@@ -2155,7 +2156,8 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const lab = [...svg.matchAll(/<text x="([\d.]+)" y="(\d+)" text-anchor="middle"[^>]*>([^<]*)<\/text>/g)].map(x => ({ x: Number(x[1]), y: Number(x[2]), t: x[3] }));
     const ueber = lab.some((a, i) => lab.some((b2, j) => i < j && a.y === b2.y && Math.abs(a.x - b2.x) < 40));
     pruefe(lab.length >= 2 && !ueber, 'Beschriftungen überdecken sich nicht (dichte Termine: nur so viele, wie Platz ist)');
-    pruefe(/Als Nächstes: <button[^>]*mappeOeffnen\('p-carport'\)[^>]*><b>05\.12\.<\/b> Carport &amp; Pflaster: Montagetermin bestätigen/.test(h), '„Als Nächstes“ mit dem nächsten Termin');
+    const fuTag = plus(h0, 3).slice(8, 10) + '\\.' + plus(h0, 3).slice(5, 7) + '\\.';
+    pruefe(new RegExp('Als Nächstes: <button[^>]*mappeOeffnen\\(\'p-carport\'\\)[^>]*><b>' + fuTag + '<\\/b> Carport &amp; Pflaster: Montagetermin bestätigen').test(h), '„Als Nächstes“ mit dem nächsten Termin');
     pruefe(/<button type="button" class="hakte" data-akte="[^"]+"[^>]*onclick="mappeOeffnen\('/.test(h) && (h.match(/class="hakte"/g) || []).length === 6, 'sechs Akten in A4 (drei angeheftete, drei zuletzt genutzte), Ziel für Haftzettel');
     S.mappeOeffnen('p-pv');
     pruefe(/class="ordner"/.test(inhalt(sb)) && !/class="hoch/.test(inhalt(sb)) && /‹ Mappen<\/button>/.test(sb.el('leiste').innerHTML), 'Mappe aufgeschlagen: über die ganze Seite, zurück „‹ Mappen“');
@@ -2177,7 +2179,84 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/class="regalwand"/.test(inhalt(sb)) && /class="obenauf"/.test(inhalt(sb)), 'schmales Telefon: weiter das Pult');
     S.innerWidth = 1180; S.innerHeight = 820; S.zeichne();
     pruefe(/class="tisch"/.test(inhalt(sb)) && !/class="hoch/.test(inhalt(sb)) && !/class="hseiten"/.test(sb.el('leiste').innerHTML), 'quer: Schreibtisch unverändert, kein Umschalter');
-    pruefe(/<title>Mappen 0\.21\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.21\.0'/.test(SKRIPT), 'Fassung 0.21.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n40. Bearbeitet-Tabelle auf dem Aktendeckel (0.22.0)');
+  {
+    /* Fehlerart: der Bearbeitungstag fehlt, wird doppelt oder in die falsche Mappe eingetragen; bloßes
+       Öffnen oder Verwaltungsschreiben (Tisch, Spiegel, der Eintrag selbst) zählt als Bearbeitung;
+       Änderungen aus CLIE kommen nicht an oder alte Stempel tragen Unsinn ein; die Tabelle ist nicht vier
+       Spalten breit, zeigt das Jahr, die falsche Reihenfolge oder sprengt den Deckel. */
+    const T = 86400000, basis = new Date(2026, 11, 3, 12).getTime();
+    const b = bestand();
+    b.mappen = [{ id: 'mp-p-pv', art: 'projekt', projektId: 'p-pv', dokumente: [], zielzustand: 'Läuft', geaendert: 10 }];
+    const sb = mitBestand(b), S = sb.S;
+    const h0 = isoHeute();
+    pruefe(!S.mappeSatz('mp-p-pv').bearbeitet && S.bearbeitTage('p-pv').length === 0, 'alte Stempel (vor 2020, Testbestand) ergeben keinen Tag');
+    S.mappeOeffnen('p-pv'); S.zumRegal();
+    pruefe(!S.mappeSatz('mp-p-pv').bearbeitet && !Object.keys(S.OFFEN).some(k => k === 'mappen|mp-p-pv'), 'Öffnen allein trägt nichts ein');
+    S.aufgabeHaken('a2');
+    const m = S.mappeSatz('mp-p-pv');
+    pruefe(JSON.stringify(m.bearbeitet) === JSON.stringify([h0]) && m.zielzustand === 'Läuft' && S.OFFEN['mappen|mp-p-pv'], 'Aufgabe geändert: heute steht auf dem Deckel ihres Projekts, sonst bleibt die Mappe');
+    S.aufgabeHaken('a2');
+    pruefe(m.bearbeitet.length === 1, 'derselbe Tag nur einmal');
+    S.aufgabeHaken('a1');
+    pruefe(JSON.stringify(S.mappeSatz('mp-p-carport').bearbeitet) === JSON.stringify([h0]) && JSON.stringify(m.bearbeitet) === JSON.stringify([h0]), 'Carport-Aufgabe: Carport-Deckel, nicht der PV-Deckel');
+    const tischVor = JSON.stringify(m.bearbeitet);
+    S.zuletztMerken('p-pv');
+    pruefe(JSON.stringify(m.bearbeitet) === tischVor && !(S.mappeSatz('mp-tisch') || {}).bearbeitet, 'Tisch (zuletzt genutzt) ist keine Bearbeitung');
+    /* aufsteigend, höchstens 24 */
+    m.bearbeitet = [];
+    for (let i = 30; i >= 1; i--) { S.bearbeitetVermerken('p-pv', S.isoDatum(new Date(basis - i * T))); }
+    pruefe(m.bearbeitet.length === 24 && m.bearbeitet.slice().sort().join() === m.bearbeitet.join() && m.bearbeitet[23] === S.isoDatum(new Date(basis - T)), 'aufsteigend sortiert, die jüngsten 24');
+    const deck = S.bearbHtml('p-pv', 3);
+    const zellen = [...deck.matchAll(/<span class="bz( bzu)?">([^<]*)<\/span>/g)].map(x => x[2]);
+    pruefe(zellen.length === 12 && zellen.every(z => /^\d\d\.\d\d\.$/.test(z)) && zellen[11] === S.kurzDatum(S.isoDatum(new Date(basis - T))), 'drei Zeilen à vier: die letzten 12 Tage, nur „TT.MM.“, der jüngste zuletzt');
+    pruefe((deck.match(/ bzu/g) || []).length === 4 && /class="bkopf">Bearbeitet</.test(deck), 'letzte Zeile ohne Unterstrich, Kopf „Bearbeitet“');
+    const eine = S.bearbHtml('p-pv', 1);
+    pruefe((eine.match(/class="bz/g) || []).length === 4, 'Akte (9er-Ansicht): eine Zeile mit den letzten vier');
+    m.bearbeitet = [h0];
+    const leer = S.bearbHtml('p-pv', 3);
+    pruefe((leer.match(/class="bz/g) || []).length === 12 && (leer.match(/<span class="bz[^"]*"><\/span>/g) || []).length === 11, 'neue Mappe: Raster bleibt, leere Felder warten');
+    pruefe(S.bearbHtml('p-terr', 3) === '', 'nie bearbeitet: keine Tabelle');
+    /* Darstellung auf Deckel, Akte, hochkant */
+    S.innerWidth = 2560; S.innerHeight = 1400; S.zeichne();
+    pruefe(/class="aktedeckel"[^>]*mappeOeffnen\('p-pv'\)"><span class="etik">[^<]*<\/span><span class="bearb">/.test(inhalt(sb)), 'Akte: Tabelle direkt unter dem Etikett');
+    S.innerWidth = 820; S.innerHeight = 1180; S.hochSeiteSetzen('mappen'); S.zeichne();
+    const hk = inhalt(sb);
+    pruefe(/class="hakte"[^>]*><span class="etik">[^<]*<\/span><span class="bearb">/.test(hk), 'iPad hochkant: Akte ebenfalls mit Tabelle');
+    pruefe(/<span class="bearb">/.test(S.pultStapelHtml(S.eintragVon(S.finde('projekte', 'p-pv')))), 'Pult (obenauf): Tabelle unter dem Etikett');
+    pruefe(!/<div/.test(S.bearbHtml('p-pv', 3)), 'nur <span> (liegt in einem Knopf)');
+    /* Abgleich: was CLIE neuer gestempelt hat, trägt dessen Tag ein */
+    const server = JSON.parse(JSON.stringify(S.ROH));
+    const sb2 = mitBestand(JSON.parse(JSON.stringify(server)));
+    sb2.S.sync.token = 't'; sb2.S.sync.ablauf = Date.now() + 3600000;
+    const clie = JSON.parse(JSON.stringify(server));
+    const gestern = basis - 1 * T, vorgestern = basis - 2 * T;
+    clie.aufgaben.filter(a => a.id === 'a1')[0].titel = 'In CLIE geändert';
+    clie.aufgaben.filter(a => a.id === 'a1')[0].geaendert = Date.now() + 5000;
+    clie.aufgaben.push({ id: 'a-clie', titel: 'Neu in CLIE', projektId: 'p-carport', status: 'offen', geaendert: vorgestern });
+    clie.projekte.filter(p => p.id === 'p-lauf')[0].name = 'Laufen (CLIE)';
+    clie.projekte.filter(p => p.id === 'p-lauf')[0].geaendert = gestern;
+    clie.aufgaben.push({ id: 'a-alt', titel: 'Alter Stempel', projektId: 'p-terr', status: 'offen', geaendert: 50 });
+    sb2.drive.datei = JSON.stringify(clie);
+    await fertig(sb2.S.abgleichen());
+    const c = sb2.S.mappeSatz('mp-p-carport'), l = sb2.S.mappeSatz('mp-p-lauf');
+    pruefe(c && c.bearbeitet.indexOf(sb2.S.isoDatum(new Date(vorgestern))) >= 0, 'CLIE-Aufgabe (neu): Tag ihres Stempels auf dem Carport-Deckel');
+    pruefe(l && JSON.stringify(l.bearbeitet) === JSON.stringify([sb2.S.isoDatum(new Date(gestern))]), 'CLIE-Projekt: Tag seines Stempels');
+    pruefe(!(sb2.S.mappeSatz('mp-p-terr') || {}).bearbeitet, 'alter Stempel aus CLIE trägt nichts ein');
+    const f = JSON.parse(sb2.drive.datei);
+    await fertig(sb2.S.abgleichen());
+    const f2 = JSON.parse(sb2.drive.datei);
+    pruefe(f2.mappen.some(x => x.id === 'mp-p-lauf' && x.bearbeitet) && !Object.keys(sb2.S.OFFEN).length, 'der Eintrag geht beim nächsten Abgleich hoch, danach nichts mehr offen');
+    pruefe(JSON.stringify(f2.unbekannteSammlung) === JSON.stringify(server.unbekannteSammlung) && f2.aufgaben.filter(a => a.id === 'a1')[0].titel === 'In CLIE geändert', 'Fremdes bleibt unangetastet');
+    /* Rückwirkend: ohne Liste der Tag der letzten echten Änderung */
+    const b3 = bestand();
+    b3.projekte.filter(p => p.id === 'p-carport')[0].geaendert = gestern;
+    const sb3 = mitBestand(b3);
+    pruefe(JSON.stringify(sb3.S.bearbeitTage('p-carport')) === JSON.stringify([sb3.S.isoDatum(new Date(gestern))]) && !sb3.S.mappeSatz('mp-p-carport'), 'rückwirkend: Tag der letzten Änderung, ohne etwas zu schreiben');
+    pruefe(/<title>Mappen 0\.22\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.22\.0'/.test(SKRIPT), 'Fassung 0.22.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
