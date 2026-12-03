@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.27.2</title>
+<title>Mappen 0.27.3</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -353,6 +353,12 @@ input.ntitel{width:100%;border:0;border-bottom:1px dashed #cfc5b2;background:tra
 .hoch .schrank{grid-column:2;grid-row:1 / span 2;align-self:stretch;max-height:none}
 .hoch .hpin .pinnwand{left:0!important;right:0;width:auto!important}
 .endeue{color:var(--rot)}
+/* 0.27.3: auf den Akten wächst die Tabelle nach unten; zu viele Zeilen → die ältesten oben fallen heraus */
+.bearb.wachsend{display:flex;flex-direction:column;flex:0 1 auto;min-height:0;overflow:hidden}
+.bearb.wachsend .bkopf{flex:0 0 auto}
+.bearb.wachsend .bwrap{display:flex;flex-direction:column;justify-content:flex-end;min-height:0;overflow:hidden;border-top:1px solid #8a7d66}
+.bearb.wachsend .bgitter{flex:0 0 auto;border-top:0}
+.hoch .hakte small{flex:0 0 auto}
 /* 0.27.0: Sammlungen, Programm */
 .ppos{display:flex;align-items:center;gap:10px;font-size:13.5px;margin:4px 0 4px}
 .ppos .pbar{flex:1;height:10px;background:#e7dfcf;border-radius:5px;overflow:hidden}.ppos .pbar i{display:block;height:100%;background:#1f565f}
@@ -691,7 +697,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.27.2';
+var APP_VERSION = '0.27.3';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -1019,15 +1025,19 @@ function bearbeitTage(id) {
   bearbeitSpuren(id).forEach(function (d) { t[d] = true; });
   return Object.keys(t).sort().slice(-BEARB.max);
 }
+/* zeilen = 0 (0.27.3, Akten): die Tabelle wächst nach unten, so weit die Akte reicht; passt sie nicht
+   mehr, fallen oben die ältesten Zeilen heraus (CSS: unten verankert, oben abgeschnitten) */
 function bearbHtml(id, zeilen) {
   var tage = bearbeitTage(id);
   if (!tage.length) { return ''; }
-  var reihen = Math.max(1, zeilen || 1);
+  var auto = zeilen === 0;
+  var reihen = auto ? Math.ceil(tage.length / 4) : Math.max(1, zeilen || 1);
   var l = tage.slice(-reihen * 4), h = '', i;
   for (i = 0; i < reihen * 4; i++) {
     h += '<span class="bz' + (i >= (reihen - 1) * 4 ? ' bzu' : '') + '">' + (l[i] ? esc(kurzDatum(l[i])) : '') + '</span>';
   }
-  return '<span class="bearb"><span class="bkopf">Bearbeitet</span><span class="bgitter">' + h + '</span></span>';
+  return '<span class="bearb' + (auto ? ' wachsend' : '') + '"><span class="bkopf">Bearbeitet</span>'
+    + (auto ? '<span class="bwrap"><span class="bgitter">' + h + '</span></span>' : '<span class="bgitter">' + h + '</span>') + '</span>';
 }
 
 /* 0.23.0: Schrift der Daten wächst mit der Aktenbreite (Vollbild, großer Bildschirm): 8 bis 13 px */
@@ -1740,7 +1750,7 @@ function hochHtml(blaetter) {
   var oben = aktenIds(blaetter), unten = zuletztIds(blaetter).slice(0, 3);
   var akte = function (id, klein) {
     var x = e(id);
-    return x ? '<button type="button" class="hakte" data-akte="' + esc(x.id) + '" style="background:' + x.farbe + '" onclick="mappeOeffnen(\'' + esc(x.id) + '\')"><span class="etik">' + esc(x.name) + '</span>' + bearbHtml(x.id, 1)
+    return x ? '<button type="button" class="hakte" data-akte="' + esc(x.id) + '" style="background:' + x.farbe + '" onclick="mappeOeffnen(\'' + esc(x.id) + '\')"><span class="etik">' + esc(x.name) + '</span>' + bearbHtml(x.id, 0)
       + '<small>' + esc(klein) + '</small></button>' : '';
   };
   /* Akten in A4: drei nebeneinander links vom Register — Breite und Höhe macht das CSS (aspect-ratio) */
@@ -1909,7 +1919,7 @@ function aktenLage(m) {
 }
 function akteHtml(e, x, y, z, kopf, knopf) {
   return '<div class="akte" data-akte="' + esc(e.id) + '" style="left:' + Math.round(x) + 'px;top:' + Math.round(y) + 'px;z-index:' + z + '"><div class="pin"><span>' + esc(kopf) + '</span>'
-    + knopf + '</div><button type="button" class="aktedeckel" style="background:' + e.farbe + '" onclick="mappeOeffnen(\'' + esc(e.id) + '\')"><span class="etik">' + esc(e.name) + '</span>' + bearbHtml(e.id, 1) + '</button></div>';
+    + knopf + '</div><button type="button" class="aktedeckel" style="background:' + e.farbe + '" onclick="mappeOeffnen(\'' + esc(e.id) + '\')"><span class="etik">' + esc(e.name) + '</span>' + bearbHtml(e.id, 0) + '</button></div>';
 }
 function aktenHtml(blaetter, m) {
   var alle = alleEintraege(blaetter), L = aktenLage(m);

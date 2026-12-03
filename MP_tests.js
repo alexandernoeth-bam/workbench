@@ -2235,10 +2235,10 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(S.bearbHtml('p-terr', 3) === '', 'nie bearbeitet: keine Tabelle');
     /* Darstellung auf Deckel, Akte, hochkant */
     S.innerWidth = 2560; S.innerHeight = 1400; S.zeichne();
-    pruefe(/class="aktedeckel"[^>]*mappeOeffnen\('p-pv'\)"><span class="etik">[^<]*<\/span><span class="bearb">/.test(inhalt(sb)), 'Akte: Tabelle direkt unter dem Etikett');
+    pruefe(/class="aktedeckel"[^>]*mappeOeffnen\('p-pv'\)"><span class="etik">[^<]*<\/span><span class="bearb wachsend">/.test(inhalt(sb)), 'Akte: Tabelle direkt unter dem Etikett');
     S.innerWidth = 820; S.innerHeight = 1180; S.hochSeiteSetzen('mappen'); S.zeichne();
     const hk = inhalt(sb);
-    pruefe(/class="hakte"[^>]*><span class="etik">[^<]*<\/span><span class="bearb">/.test(hk), 'iPad hochkant: Akte ebenfalls mit Tabelle');
+    pruefe(/class="hakte"[^>]*><span class="etik">[^<]*<\/span><span class="bearb wachsend">/.test(hk), 'iPad hochkant: Akte ebenfalls mit Tabelle');
     pruefe(/<span class="bearb">/.test(S.pultStapelHtml(S.eintragVon(S.finde('projekte', 'p-pv')))), 'Pult (obenauf): Tabelle unter dem Etikett');
     pruefe(!/<div/.test(S.bearbHtml('p-pv', 3)), 'nur <span> (liegt in einem Knopf)');
     /* Abgleich: was CLIE neuer gestempelt hat, trägt dessen Tag ein */
@@ -2684,7 +2684,25 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.mp.saFilter = 'woche'; S.zeichne(); h = inhalt(sb);
     const tw = (h.match(/Trainingsbuch · alle Einheiten[\s\S]*?<\/table>/) || [''])[0];
     pruefe(/Heute/.test(tw) && !/>Alt</.test(tw), '„Diese Woche“: nur die Einheiten dieser Woche');
-    pruefe(/<title>Mappen 0\.27\.2<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.27\.2'/.test(SKRIPT), 'Fassung 0.27.2 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n49. Akten: Bearbeitet-Tabelle wächst nach unten (0.27.3)');
+  {
+    /* Fehlerart: auf der Akte steht immer nur eine Zeile (vier Tage), obwohl Platz ist; oder bei vielen
+       Tagen fallen die neuesten statt der ältesten heraus. */
+    const T = 86400000, basis = Date.now();
+    const b = bestand();
+    const tage = []; for (let i = 13; i >= 1; i--) { const d = new Date(basis - i * T); tage.push(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')); }
+    b.mappen = [{ id: 'mp-p-pv', art: 'projekt', projektId: 'p-pv', dokumente: [], bearbeitet: tage, geaendert: 5 }];
+    const sb = mitBestand(b), S = sb.S;
+    const alle = S.bearbeitTage('p-pv');
+    const h = S.bearbHtml('p-pv', 0);
+    const z = [...h.matchAll(/<span class="bz( bzu)?">([^<]*)<\/span>/g)].map(x => x[2]);
+    pruefe(/class="bearb wachsend"><span class="bkopf">Bearbeitet<\/span><span class="bwrap"><span class="bgitter">/.test(h), 'Akte: wachsende Tabelle');
+    pruefe(z.length === Math.ceil(alle.length / 4) * 4 && z.filter(x => x).length === alle.length && z[alle.length - 1] === S.kurzDatum(alle[alle.length - 1]) && z[0] === S.kurzDatum(alle[0]), 'so viele Zeilen wie Tage, der jüngste zuletzt, leere Felder nur in der letzten Zeile');
+    pruefe(/\.bearb\.wachsend \.bwrap\{display:flex;flex-direction:column;justify-content:flex-end;min-height:0;overflow:hidden/.test(QUELLE) && /\.bearb\.wachsend\{[^}]*flex:0 1 auto;min-height:0;overflow:hidden/.test(QUELLE), 'zu viele Zeilen: unten verankert, oben (die ältesten) abgeschnitten');
+    pruefe(/<title>Mappen 0\.27\.3<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.27\.3'/.test(SKRIPT), 'Fassung 0.27.3 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
