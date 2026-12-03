@@ -2534,7 +2534,95 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.zumRegal();
     S.innerWidth = 820; S.innerHeight = 1180; S.hochSeiteSetzen('mappen'); S.zumRegal();
     pruefe(/class="strahl"[\s\S]*Ende geplant|class="strahl"[\s\S]*Ende Carport/.test(inhalt(sb)), 'Jahresstrahl (hochkant): Fahne ebenso');
-    pruefe(/<title>Mappen 0\.26\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.26\.0'/.test(SKRIPT), 'Fassung 0.26.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n46. Sammlungen aus CLIE: Programm, Einträge, Today (0.27.0)');
+  {
+    /* Fehlerart: die verknüpfte Sammlung erscheint nicht oder an der falschen Mappe; Wochen/Position falsch;
+       Einträge werden in anderer Gestalt als in CLIE geschrieben (Zahlen als Text, unbekannte Felder weg,
+       Formeln gespeichert); Today zeigt fremde Einheiten oder das Ergebnis landet nicht im Datensatz;
+       CLIE-Daten (Sammlung selbst, fremde Sätze) werden beim Abgleich verändert. */
+    const h0 = isoHeute(), T = n => plus(h0, n);
+    const montag = (() => { const d = new Date(Number(h0.slice(0, 4)), Number(h0.slice(5, 7)) - 1, Number(h0.slice(8, 10))); const wt = d.getDay() || 7; return plus(h0, 1 - wt); })();
+    const b = bestand();
+    const felder = [{ id: 'dat', name: 'Datum', typ: 'datum', spalte: true, standard: 'heute' }, { id: 'sport', name: 'Sport', typ: 'auswahl', werte: ['Lauf', 'Rad'] },
+      { id: 'einheit', name: 'Einheit', typ: 'text', spalte: true }, { id: 'pmin', name: 'Plan Min', typ: 'zahl', summe: 'summe' }, { id: 'pkm', name: 'Plan km', typ: 'zahl' },
+      { id: 'imin', name: 'Ist Min', typ: 'zahl', summe: 'summe' }, { id: 'ikm', name: 'Ist km', typ: 'zahl' },
+      { id: 'ergebnis', name: 'Ergebnis', typ: 'auswahl', werte: ['geschafft', 'teilweise', 'ausgefallen'], spalte: true },
+      { id: 'gefuehl', name: 'Gefühl', typ: 'bewertung' }, { id: 'pace', name: 'Pace min/km', typ: 'formel', formel: '[Ist Min] / [Ist km]', dez: 2 }];
+    b.sammlungen = [{ id: 'sa-hm', name: 'Training HM 2027', art: 'training', felder, rollen: { datum: 'dat', sport: 'sport', einheit: 'einheit', pmin: 'pmin', pkm: 'pkm', imin: 'imin', ikm: 'ikm', ergebnis: 'ergebnis', wochenziel: 'wziel' },
+      werte: [{ id: 'wziel', name: 'Wochenziel', wert: 3, einheit: 'h' }], geaendert: 5 },
+      { id: 'sa-bud', name: 'Budget Carport', art: 'budget', felder: [{ id: 'posten', name: 'Posten', typ: 'text', spalte: true }, { id: 'plan', name: 'Plan', typ: 'betrag', spalte: true, summe: 'summe' }], geaendert: 5 },
+      { id: 'sa-vorl', name: 'Vorlage', art: 'frei', vorlage: true, felder: [], geaendert: 5 }];
+    b.datensaetze = [{ id: 'd1', sammlung: 'sa-hm', werte: { dat: plus(montag, -7), sport: 'Lauf', einheit: 'Locker', pmin: 30, pkm: 5, imin: 31, ikm: 5.2, ergebnis: 'geschafft' }, geaendert: 5 },
+      { id: 'd2', sammlung: 'sa-hm', werte: { dat: h0, sport: 'Lauf', einheit: 'Intervalle', pmin: 40, pkm: 7, fremd: 'bleibt' }, geaendert: 5 },
+      { id: 'd3', sammlung: 'sa-bud', werte: { posten: 'Holz', plan: 2400 }, geaendert: 5 }];
+    b.mappen = [{ id: 'mp-p-lauf', art: 'projekt', projektId: 'p-lauf', dokumente: [], sammlungId: 'sa-hm', geaendert: 5 }];
+    b.projekte.filter(p => p.id === 'p-lauf')[0].ende = '2027-06-20';
+    const sb = mitBestand(b), S = sb.S;
+    sb.S.sync.token = 't'; sb.S.sync.ablauf = Date.now() + 3600000;
+    S.innerWidth = 1600; S.innerHeight = 1000; S.zeichne();
+    pruefe(S.saAlle().map(x => x.id).join() === 'sa-bud,sa-hm', 'Auswahl: alle Sammlungen aus CLIE (nach Name), ohne Vorlagen');
+    S.mappeBearbeiten('p-pv');
+    pruefe(/id="fSammlung"[\s\S]*value="sa-hm"[^>]*>» Training HM 2027/.test(fenster(sb)), 'Mappe bearbeiten: Sammlung wählbar (Training mit »)');
+    S.fensterZu();
+    S.mappeOeffnen('p-lauf');
+    let h = inhalt(sb);
+    pruefe(/reiterWahl\('sammlung'\)/.test(h) && /Programm</.test(h), 'Trennblatt „Programm“ an der verknüpften Mappe');
+    S.mappeOeffnen('p-pv');
+    pruefe(!/reiterWahl\('sammlung'\)/.test(inhalt(sb)), 'Mappe ohne Sammlung: kein Trennblatt');
+    S.mappeOeffnen('p-lauf'); S.reiterWahl('sammlung'); h = inhalt(sb);
+    const pr = S.programmWochen(S.finde('projekte', 'p-lauf'), S.saFinden('sa-hm'));
+    pruefe(pr.wochen[0].mo === plus(montag, -7) && pr.nr === 2 && pr.wochen[pr.n - 1].mo <= '2027-06-20' && plus(pr.wochen[pr.n - 1].mo, 7) > '2027-06-20', 'Wochen vom ersten Eintrag bis zum Ende der Mappe; jetzt Woche 2');
+    pruefe(new RegExp('Woche 2 von ' + pr.n).test(h) && /class="pwk jetzt"/.test(h), '„Woche n von N“, laufende Woche markiert');
+    pruefe(/class="echip ok"[^>]*>\S+ 5,2 km ✓</.test(h) && /class="echip heute"[^>]*>\S+ 7 km</.test(h), 'Einheiten als Chips: Ist-km mit ✓, heute markiert, Plan-km wenn noch kein Ist');
+    pruefe(/noch nicht geplant/.test(h) && /weitere Wochen bis/.test(h), 'künftige Wochen leer „noch nicht geplant“, Rest zusammengefasst');
+    pruefe(/class="pdiag"[\s\S]*Wochenziel 3 h/.test(h) && /KW \d+: Ist 0,5 h von 0,5 h geplant · 5,2 km/.test(h), 'Diagramm Plan/Ist je Woche mit Wochenziel');
+    /* Eintrag anlegen */
+    S.satzFenster('sa-hm', '', T(2));
+    let f = fenster(sb);
+    pruefe(/id="saF_dat" type="date" value="/.test(f) && f.indexOf('value="' + T(2) + '"') > 0 && /id="saF_pace" type="text" readonly/.test(f) && /<option value="geschafft">✓ geschafft/.test(f), 'Dialog mit den Feldern der Sammlung, Datum vorbelegt, Formel nur zum Lesen');
+    sb.el('saF_dat').value = T(2); sb.el('saF_sport').value = 'Lauf'; sb.el('saF_einheit').value = '  Lang  '; sb.el('saF_pmin').value = '60'; sb.el('saF_pkm').value = '10,5';
+    sb.el('saF_imin').value = ''; sb.el('saF_ikm').value = ''; sb.el('saF_ergebnis').value = ''; sb.el('saF_gefuehl').value = '0';
+    S.satzOk('sa-hm', '');
+    const neu = S.liste('datensaetze').filter(d => d.werte && d.werte.einheit === 'Lang')[0];
+    pruefe(neu && neu.sammlung === 'sa-hm' && neu.werte.pmin === 60 && neu.werte.pkm === 10.5 && !('pace' in neu.werte) && !('imin' in neu.werte) && !('gefuehl' in neu.werte) && neu.angelegt && S.OFFEN['datensaetze|' + neu.id], 'neuer Eintrag in der Gestalt von CLIE (Zahlen als Zahl, Leeres weg, keine Formel)');
+    /* Eintrag ändern: fremde Felder bleiben */
+    S.satzFenster('sa-hm', 'd2');
+    sb.el('saF_imin').value = '42'; sb.el('saF_ikm').value = '7'; sb.el('saF_ergebnis').value = 'teilweise';
+    S.satzOk('sa-hm', 'd2');
+    const d2 = S.liste('datensaetze').filter(d => d.id === 'd2')[0];
+    pruefe(d2.werte.imin === 42 && d2.werte.ergebnis === 'teilweise' && d2.werte.fremd === 'bleibt' && d2.werte.einheit === 'Intervalle', 'Ändern: Werte gesetzt, unbekannte Felder bleiben');
+    pruefe(S.saWertText(S.saFinden('sa-hm'), d2, felder[9]) === '6,00', 'Formel „Pace“ wie in CLIE gerechnet');
+    /* Today */
+    S.zumRegal(); h = (inhalt(sb).match(/<section class="heute">[\s\S]*?<\/section>/) || [''])[0];
+    pruefe(/Erinnerungen \/ Deadlines …[\s\S]*<span class="rt" title="Training">»<\/span><span class="tt" onclick="satzFenster\('sa-hm','d2'\)">Intervalle · 7 km[\s\S]*Daran arbeite/.test(h), 'Today: Einheit des Tages unter Erinnerungen');
+    pruefe(/<button type="button" class="an" onclick="trainingErgebnis\('sa-hm','d2','teilweise'\)"/.test(h), 'Today: gesetztes Ergebnis markiert');
+    S.trainingErgebnis('sa-hm', 'd2', 'geschafft');
+    pruefe(S.liste('datensaetze').filter(d => d.id === 'd2')[0].werte.ergebnis === 'geschafft', '✓ in Today schreibt das Ergebnis in den Datensatz');
+    S.trainingErgebnis('sa-hm', 'd2', 'geschafft');
+    pruefe(!('ergebnis' in S.liste('datensaetze').filter(d => d.id === 'd2')[0].werte), 'nochmal ✓ nimmt es zurück');
+    S.mappeBearbeiten('p-lauf'); sb.el('fSammlung').value = ''; S.mappeOk('p-lauf');
+    pruefe(!S.mappeSatz('mp-p-lauf').sammlungId && !/trainingErgebnis/.test(inhalt(sb)), 'Verknüpfung lösen: Trennblatt und Today-Einheit weg, Daten bleiben');
+    pruefe(S.liste('datensaetze').length === 4, 'die Datensätze selbst bleiben');
+    S.mappeBearbeiten('p-lauf'); sb.el('fSammlung').value = 'sa-hm'; S.mappeOk('p-lauf');
+    /* andere Sammlung: Tabelle */
+    S.mappeBearbeiten('p-carport'); sb.el('fSammlung').value = 'sa-bud'; S.mappeOk('p-carport');
+    S.mappeOeffnen('p-carport'); S.reiterWahl('sammlung'); h = inhalt(sb);
+    pruefe(/<table class="satab">[\s\S]*Holz[\s\S]*2\.400 €[\s\S]*class="sum"/.test(h) && /＋ Eintrag/.test(h), 'andere Sammlung: Tabelle mit Summe, „＋ Eintrag“');
+    /* Löschen */
+    S.satzFenster('sa-bud', 'd3'); S.mp.satzLoeschen = 'd3'; S.satzFenster('sa-bud', 'd3');
+    pruefe(/Er verschwindet auch in CLIE/.test(fenster(sb)), 'Löschen fragt nach');
+    S.satzLoeschen('sa-bud', 'd3');
+    pruefe(!S.liste('datensaetze').some(d => d.id === 'd3') && S.STEINE.some(g => g.s === 'datensaetze' && g.id === 'd3'), 'gelöscht mit Grabstein');
+    /* Abgleich: Sammlungen unberührt, Datensätze kommen an */
+    sb.drive.datei = JSON.stringify(b);
+    const vorSam = JSON.stringify(b.sammlungen);
+    await fertig(sb.S.abgleichen());
+    const datei = JSON.parse(sb.drive.datei);
+    pruefe(JSON.stringify(datei.sammlungen) === vorSam && datei.datensaetze.some(d => d.id === neu.id && d.werte.pkm === 10.5) && !datei.datensaetze.some(d => d.id === 'd3'), 'Abgleich: Sammlungen unverändert, neue Einträge drin, gelöschte weg');
+    pruefe(/<title>Mappen 0\.27\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.27\.0'/.test(SKRIPT), 'Fassung 0.27.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
