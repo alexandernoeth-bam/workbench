@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.27.1</title>
+<title>Mappen 0.27.2</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -371,7 +371,9 @@ input.ntitel{width:100%;border:0;border-bottom:1px dashed #cfc5b2;background:tra
 .echip.weg{background:#f6dcd6;border-color:#c98a7a;color:#7a2a1a}
 .echip.heute{outline:2px solid #1f565f;outline-offset:1px}
 .pdiag{display:block;width:100%;max-width:640px;height:auto}
+.satabw{overflow-x:auto}
 .satab{width:100%;border-collapse:collapse;font-size:13.5px}
+.satab td{white-space:nowrap}
 .satab th{text-align:left;font:600 11px "Segoe UI",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--leise);border-bottom:1.5px solid var(--tinte);padding:4px 6px}
 .satab td{border-bottom:1px solid #e7dfcf;padding:5px 6px}
 .satab tr:not(.sum){cursor:pointer}.satab tr:not(.sum):hover td{background:#fffbe9}
@@ -689,7 +691,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.27.1';
+var APP_VERSION = '0.27.2';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -4233,15 +4235,23 @@ function sammlungBlattHtml(p) {
     if (!mp.progAlle && idx >= 0 && pr.wochen.length - 1 - idx > 3) { h += '<p class="hinweis2">… noch ' + (pr.wochen.length - 1 - idx - 3) + ' weitere Wochen bis ' + esc(kurzDatum(pr.ende)) + '</p>'; }
     var dia = programmDiagrammSvg(s, pr.wochen);
     if (dia) { h += '<div class="lbl">Stunden je Woche · Plan (hell) / Ist (dunkel)</div>' + dia; }
+    /* 0.27.2: das Trainingsbuch als Tabelle — jede Einheit sichtbar, Antippen öffnet sie zum Ändern */
+    var r = s.rollen || {}, woche = mp.saFilter === 'woche', mo = wocheMontag(isoDatum());
+    var spalten = [r.datum, r.einheit, r.pkm, r.ikm, r.imin, r.ergebnis].concat((s.felder || []).filter(function (f) { return f.typ === 'formel' || f.typ === 'bewertung'; }).map(function (f) { return f.id; }));
+    h += '<div class="lbl">Trainingsbuch · alle Einheiten</div>'
+      + '<div class="knopfreihe" style="margin:0 0 8px"><button type="button" class="knopf' + (woche ? ' voll' : '') + '" onclick="mp.saFilter=\'woche\';zeichne()">Diese Woche</button>'
+      + '<button type="button" class="knopf' + (woche ? '' : ' voll') + '" onclick="mp.saFilter=\'\';zeichne()">Alle</button></div>'
+      + sammlungTabelleHtml(s, spalten, woche ? function (d) { var t = saWert(s, d, 'datum'); return istDatum(t) && t >= mo && t <= tagePlus(mo, 6); } : null, true);
     return h;
   }
   return h + sammlungTabelleHtml(s);
 }
-function sammlungTabelleHtml(s) {
-  var felder = (s.felder || []).filter(function (f) { return f.spalte; });
+function sammlungTabelleHtml(s, spalten, filter, ohneNeu) {
+  var felder = Array.isArray(spalten) ? spalten.filter(function (id, i) { return id && spalten.indexOf(id) === i; }).map(function (id) { return saFeld(s, id); }).filter(function (f) { return f; })
+    : (s.felder || []).filter(function (f) { return f.spalte; });
   if (!felder.length) { felder = (s.felder || []).slice(0, 4); }
   var datumF = (s.felder || []).filter(function (f) { return f.typ === 'datum'; })[0];
-  var l = saSaetze(s).slice().sort(function (a, b) {
+  var l = saSaetze(s).filter(function (d) { return !filter || filter(d); }).sort(function (a, b) {
     var x = datumF ? String((a.werte || {})[datumF.id] || '') : '', y = datumF ? String((b.werte || {})[datumF.id] || '') : '';
     return x < y ? 1 : (x > y ? -1 : (Number(b.geaendert) || 0) - (Number(a.geaendert) || 0));
   });
@@ -4254,15 +4264,15 @@ function sammlungTabelleHtml(s) {
     return (f.summe === 'schnitt' ? 'Ø ' : '') + saZahlKurz(Math.round(r * 100) / 100);
   };
   var sum = felder.map(summe);
-  return '<div class="knopfreihe" style="margin:0 0 10px"><button type="button" class="knopf voll" onclick="satzFenster(\'' + esc(s.id) + '\',\'\')">＋ Eintrag</button></div>'
-    + '<table class="satab"><tr>' + felder.map(function (f) { return '<th>' + esc(f.name) + '</th>'; }).join('') + '</tr>'
+  return (ohneNeu ? '' : '<div class="knopfreihe" style="margin:0 0 10px"><button type="button" class="knopf voll" onclick="satzFenster(\'' + esc(s.id) + '\',\'\')">＋ Eintrag</button></div>')
+    + '<div class="satabw"><table class="satab"><tr>' + felder.map(function (f) { return '<th>' + esc(f.name) + '</th>'; }).join('') + '</tr>'
     + l.map(function (d) {
       return '<tr onclick="satzFenster(\'' + esc(s.id) + '\',\'' + esc(d.id) + '\')">' + felder.map(function (f) {
         return '<td' + (/zahl|betrag|formel/.test(f.typ) ? ' class="r"' : '') + '>' + esc(saWertText(s, d, f)) + '</td>';
       }).join('') + '</tr>';
     }).join('')
     + (sum.some(function (x) { return x; }) ? '<tr class="sum">' + sum.map(function (x) { return '<td class="r">' + esc(x) + '</td>'; }).join('') + '</tr>' : '')
-    + '</table>' + (l.length ? '' : '<p class="hinweis2">Noch keine Einträge.</p>');
+    + '</table></div>' + (l.length ? '' : '<p class="hinweis2">Noch keine Einträge.</p>');
 }
 /* ---- Eintrag anlegen und ändern (wie saEintrag… in CLIE) ---- */
 function satzFenster(sid, did, vorDatum) {

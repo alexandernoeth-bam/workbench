@@ -2657,7 +2657,34 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const ds = S.liste('datensaetze').filter(d => d.id === 'x2')[0];
     ds.werte.ikm = 4; S.mappeSatz('mp-p-lauf').bearbeitet = []; S.merken('datensaetze', ds);
     pruefe(JSON.stringify(S.mappeSatz('mp-p-lauf').bearbeitet) === JSON.stringify([h0]), 'ein Eintrag im verknüpften Trainingsbuch zählt als Bearbeitung der Mappe');
-    pruefe(/<title>Mappen 0\.27\.1<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.27\.1'/.test(SKRIPT), 'Fassung 0.27.1 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n48. Trainingsbuch als Tabelle im Programm (0.27.2)');
+  {
+    /* Fehlerart: im Programm sind nur Chips zu sehen — die einzelnen Einträge mit allen Werten fehlen
+       oder lassen sich nicht öffnen; der Filter „Diese Woche“ zeigt Fremdes. */
+    const h0 = isoHeute(), T = n => plus(h0, n);
+    const b = bestand();
+    b.sammlungen = [{ id: 'sa1', name: 'Training', art: 'training', felder: [{ id: 'dat', name: 'Datum', typ: 'datum', spalte: true }, { id: 'ein', name: 'Einheit', typ: 'text', spalte: true },
+      { id: 'pkm', name: 'Plan km', typ: 'zahl' }, { id: 'ikm', name: 'Ist km', typ: 'zahl' }, { id: 'imin', name: 'Ist Min', typ: 'zahl' }, { id: 'erg', name: 'Ergebnis', typ: 'auswahl', werte: ['geschafft'], spalte: true },
+      { id: 'pace', name: 'Pace', typ: 'formel', formel: '[Ist Min] / [Ist km]', dez: 2 }, { id: 'notiz', name: 'Notiz', typ: 'text' }],
+      rollen: { datum: 'dat', einheit: 'ein', pkm: 'pkm', ikm: 'ikm', imin: 'imin', ergebnis: 'erg' }, geaendert: 5 }];
+    b.datensaetze = [{ id: 'x1', sammlung: 'sa1', werte: { dat: T(-30), ein: 'Alt', ikm: 5, imin: 30, erg: 'geschafft' }, geaendert: 5 },
+                     { id: 'x2', sammlung: 'sa1', werte: { dat: h0, ein: 'Heute', pkm: 6, notiz: 'unsichtbar' }, geaendert: 5 }];
+    b.mappen = [{ id: 'mp-p-lauf', art: 'projekt', projektId: 'p-lauf', dokumente: [], sammlungId: 'sa1', geaendert: 5 }];
+    const sb = mitBestand(b), S = sb.S;
+    S.innerWidth = 1600; S.innerHeight = 1000;
+    S.mappeOeffnen('p-lauf'); S.reiterWahl('sammlung');
+    let h = inhalt(sb);
+    const tab = (h.match(/Trainingsbuch · alle Einheiten[\s\S]*?<\/table>/) || [''])[0];
+    const kopf = [...tab.matchAll(/<th>([^<]*)<\/th>/g)].map(x => x[1]).join('|');
+    pruefe(kopf === 'Datum|Einheit|Plan km|Ist km|Ist Min|Ergebnis|Pace', 'Spalten: Datum, Einheit, Plan/Ist km, Ist Min, Ergebnis, Formeln');
+    pruefe(/<tr onclick="satzFenster\('sa1','x2'\)">[\s\S]*Heute[\s\S]*<tr onclick="satzFenster\('sa1','x1'\)">[\s\S]*Alt[\s\S]*✓[\s\S]*6,00/.test(tab), 'alle Einheiten, die neueste oben, Ergebnis als ✓, Pace gerechnet; Zeile öffnet den Eintrag');
+    S.mp.saFilter = 'woche'; S.zeichne(); h = inhalt(sb);
+    const tw = (h.match(/Trainingsbuch · alle Einheiten[\s\S]*?<\/table>/) || [''])[0];
+    pruefe(/Heute/.test(tw) && !/>Alt</.test(tw), '„Diese Woche“: nur die Einheiten dieser Woche');
+    pruefe(/<title>Mappen 0\.27\.2<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.27\.2'/.test(SKRIPT), 'Fassung 0.27.2 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
