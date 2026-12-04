@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.34.1</title>
+<title>Mappen 0.35.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -327,6 +327,11 @@ main{max-width:900px;margin:0 auto;padding:20px 22px 40px}
 .teiler span{width:64px;height:6px;border-radius:3px;background:rgba(255,255,255,.55);box-shadow:0 0 0 1px rgba(0,0,0,.25)}
 .teiler:hover span{background:#fff}
 /* 0.33.0: Kategorie-Gruppen im To-Do „Heute“ */
+.tdweg{border:1px solid #cfc5b2;background:#fff;border-radius:50%;width:24px;height:24px;flex:0 0 24px;margin-left:6px;padding:0;font-size:12px;line-height:22px;color:var(--leise);cursor:pointer}
+.tdweg:hover{border-color:var(--tinte);color:var(--tinte)}
+.tz.tdvorbei .tt,.tz.tdvorbei .zeit{color:var(--leise);text-decoration:line-through}
+.tdausgeblendet{font-size:12.5px;color:var(--leise);margin:4px 12px 2px}
+.tdausgeblendet button{border:0;background:none;color:#1f565f;text-decoration:underline;cursor:pointer;padding:0;font-size:12.5px}
 .kfarbe{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;vertical-align:middle}
 .tz small.tzeit{font:12px "Segoe UI",sans-serif;color:var(--leise)}
 .schrank{background:linear-gradient(90deg,#6a4d33,#7a5a3c 8%,#7a5a3c 92%,#6a4d33);border-radius:6px;padding:10px 10px 12px;box-shadow:0 8px 18px rgba(0,0,0,.4),inset 0 0 0 2px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:7px;overflow-y:auto;min-height:0}
@@ -766,7 +771,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.34.1';
+var APP_VERSION = '0.35.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -3488,6 +3493,32 @@ function termineHeute(is) {
   var go = (KAL.tag === is ? KAL.liste : []).filter(terminPasst);
   return ol.concat(go).sort(function (a, b) { return (a.ganztags ? '' : a.zeit).localeCompare(b.ganztags ? '' : b.zeit); });
 }
+/* 0.35.0: vergangene Termine ausblenden (heute: Ende vorbei; ohne Ende Beginn + 1 Std.) und Termine per ✓ wegklicken
+   (auch ganztägige). Weggeklicktes merkt sich das Gerät je Tag (mappen-pult.tdWeg); ältere Tage fallen von selbst heraus. */
+function zeitMin(z) { var m = String(z || '').match(/^(\d{1,2}):(\d{2})/); return m ? Number(m[1]) * 60 + Number(m[2]) : null; }
+function terminVorbei(x, is, jetzt) {
+  if (!x || x.ganztags || is !== isoDatum()) { return false; }
+  var b = zeitMin(x.zeit), e = zeitMin(x.bis);
+  if (b === null) { return false; }
+  if (e === null || e < b) { e = b + 60; }
+  if (typeof jetzt !== 'number') { var d = new Date(); jetzt = d.getHours() * 60 + d.getMinutes(); }
+  return e <= jetzt;
+}
+function terminSchluessel(x) { return String(x.quelle || '') + '|' + String(x.id || ''); }
+function tdWegListe(is) { var w = pultLesen().tdWeg; return (w && typeof w === 'object' && Array.isArray(w[is])) ? w[is] : []; }
+function terminWeg(x, is) { return tdWegListe(is).indexOf(terminSchluessel(x)) >= 0; }
+function tdTerminWeg(quelle, id, zurueck) {
+  var is = tdTag(), v = pultLesen(), w = (v.tdWeg && typeof v.tdWeg === 'object') ? v.tdWeg : {}, heute = isoDatum(), k = String(quelle) + '|' + String(id);
+  Object.keys(w).forEach(function (t) { if (t < heute || !Array.isArray(w[t])) { delete w[t]; } });
+  var l = Array.isArray(w[is]) ? w[is] : [];
+  l = l.filter(function (x) { return x !== k; });
+  if (!zurueck) { l.push(k); }
+  if (l.length) { w[is] = l.slice(-200); } else { delete w[is]; }
+  v.tdWeg = w;
+  pultSchreiben(v);
+  zeichne();
+}
+function tdAlleUm() { var z = tdZustand(); z.alle = !z.alle; zeichne(); }
 /* Wie fuAm in CLIE: was ab diesem Tag in FU_VORLAUF Tagen fällig ist, heute auch Überschrittenes,
    montags zusätzlich alle späteren (Wochenblick) */
 function deadlinesHeute(is) {
@@ -3512,7 +3543,7 @@ var TD_SYM_DEADLINE = '<svg class="tdsym" viewBox="0 0 20 20" aria-label="Deadli
   + '<path d="M9 11L17.5 2.5M14 2.5h3.5V6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 var FU_VORLAUF = 3;
 function tdZustand() {
-  if (!mp.td || typeof mp.td !== 'object') { mp.td = { tag: '' }; }
+  if (!mp.td || typeof mp.td !== 'object') { mp.td = { tag: '', alle: false }; }
   return mp.td;
 }
 function tdTag() { var z = tdZustand(); return istDatum(z.tag) ? z.tag : isoDatum(); }
@@ -3527,24 +3558,39 @@ function heuteHtml() {
   /* 0.33.0: Today zeigt nur Termine (alle, ganztägige zuerst) und Deadlines — Aufgaben, Routinen und
      Trainingseinheiten stehen im To-Do („Heute“, nach Kategorien) */
   var is = tdTag(), d = ausIso(is), heute = is === isoDatum();
-  var t = termineHeute(is), ganz = t.filter(function (x) { return x.ganztags; }), zeit = t.filter(function (x) { return !x.ganztags; });
+  var alle = !!tdZustand().alle, t = termineHeute(is).map(function (x) {
+    return { x: x, weg: terminWeg(x, is), vorbei: terminVorbei(x, is) };
+  });
+  var versteckt = t.filter(function (e) { return e.weg || e.vorbei; }).length;
+  t = t.filter(function (e) { return alle || !(e.weg || e.vorbei); });
+  var ganz = t.filter(function (e) { return e.x.ganztags; }), zeit = t.filter(function (e) { return !e.x.ganztags; });
+  var knopf = function (e) {
+    var q = esc(e.x.quelle), id = esc(e.x.id);
+    return e.weg ? '<button type="button" class="tdweg zurueck" onclick="tdTerminWeg(\'' + q + '\',\'' + id + '\',true)" title="wieder zeigen" aria-label="wieder zeigen">↺</button>'
+      : '<button type="button" class="tdweg" onclick="tdTerminWeg(\'' + q + '\',\'' + id + '\')" title="für heute ausblenden" aria-label="ausblenden">✓</button>';
+  };
+  var klasse = function (e) { return (e.weg || e.vorbei) ? ' tdvorbei' : ''; };
   var h = '<div class="tdk"><span class="tdtab">Today</span></div>'
     + '<div class="tdd"><span class="tdz">' + d.getDate() + '</span><span class="tdw"><b>' + WOCHENTAGE[d.getDay()] + '</b><small>' + MONATE[d.getMonth()] + ' ' + d.getFullYear() + (heute ? ' · heute' : '') + '</small></span>'
     + '<span class="tdpf">' + (heute ? '' : '<button type="button" onclick="tdGehe(0)">Heute</button>')
     + '<button type="button" onclick="tdGehe(-1)" aria-label="Tag zurück">◀</button><button type="button" onclick="tdGehe(1)" aria-label="Tag vor">▶</button></span></div>';
-  var termine = ganz.map(function (x) {
-    return '<div class="tz tdz2">' + TD_SYM_KALENDER + '<span class="tt" onclick="terminFenster(\'' + x.quelle + '\',\'' + esc(x.id) + '\')">' + esc(x.titel) + '</span><small>ganztags</small></div>';
-  }).join('') + zeit.map(function (x) {
-    return '<div class="tz"><span class="zeit">' + esc(x.zeit) + '</span><span class="tt" onclick="terminFenster(\'' + x.quelle + '\',\'' + esc(x.id) + '\')">' + esc(x.titel) + '</span>'
-      + '<small>' + esc(x.quelle === 'outlook' ? 'Outlook' : (x.kalName || 'Google')) + '</small></div>';
+  var termine = ganz.map(function (e) {
+    var x = e.x;
+    return '<div class="tz tdz2' + klasse(e) + '">' + TD_SYM_KALENDER + '<span class="tt" onclick="terminFenster(\'' + x.quelle + '\',\'' + esc(x.id) + '\')">' + esc(x.titel) + '</span><small>ganztags</small>' + knopf(e) + '</div>';
+  }).join('') + zeit.map(function (e) {
+    var x = e.x;
+    return '<div class="tz' + klasse(e) + '"><span class="zeit">' + esc(x.zeit) + '</span><span class="tt" onclick="terminFenster(\'' + x.quelle + '\',\'' + esc(x.id) + '\')">' + esc(x.titel) + '</span>'
+      + '<small>' + esc(x.quelle === 'outlook' ? 'Outlook' : (x.kalName || 'Google')) + '</small>' + knopf(e) + '</div>';
   }).join('');
+  var wegZeile = versteckt ? '<p class="tdausgeblendet">' + (alle ? 'alle Termine zu sehen · <button type="button" onclick="tdAlleUm()">Vergangene und Weggeklickte ausblenden</button>'
+    : versteckt + ' ausgeblendet · <button type="button" onclick="tdAlleUm()">zeigen</button>') + '</p>' : '';
   var dls = deadlinesHeute(is).map(function (x) {
     var a = x.aufgabeId ? finde('aufgaben', x.aufgabeId) : null;
     var ruf = a ? 'aufgabeFenster(\'\',\'' + esc(a.id) + '\')' : 'deadlineFenster(\'' + esc(x.id) + '\')';
     return '<div class="tz tdz2">' + TD_SYM_DEADLINE + '<span class="tt" onclick="' + ruf + '">' + esc(x.titel || (a ? a.titel : '') || '') + '</span>'
       + '<small class="bis' + (x.datum < isoDatum() ? ' ue' : '') + '">bis ' + esc(kurzDatum(x.datum)) + '</small></div>';
   }).join('');
-  h += '<div class="tdbal">Termine</div>' + (termine || '<p class="hinweis2">Keine Termine an diesem Tag.</p>');
+  h += '<div class="tdbal">Termine</div>' + (termine || (versteckt ? '' : '<p class="hinweis2">Keine Termine an diesem Tag.</p>')) + wegZeile;
   h += '<div class="tdbal">Deadlines</div>' + (dls || '<p class="hinweis2">Keine Deadlines.</p>');
   var ue = heute ? ueberfaelligeAufgaben().length : 0;
   if (ue) { h += '<p class="hinweis2 ue">' + ue + (ue === 1 ? ' überfällige Aufgabe steht' : ' überfällige Aufgaben stehen') + ' im To-Do</p>'; }

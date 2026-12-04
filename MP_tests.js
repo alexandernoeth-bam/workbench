@@ -995,7 +995,8 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.S.innerWidth = 820; sb.S.innerHeight = 1180; sb.S.zeichne();
     pruefe(!/class="tisch/.test(inhalt(sb)) && /class="hoch /.test(inhalt(sb)), 'hochkant: kein Schreibtisch (seit 0.21.0 zwei Seiten)');
     sb.S.innerWidth = 1600; sb.S.innerHeight = 900; sb.S.zeichne();
-    /* Heute — seit 0.33.0 nur Termine (alle sichtbar) und Deadlines */
+    /* Heute — seit 0.33.0 nur Termine und Deadlines; seit 0.35.0 Vergangenes ausgeblendet — hier alle zeigen (unabhängig von der Uhrzeit) */
+    sb.S.tdZustand().alle = true; sb.S.zeichne();
     const heute = (inhalt(sb).match(/<section class="heute">[\s\S]*?<\/section>/) || [''])[0];
     pruefe(/Jour fixe QM/.test(heute) && !/>Morgen</.test(heute), 'Heute: die Outlook-Termine von heute, nicht die von morgen');
     pruefe(!/Heute geplant/.test(heute) && !/Liegengeblieben/.test(heute) && /1 überfällige Aufgabe steht im To-Do/.test(heute) && !/Heute erledigt/.test(heute), 'Heute: keine Aufgaben (seit 0.33.0 im To-Do); Liegengebliebenes nur als Hinweis');
@@ -1087,6 +1088,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.S.filterSetzen('alle');
     pruefe(sb.S.aktenIds()[2] === 'p-lauf', 'und „Alle“ behält die gewählte');
     /* Heute: Termine öffnen; Routinen seit 0.33.0 im To-Do */
+    sb.S.tdZustand().alle = true; sb.S.zeichne();
     h = inhalt(sb);
     const heute = (h.match(/<section class="heute">[\s\S]*?<\/section>/) || [''])[0];
     pruefe(/terminFenster\('outlook','ol1'\)/.test(heute), 'Outlook-Termin lässt sich öffnen');
@@ -2290,7 +2292,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
                    { id: 'fuF', titel: 'Diensthandy zurück', datum: plus(h0, -3), status: 'offen', geaendert: 10 },
                    { id: 'fuW', titel: 'Weit weg', datum: plus(h0, 20), status: 'offen', geaendert: 10 }];
     const sb = mitBestand(b), S = sb.S;
-    S.innerWidth = 1600; S.innerHeight = 900; S.zeichne();
+    S.innerWidth = 1600; S.innerHeight = 900; S.tdZustand().alle = true; S.zeichne();
     const heute = () => (inhalt(sb).match(/<section class="heute">[\s\S]*?<\/section>/) || [''])[0];
     let h = heute();
     pruefe(/<span class="tdtab">Today<\/span>/.test(h) && new RegExp('<span class="tdz">' + Number(h0.slice(8, 10)) + '</span>').test(h) && /· heute<\/small>/.test(h), 'Kalenderblatt: „Today“, große Tageszahl, Wochentag, „· heute“');
@@ -2955,7 +2957,44 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const m = QUELLE.match(/@media \(max-width:(\d+)px\)\{\.afzwei\{grid-template-columns:1fr\}\}/);
     pruefe(m && Number(m[1]) < 768, 'untereinander erst unter der iPad-Breite (hier: unter ' + (m ? Number(m[1]) + 1 : '?') + ' px)');
     pruefe(/\.afzwei\{display:grid;grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)/.test(QUELLE), 'sonst zwei gleich breite Spalten');
-    pruefe(/<title>Mappen 0\.34\.1<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.34\.1'/.test(SKRIPT), 'Fassung 0.34.1 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n59. Today: vergangene Termine ausblenden, Termine wegklicken (0.35.0)');
+  {
+    /* Fehlerart: Vergangenes bleibt stehen oder Kommendes verschwindet (Ende/ohne Ende falsch gerechnet);
+       Wegklicken wirkt nicht bei ganztägigen oder bei Google; Weggeklicktes kommt nicht zurück oder
+       gilt für andere Tage; die Liste wächst ewig. */
+    const h0 = isoHeute();
+    const b = bestand();
+    b.outlooktermine = [{ id: 'o-ganz', titel: 'ITC vor Ort', datum: h0, ganztags: true, kontext: 'beruflich' },
+                        { id: 'o-frueh', titel: 'Frühbesprechung', datum: h0, zeit: '00:00', bis: '00:01', kontext: 'beruflich' },
+                        { id: 'o-spaet', titel: 'Spätrunde', datum: h0, zeit: '23:58', bis: '23:59', kontext: 'beruflich' }];
+    const sb = mitBestand(b), S = sb.S;
+    pruefe(S.terminVorbei({ zeit: '09:00', bis: '10:00' }, h0, 600) && !S.terminVorbei({ zeit: '09:00', bis: '10:00' }, h0, 599), 'vorbei ab dem Ende');
+    pruefe(S.terminVorbei({ zeit: '09:00', bis: '' }, h0, 600) && !S.terminVorbei({ zeit: '09:00', bis: '' }, h0, 599), 'ohne Ende: Beginn + 1 Std.');
+    pruefe(!S.terminVorbei({ ganztags: true }, h0, 1439) && !S.terminVorbei({ zeit: '09:00', bis: '10:00' }, plus(h0, -1), 1439), 'ganztägig und andere Tage: nie automatisch weg');
+    S.innerWidth = 1600; S.innerHeight = 1000; S.zeichne();
+    const heute = () => (inhalt(sb).match(/<section class="heute">[\s\S]*?<\/section>/) || [''])[0];
+    let h = heute();
+    pruefe(!/Frühbesprechung/.test(h) && /Spätrunde/.test(h) && /ITC vor Ort/.test(h) && /1 ausgeblendet · <button type="button" onclick="tdAlleUm\(\)">zeigen/.test(h), 'Vergangenes ausgeblendet, Hinweis „1 ausgeblendet · zeigen“');
+    pruefe(/ITC vor Ort<\/span><small>ganztags<\/small><button type="button" class="tdweg" onclick="tdTerminWeg\('outlook','o-ganz'\)"/.test(h), '✓ auch an ganztägigen Terminen');
+    S.tdTerminWeg('outlook', 'o-ganz');
+    h = heute();
+    pruefe(!/ITC vor Ort/.test(h) && /2 ausgeblendet/.test(h) && JSON.parse(S.localStorage.getItem('mappen-pult')).tdWeg[h0].join() === 'outlook|o-ganz', 'weggeklickt: verschwindet, auf dem Gerät für diesen Tag gemerkt');
+    S.tdTerminWeg('google', 'ev9');
+    pruefe(S.terminWeg({ quelle: 'google', id: 'ev9' }, h0) && !S.terminWeg({ quelle: 'outlook', id: 'ev9' }, h0), 'Google genauso, nach Quelle getrennt');
+    S.tdGehe(1);
+    pruefe(/ITC/.test(heute()) === false || !S.terminWeg({ quelle: 'outlook', id: 'o-ganz' }, S.tdTag()), 'anderer Tag: Weggeklicktes von heute gilt dort nicht');
+    S.tdGehe(0);
+    S.tdAlleUm(); h = heute();
+    pruefe(/class="tz tdz2 tdvorbei"[\s\S]*ITC vor Ort[\s\S]*class="tdweg zurueck" onclick="tdTerminWeg\('outlook','o-ganz',true\)"/.test(h) && /class="tz tdvorbei"><span class="zeit">00:00/.test(h) && /ausblenden<\/button>/.test(h), '„zeigen“: alles da, Vergangenes durchgestrichen, ↺ holt Weggeklicktes zurück');
+    S.tdTerminWeg('outlook', 'o-ganz', true);
+    pruefe(!S.terminWeg({ quelle: 'outlook', id: 'o-ganz' }, h0), '↺: wieder da');
+    const v = JSON.parse(S.localStorage.getItem('mappen-pult')); v.tdWeg['2000-01-01'] = ['outlook|alt']; S.localStorage.setItem('mappen-pult', JSON.stringify(v));
+    S.tdTerminWeg('outlook', 'o-spaet');
+    pruefe(!('2000-01-01' in JSON.parse(S.localStorage.getItem('mappen-pult')).tdWeg), 'ältere Tage fallen von selbst heraus');
+    pruefe(/<title>Mappen 0\.35\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.35\.0'/.test(SKRIPT), 'Fassung 0.35.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
