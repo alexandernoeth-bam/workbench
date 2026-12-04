@@ -1494,11 +1494,11 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/<button type="button" class="t\d"[^>]*reiterWahl\('notizen'\)">Notizen<\/button>/.test(h), 'Projektmappe hat das Trennblatt „Notizen“');
     pruefe(/reiterWahl\('notizen'\)"><span class="ord"><\/span><span><b>Angebote vergleichen<\/b><small>3 Zeilen · auch in CLIE \(Memo Pad\) · 1 Zettel/.test(h) && !/class="notizen"/.test(h), 'Deckblatt: Verweis mit erster Zeile statt der Zettel selbst');
     sb.S.reiterWahl('notizen'); h = inhalt(sb);
-    pruefe(/<div class="edz" onclick="schreibenAn\('projekt','p-pv',0\)"><div class="mdp">Angebote vergleichen<\/div><\/div><div class="edz" onclick="schreibenAn\('projekt','p-pv',1\)"><div class="mdp">siehe <span class="vw" onclick="event\.stopPropagation\(\);mappeOeffnen\('p-carport'\)">◎ Carport<\/span> und <a href="https:\/\/example\.org\/datenblatt"/.test(h), 'Seite: Text aus CLIE, jede Zeile antippbar, Verweis als Name (öffnet die Mappe), Link klickbar');
+    pruefe(/class="edauf"><button type="button" class="knopf" onclick="schreibenAn\('projekt','p-pv'\)">✎ Bearbeiten<\/button>[\s\S]*ondblclick="schreibenAn\('projekt','p-pv'\)"><div class="mdp">Angebote vergleichen<\/div><div class="mdp">siehe <span class="vw" onclick="event\.stopPropagation\(\);mappeOeffnen\('p-carport'\)">◎ Carport<\/span> und <a href="https:\/\/example\.org\/datenblatt"/.test(h), 'Seite: Text aus CLIE, „✎ Bearbeiten“ (seit 0.34.0 ganzes Dokument), Verweis als Name (öffnet die Mappe), Link klickbar');
     pruefe(/Alter Zettel/.test(h) && /class="notizen"/.test(h), 'alte Zettel-Notizen bleiben sichtbar');
-    sb.S.schreibenAn('projekt', 'p-pv', 0); sb.S.edKnopf('roh');
-    pruefe(/data-modus="schreiben"/.test(inhalt(sb)) && /\[\[projekt:p-carport\|Carport\]\]/.test(sb.el('mdEd').innerHTML) && !sb.S.mp.fenster, 'Schreiben auf der Seite (kein Dialog), als MD mit dem Rohtext samt Verweis');
-    sb.el('fSeite').value = pv.flaeche + '\nNeu aus Mappen';
+    sb.S.schreibenAn('projekt', 'p-pv');
+    pruefe(/data-modus="schreiben"/.test(inhalt(sb)) && /\[\[projekt:p-carport\|Carport\]\]/.test(sb.el('edDoc').value) && !sb.S.mp.fenster, 'Schreiben auf der Seite (kein Dialog), als MD mit dem Rohtext samt Verweis');
+    sb.el('edDoc').value = pv.flaeche + '\nNeu aus Mappen';
     sb.S.schreibenEnde();
     const p2 = sb.S.finde('projekte', 'p-pv');
     pruefe(p2.flaeche.indexOf('[[projekt:p-carport|Carport]]') > 0 && /Neu aus Mappen$/.test(p2.flaeche) && sb.S.OFFEN['projekte|p-pv'], 'gespeichert im Projekt (flaeche) — Verweise unverändert, zum Abgleich vorgemerkt');
@@ -1608,21 +1608,21 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/blockWahl\('g2'\)/.test(sb.el('blockListe').innerHTML) && !/blockWahl\('g1'\)/.test(sb.el('blockListe').innerHTML) && inhalt(sb) === vorher, 'Suche in Titel und Text — nur die Liste wird neu gefüllt');
     sb.S.blockSuchen('');
     /* Bearbeiten */
-    sb.S.schreibenAn('notiz', 'g1', 0); sb.S.edKnopf('roh');
-    pruefe(/<input id="nTitel"[^>]*value="Fragen an den Steuerberater"/.test(inhalt(sb)) && /<select onchange="edSpeichern\(\)" id="nBereich">/.test(inhalt(sb)) && /\[\[projekt:p-pv\|PV\]\]/.test(sb.el('mdEd').innerHTML) && !sb.S.mp.fenster, 'Schreiben auf der Seite: Titel, Bereich, Text (als MD mit Rohtext)');
+    sb.S.schreibenAn('notiz', 'g1');
+    pruefe(/<input id="nTitel"[^>]*value="Fragen an den Steuerberater"/.test(inhalt(sb)) && /<select onchange="edSpeichern\(\)" id="nBereich">/.test(inhalt(sb)) && /\[\[projekt:p-pv\|PV\]\]/.test(sb.el('edDoc').value) && !sb.S.mp.fenster, 'Schreiben auf der Seite: Titel, Bereich, Text (als MD mit Rohtext)');
     sb.el('nTitel').value = 'Fragen an den Steuerberater'; sb.el('nBereich').value = 'kb-gesundheit';
-    sb.el('fSeite').value = 'Abschreibung PV\nsiehe [[projekt:p-pv|PV]]\nArbeitszimmer';
+    sb.el('edDoc').value = 'Abschreibung PV\nsiehe [[projekt:p-pv|PV]]\nArbeitszimmer';
     sb.S.schreibenEnde();
     const g1 = sb.S.finde('gedanken', 'g1');
     pruefe(/Arbeitszimmer$/.test(g1.text) && g1.ordnung === 40 && g1.stern === true && g1.bereich === 'kb-gesundheit' && g1.kontext === 'privat' && sb.S.OFFEN['gedanken|g1'], 'gespeichert — ordnung, stern, Bereich bleiben; zum Abgleich vorgemerkt');
     const g3 = sb.S.finde('gedanken', 'g3'); g3.bereich = 'kb-unbekannt';
     sb.el('nBereich').value = undefined; sb.el('nTitel').value = undefined;
-    sb.S.blockWahl('g3'); sb.S.schreibenAn('notiz', 'g3', 0); sb.S.edKnopf('roh'); sb.el('fSeite').value = g3.text + '\n[] Sonnencreme';
+    sb.S.blockWahl('g3'); sb.S.schreibenAn('notiz', 'g3'); sb.el('edDoc').value = g3.text + '\n[] Sonnencreme';
     sb.S.schreibenEnde();
     pruefe(g3.bereich === 'kb-unbekannt' && /Sonnencreme$/.test(g3.text), 'ein Bereich, den Mappen nicht kennt, bleibt beim Bearbeiten');
     /* Neu */
-    sb.S.notizNeu(); sb.S.edKnopf('roh');
-    sb.el('nTitel').value = 'Ideen Garten 2027'; sb.el('nBereich').value = 'kb-haus'; sb.el('fSeite').value = 'Hochbeet';
+    sb.S.notizNeu();
+    sb.el('nTitel').value = 'Ideen Garten 2027'; sb.el('nBereich').value = 'kb-haus'; sb.el('edDoc').value = 'Hochbeet';
     sb.S.schreibenEnde();
     const neu = sb.S.liste('gedanken').filter(g => g.titel === 'Ideen Garten 2027')[0];
     pruefe(neu && neu.text === 'Hochbeet' && neu.kontext === 'privat' && neu.bereich === 'kb-haus' && neu.ordnung === 50 && neu.geaendert && sb.S.mp.blockId === neu.id, 'neue Notiz in CLIE-Gestalt (titel, text, kontext, bereich, ordnung) und gleich gewählt');
@@ -1705,77 +1705,78 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
   }
 
   /* ============================================================ */
-  console.log('\n32. Markdown-Editor (0.15.0)');
+  console.log('\n32. Markdown-Editor — das ganze Dokument (seit 0.34.0)');
   {
-    /* Fehlerart: der Editor verändert Zeilen, die man nicht angefasst hat (Marken ⟦…⟧, Einzug,
-       Verweise); Enter setzt Listen falsch fort oder beendet sie nicht; Backspace verliert Text;
-       Tabellen zerfallen; Rückgängig fehlt; MD-Umschalten verliert Text; ein Abgleich im
-       Hintergrund (zeichne) überschreibt das offene Fenster und damit Getipptes. */
+    /* Fehlerart: der Editor verändert Zeilen, die man nicht angefasst hat (Marken ⟦…⟧, Einzug, Verweise);
+       Enter setzt Listen falsch fort oder beendet sie nicht; Knöpfe wirken nur auf eine Zeile statt auf die
+       Markierung; „Fertig“ fehlt in der Leiste; ein Abgleich (zeichne) überschreibt Getipptes. */
     const b = bestand();
     const txt = ['## Offen', '[] eins ⟦m1234⟧', '  - eingerückt', '3. drei', '| a | b |', '|---|---|', '| 1 | 2 |', 'siehe [[projekt:p-carport|Carport]]'].join('\n');
     b.projekte.filter(p => p.id === 'p-pv')[0].flaeche = txt;
     const sb = mitBestand(b);
-    const S = sb.S, ein = () => sb.el('edIn');
+    const S = sb.S, ed = () => sb.el('edDoc');
     const taste = (key, x) => S.edTaste(Object.assign({ key, preventDefault() {} }, x || {}));
-    const tippen = (v, pos) => { ein().value = v; ein().selectionStart = ein().selectionEnd = (pos === undefined ? v.length : pos); };
+    const setze = (v, a, e) => { ed().value = v; ed().selectionStart = a === undefined ? v.length : a; ed().selectionEnd = e === undefined ? ed().selectionStart : e; };
     S.innerWidth = 820; S.innerHeight = 1180;
     S.mappeOeffnen('p-pv', 'notizen');
-    S.schreibenAn('projekt', 'p-pv', -1); S.edZeichnen(-1);
-    let ed = sb.el('mdEd').innerHTML;
-    pruefe(/id="edLeiste"/.test(inhalt(sb)) && /<div class="edz" onclick="edGehe\(0\)"><div class="mdh2">Offen<\/div>/.test(ed) && !/id="edIn"/.test(ed), 'Editor: Leiste, alle Zeilen gesetzt, noch keine im Schreibmodus');
-    pruefe(/onclick="edGehe\(4\)"><div class="mdtab">/.test(ed) && !/edGehe\(5\)/.test(ed), 'Tabelle ist ein Block');
+    pruefe(/✎ Bearbeiten/.test(inhalt(sb)) && !/id="edDoc"/.test(inhalt(sb)), 'Lesen: gesetzt, mit „✎ Bearbeiten“');
+    S.schreibenAn('projekt', 'p-pv');
+    const h = inhalt(sb);
+    pruefe(/<div class="edleiste" id="edLeiste">[\s\S]*class="edfertig"[^>]*onclick="schreibenEnde\(\)">Fertig<\/button><\/div><textarea id="edDoc"/.test(h), 'Bearbeiten: Leiste mit „Fertig“ direkt über dem Feld');
+    pruefe(ed().value === txt && !/edKnopf\('roh'\)/.test(h) && !/class="edz/.test(h), 'ein Feld mit dem ganzen Text als Markdown (kein Zeilen-Editor, kein MD-Umschalter)');
     S.fensterAuf('<p>x</p>'); sb.el('fenster').innerHTML += '<!--getippt-->'; S.zeichne();
     pruefe(/<!--getippt-->/.test(fenster(sb)), 'zeichne() im Hintergrund schreibt ein offenes Fenster nicht neu');
     S.fensterZu();
-    S.edGehe(1);
-    pruefe(/<div class="edz cur" title="\[\]"><textarea id="edIn"[^>]*>\[\] eins ⟦m1234⟧<\/textarea>/.test(sb.el('mdEd').innerHTML), 'Zeile antippen: nur sie zeigt ihre Zeichen');
-    tippen('[] eins ⟦m1234⟧'); taste('Enter');
-    pruefe(S.ED.z[2] === '[] ' && S.ED.cur === 2, 'Enter in Kästchen-Zeile: neues Kästchen');
-    tippen('[] '); taste('Enter');
-    pruefe(S.ED.z[2] === '' && S.ED.cur === 2, 'Enter in leerer Kästchen-Zeile: Liste endet');
-    tippen('zweiter Teil', 0); taste('Backspace');
-    pruefe(S.ED.z[1] === '[] eins ⟦m1234⟧zweiter Teil' && S.ED.cur === 1, 'Backspace am Zeilenanfang fügt an die Zeile davor');
-    tippen('[] eins ⟦m1234⟧ zweiter Teil', 15); taste('Enter');
-    pruefe(S.ED.z[1] === '[] eins ⟦m1234⟧' && S.ED.z[2] === '[]  zweiter Teil', 'Enter mitten in der Zeile teilt sie, das Kästchen geht mit');
-    tippen('[]  zweiter Teil', 0); taste('Backspace');
-    pruefe(S.ED.z[2] === ' zweiter Teil', 'Backspace vor einem Kästchen nimmt erst das Zeichen weg');
-    S.edGehe(S.ED.z.indexOf('| a | b |'));
-    pruefe(/class="edtab"[^>]*>\| a \| b \|\n\|---\|---\|\n\| 1 \| 2 \|<\/textarea>/.test(sb.el('mdEd').innerHTML), 'Tabelle als Ganzes im Eingabefeld');
-    tippen('| a | b |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |'); S.edGehe(0);
-    pruefe(S.ED.z.indexOf('| 3 | 4 |') === S.ED.z.indexOf('| 1 | 2 |') + 1, 'neue Tabellenzeile bleibt im Block');
-    const n3 = S.ED.z.indexOf('3. drei');
-    S.edGehe(n3); tippen('3. drei'); taste('Enter');
-    pruefe(S.ED.z[n3 + 1] === '4. ' && S.ED.cur === n3 + 1, 'Nummerierung zählt weiter');
-    tippen('4. vier'); taste('Tab');
-    pruefe(S.ED.z[n3 + 1] === '  4. vier', 'Tab rückt ein');
-    S.edKnopf('kasten');
-    pruefe(S.ED.z[n3 + 1] === '  [] vier', '☐ macht die Zeile zum Kästchen (Einzug bleibt)');
-    S.edKnopf('kasten');
-    pruefe(S.ED.z[n3 + 1] === '  vier', '☐ noch einmal: wieder normale Zeile');
-    S.edKnopf('h');
-    pruefe(S.ED.z[n3 + 1] === '  ## vier' && /class="edh2"/.test(sb.el('mdEd').innerHTML), 'H: Überschrift, im Eingabefeld schon groß');
-    tippen('Wort fett', 5); ein().selectionEnd = 9; S.edKnopf('fett');
-    pruefe(S.ED.z[n3 + 1] === 'Wort **fett**', 'B um die Auswahl');
-    S.edKnopf('zurueck');
-    pruefe(S.ED.z[n3 + 1] === '  ## vier', 'Rückgängig');
-    S.edKnopf('vor');
-    pruefe(S.ED.z[n3 + 1] === 'Wort **fett**', 'Wiederholen');
-    S.edKnopf('verweis');
-    pruefe(/edVerweis\('p-carport'\)/.test(sb.el('mdEd').innerHTML), '◎ bietet die Mappen an');
+    /* Enter setzt Listen fort */
+    let v = '[] eins\nweiter';
+    setze(v, 7); taste('Enter');
+    pruefe(ed().value === '[] eins\n[] \nweiter', 'Enter in Kästchen-Zeile: neues Kästchen');
+    setze('[] eins\n[] \nweiter', 11); taste('Enter');
+    pruefe(ed().value === '[] eins\n\nweiter', 'Enter in leerer Kästchen-Zeile: Liste endet');
+    setze('3. drei', 7); taste('Enter');
+    pruefe(ed().value === '3. drei\n4. ', 'Nummerierung zählt weiter');
+    setze('  - eingerückt', 14); taste('Enter');
+    pruefe(ed().value === '  - eingerückt\n  - ', 'Einzug bleibt beim Fortsetzen');
+    setze('normal', 6); let halt = false; S.edTaste({ key: 'Enter', preventDefault() { halt = true; } });
+    pruefe(!halt && ed().value === 'normal', 'normale Zeile: Enter macht der Browser selbst');
+    /* Knöpfe auf die Markierung */
+    setze('Socken\nHemden\n\nHosen', 0, 19); S.edKnopf('kasten');
+    pruefe(ed().value === '[] Socken\n[] Hemden\n\n[] Hosen', '☐ auf alle markierten Zeilen (Leerzeile bleibt leer)');
+    setze(ed().value, 0, ed().value.length); S.edKnopf('kasten');
+    pruefe(ed().value === 'Socken\nHemden\n\nHosen', '☐ noch einmal: wieder normale Zeilen');
+    setze('[] a\n- b\nc', 0, 10); S.edKnopf('zahl');
+    pruefe(ed().value === '1. a\n2. b\n3. c', '1. nummeriert die markierten Zeilen durch (andere Zeichen weichen)');
+    setze('Titel\nText', 2); S.edKnopf('h');
+    pruefe(ed().value === '## Titel\nText', 'H: nur die Zeile mit dem Cursor');
+    setze('a\nb', 0, 3); S.edKnopf('ein');
+    pruefe(ed().value === '  a\n  b', '⇥ rückt alle markierten Zeilen ein');
+    setze(ed().value, 0, ed().value.length); taste('Tab', { shiftKey: true });
+    pruefe(ed().value === 'a\nb', 'Umschalt+Tab rückt aus');
+    setze('Wort fett', 5, 9); S.edKnopf('fett');
+    pruefe(ed().value === 'Wort **fett**', 'B um die Auswahl');
+    setze('ab', 1); S.edKnopf('durch');
+    pruefe(ed().value === 'a~~~~b', 'S ohne Auswahl: Paar eingesetzt');
+    setze('Seite', 0, 5); S.edKnopf('link');
+    pruefe(ed().value === '[Seite](https://)', '🔗 macht einen Link');
+    setze('vorher\nnachher', 3); S.edKnopf('tabelle');
+    pruefe(ed().value === 'vorher\n\n| Spalte 1 | Spalte 2 |\n|---|---|\n|  |  |\n\nnachher', '⊞ fügt nach der Zeile eine Tabelle ein (mit Leerzeile davor)');
+    setze('siehe ', 6); S.edKnopf('verweis');
+    pruefe(/edVerweis\('p-carport'\)/.test(fenster(sb)), '◎ bietet die Mappen an');
     S.edVerweis('p-carport');
-    pruefe(S.ED.z[n3 + 1] === 'Wort **fett** [[projekt:p-carport|Carport & Pflaster]]', '… und fügt [[projekt:id|Name]] ein');
-    const vorRoh = S.edText();
-    S.edKnopf('roh');
-    pruefe(/<textarea id="fSeite"[^>]*>## Offen\n/.test(sb.el('mdEd').innerHTML), 'MD: der ganze Rohtext');
-    sb.el('fSeite').value = vorRoh; S.edKnopf('roh');
-    pruefe(S.edText() === vorRoh && !S.ED.roh, 'MD hin und zurück verliert nichts');
+    pruefe(ed().value === 'siehe [[projekt:p-carport|Carport & Pflaster]]' && !S.mp.fenster, '… und fügt [[projekt:id|Name]] an der Cursorstelle ein');
+    /* Speichern */
+    setze(txt + '\nNeue Zeile');
+    S.edGetippt();
+    pruefe(/speichert/.test(sb.el('edStand').textContent), 'beim Tippen: „speichert …“');
+    S.zeichne();
+    pruefe(S.SCHREIBT && S.edText() === txt + '\nNeue Zeile', 'ein Abgleich (zeichne) verliert nichts');
     S.schreibenEnde();
-    const f = S.finde('projekte', 'p-pv').flaeche.split('\n');
-    pruefe(f[0] === '## Offen' && f[1] === '[] eins ⟦m1234⟧' && f.indexOf('  - eingerückt') > 0 && f.indexOf('| 3 | 4 |') > 0 && f[f.length - 1] === 'siehe [[projekt:p-carport|Carport]]' && S.OFFEN['projekte|p-pv'], 'gespeichert: unberührte Zeilen genau wie vorher');
+    const f = S.finde('projekte', 'p-pv').flaeche;
+    pruefe(f === txt + '\nNeue Zeile' && S.OFFEN['projekte|p-pv'] && !S.SCHREIBT, 'Fertig: gespeichert, Marken/Einzug/Tabelle/Verweise unverändert');
     S.blockOeffnen('');
     const vorAnzahl = S.liste('gedanken').length;
     S.notizNeu();
-    pruefe(/<input id="nTitel"/.test(inhalt(sb)) && S.ED.z.length === 1 && S.ED.z[0] === '' && S.liste('gedanken').length === vorAnzahl + 1, '„+ Neu“: leere Notiz, gleich zum Schreiben offen');
+    pruefe(/<input id="nTitel"/.test(inhalt(sb)) && S.edText() === '' && S.liste('gedanken').length === vorAnzahl + 1, '„+ Neu“: leere Notiz, gleich zum Schreiben offen');
     S.schreibenEnde();
     pruefe(S.liste('gedanken').length === vorAnzahl && !S.SCHREIBT, 'leer geblieben: verschwindet beim Beenden wieder');
   }
@@ -1891,37 +1892,33 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.innerWidth = 2560; S.innerHeight = 1400;
     S.blockOeffnen('g1');
     let h = inhalt(sb);
-    pruefe(!/Bearbeiten …/.test(h) && /<h3 class="ntitel" onclick="schreibenAn\('notiz','g1',-2\)">Steuer<\/h3>/.test(h) && /<div class="edz" onclick="schreibenAn\('notiz','g1',2\)"><div class="mdp">Ende/.test(h), 'lesen: kein „Bearbeiten …“, Titel und jede Zeile antippbar');
+    pruefe(!/Bearbeiten …/.test(h) && /<h3 class="ntitel" onclick="schreibenAn\('notiz','g1',-2\)">Steuer<\/h3>/.test(h) && /✎ Bearbeiten/.test(h) && /ondblclick="schreibenAn\('notiz','g1'\)"/.test(h), 'lesen: Titel antippbar, „✎ Bearbeiten“ und Doppeltipp öffnen den Editor');
     pruefe(/onclick="event\.stopPropagation\(\);mdHaken\('notiz','g1',1\)"/.test(h), 'Kästchen hakt nur ab (öffnet nicht das Schreiben)');
-    S.schreibenAn('notiz', 'g1', 2);
+    S.schreibenAn('notiz', 'g1');
     h = inhalt(sb);
-    pruefe(/data-k="notiz\|g1" data-modus="schreiben"/.test(h) && /<textarea id="edIn"[^>]*>Ende<\/textarea>/.test(h) && /<input id="nTitel"/.test(h) && /id="edLeiste"/.test(h) && /onclick="schreibenEnde\(\)">Fertig</.test(h) && !S.mp.fenster, 'schreiben: Zeile offen, Titel, Leiste, „Fertig“ — kein Dialog');
-    sb.el('edIn').value = 'Ende und mehr';
+    pruefe(/data-k="notiz\|g1" data-modus="schreiben"/.test(h) && /<textarea id="edDoc"[^>]*>Belege\n\[\] Spenden\nEnde<\/textarea>/.test(h) && /<input id="nTitel"/.test(h) && /id="edLeiste"/.test(h) && /onclick="schreibenEnde\(\)">Fertig</.test(h) && !S.mp.fenster, 'schreiben: ganzer Text, Titel, Leiste mit „Fertig“ — kein Dialog');
+    sb.el('edDoc').value = 'Belege\n[] Spenden\nEnde und mehr';
     S.zeichne();
-    pruefe(S.SCHREIBT && S.ED.z[2] === 'Ende und mehr' && /<textarea id="edIn"[^>]*>Ende und mehr<\/textarea>/.test(inhalt(sb)), 'zeichne() (Abgleich) beendet nichts und verliert nichts');
+    pruefe(S.SCHREIBT && S.edText() === 'Belege\n[] Spenden\nEnde und mehr', 'zeichne() (Abgleich) beendet nichts und verliert nichts');
     pruefe(S.finde('gedanken', 'g1').text === 'Belege\n[] Spenden\nEnde', '… gespeichert wird erst kurz danach');
     S.edSpeichern();
     pruefe(S.finde('gedanken', 'g1').text === 'Belege\n[] Spenden\nEnde und mehr' && S.OFFEN['gedanken|g1'] && sb.el('edStand').textContent === '✓ gespeichert', 'speichert von selbst, Anzeige „✓ gespeichert“');
-    sb.el('edIn').value = 'Ende!'; S.edGehe(0);
-    pruefe(S.finde('gedanken', 'g1').text === 'Belege\n[] Spenden\nEnde!', 'Zeilenwechsel speichert sofort');
-    S.mdHaken('notiz', 'g1', 1);
-    pruefe(S.ED.z[1] === '[x] Spenden' && S.finde('gedanken', 'g1').text === 'Belege\n[x] Spenden\nEnde!', 'Abhaken während des Schreibens: im Editor und gespeichert');
-    sb.el('edIn').value = 'Belege 2026'; sb.el('nTitel').value = 'Steuer 2026';
+    sb.el('edDoc').value = 'Belege 2026\n[] Spenden\nEnde'; sb.el('nTitel').value = 'Steuer 2026';
     S.blockWahl('g2');
     const g1 = S.finde('gedanken', 'g1');
     pruefe(!S.SCHREIBT && g1.text.split('\n')[0] === 'Belege 2026' && g1.titel === 'Steuer 2026' && S.finde('gedanken', 'g2').text === 'gut', 'andere Notiz gewählt: Text und Titel gespeichert, Schreiben beendet, nichts in die andere');
-    S.schreibenAn('notiz', 'g2', 0);
+    S.schreibenAn('notiz', 'g2');
     S.edTaste({ key: 'Escape', preventDefault() {} });
     pruefe(!S.SCHREIBT && !/data-modus="schreiben"/.test(inhalt(sb)), 'Esc beendet das Schreiben');
     S.schreibenAn('notiz', 'g2', -2);
     S.titelTaste({ key: 'Enter', preventDefault() {} });
-    pruefe(S.SCHREIBT && S.ED.cur === 0, 'Enter im Titel springt in den Text');
+    pruefe(S.SCHREIBT && S.SCHREIBT.id === 'g2', 'Enter im Titel springt in den Text');
     S.schreibenEnde();
     /* Projekte */
     S.innerWidth = 820; S.innerHeight = 1180;
     S.mappeOeffnen('p-pv', 'notizen');
-    pruefe(/schreibenAn\('projekt','p-pv',0\)/.test(inhalt(sb)) && !/Bearbeiten …<\/button><button[^>]*gdocFenster/.test(inhalt(sb)), 'Notizblatt der Mappe: antippen statt „Bearbeiten …“');
-    S.schreibenAn('projekt', 'p-pv', 0);
+    pruefe(/schreibenAn\('projekt','p-pv'\)/.test(inhalt(sb)) && !/Bearbeiten …<\/button><button[^>]*gdocFenster/.test(inhalt(sb)), 'Notizblatt der Mappe: „✎ Bearbeiten“ statt Dialog');
+    S.schreibenAn('projekt', 'p-pv');
     S.reiterWahl('aufgaben');
     pruefe(!S.SCHREIBT, 'anderes Trennblatt: Schreiben endet');
     const arch = S.liste('projekte').filter(p => S.istArchiviert(p))[0];
@@ -1943,7 +1940,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.innerWidth = 2560; S.innerHeight = 1400;
     S.blockOeffnen('g1');
     pruefe(/onclick="kopierenFenster\('notiz','g1'\)">Kopieren …<\/button>/.test(inhalt(sb)), 'Notizblock: „Kopieren …“');
-    S.schreibenAn('notiz', 'g1', 0); sb.el('edIn').value = '## Fragen 2026'; sb.el('nBereich').value = 'kb-haus'; sb.el('nTitel').value = 'Steuer';
+    S.schreibenAn('notiz', 'g1'); sb.el('edDoc').value = sb.el('edDoc').value.replace('## Fragen', '## Fragen 2026'); sb.el('nBereich').value = 'kb-haus'; sb.el('nTitel').value = 'Steuer';
     S.kopierenFenster('notiz', 'g1');
     pruefe(/Als neue Notiz/.test(fenster(sb)) && /Zwischenablage \(Markdown\)/.test(fenster(sb)) && /Zwischenablage \(reiner Text\)/.test(fenster(sb)), 'Auswahl: neue Notiz, Markdown, reiner Text');
     S.notizKopieren('g1');
@@ -1979,16 +1976,13 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const sb = mitBestand(b), S = sb.S;
     S.innerWidth = 2560; S.innerHeight = 1400;
     S.blockOeffnen('g1');
-    S.schreibenAn('notiz', 'g1', 1);
-    const ein = sb.el('edIn');
-    ein.value = '# Packliste\n\n1. Alltagskleidung\n[] Unterhosen\r\n[] SockenDanach'; ein.selectionStart = ein.selectionEnd = ein.value.length - 6;
+    S.schreibenAn('notiz', 'g1');
+    const ein = sb.el('edDoc');
+    /* seit 0.34.0 ein Feld für alles: Eingefügtes bleibt, wie es ist — auch \r\n wird zu \n */
+    ein.value = 'Davor\n# Packliste\n\n1. Alltagskleidung\n[] Unterhosen\r\n[] SockenDanach';
     S.edGetippt();
-    pruefe(S.ED.z.join('|') === 'Davor|# Packliste||1. Alltagskleidung|[] Unterhosen|[] SockenDanach', 'eingefügt: jede Zeile bleibt eine Zeile (auch \\r\\n)');
-    pruefe(S.ED.cur === 5 && /<textarea id="edIn"[^>]*>\[\] SockenDanach<\/textarea>/.test(sb.el('mdEd').innerHTML), 'Cursor in der letzten eingefügten Zeile');
-    S.edKnopf('zurueck');
-    pruefe(S.ED.z.join('|') === 'Davor|Danach', 'Rückgängig nimmt das ganze Einfügen zurück');
-    S.edKnopf('vor');
-    sb.el('edIn').value = '[] Socken\n[] Schal';
+    pruefe(S.edText() === 'Davor\n# Packliste\n\n1. Alltagskleidung\n[] Unterhosen\n[] SockenDanach', 'eingefügt: jede Zeile bleibt eine Zeile (auch \\r\\n)');
+    ein.value = 'Davor\n# Packliste\n\n1. Alltagskleidung\n[] Unterhosen\n[] Socken\n[] Schal';
     S.schreibenEnde();
     pruefe(S.finde('gedanken', 'g1').text === 'Davor\n# Packliste\n\n1. Alltagskleidung\n[] Unterhosen\n[] Socken\n[] Schal', 'auch beim Beenden ohne Eingabe-Ereignis: Zeilen bleiben Zeilen');
   }
@@ -2075,57 +2069,21 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
        Mappe verliert beim Speichern ihre Mappe. */
     const b = bestand();
     b.gedanken = [{ id: 'g1', titel: 'T', text: 'eins\n| a | b |\n|---|---|\n| 1 | 2 |\nzwei', kontext: 'privat', ordnung: 1, geaendert: 1 }];
-    const sb = mitBestand(b), S = sb.S, ein = () => sb.el('edIn');
-    const taste = (key, x) => S.edTaste(Object.assign({ key, preventDefault() {} }, x || {}));
-    const tippen = (v, pos) => { ein().value = v; ein().selectionStart = ein().selectionEnd = (pos === undefined ? v.length : pos); };
+    const sb = mitBestand(b), S = sb.S, ein = () => sb.el('edDoc');
+    /* seit 0.34.0 ein Feld für das ganze Dokument: Tabellen und Zeilen werden wie im Texteditor bearbeitet */
     S.innerWidth = 2560; S.innerHeight = 1400;
     S.blockOeffnen('g1');
-    S.schreibenAn('notiz', 'g1', 2);
-    pruefe(S.ED.cur === 1 && S.ED.ein.join() === '1,3' && S.ED.einTab, 'Tabelle angetippt: der ganze Block steht fest im Eingabefeld');
-    tippen('X a | b |\n|---|---|\n| 1 | 2 |');
-    S.edAbholen(); S.edAbholen();
-    pruefe(S.ED.z.join('~') === 'eins~X a | b |~|---|---|~| 1 | 2 |~zwei', 'erste Zeile ist keine Tabellenzeile mehr: nichts doppelt (auch bei mehrfachem Abholen)');
-    tippen('| a | b |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |');
-    S.edAbholen(); S.edAbholen();
-    pruefe(S.ED.z.join('~') === 'eins~| a | b |~|---|---|~| 1 | 2 |~| 3 | 4 |~zwei', 'neue Tabellenzeile: nichts verschluckt');
-    S.edGehe(0); tippen('| neu |');
-    S.edAbholen(); S.edAbholen();
-    pruefe(S.ED.z.join('~') === '| neu |~| a | b |~|---|---|~| 1 | 2 |~| 3 | 4 |~zwei', 'normale Zeile wird zur Tabellenzeile: die Tabelle darunter bleibt');
-    tippen('eins'); S.edGehe(5); tippen(''); taste('Backspace');
-    pruefe(S.ED.z.join('~') === 'eins~| a | b |~|---|---|~| 1 | 2 |~| 3 | 4 |' && S.ED.cur === 1, 'leere Zeile unter einer Tabelle: Backspace löscht sie');
-    /* jeder Fall mit frischem Text */
-    const fall = (text, zeile) => { S.schreibenEnde(); S.finde('gedanken', 'g1').text = text; S.schreibenAn('notiz', 'g1', zeile); };
-    const z = () => S.ED.z.join('~');
-    fall('eins\n\n| a |\n|---|', 0); tippen('eins', 4); taste('Delete');
-    pruefe(z() === 'eins~| a |~|---|', 'Entf am Zeilenende vor einer leeren Zeile: die leere Zeile verschwindet');
-    tippen('eins', 4); taste('Delete');
-    pruefe(z() === 'eins~| a |~|---|', 'Entf am Zeilenende direkt vor einer Tabelle: nichts in die Tabelle ziehen');
-    fall('eins\n\n| a |\n|---|', 1); tippen(''); taste('Delete');
-    pruefe(z() === 'eins~| a |~|---|', 'Entf in leerer Zeile vor einer Tabelle: Zeile weg');
-    fall('drei\nvier', 1); tippen('vier', 0); taste('Backspace');
-    pruefe(z() === 'dreivier' && S.ED.cur === 0, 'Backspace am Zeilenanfang fügt an');
-    tippen('dreivier', 8); taste('Delete');
-    pruefe(z() === 'dreivier', 'Entf am Ende der letzten Zeile: nichts');
-    fall('fünf\nsechs', 0); tippen('fünf', 4); taste('Delete');
-    pruefe(z() === 'fünfsechs', 'Entf am Zeilenende holt die nächste Zeile heran');
-    fall('', 0); tippen(''); taste('Backspace');
-    pruefe(z() === '', 'einzige leere Zeile: bleibt');
-    fall('\nzwei', 0); tippen(''); taste('Backspace');
-    pruefe(z() === 'zwei', 'leere erste Zeile: Backspace entfernt sie');
-    fall('eins\n| a | b |\n|---|---|\n| 1 | 2 |\nzwei', 2);
-    S.edKnopf('weg');
-    pruefe(z() === 'eins~zwei', '„✕ Zeile“ in einer Tabelle: die ganze Tabelle weg');
-    S.edKnopf('zurueck');
-    pruefe(z() === 'eins~| a | b |~|---|---|~| 1 | 2 |~zwei', '↶ holt sie zurück');
-    S.edGehe(0); S.edKnopf('weg');
-    pruefe(z() === '| a | b |~|---|---|~| 1 | 2 |~zwei', '„✕ Zeile“: eine einzelne Zeile weg');
-    S.edGehe(1); S.edKnopf('tabelle');
-    pruefe(z() === '| a | b |~|---|---|~| 1 | 2 |~~| Spalte 1 | Spalte 2 |~|---|---|~|  |  |~zwei' && S.ED.einTab && S.ED.cur === 4, 'neue Tabelle direkt nach einer Tabelle: mit Leerzeile getrennt, nicht angewachsen');
-    tippen('| Spalte 1 | Spalte 2 |\n|---|---|\n|  |  |', 2); ein().selectionEnd = 2; S.edKnopf('fett');
-    pruefe(z() === '| a | b |~|---|---|~| 1 | 2 |~~| ****Spalte 1 | Spalte 2 |~|---|---|~|  |  |~zwei', 'B in einer Tabelle: nur dort, nichts doppelt');
+    S.schreibenAn('notiz', 'g1');
+    pruefe(ein().value === 'eins\n| a | b |\n|---|---|\n| 1 | 2 |\nzwei', 'Tabelle steht als Text im Feld, nichts doppelt');
+    ein().value = 'eins\n| a | b |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |\nzwei'; S.edText(); S.edText();
+    pruefe(S.edText() === 'eins\n| a | b |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |\nzwei', 'neue Tabellenzeile: nichts verschluckt, nichts doppelt (auch bei mehrfachem Abholen)');
+    ein().value = '| a | b |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |'; ein().selectionStart = ein().selectionEnd = 12;
+    S.edKnopf('tabelle');
+    pruefe(S.edText() === '| a | b |\n|---|---|\n\n| Spalte 1 | Spalte 2 |\n|---|---|\n|  |  |\n\n| 1 | 2 |\n| 3 | 4 |' || /\n\n\| Spalte 1/.test(S.edText()), 'neue Tabelle: mit Leerzeile getrennt, nicht angewachsen');
+    ein().value = 'eins\n| a | b |\n|---|---|\n| 1 | 2 |\nzwei';
     S.schreibenEnde();
-    pruefe(S.finde('gedanken', 'g1').text === '| a | b |\n|---|---|\n| 1 | 2 |\n\n| ****Spalte 1 | Spalte 2 |\n|---|---|\n|  |  |\nzwei', 'gespeichert ohne doppelte Zeilen');
-    pruefe(/data-was="weg"[^>]*>✕ Zeile<\/button>/.test(SKRIPT.replace(/\\'/g, "'")) || /✕ Zeile/.test(SKRIPT), 'Leiste: „✕ Zeile“');
+    pruefe(S.finde('gedanken', 'g1').text === 'eins\n| a | b |\n|---|---|\n| 1 | 2 |\nzwei', 'gespeichert ohne doppelte Zeilen');
+    pruefe(!/✕ Zeile/.test(SKRIPT) && !/function edGehe|function edZeilenHtml|function edEinheit/.test(SKRIPT), 'der alte Zeilen-Editor ist entfernt');
     /* Aufgabe in einer archivierten Mappe */
     const pa = S.liste('projekte').filter(p => S.istArchiviert(p))[0];
     const pz = pa || (() => { const p = S.finde('projekte', 'p-carport'); p.status = 'abgeschlossen'; return p; })();
@@ -2963,7 +2921,32 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/--th:40%/.test(inhalt(sb)), 'Teiler: 40 % Today / 60 % To-Do');
     S.todoSetzen('todoDatum', 'woche');
     pruefe(S.todoZustand().datum === 'woche', 'Umschalten gilt bis zum nächsten Start');
-    pruefe(/<title>Mappen 0\.33\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.33\.0'/.test(SKRIPT), 'Fassung 0.33.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n57. Editor: ganzes Dokument, Leiste mit „Fertig“ bleibt stehen (0.34.0)');
+  {
+    /* Fehlerart: der Editor fällt in die Zeilen-Bearbeitung zurück (kein Ausschneiden/Einfügen über Zeilen);
+       „Fertig“ steht nicht in der Leiste; die Leiste scrollt mit dem Text weg; Abhaken im offenen Editor
+       überschreibt den Text im Feld. */
+    const b = bestand();
+    b.gedanken = [{ id: 'g1', titel: 'Packliste', text: '[] Socken\n[] Hemden\n[] Hosen', kontext: 'privat', ordnung: 1, geaendert: 1 }];
+    const sb = mitBestand(b), S = sb.S;
+    S.innerWidth = 2560; S.innerHeight = 1400;
+    S.blockOeffnen('g1'); S.schreibenAn('notiz', 'g1');
+    const h = inhalt(sb);
+    pruefe(/<div id="schreibFeld" class="sfeld"[^>]*data-modus="schreiben">/.test(h) && /class="edfertig"[^>]*>Fertig<\/button><\/div><textarea id="edDoc"/.test(h) && !/<div class="knopfreihe"><button type="button" class="knopf voll" onclick="schreibenEnde\(\)">Fertig/.test(h), '„Fertig“ steht in der Leiste (nicht mehr unten)');
+    pruefe(/\.sfeld \.edleiste\{position:sticky;top:0/.test(QUELLE) && /function edHoehe\(\)[\s\S]{0,600}window\.innerHeight/.test(SKRIPT), 'Leiste bleibt stehen: klebt oben, das Feld füllt den Platz und scrollt selbst');
+    /* Zeilen verschieben = ausschneiden und woanders einfügen */
+    sb.el('edDoc').value = '[] Hemden\n[] Hosen\n[] Socken';
+    S.schreibenEnde();
+    pruefe(S.finde('gedanken', 'g1').text === '[] Hemden\n[] Hosen\n[] Socken', 'Zeilen verschoben: so gespeichert');
+    S.schreibenAn('notiz', 'g1');
+    sb.el('edDoc').value = '[] Hemden\n[] Hosen\n[] Socken\n[] Schal';
+    S.mdHaken('notiz', 'g1', 0);
+    pruefe(S.edText() === '[] Hemden\n[] Hosen\n[] Socken\n[] Schal' && S.finde('gedanken', 'g1').text === '[] Hemden\n[] Hosen\n[] Socken', 'Abhaken bei offenem Editor: nichts überschrieben');
+    S.schreibenEnde();
+    pruefe(/<title>Mappen 0\.34\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.34\.0'/.test(SKRIPT), 'Fassung 0.34.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.33.0</title>
+<title>Mappen 0.34.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -246,25 +246,21 @@ main{max-width:900px;margin:0 auto;padding:20px 22px 40px}
 .edleiste button{min-width:32px;border:0;border-radius:4px;background:none;color:#efe6d4;font:600 13px "Segoe UI",sans-serif;padding:5px 7px;cursor:pointer}
 .edleiste button:hover{background:#56504a}.edleiste button.an{background:#efe6d4;color:#3a3632}
 .edleiste .tr{width:1px;background:#6d665c;margin:3px 3px}.edleiste .luecke{flex:1}
-.mded{max-height:62vh;min-height:14em;overflow-y:auto;border:1px solid #cfc5b2;border-radius:4px;background:#fffef8;padding:8px 12px;cursor:text}
 .mded{font:16.5px/1.55 Georgia,serif;color:var(--tinte)}
-.mded #edIn,.mded #fSeite{min-height:0;box-shadow:none}
-.mded.inline{border:0;padding:0;max-height:none;min-height:0;background:none;overflow:visible;cursor:text}
-.mded.inline.lesen .edz{cursor:text}
-.mded .edz.leer{color:var(--leise);font-style:italic;padding:6px 4px}
-.mded .edz .mdbx{pointer-events:auto}
-.edstand{font:11.5px "Segoe UI",sans-serif;color:#b6e08a;margin-right:8px;align-self:center}
-.ntitel{font:600 21px Georgia,serif;margin:0 0 2px;cursor:text}
-input.ntitel{width:100%;border:0;border-bottom:1px dashed #cfc5b2;background:transparent;padding:0;color:var(--tinte);outline:0;box-sizing:border-box}
-.notizblock .meta select{font:12px "Segoe UI",sans-serif;border:1px solid #cfc5b2;border-radius:10px;padding:1px 6px;background:#fff;color:var(--tinte)}
-.mded .edz{min-height:1.55em;border-radius:3px;padding:0 4px;margin:0 -4px}
-.mded .edz:hover{background:#faf5e6}
-.mded:not(.lesen) .edz a,.mded:not(.lesen) .edz .vw{pointer-events:none}
-.mded .edz.cur{background:#fff7d6;outline:1px dashed #d8b84a}
-.mded #edIn{display:block;width:100%;border:0;outline:0;background:transparent;resize:none;overflow:hidden;padding:0;margin:0;font:16.5px/1.55 Georgia,serif;color:var(--tinte)}
-.mded #edIn.edh1{font:600 22px/1.4 Georgia,serif}.mded #edIn.edh2{font:600 14px/1.9 "Segoe UI",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--leise)}
-.mded #edIn.edh3{font:600 16px/1.6 Georgia,serif}.mded #edIn.edtab{font:13.5px/1.6 Consolas,"Courier New",monospace}
-.mded #fSeite{min-height:20em;border:0;padding:0;font:14px/1.6 Consolas,"Courier New",monospace;background:transparent}
+.mded.inline{border:0;padding:0;background:none}
+.mded.inline.lesen{cursor:text}
+.mded .edz.leer{color:var(--leise);font-style:italic;padding:6px 4px;cursor:text}
+/* 0.34.0: Bearbeiten als ein Feld; die Leiste steht über dem Feld, nur der Text scrollt */
+.edauf{display:flex;justify-content:flex-end;margin:-4px 0 4px}.edauf .knopf{margin:0;font-size:13px;padding:3px 10px}
+.sfeld{display:flex;flex-direction:column}
+.sfeld .edleiste{position:sticky;top:0;z-index:3;margin:4px 0 0;border-radius:6px 6px 0 0}
+.sfeld .edleiste{gap:1px;padding:4px 5px}.sfeld .edleiste button{min-width:26px;padding:5px 5px}.sfeld .edleiste .tr{margin:3px 2px}
+.edleiste .edfertig{background:#efe6d4;color:#3a3632;padding:5px 14px;font-weight:700}
+.edleiste .edfertig:hover{background:#fff}
+.edleiste .edstand{color:#b9b0a0;font:11px "Segoe UI",sans-serif;align-self:center;margin-right:8px}
+.eddoc{display:block;width:100%;box-sizing:border-box;min-height:240px;resize:vertical;border:1px solid #cfc5b2;border-top:0;border-radius:0 0 6px 6px;background:#fffef8;
+  padding:12px 16px;font:14.5px/1.65 Consolas,"Cascadia Mono","Courier New",monospace;color:var(--tinte);outline:none;tab-size:2}
+.eddoc:focus{border-color:#a99f8d}
 .edhilfe{font:12px "Segoe UI",sans-serif;color:var(--leise);margin:6px 0 0}
 #fSeite{width:100%;min-height:22em;font:16px/1.5 Georgia,serif;padding:8px;border:1px solid #cfc5b2;border-radius:3px;background:#fffef8;box-sizing:border-box}
 .notizen .nz button{position:absolute;right:6px;bottom:3px;border:0;background:none;color:rgba(0,0,0,.45);cursor:pointer}
@@ -768,7 +764,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.33.0';
+var APP_VERSION = '0.34.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -2484,17 +2480,8 @@ function mdHtml(text, art, id, ab) {
 }
 /* Kästchen beim Lesen umschalten — wie CLIE: [] ↔ [x]; [-] (nicht relevant) wird wieder offen */
 function mdHaken(art, id, nr) {
-  /* während man auf dieser Seite schreibt: im Editor umschalten (und gleich speichern) */
-  if (schreibtGerade(art, id)) {
-    edAbholen();
-    var w = (nr >= 0 && nr < ED.z.length) ? ED.z[nr].match(/^(\s*)\[([ xX-]?)\]/) : null;
-    if (!w) { return; }
-    edMerken(true);
-    ED.z[nr] = w[1] + (/[xX-]/.test(w[2]) ? '[]' : '[x]') + ED.z[nr].slice(w[0].length);
-    edZeichnen(-1);
-    edSpeichern();
-    return;
-  }
+  /* während genau dieser Text im Editor offen ist: dort ändern (0.34.0: Abhaken nur beim Lesen) */
+  if (schreibtGerade(art, id)) { return; }
   var satz = art === 'projekt' ? finde('projekte', id) : finde('gedanken', id);
   var feldName = art === 'projekt' ? 'flaeche' : 'text';
   if (!satz) { return; }
@@ -2509,10 +2496,10 @@ function mdHaken(art, id, nr) {
   if (art === 'afnotiz' && mp.af && mp.fenster) { aufgabeNeuZeichnen(); }
 }
 function seiteHtml(p) {
-  var m = mappeLesen(p), offen = !istArchiviert(p), schreibt = schreibtGerade('projekt', p.id);
+  var m = mappeLesen(p), offen = !istArchiviert(p);
   var h = '<div class="lbl" style="margin-top:0">Notizen · ' + esc(p.name) + '</div>' + schreibFeldHtml('projekt', p.id, seiteText(p), offen, '');
   if (offen) {
-    h += '<div class="knopfreihe">' + (schreibt ? '<button type="button" class="knopf voll" onclick="schreibenEnde()">Fertig</button>' : '')
+    h += '<div class="knopfreihe">'
       + '<button type="button" class="knopf" onclick="kopierenFenster(\'projekt\',\'' + esc(p.id) + '\')">Kopieren …</button>'
       + '<button type="button" class="knopf" onclick="gdocFenster(\'' + esc(p.id) + '\')">+ Notiz als Google Doc</button></div>';
   }
@@ -2680,7 +2667,7 @@ function blockHtml() {
       : '<h3 class="ntitel" onclick="schreibenAn(\'notiz\',\'' + esc(g.id) + '\',-2)">' + esc(notizTitel(g)) + '</h3><div class="meta">' + esc(b ? bereichName(b) : 'ohne Bereich') + ' · ' + privat
         + (g.geaendert ? ' · zuletzt geändert ' + esc(wannText(Number(g.geaendert))) : '') + ' · auch in CLIE (Memo Pad)' + spiegelVerweisHtml('notiz', g.id) + '</div>';
     h += schreibFeldHtml('notiz', g.id, String(g.text || ''), true, kopf)
-      + '<div class="knopfreihe">' + (schreibt ? '<button type="button" class="knopf voll" onclick="schreibenEnde()">Fertig</button>' : '')
+      + '<div class="knopfreihe">'
       + '<button type="button" class="knopf" onclick="kopierenFenster(\'notiz\',\'' + esc(g.id) + '\')">Kopieren …</button>'
       + '<button type="button" class="knopf" onclick="notizMappeFenster(\'' + esc(g.id) + '\')">In Mappe legen …</button>'
       + '<button type="button" class="knopf" onclick="gdocFenster(\'' + esc(g.id) + '\',\'notiz\')">+ als Google Doc</button>'
@@ -3171,71 +3158,43 @@ function spiegelVerweisHtml(art, id) {
   return l ? ' · <a href="' + esc(l) + '" target="_blank" rel="noopener">Google Doc ›</a>' : '';
 }
 
-/* ---------- Markdown-Editor (0.15.0) ----------
-   Zeile für Zeile wie in CLIE: alle Zeilen stehen gesetzt da, nur die Zeile, in der man schreibt,
-   zeigt ihre Zeichen (## , [] , - , **…**). Eine Tabelle wird als Ganzes bearbeitet.
-   „MD“ schaltet auf den Rohtext. Gespeichert wird von selbst — derselbe Text wie in CLIE. */
-var ED = { z: [''], cur: -1, roh: false, zurueck: [], vor: [], zuletzt: 0 };
+/* ---------- Markdown-Editor (seit 0.34.0: das ganze Dokument auf einmal) ----------
+   Lesen: die Notiz gesetzt, Kästchen abhakbar; „✎ Bearbeiten“ (oder Doppeltipp) öffnet den ganzen Text als
+   Markdown in einem Feld — Ausschneiden, Einfügen, Zeilen verschieben und Strg+Z wie in jedem Texteditor.
+   Die Leiste (Knöpfe + „Fertig“) steht über dem Feld und scrollt nicht weg; nur der Text darunter scrollt.
+   Gespeichert wird von selbst (kurz nach dem Tippen) und bei „Fertig“ — derselbe Text wie in CLIE. */
+var ED = { text: '', imDom: false };
 var ED_LISTE = /^(\s*)(\[[ xX-]?\] |[-•*] |(\d{1,3})([.)]) )/;
+var SCHREIBT = null;
+var ED_UHR = null;
+function schreibtGerade(art, id) { return !!(SCHREIBT && SCHREIBT.art === art && SCHREIBT.id === id); }
+function schreibSatz() { return !SCHREIBT ? null : (SCHREIBT.art === 'projekt' ? finde('projekte', SCHREIBT.id) : finde('gedanken', SCHREIBT.id)); }
 function edLeisteHtml() {
   var k = function (was, zeichen, titel) { return '<button type="button" onpointerdown="event.preventDefault()" onclick="edKnopf(\'' + was + '\')" title="' + titel + '" data-was="' + was + '">' + zeichen + '</button>'; };
   return '<div class="edleiste" id="edLeiste">' + k('h', 'H', 'Überschrift') + k('kasten', '☐', 'Kästchen') + k('punkt', '•', 'Aufzählung') + k('zahl', '1.', 'Nummerierung')
     + '<span class="tr"></span>' + k('fett', 'B', 'fett (Strg+B)') + k('unter', 'U', 'unterstrichen (Strg+U)') + k('durch', 'S', 'durchgestrichen')
     + '<span class="tr"></span>' + k('tabelle', '⊞', 'Tabelle') + k('link', '🔗', 'Link') + k('verweis', '◎', 'Verweis auf eine Mappe')
-    + '<span class="tr"></span>' + k('weg', '✕ Zeile', 'Zeile löschen (bei einer Tabelle: die ganze Tabelle)') + k('zurueck', '↶', 'Rückgängig (Strg+Z)') + k('vor', '↷', 'Wiederholen')
-    + '<span class="luecke"></span><span class="edstand" id="edStand"></span>' + k('roh', 'MD', 'Markdown-Rohtext') + '</div>';
+    + '<span class="tr"></span>' + k('aus', '⇤', 'ausrücken (Umschalt+Tab)') + k('ein', '⇥', 'einrücken (Tab)') + k('zurueck', '↶', 'Rückgängig (Strg+Z)') + k('vor', '↷', 'Wiederholen (Strg+Y)')
+    + '<span class="luecke"></span><span class="edstand" id="edStand"></span>'
+    + '<button type="button" class="edfertig" onpointerdown="event.preventDefault()" onclick="schreibenEnde()">Fertig</button></div>';
 }
-/* ---------- Schreiben direkt auf der Seite (0.17.0) ----------
-   Kein Dialog: ein Tipp in eine Zeile öffnet sie zum Schreiben. Gespeichert wird von selbst (kurz nach
-   dem Tippen, beim Zeilenwechsel, bei „Fertig“). Zeichnet ein Abgleich die Seite neu, bleibt der
-   Schreibbereich (#schreibFeld) mit Eingabefeld, Fokus und Cursor stehen. */
-var SCHREIBT = null;
-var ED_UHR = null;
-function schreibtGerade(art, id) { return !!(SCHREIBT && SCHREIBT.art === art && SCHREIBT.id === id); }
-function schreibSatz() { return !SCHREIBT ? null : (SCHREIBT.art === 'projekt' ? finde('projekte', SCHREIBT.id) : finde('gedanken', SCHREIBT.id)); }
-/* Kopf (bei Notizen Titel und Bereich) und Text — lesend: jede Zeile antippbar; schreibend: mit Leiste */
+/* Kopf (bei Notizen Titel und Bereich) und Text — lesend gesetzt; schreibend: Leiste + ein Feld für alles */
 function schreibFeldHtml(art, id, text, offen, kopf) {
-  var k = art + '|' + id, schreibt = schreibtGerade(art, id);
-  if (schreibt) {
-    return '<div id="schreibFeld" data-k="' + esc(k) + '" data-modus="schreiben">' + kopf + edLeisteHtml()
-      + '<div class="mded md inline" id="mdEd">' + edInnerHtml() + '</div></div>';
+  var k = art + '|' + id, ruf = 'schreibenAn(\'' + art + '\',\'' + esc(id) + '\')';
+  if (schreibtGerade(art, id)) {
+    return '<div id="schreibFeld" class="sfeld" data-k="' + esc(k) + '" data-modus="schreiben">' + kopf + edLeisteHtml()
+      + '<textarea id="edDoc" class="eddoc" spellcheck="true" oninput="edGetippt()" onkeydown="edTaste(event)" aria-label="Text in Markdown">' + esc(ED.text) + '</textarea></div>';
   }
-  var z = String(text || '').split('\n'), h = '';
+  var h;
   if (!String(text || '').trim()) {
-    h = offen ? '<div class="edz leer" onclick="schreibenAn(\'' + art + '\',\'' + esc(id) + '\',0)">Noch nichts notiert — antippen zum Schreiben.</div>' : '<div class="nseite leer">Noch nichts notiert.</div>';
+    h = offen ? '<div class="edz leer" onclick="' + ruf + '">Noch nichts notiert — antippen zum Schreiben.</div>' : '<div class="nseite leer">Noch nichts notiert.</div>';
   } else {
-    h = edZeilenHtml(z, -1, offen ? art : '', id, offen ? 'schreibenAn' : '');
-    if (offen) { h += '<div class="edz" onclick="schreibenAn(\'' + art + '\',\'' + esc(id) + '\',' + z.length + ')" style="min-height:2.5em"></div>'; }
+    h = mdHtml(String(text), offen ? art : '', id);
   }
-  return '<div id="schreibFeld" data-k="' + esc(k) + '" data-modus="lesen">' + kopf + '<div class="mded md inline lesen">' + h + '</div></div>';
+  return '<div id="schreibFeld" data-k="' + esc(k) + '" data-modus="lesen">' + kopf
+    + (offen && String(text || '').trim() ? '<div class="edauf"><button type="button" class="knopf" onclick="' + ruf + '">✎ Bearbeiten</button></div>' : '')
+    + '<div class="mded md inline lesen"' + (offen ? ' ondblclick="' + ruf + '"' : '') + '>' + h + '</div></div>';
 }
-/* Zeilen als antippbare Einheiten; cur ist die Einheit im Schreibmodus */
-function edZeilenHtml(z, cur, art, id, ruf) {
-  var h = '', i = 0;
-  while (i < z.length) {
-    var u = edEinheit(i, z);
-    if (cur >= u[0] && cur <= u[1]) {
-      var wert = z.slice(u[0], u[1] + 1).join('\n'), a = edArtText(z[u[0]]);
-      h += '<div class="edz cur" title="' + esc(a) + '"><textarea id="edIn" rows="' + (u[1] - u[0] + 1) + '" class="' + edArt(z[u[0]]) + '" spellcheck="true" onkeydown="edTaste(event)" oninput="edGetippt()">' + esc(wert) + '</textarea></div>';
-    } else {
-      var klick = ruf === 'edGehe' ? ' onclick="edGehe(' + u[0] + ')"' : (ruf ? ' onclick="' + ruf + '(\'' + art + '\',\'' + esc(id) + '\',' + u[0] + ')"' : '');
-      h += '<div class="edz"' + klick + '>' + mdHtml(z.slice(u[0], u[1] + 1).join('\n'), art, id, u[0]) + '</div>';
-    }
-    i = u[1] + 1;
-  }
-  return h;
-}
-function edInnerHtml() {
-  /* 0.19.1: welche Zeilen im Eingabefeld stehen, wird hier festgehalten (ED.ein) — nicht bei jedem
-     Abholen neu berechnet, sonst doppelt oder verschluckt der Editor Zeilen, sobald eine Zeile zur
-     Tabellenzeile wird oder keine mehr ist */
-  if (!ED.roh && ED.cur >= 0 && ED.cur < ED.z.length) { ED.ein = edEinheit(ED.cur); ED.cur = ED.ein[0]; ED.einTab = edIstTab(ED.z[ED.cur]); }
-  else { ED.ein = null; ED.einTab = false; }
-  if (ED.roh) { return '<textarea id="fSeite" spellcheck="true" oninput="edSpeichernPlanen()">' + esc(ED.z.join('\n')) + '</textarea>'; }
-  return edZeilenHtml(ED.z, ED.cur, SCHREIBT ? SCHREIBT.art : '', SCHREIBT ? SCHREIBT.id : '', 'edGehe')
-    + '<div class="edz" onclick="edGehe(' + ED.z.length + ')" style="min-height:3em"></div>';
-}
-/* Schreiben beginnen: nr = Zeile (über das Ende hinaus: neue Zeile), -2 = Titel */
 function schreibenAn(art, id, nr, neu) {
   if (SCHREIBT && !schreibtGerade(art, id)) { schreibenEnde(true); }
   if (!schreibtGerade(art, id)) {
@@ -3243,17 +3202,19 @@ function schreibenAn(art, id, nr, neu) {
     if (!satz) { return; }
     SCHREIBT = { art: art, id: id, neu: !!neu };
     if (art === 'notiz') { mp.blockId = id; }
-    var t = String(satz[art === 'projekt' ? 'flaeche' : 'text'] || '');
-    /* imDom: erst wenn der Schreibbereich dieser Seite gezeichnet ist, gilt, was in den Feldern steht */
-    ED = { z: t.split('\n'), cur: -1, roh: false, zurueck: [], vor: [], zuletzt: 0, imDom: false };
-  }
-  if (typeof nr === 'number' && nr >= 0) {
-    if (nr >= ED.z.length) { if (ED.z[ED.z.length - 1] !== '') { ED.z.push(''); } nr = ED.z.length - 1; }
-    ED.cur = edEinheit(nr)[0];
+    /* imDom: erst wenn der Schreibbereich dieser Seite gezeichnet ist, gilt, was im Feld steht */
+    ED = { text: String(satz[art === 'projekt' ? 'flaeche' : 'text'] || ''), imDom: false };
   }
   zeichne();
+  edHoehe();
   if (nr === -2) { var ti = document.getElementById('nTitel'); if (ti && typeof ti.focus === 'function') { try { ti.focus(); } catch (e) { /* egal */ } } }
-  else { edFokus(); }
+  else { edFokus(0); }
+}
+/* Der Text, wie er gerade im Feld steht */
+function edText() {
+  var e = ED.imDom === false ? null : document.getElementById('edDoc');
+  if (e && typeof e.value === 'string') { ED.text = e.value.replace(/\r\n?/g, '\n'); }
+  return ED.text;
 }
 /* Speichern: Text (und bei Notizen Titel, Bereich) — nur, wenn sich etwas geändert hat */
 function edSpeichern() {
@@ -3276,7 +3237,7 @@ function edSpeichern() {
 }
 function edSpeichernPlanen() {
   var st = document.getElementById('edStand');
-  if (st) { st.textContent = '…'; }
+  if (st) { st.textContent = 'speichert …'; }
   if (ED_UHR) { window.clearTimeout(ED_UHR); }
   ED_UHR = window.setTimeout(function () { ED_UHR = null; edSpeichern(); }, 1200);
 }
@@ -3295,19 +3256,19 @@ function schreibenEnde(still) {
 function titelTaste(ev) {
   if (!ev) { return; }
   if (ev.key === 'Escape') { if (ev.preventDefault) { ev.preventDefault(); } schreibenEnde(); return; }
-  if (ev.key === 'Enter') { if (ev.preventDefault) { ev.preventDefault(); } edSpeichern(); edGehe(ED.cur >= 0 ? ED.cur : 0, 0); }
+  if (ev.key === 'Enter') { if (ev.preventDefault) { ev.preventDefault(); } edSpeichern(); edFokus(0); }
 }
-/* zeichne(): vorher das Getippte abholen; nachher den alten Schreibbereich wieder einsetzen (Fokus, Cursor) —
+/* zeichne(): vorher das Getippte abholen; nachher den alten Schreibbereich wieder einsetzen (Text, Cursor, Scrollstand) —
    steht die Seite nicht mehr da (andere Notiz, andere Mappe), wird gespeichert und das Schreiben beendet */
 function schreibFeldVorher() {
   if (!SCHREIBT || !ED.imDom) { return null; }
-  edAbholen();
+  edText();
   var alt = document.getElementById('schreibFeld'), a = document.activeElement, sel = null;
   /* Titel und Bereich merken — falls die Seite gleich nicht mehr dasteht, wird damit gespeichert */
   var ti = document.getElementById('nTitel'), be = document.getElementById('nBereich');
   if (ti && typeof ti.value === 'string') { SCHREIBT.titel = ti.value; }
   if (be && typeof be.value === 'string') { SCHREIBT.bereich = be.value; }
-  if (a && a.id && typeof a.selectionStart === 'number') { sel = { id: a.id, s: a.selectionStart, e: a.selectionEnd }; }
+  if (a && a.id && typeof a.selectionStart === 'number') { sel = { id: a.id, s: a.selectionStart, e: a.selectionEnd, oben: a.scrollTop || 0 }; }
   return { alt: alt, sel: sel };
 }
 function schreibFeldNachher(v, html) {
@@ -3320,250 +3281,138 @@ function schreibFeldNachher(v, html) {
   var attr = function (el, n) { return el && typeof el.getAttribute === 'function' ? el.getAttribute(n) : null; };
   if (neu && v && v.alt && v.alt !== neu && attr(v.alt, 'data-k') === k && attr(v.alt, 'data-modus') === 'schreiben' && neu.parentNode && typeof neu.parentNode.replaceChild === 'function') {
     neu.parentNode.replaceChild(v.alt, neu);
-    if (v.sel) { var e = document.getElementById(v.sel.id); if (e && typeof e.focus === 'function') { try { e.focus(); if (e.setSelectionRange) { e.setSelectionRange(v.sel.s, v.sel.e); } } catch (x) { /* egal */ } } }
+    if (v.sel) { var e = document.getElementById(v.sel.id); if (e && typeof e.focus === 'function') { try { e.focus(); if (e.setSelectionRange) { e.setSelectionRange(v.sel.s, v.sel.e); } e.scrollTop = v.sel.oben; } catch (x) { /* egal */ } } }
   }
 }
-function edIstTab(z) { return /^\s*\|.*\|\s*$/.test(String(z || '')); }
-/* Zeilen, die zusammen bearbeitet werden: eine Tabelle als Block, sonst eine Zeile */
-function edEinheit(i, z) {
-  z = z || ED.z;
-  var a = i, b = i;
-  if (edIstTab(z[i])) { while (a > 0 && edIstTab(z[a - 1])) { a--; } while (b < z.length - 1 && edIstTab(z[b + 1])) { b++; } }
-  return [a, b];
-}
-function edArt(z) {
-  var m = String(z || '').match(/^\s*(#{1,3})\s/);
-  if (m) { return 'edh' + m[1].length; }
-  return edIstTab(z) ? 'edtab' : '';
-}
-function edArtText(z) {
-  var m = String(z || '').match(/^\s*(#{1,3} |\[[ xX-]?\] |[-•*] |\d{1,3}[.)] )/);
-  return m ? m[1].trim() : '';
-}
-/* Den Text aus dem Eingabefeld in die Zeilen übernehmen */
-function edAbholen() {
-  if (ED.imDom === false) { return; }
-  if (ED.roh) { ED.z = feld('fSeite').replace(/\r\n/g, '\n').split('\n'); return; }
-  var e = document.getElementById('edIn');
-  if (ED.cur < 0 || !e || typeof e.value !== 'string') { return; }
-  /* 0.18.1: mehrere Zeilen (Einfügen, Umschalt+Enter) bleiben mehrere Zeilen — nicht zusammenziehen */
-  edEinheitSetzen(e.value);
-}
-/* Die Zeilen des Eingabefelds (ED.ein) durch neuen Text ersetzen — der Bereich wächst oder schrumpft mit */
-function edEinheitSetzen(text) {
-  var u = ED.ein || [ED.cur, ED.cur], neu = String(text).replace(/\r\n?/g, '\n').split('\n');
-  ED.z.splice.apply(ED.z, [u[0], u[1] - u[0] + 1].concat(neu));
-  ED.ein = [u[0], u[0] + neu.length - 1];
-  ED.cur = u[0];
-}
-function edText() { edAbholen(); return ED.z.join('\n'); }
-function edMerken(fest) {
-  var t = Date.now();
-  if (!fest && t - ED.zuletzt < 1200) { return; }
-  ED.zuletzt = t;
-  ED.zurueck.push({ z: ED.z.slice(), cur: ED.cur });
-  if (ED.zurueck.length > 100) { ED.zurueck.shift(); }
-  ED.vor = [];
-}
-function edZeichnen(pos) {
-  var c = document.getElementById('mdEd');
-  if (!c) { return; }
-  c.innerHTML = edInnerHtml();
-  var l = document.getElementById('edLeiste');
-  if (l && l.querySelectorAll) { Array.prototype.forEach.call(l.querySelectorAll('button[data-was="roh"]'), function (b) { b.className = ED.roh ? 'an' : ''; }); }
-  edFokus(pos);
-  edSpeichernPlanen();
-}
+function edFeld() { var e = document.getElementById('edDoc'); return (e && typeof e.value === 'string') ? e : null; }
 function edFokus(pos) {
-  var e = document.getElementById(ED.roh ? 'fSeite' : 'edIn');
-  if (e && typeof e.focus === 'function' && pos !== -1) {
-    try { e.focus(); var p = (typeof pos === 'number' && pos >= 0) ? pos : e.value.length; if (e.setSelectionRange) { e.setSelectionRange(p, p); } } catch (x) { /* egal */ }
-    edHoehe();
-  }
+  var e = edFeld();
+  if (!e || typeof e.focus !== 'function') { return; }
+  try { e.focus(); if (typeof pos === 'number' && e.setSelectionRange) { e.setSelectionRange(pos, pos); } } catch (x) { /* egal */ }
 }
+/* Das Feld füllt den Platz bis zum unteren Fensterrand — so scrollt nur der Text, die Leiste bleibt stehen */
 function edHoehe() {
-  var e = document.getElementById('edIn');
-  if (e && e.style && typeof e.scrollHeight === 'number') { e.style.height = '0px'; e.style.height = e.scrollHeight + 'px'; }
-}
-/* In eine Zeile wechseln — hinter das Ende des Textes heißt: neue leere Zeile */
-function edGehe(i, pos) {
-  edAbholen();
-  edSpeichern();
-  if (i >= ED.z.length) { if (ED.z[ED.z.length - 1] !== '') { ED.z.push(''); } i = ED.z.length - 1; }
-  ED.cur = Math.max(0, Math.min(i, ED.z.length - 1));
-  edZeichnen(pos);
-}
-function edGetippt() {
-  edMerken(false);
-  var e = document.getElementById('edIn');
-  if (!e) { return; }
-  /* Eingefügtes mit Zeilenumbrüchen: in Zeilen aufteilen, der Cursor bleibt, wo er war (0.18.1) */
-  if (typeof e.value === 'string' && /[\r\n]/.test(e.value) && !ED.einTab) {
-    var pos = typeof e.selectionStart === 'number' ? e.selectionStart : e.value.length;
-    var vor = e.value.slice(0, pos).replace(/\r\n?/g, '\n').split('\n'), start = edEinheit(ED.cur)[0];
-    edMerken(true);
-    edAbholen();
-    ED.cur = Math.min(start + vor.length - 1, ED.z.length - 1);
-    edZeichnen(vor[vor.length - 1].length);
-    return;
+  var e = edFeld();
+  if (!e || !e.style || typeof e.getBoundingClientRect !== 'function') { return; }
+  /* unten begrenzt der nächste scrollende Behälter (Notizblock-Seite, Mappenblatt) — sonst das Fenster */
+  var unten = window.innerHeight || 800, x = e.parentNode;
+  while (x && x.nodeType === 1 && typeof window.getComputedStyle === 'function') {
+    var oy = window.getComputedStyle(x).overflowY;
+    if ((oy === 'auto' || oy === 'scroll') && x.getBoundingClientRect) { unten = Math.min(unten, x.getBoundingClientRect().bottom); break; }
+    x = x.parentNode;
   }
-  if (!ED.einTab) { e.className = edArt(e.value); }
-  edHoehe();
+  var oben = e.getBoundingClientRect().top, h = unten - Math.max(0, oben) - 16;
+  e.style.height = Math.max(240, Math.round(h)) + 'px';
+}
+function edGetippt() { edSpeichernPlanen(); }
+/* Text ersetzen — über insertText, damit Strg+Z / ↶ es zurücknehmen kann; sonst direkt */
+function edErsetzen(a, b, neu, selA, selB) {
+  var e = edFeld();
+  if (!e) { return; }
+  var ok = false;
+  try {
+    if (typeof e.focus === 'function') { e.focus(); }
+    if (e.setSelectionRange) { e.setSelectionRange(a, b); }
+    ok = typeof document.execCommand === 'function' && document.execCommand('insertText', false, neu) && e.value.slice(a, a + neu.length) === neu;
+  } catch (x) { ok = false; }
+  if (!ok) { e.value = e.value.slice(0, a) + neu + e.value.slice(b); }
+  try { if (e.setSelectionRange) { e.setSelectionRange(selA === undefined ? a + neu.length : selA, selB === undefined ? (selA === undefined ? a + neu.length : selA) : selB); } } catch (x) { /* egal */ }
+  edText();
   edSpeichernPlanen();
 }
-function edTaste(ev) {
-  var e = document.getElementById('edIn');
-  if (!e || !ev) { return; }
-  var v = String(e.value), a = typeof e.selectionStart === 'number' ? e.selectionStart : v.length, b = typeof e.selectionEnd === 'number' ? e.selectionEnd : a;
-  var strg = ev.ctrlKey || ev.metaKey, tab = !!ED.einTab;
-  var halt = function () { if (ev.preventDefault) { ev.preventDefault(); } };
-  if (ev.key === 'Escape') { halt(); schreibenEnde(); return; }
-  if (strg && (ev.key === 'b' || ev.key === 'B')) { halt(); edKnopf('fett'); return; }
-  if (strg && (ev.key === 'u' || ev.key === 'U')) { halt(); edKnopf('unter'); return; }
-  if (strg && (ev.key === 'z' || ev.key === 'Z')) { halt(); edKnopf(ev.shiftKey ? 'vor' : 'zurueck'); return; }
-  if (ev.key === 'Tab') { halt(); edKnopf(ev.shiftKey ? 'aus' : 'ein'); return; }
-  if (ev.key === 'Enter' && !ev.shiftKey && !tab) {
-    halt(); edMerken(true);
-    var vorn = v.slice(0, a), hinten = v.slice(b), m = v.match(ED_LISTE), weiter = '';
-    if (m && vorn.length >= m[0].length) {
-      if (!v.slice(m[0].length).trim()) { ED.z[ED.cur] = ''; edZeichnen(0); return; }   /* leere Listenzeile: Liste endet */
-      weiter = m[1] + (m[3] ? (Number(m[3]) + 1) + m[4] + ' ' : (/^\[/.test(m[2]) ? '[] ' : m[2]));
-    }
-    var ue = ED.ein || [ED.cur, ED.cur];
-    ED.z.splice(ue[0], ue[1] - ue[0] + 1, vorn, weiter + hinten);
-    ED.cur = ue[0] + 1;
-    edZeichnen(weiter.length);
-    return;
-  }
-  if (ev.key === 'Backspace' && a === 0 && b === 0 && !tab) {
-    var m2 = v.match(ED_LISTE);
-    if (m2) { halt(); edMerken(true); ED.z[ED.cur] = v.slice(m2[0].length); edZeichnen(0); return; }   /* erst das Zeichen weg, dann zusammenfügen */
-    if (ED.cur === 0) {
-      /* erste Zeile: nur eine leere lässt sich entfernen */
-      if (!v && ED.z.length > 1) { halt(); edMerken(true); ED.z.splice(0, 1); edZeichnen(0); }
-      return;
-    }
-    var vorher = edEinheit(ED.cur - 1);
-    if (edIstTab(ED.z[vorher[0]])) {
-      /* über einer Tabelle: eine leere Zeile wird gelöscht, Text wird nicht in die Tabelle gezogen */
-      if (v) { return; }
-      halt(); edMerken(true);
-      ED.z.splice(ED.cur, 1);
-      ED.cur = vorher[0];
-      edZeichnen();
-      return;
-    }
-    halt(); edMerken(true);
-    var lang = ED.z[ED.cur - 1].length;
-    ED.z[ED.cur - 1] += v;
-    ED.z.splice(ED.cur, 1);
-    ED.cur--;
-    edZeichnen(lang);
-    return;
-  }
-  /* Entf am Zeilenende: die nächste Zeile heranholen (eine Tabelle nicht — eine leere Zeile davor verschwindet) */
-  if (ev.key === 'Delete' && a === v.length && b === a && !tab && ED.cur < ED.z.length - 1) {
-    var nx = ED.cur + 1;
-    if (edIstTab(ED.z[nx])) {
-      if (v) { return; }
-      halt(); edMerken(true);
-      ED.z.splice(ED.cur, 1);
-      edZeichnen(0);
-      return;
-    }
-    halt(); edMerken(true);
-    ED.z[ED.cur] = v + ED.z[nx];
-    ED.z.splice(nx, 1);
-    edZeichnen(v.length);
-    return;
-  }
-  var eineReihe = !(typeof e.scrollHeight === 'number' && typeof e.clientHeight === 'number') || e.scrollHeight <= e.clientHeight + 4;
-  if (ev.key === 'ArrowUp' && (a === 0 || (eineReihe && v.indexOf('\n') < 0)) && ED.cur > 0) { halt(); edGehe(edEinheit(ED.cur)[0] - 1); return; }
-  if (ev.key === 'ArrowDown' && (a === v.length || (eineReihe && v.indexOf('\n') < 0)) && edEinheit(ED.cur)[1] < ED.z.length - 1) { halt(); edGehe(edEinheit(ED.cur)[1] + 1, 0); return; }
+/* Die ganzen Zeilen, die von der Auswahl berührt werden */
+function edZeilenBereich(v, a, b) {
+  var start = v.lastIndexOf('\n', a - 1) + 1;
+  var bis = (b > a && v.charAt(b - 1) === '\n') ? b - 1 : b;
+  var ende = v.indexOf('\n', bis);
+  if (ende < 0) { ende = v.length; }
+  return { start: start, ende: ende, zeilen: v.slice(start, ende).split('\n') };
 }
+var ED_VORNE = { h: /^##?#?\s+/, kasten: /^\[[ xX-]?\]\s+/, punkt: /^[-•*]\s+/, zahl: /^\d{1,3}[.)]\s+/ };
+var ED_ART = /^(\[[ xX-]?\]|#{1,3}|[-•*]|\d{1,3}[.)])\s+/;
 function edKnopf(was) {
-  if (was === 'roh') { edAbholen(); ED.roh = !ED.roh; if (ED.roh) { ED.cur = -1; } edZeichnen(); return; }
+  var e = edFeld();
+  if (!e) { return; }
   if (was === 'zurueck' || was === 'vor') {
-    edAbholen();
-    var von = was === 'zurueck' ? ED.zurueck : ED.vor, nach = was === 'zurueck' ? ED.vor : ED.zurueck, x = von.pop();
-    if (!x) { return; }
-    nach.push({ z: ED.z.slice(), cur: ED.cur });
-    ED.z = x.z; ED.cur = Math.min(x.cur, ED.z.length - 1); ED.zuletzt = 0;
-    edZeichnen();
+    try { e.focus(); if (typeof document.execCommand === 'function') { document.execCommand(was === 'zurueck' ? 'undo' : 'redo'); } } catch (x) { /* egal */ }
+    edText(); edSpeichernPlanen();
     return;
   }
-  if (ED.roh) { melde('Die Knöpfe wirken im gesetzten Modus — „MD“ schaltet zurück.'); return; }
-  if (ED.cur < 0) { edGehe(ED.z.length); }
-  if (was === 'weg') {
-    /* die ganze Zeile — bei einer Tabelle die ganze Tabelle */
-    edAbholen(); edMerken(true);
-    var uw = ED.ein || [ED.cur, ED.cur];
-    ED.z.splice(uw[0], uw[1] - uw[0] + 1);
-    if (!ED.z.length) { ED.z = ['']; }
-    ED.cur = Math.min(uw[0], ED.z.length - 1);
-    edZeichnen(0);
-    return;
-  }
-  var e = document.getElementById('edIn');
-  var v = e && typeof e.value === 'string' ? e.value : ED.z[ED.cur];
-  var a = e && typeof e.selectionStart === 'number' ? e.selectionStart : v.length, b = e && typeof e.selectionEnd === 'number' ? e.selectionEnd : a;
-  edMerken(true);
+  var v = e.value, a = typeof e.selectionStart === 'number' ? e.selectionStart : v.length, b = typeof e.selectionEnd === 'number' ? e.selectionEnd : a;
   var paar = { fett: '**', unter: '__', durch: '~~' }[was];
   if (paar) {
     /* ohne Auswahl: das Paar einsetzen, geschrieben wird dazwischen */
     var mitte = v.slice(a, b);
-    edEinheitSetzen(v.slice(0, a) + paar + mitte + paar + v.slice(b));
-    edZeichnen(a + paar.length + mitte.length + (mitte ? paar.length : 0));
+    edErsetzen(a, b, paar + mitte + paar, a + paar.length, a + paar.length + mitte.length);
     return;
   }
   if (was === 'link') {
     var t = v.slice(a, b) || 'Link';
-    edEinheitSetzen(v.slice(0, a) + '[' + t + '](https://)' + v.slice(b));
-    edZeichnen(a + t.length + 11);
+    edErsetzen(a, b, '[' + t + '](https://)', a + t.length + 3, a + t.length + 11);
     return;
   }
   if (was === 'tabelle') {
-    edAbholen();
-    var nachE = (ED.ein || [ED.cur, ED.cur])[1] + 1;
-    /* eine leere Zeile davor, damit die neue Tabelle nicht an eine vorhandene anwächst */
-    var vorT = edIstTab(ED.z[nachE - 1]) ? [''] : [];
-    ED.z.splice.apply(ED.z, [nachE, 0].concat(vorT, ['| Spalte 1 | Spalte 2 |', '|---|---|', '|  |  |']));
-    ED.cur = nachE + vorT.length;
-    edZeichnen();
+    var zb = edZeilenBereich(v, a, b), vor = zb.ende > 0 && v.slice(0, zb.ende).split('\n').pop().trim() ? '\n\n' : '\n';
+    var tab = '| Spalte 1 | Spalte 2 |\n|---|---|\n|  |  |';
+    edErsetzen(zb.ende, zb.ende, (zb.ende === 0 ? '' : vor) + tab + '\n', zb.ende + (zb.ende === 0 ? 0 : vor.length) + 2, zb.ende + (zb.ende === 0 ? 0 : vor.length) + 10);
     return;
   }
-  if (was === 'verweis') { edAbholen(); edVerweisWahl(); return; }
+  if (was === 'verweis') { edVerweisWahl(a, b); return; }
+  var r = edZeilenBereich(v, a, b), neu;
   if (was === 'ein' || was === 'aus') {
-    if (ED.einTab) { return; }   /* Tabellen werden nicht eingerückt */
-    ED.z[ED.cur] = was === 'ein' ? '  ' + v : v.replace(/^ {1,2}/, '');
-    edZeichnen(Math.max(0, a + (ED.z[ED.cur].length - v.length)));
-    return;
-  }
-  /* Zeilenart: H, Kästchen, Punkt, Nummer — noch einmal tippen nimmt sie wieder weg */
-  var vorne = { h: '## ', kasten: '[] ', punkt: '- ', zahl: '1. ' }[was];
-  if (!vorne || edIstTab(v)) { return; }
-  var ein = (v.match(/^\s*/) || [''])[0], rest = v.slice(ein.length), alt = rest.match(/^(\[[ xX-]?\]|#{1,3}|[-•*]|\d{1,3}[.)])\s+/);
-  var ohne = alt ? rest.slice(alt[0].length) : rest;
-  var schon = alt && (was === 'h' ? /^#/.test(alt[1]) : (was === 'kasten' ? /^\[/.test(alt[1]) : (was === 'zahl' ? /^\d/.test(alt[1]) : /^[-•*]$/.test(alt[1]))));
-  ED.z[ED.cur] = ein + (schon ? '' : vorne) + ohne;
-  edZeichnen(ED.z[ED.cur].length);
+    neu = r.zeilen.map(function (z) { return was === 'ein' ? '  ' + z : z.replace(/^ {1,2}/, ''); });
+  } else if (ED_VORNE[was]) {
+    /* H, Kästchen, Punkt, Nummer für alle markierten Zeilen — haben alle sie schon, wird sie weggenommen */
+    var mitText = r.zeilen.filter(function (z) { return z.trim(); });
+    var alle = mitText.length > 0 && mitText.every(function (z) { return ED_VORNE[was].test(z.replace(/^\s*/, '')); });
+    var nr = 0;
+    neu = r.zeilen.map(function (z) {
+      if (!z.trim() && r.zeilen.length > 1) { return z; }
+      var ein = (z.match(/^\s*/) || [''])[0], rest = z.slice(ein.length).replace(ED_ART, '');
+      if (alle) { return ein + rest; }
+      nr++;
+      return ein + ({ h: '## ', kasten: '[] ', punkt: '- ' }[was] || (nr + '. ')) + rest;
+    });
+  } else { return; }
+  var block = neu.join('\n');
+  edErsetzen(r.start, r.ende, block, r.zeilen.length > 1 || a !== b ? r.start : r.start + block.length, r.start + block.length);
 }
-/* ◎ Verweis: eine Mappe wählen — eingefügt wird [[projekt:id|Name]] wie in CLIE */
-function edVerweisWahl() {
-  var c = document.getElementById('mdEd');
-  if (!c) { return; }
+function edTaste(ev) {
+  var e = edFeld();
+  if (!e || !ev) { return; }
+  var strg = ev.ctrlKey || ev.metaKey;
+  var halt = function () { if (ev.preventDefault) { ev.preventDefault(); } };
+  if (ev.key === 'Escape') { halt(); schreibenEnde(); return; }
+  if (strg && (ev.key === 'b' || ev.key === 'B')) { halt(); edKnopf('fett'); return; }
+  if (strg && (ev.key === 'u' || ev.key === 'U')) { halt(); edKnopf('unter'); return; }
+  if (ev.key === 'Tab') { halt(); edKnopf(ev.shiftKey ? 'aus' : 'ein'); return; }
+  if (ev.key === 'Enter' && !ev.shiftKey && !strg) {
+    var v = e.value, a = typeof e.selectionStart === 'number' ? e.selectionStart : v.length, b = typeof e.selectionEnd === 'number' ? e.selectionEnd : a;
+    if (a !== b) { return; }
+    var start = v.lastIndexOf('\n', a - 1) + 1, endeZ = v.indexOf('\n', a), zeile = v.slice(start, endeZ < 0 ? v.length : endeZ);
+    var m = zeile.match(ED_LISTE);
+    if (!m || a - start < m[0].length) { return; }
+    halt();
+    /* leere Listenzeile: die Liste endet (das Zeichen kommt weg) */
+    if (!zeile.slice(m[0].length).trim()) { edErsetzen(start, start + zeile.length, '', start); return; }
+    var weiter = m[1] + (m[3] ? (Number(m[3]) + 1) + m[4] + ' ' : (/^\[/.test(m[2]) ? '[] ' : m[2]));
+    edErsetzen(a, a, '\n' + weiter);
+  }
+}
+/* ◎ Verweis: eine Mappe wählen — eingefügt wird [[projekt:id|Name]] wie in CLIE, an der Stelle des Cursors */
+function edVerweisWahl(a, b) {
+  ED.verweisAn = [a, b];
   var l = aktiveMappen().slice().sort(function (x, y) { return String(x.name || '').localeCompare(String(y.name || ''), 'de'); });
-  c.innerHTML = '<div class="wahlliste"><h4>Verweis auf welche Mappe?</h4>' + l.map(function (p) {
+  fensterAuf('<h3>Verweis auf welche Mappe?</h3><div class="wahlliste">' + l.map(function (p) {
     return '<button type="button" onclick="edVerweis(\'' + esc(p.id) + '\')"><span>' + esc(p.name) + '</span><span>›</span></button>';
-  }).join('') + '<button type="button" onclick="edZeichnen()"><span>Abbrechen</span><span></span></button></div>';
+  }).join('') + '</div><div class="knopfreihe"><button type="button" class="knopf" onclick="fensterZu();edFokus()">Abbrechen</button></div>');
 }
 function edVerweis(pid) {
-  var p = finde('projekte', pid);
-  if (p && ED.cur >= 0) {
-    var name = String(p.name || '').replace(/[\[\]|]/g, '').slice(0, 80);
-    ED.z[ED.cur] = String(ED.z[ED.cur] || '').replace(/\s*$/, '') + (ED.z[ED.cur].trim() ? ' ' : '') + '[[projekt:' + p.id + '|' + name + ']]';
-  }
-  edZeichnen();
+  var p = finde('projekte', pid), an = ED.verweisAn || [0, 0];
+  fensterZu();
+  if (!p || !edFeld()) { return; }
+  var name = String(p.name || '').replace(/[\[\]|]/g, '').slice(0, 80);
+  edErsetzen(an[0], an[1], '[[projekt:' + p.id + '|' + name + ']]');
 }
 function notizWegFrage(mid, nid) {
   fensterAuf('<h3>Notiz entfernen?</h3><div class="knopfreihe"><button type="button" class="knopf voll" style="background:var(--rot);border-color:var(--rot)" onclick="notizWeg(\'' + esc(mid) + '\',\'' + esc(nid) + '\')">Entfernen</button>'
