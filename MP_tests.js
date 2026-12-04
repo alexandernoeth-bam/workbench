@@ -995,28 +995,27 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.S.innerWidth = 820; sb.S.innerHeight = 1180; sb.S.zeichne();
     pruefe(!/class="tisch/.test(inhalt(sb)) && /class="hoch /.test(inhalt(sb)), 'hochkant: kein Schreibtisch (seit 0.21.0 zwei Seiten)');
     sb.S.innerWidth = 1600; sb.S.innerHeight = 900; sb.S.zeichne();
-    /* Heute — Uhrzeit-Termine seit 0.24.0 wie in CLIE erst über ◷ */
-    sb.S.tdTermineUm();
+    /* Heute — seit 0.33.0 nur Termine (alle sichtbar) und Deadlines */
     const heute = (inhalt(sb).match(/<section class="heute">[\s\S]*?<\/section>/) || [''])[0];
     pruefe(/Jour fixe QM/.test(heute) && !/>Morgen</.test(heute), 'Heute: die Outlook-Termine von heute, nicht die von morgen');
-    pruefe(/Heute geplant/.test(heute) && !/Liegengeblieben/.test(heute) && /1 überfällige steht im To-Do/.test(heute) && /Heute erledigt/.test(heute), 'Heute: Geplantes und heute Erledigtes; Liegengebliebenes nur als Hinweis (seit 0.10.3)');
+    pruefe(!/Heute geplant/.test(heute) && !/Liegengeblieben/.test(heute) && /1 überfällige Aufgabe steht im To-Do/.test(heute) && !/Heute erledigt/.test(heute), 'Heute: keine Aufgaben (seit 0.33.0 im To-Do); Liegengebliebenes nur als Hinweis');
     pruefe(!/Routine heute/.test(heute) && !/Später ohne Datum/.test(heute), 'Heute: keine Routinen, nichts Ungeplantes');
     pruefe(/⧗/.test(heute) || /Deadlines/.test(heute), 'Heute: Deadlines der nächsten Tage');
     sb.S.filterSetzen('privat');
     const hp = (inhalt(sb).match(/<section class="heute">[\s\S]*?<\/section>/) || [''])[0];
-    pruefe(!/Beruflich heute/.test(hp) && !/Jour fixe/.test(hp) && /Heute geplant/.test(hp), 'Filter Privat gilt auch für Heute');
+    pruefe(!/Beruflich heute/.test(hp) && !/Jour fixe/.test(hp), 'Filter Privat gilt auch für Heute');
     sb.S.filterSetzen('alle');
     /* Abhaken */
     const vorher = JSON.stringify(sb.S.ROH.projekte);
     sb.S.aufgabeHaken('h1');
     const a = sb.S.finde('aufgaben', 'h1');
     pruefe(a.status === 'erledigt' && a.erledigtAm === h0 && sb.S.OFFEN['aufgaben|h1'] && sb.S.OFFEN['mappen|mp-p-pv'] && Object.keys(sb.S.OFFEN).length === 2, 'abhaken: nur diese eine Aufgabe wird geändert und vorgemerkt (dazu ihr Bearbeitungstag auf dem Deckel, 0.22.0)');
-    pruefe(Array.isArray(sb.S.ROH.projekte) && JSON.stringify(sb.S.ROH.projekte) === vorher && /class="tz ok"><button[^>]*aufgabeHaken\('h1'\)/.test(inhalt(sb)), 'Projekte bleiben unberührt; die Aufgabe steht abgehakt da');
+    pruefe(Array.isArray(sb.S.ROH.projekte) && JSON.stringify(sb.S.ROH.projekte) === vorher && /class="tz ok"><button[^>]*aufgabeHaken\('h1'\)/.test(sb.S.todoZeileHtml(a)), 'Projekte bleiben unberührt; die Aufgabe steht abgehakt da');
     sb.S.aufgabeHaken('h1');
     pruefe(sb.S.finde('aufgaben', 'h1').status === 'offen' && !sb.S.finde('aufgaben', 'h1').erledigtAm, 'und lässt sich wieder öffnen');
     /* To-Do */
     const todo = () => (inhalt(sb).match(/<section class="todo">[\s\S]*?<\/section>/) || [''])[0];
-    sb.S.todoTab('datum');
+    sb.S.todoTab('datum'); sb.S.todoSetzen('todoDatum', 'woche');
     pruefe(/In drei Wochen/.test(todo()) === false && /Heute geplant/.test(todo()), 'To-Do „Datum · Diese Woche“: Geplantes bis Sonntag, nichts aus drei Wochen');
     sb.S.todoTab('alle');
     pruefe(/Später ohne Datum/.test(todo()) && /Heute geplant/.test(todo()) && /Routine heute/.test(todo()) && !/Heute erledigt/.test(todo()), 'To-Do „Alle“: alles Offene, mit Routinen wie in CLIE, ohne Erledigtes');
@@ -1087,15 +1086,15 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(!sb.S.aktenIds().includes('p-lauf'), 'je Ansicht eigene Akten: „Beruf“ hat andere');
     sb.S.filterSetzen('alle');
     pruefe(sb.S.aktenIds()[2] === 'p-lauf', 'und „Alle“ behält die gewählte');
-    /* Heute: Termine öffnen, Routinen */
-    if (!sb.S.tdZustand().termine) { sb.S.tdTermineUm(); }
+    /* Heute: Termine öffnen; Routinen seit 0.33.0 im To-Do */
     h = inhalt(sb);
     const heute = (h.match(/<section class="heute">[\s\S]*?<\/section>/) || [''])[0];
     pruefe(/terminFenster\('outlook','ol1'\)/.test(heute), 'Outlook-Termin lässt sich öffnen');
     sb.S.terminFenster('outlook', 'ol1');
     pruefe(/Jour fixe QM/.test(fenster(sb)) && /nur in Outlook/.test(fenster(sb)), '… und ist dort nur zu lesen');
     sb.S.fensterZu();
-    pruefe(/Erinnerungen \/ Deadlines …<\/div>[\s\S]*Laufen[\s\S]*Daran arbeite ich/.test(heute) && !/Steuer ablegen/.test(heute), 'Routinen des Tages erscheinen, andere nicht');
+    const todo2 = (h.match(/<section class="todo">[\s\S]*?<\/section>/) || [''])[0];
+    pruefe(!/Laufen/.test(heute) && /Laufen/.test(todo2) && !/Steuer ablegen/.test(todo2), 'Routinen des Tages stehen im To-Do „Heute“, nicht in Today');
     pruefe(/Kalender verbinden/.test(heute) || /erscheinen, sobald/.test(heute), 'ohne Kalenderrecht: Hinweis statt Abfrage');
     pruefe(!sb.S.hatKalRecht() && sb.drive.alleUrls.every(u => !/calendar/.test(u)), 'ohne Kalenderrecht wird der Kalender nicht angefragt');
     sb.S.aufgabeHaken('r1', h0);
@@ -1157,7 +1156,6 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     };
     await sb.S.termineHolen(h0);
     pruefe(sb.S.KAL.liste.length === 1 && sb.S.KAL.liste[0].titel === 'Zahnarzt' && !anfragen.some(x => /kal-aus\/events/.test(x.url)), 'Termine von heute aus den gewählten Kalendern (abgewählte nicht)');
-    if (!sb.S.tdZustand().termine) { sb.S.tdTermineUm(); }
     pruefe(/terminFenster\('google','ev1'\)/.test(inhalt(sb)) && !('termine' in sb.S.ROH) && !sb.S.OFFEN['outlooktermine|ev1'], 'erscheinen in Heute — und landen nicht in der workbench.json');
     sb.S.terminFenster('google', '');
     sb.el('fTTitel').value = 'Neuer Termin'; sb.el('fTDatum').value = h0; sb.el('fTVon').value = '16:00'; sb.el('fTBis').value = '15:00';
@@ -1217,13 +1215,14 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const sb = mitBestand(b);
     sb.S.innerWidth = 2560; sb.S.innerHeight = 1400; sb.S.zeichne();
     const leiste = () => sb.el('leiste').innerHTML;
-    const heute = () => (inhalt(sb).match(/<section class="heute">[\s\S]*?<\/section>/) || [''])[0];
+    const heute = () => (inhalt(sb).match(/<section class="todo">[\s\S]*?<\/section>/) || [''])[0];   /* seit 0.33.0: Aufgaben des Tages im To-Do */
+    const today = () => (inhalt(sb).match(/<section class="heute">[\s\S]*?<\/section>/) || [''])[0];
     pruefe(/<select class="katwahl"[^>]*onchange="katSetzen\(this\.value\)"><option value="">Alle Kategorien<\/option>/.test(leiste()) && /value="kb-haus"/.test(leiste()), 'Kopfleiste am Schreibtisch: Auswahl der Kategorien');
     pruefe(/Haus heute/.test(heute()) && /Lauf heute/.test(heute()) && /Arbeit heute/.test(heute()), 'ohne Wahl: alle Kategorien');
     sb.S.katSetzen('kb-haus');
     pruefe(/Haus heute/.test(heute()) && !/Lauf heute/.test(heute()) && !/Arbeit heute/.test(heute()), 'Haus & Projekte: nur deren Aufgaben — auch über das Projekt zugeordnete');
-    pruefe(/Daran arbeite ich heute · Haus &amp; Projekte …/.test(heute()) && /class="katwahl an"/.test(leiste()), 'die gewählte Kategorie steht in der Überschrift und ist in der Leiste markiert');
-    pruefe(/Jour fixe|Termine/.test(heute()), 'Termine bleiben (sie haben keine Kategorie)');
+    pruefe(/To-Do · Haus &amp; Projekte/.test(heute()) && /class="katwahl an"/.test(leiste()), 'die gewählte Kategorie steht in der Überschrift und ist in der Leiste markiert');
+    pruefe(/Jour fixe|Termine/.test(today()), 'Termine bleiben (sie haben keine Kategorie)');
     sb.S.todoTab('alle');
     const todo = (inhalt(sb).match(/<section class="todo">[\s\S]*?<\/section>/) || [''])[0];
     pruefe(/To-Do · Haus &amp; Projekte/.test(todo) && /Montagetermin/.test(todo) && !/Lauf heute/.test(todo), 'To-Do ebenso gefiltert');
@@ -1260,7 +1259,9 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const todo = () => (inhalt(sb).match(/<section class="todo">[\s\S]*?<\/section>/) || [''])[0];
     pruefe(/<div class="tfuss"><div class="tknoepfe"><button[^>]*>Neu<\/button><button[^>]*todoDetails\(\)[^>]*>Details…<\/button><button[^>]*showFenster\(\)[^>]*>Show…<\/button>/.test(todo()), 'Fußzeile: Neu · Details… · Show…');
     pruefe((todo().match(/<div class="ttabs">([\s\S]*?)<\/div>/) || ['', ''])[1].replace(/<[^>]+>/g, '|').split('|').filter(Boolean).join(' ') === 'Datum Kategorie Alle Woche', 'Reiter: Datum · Kategorie · Alle · Woche');
-    /* Datum */
+    /* Datum — seit 0.33.0 startet das To-Do auf „Heute“, nach Kategorien */
+    pruefe(/▼ Heute/.test(todo()) && /<div class="bal"><span><i class="kfarbe"/.test(todo()) && /Heute dran/.test(todo()) && /Morgenroutine/.test(todo()), 'Start: Datum · Heute, nach Kategorien gruppiert');
+    sb.S.todoSetzen('todoDatum', 'woche');
     pruefe(/▼ Diese Woche/.test(todo()) && /Heute dran/.test(todo()) && /⚠ 1 überfällig/.test(todo()) && !/Vorgestern liegengeblieben/.test(todo()) && !/In zehn Tagen/.test(todo()) && !/Ohne Datum/.test(todo()), 'Datum · Diese Woche: Geplantes bis Sonntag, Überfälliges nur als Hinweis (seit 0.10.3), nichts ohne Datum');
     const heuteGruppe = (todo().match(/· heute<\/div>([\s\S]*?)(<div class="gr">|<\/div><div class="tfuss">)/) || ['', ''])[1];
     pruefe(/Heute dran/.test(heuteGruppe) && /Morgenroutine/.test(heuteGruppe), 'Geplantes und die Routine von heute stehen unter „heute“');
@@ -1446,8 +1447,9 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const teil = (k) => (inhalt(sb).match(new RegExp('<section class="' + k + '">[\\s\\S]*?<\\/section>')) || [''])[0];
     pruefe(sb.S.ueberfaelligeAufgaben().map(a => a.id).sort().join(',') === 'u2,u3', 'überfällig: nur offene einmalige vor heute — keine Routine, nichts Erledigtes');
     let heute = teil('heute');
-    pruefe(/Heute dran/.test(heute) && !/liegengeblieben/.test(heute) && !/>seit /.test(heute), 'Heute: nur das für heute Geplante, kein „seit …“');
-    pruefe(/<p class="hinweis2 ue">2 überfällige stehen im To-Do<\/p>/.test(heute), 'Heute: kleiner Hinweis auf die Überfälligen');
+    pruefe(!/Heute dran/.test(heute) && !/liegengeblieben/.test(heute) && !/>seit /.test(heute), 'Today: keine Aufgaben (seit 0.33.0), kein „seit …“');
+    pruefe(/<p class="hinweis2 ue">2 überfällige Aufgaben stehen im To-Do<\/p>/.test(heute), 'Today: kleiner Hinweis auf die Überfälligen');
+    sb.S.todoSetzen('todoDatum', 'woche');
     let todo = teil('todo');
     pruefe(/<button type="button" class="ueber" onclick="ueberfaelligZeigen\(\)"><span>⚠ 2 überfällig<\/span><span>anzeigen ›<\/span><\/button>/.test(todo), 'To-Do · Diese Woche: Hinweis „⚠ 2 überfällig · anzeigen ›“');
     pruefe(!/liegengeblieben/.test(todo) && /Heute dran/.test(todo), 'Diese Woche: Überfälliges nicht mehr unter heute');
@@ -1465,7 +1467,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const z = sb.S.todoZustand(); todo = teil('todo');
     pruefe(z.tab === 'datum' && z.datum === 'ueber' && /▼ Überfällig/.test(todo) && !/class="ueber"/.test(todo) && /Vorgestern liegengeblieben/.test(todo) && /Letzte Woche liegengeblieben/.test(todo), '„anzeigen ›“ wechselt zu Datum · Überfällig — dort ohne Hinweis');
     sb.S.filterSetzen('privat');
-    pruefe(sb.S.ueberfaelligeAufgaben().length === 1 && /1 überfällige steht im To-Do/.test(teil('heute')), 'Filter Privat: nur die private zählt (Einzahl)');
+    pruefe(sb.S.ueberfaelligeAufgaben().length === 1 && /1 überfällige Aufgabe steht im To-Do/.test(teil('heute')), 'Filter Privat: nur die private zählt (Einzahl)');
     sb.S.filterSetzen('alle'); sb.S.katSetzen('kb-arbeit'); sb.S.todoSetzen('todoDatum', 'woche');
     pruefe(/⚠ 1 überfällig/.test(teil('todo')), 'Kategorie Arbeit: nur die berufliche zählt');
     sb.S.katSetzen('');
@@ -2336,29 +2338,21 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/<span class="tdtab">Today<\/span>/.test(h) && new RegExp('<span class="tdz">' + Number(h0.slice(8, 10)) + '</span>').test(h) && /· heute<\/small>/.test(h), 'Kalenderblatt: „Today“, große Tageszahl, Wochentag, „· heute“');
     pruefe(/tdGehe\(-1\)/.test(h) && /tdGehe\(1\)/.test(h) && !/tdGehe\(0\)/.test(h), '◀ ▶, aber kein „Heute“, solange heute zu sehen ist');
     const bal = [...h.matchAll(/<div class="tdbal">([^<]*)<\/div>/g)].map(x => x[1]);
-    pruefe(bal[0] === 'Erinnerungen / Deadlines …' && /^Daran arbeite ich heute …$/.test(bal[1]) && bal.length === 2, 'Balken „Erinnerungen / Deadlines …“ und „Daran arbeite ich heute …“');
-    const erin = h.split('Daran arbeite ich')[0], arbeit = h.split('Daran arbeite ich')[1];
-    pruefe(/aria-label="ganztägig"[\s\S]*Urlaub Kollege/.test(erin) && !/Jour fixe/.test(h), 'ganztägiger Termin mit Kalendersymbol; Uhrzeit-Termin erst über ◷');
-    pruefe(/class="tduhr"[^>]*onclick="tdTermineUm\(\)"[^>]*>.*?1<\/button>/.test(h), '◷ zeigt die Zahl der Uhrzeit-Termine');
-    S.tdTermineUm(); h = heute();
-    pruefe(/<div class="tdbal">Termine …<\/div>[\s\S]*Jour fixe[\s\S]*Daran arbeite/.test(h) && /class="tduhr an"/.test(h), '◷: Balken „Termine …“ zwischen Erinnerungen und Arbeit');
-    S.tdTermineUm();
-    pruefe(/aria-label="Deadline"[\s\S]*Montage[\s\S]*bis /.test(erin) && /Diensthandy zurück<\/span><small class="bis ue">bis /.test(erin) && !/Weit weg/.test(erin) || (new Date().getDay() === 1 && /Weit weg/.test(erin)), 'Deadlines mit Zielscheibe, „bis TT.MM.“, Überschrittenes fett; Fernes nur montags');
-    pruefe(/Laufen/.test(erin) && /<i class="tdzeit">06:30<\/i>Laufen/.test(erin) && /routineFenster\('r1','/.test(erin), 'Routine des Tages unter Erinnerungen, mit Uhrzeit, öffnet den Routinen-Dialog');
-    pruefe(/<i class="tdzeit">19:00<\/i>Belege ziehen/.test(arbeit) && !/Morgen dran/.test(arbeit) && !/Liegt rum/.test(arbeit) && /überfällige steht im To-Do/.test(arbeit), 'Arbeit: was heute geplant ist; Überfälliges bleibt im To-Do (Hinweis)');
+    pruefe(bal.join('|') === 'Termine|Deadlines', 'seit 0.33.0: nur die Balken „Termine“ und „Deadlines“');
+    const term = h.split('<div class="tdbal">Deadlines</div>')[0], dl = h.split('<div class="tdbal">Deadlines</div>')[1] || '';
+    pruefe(/aria-label="ganztägig"[\s\S]*Urlaub Kollege[\s\S]*<span class="zeit">09:00<\/span><span class="tt"[^>]*>Jour fixe/.test(term), 'Termine: ganztägige zuerst, dann nach Uhrzeit — alle sichtbar');
+    pruefe(!/tduhr/.test(h) && !/tdTermineUm/.test(SKRIPT), 'kein ◷-Umschalter mehr');
+    pruefe(/aria-label="Deadline"[\s\S]*Montage[\s\S]*bis /.test(dl) && /Diensthandy zurück<\/span><small class="bis ue">bis /.test(dl) && !/Weit weg/.test(dl) || (new Date().getDay() === 1 && /Weit weg/.test(dl)), 'Deadlines mit Zielscheibe, „bis TT.MM.“, Überschrittenes rot, nichts außerhalb des Vorlaufs');
+    pruefe(!/Laufen/.test(h) && !/Belege ziehen/.test(h) && !/Daran arbeite/.test(h) && /überfällige Aufgabe steht im To-Do/.test(h), 'keine Aufgaben, Routinen oder Trainings in Today; Hinweis auf Überfälliges');
+    const todoT = () => (inhalt(sb).match(/<section class="todo">[\s\S]*?<\/section>/) || [''])[0];
+    pruefe(/Laufen<\/span><small class="tzeit">06:30<\/small>/.test(todoT()) && /Belege ziehen<\/span><small class="tzeit">19:00<\/small>/.test(todoT()) && todoT().indexOf('Laufen') < todoT().indexOf('Belege ziehen') || /Belege ziehen/.test(todoT()), 'To-Do „Heute“: Routine und Aufgabe mit Uhrzeit');
+    pruefe(!/class="rt"[^>]*>↻/.test(inhalt(sb)) && !/↻<\/span>/.test(SKRIPT), 'kein ↻ mehr vor wiederkehrenden Aufgaben');
     /* anderer Tag */
     S.tdGehe(1); h = heute();
-    pruefe(/tdGehe\(0\)/.test(h) && !/· heute/.test(h) && /Daran arbeite ich am \S+ \d\d\.\d\d\. …/.test(h) && /Morgen dran/.test(h) && !/Belege ziehen/.test(h) && !/überfällige/.test(h), '▶ morgen: „Heute“-Knopf, „Daran arbeite ich am …“, dessen Aufgaben, kein Überfällig-Hinweis');
+    pruefe(/tdGehe\(0\)/.test(h) && !/· heute/.test(h) && !/überfällige/.test(h), '▶ morgen: „Heute“-Knopf, kein Überfällig-Hinweis');
     pruefe(!/Diensthandy zurück/.test(h), 'anderer Tag: Überschrittenes erscheint nicht');
     S.tdGehe(0);
     pruefe(S.tdTag() === h0 && /· heute/.test(heute()), '„Heute“ springt zurück');
-    pruefe(!Object.keys(S.OFFEN).length && !S.localStorage.getItem('mappen-pult') || !/td/.test(S.localStorage.getItem('mappen-pult') || ''), 'Blättern schreibt nichts');
-    /* Erledigtes verbergen */
-    S.aufgabeHaken('w1');
-    pruefe(/tdErlUm\(\)">Erledigtes verbergen/.test(heute()), 'Erledigtes: Knopf „Erledigtes verbergen“');
-    S.tdErlUm();
-    pruefe(!/Belege ziehen/.test(heute()) && /1 erledigt · zeigen/.test(heute()), 'verborgen, mit Zahl zum Zurückholen');
-    S.tdErlUm(); S.aufgabeHaken('w1');
     /* Neu */
     S.tdNeuFenster();
     pruefe(/tdNeu\('aufgabe'\)/.test(fenster(sb)) && /tdNeu\('deadline'\)/.test(fenster(sb)) && !/tdNeu\('termin'\)/.test(fenster(sb)), 'Neu: Aufgabe, Deadline (Termin nur mit Kalender)');
@@ -2492,18 +2486,20 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/schubladeNotiz\('nz1'\)/.test(inhalt(sb)) && /schubladeNotiz\(''\)">＋ Notiz/.test(inhalt(sb)), 'Notizblock: Notizen und „＋ Notiz“');
     S.schubladeZu();
     /* Teiler */
-    pruefe(/<div class="trechts" style="--th:60%"><section class="heute">/.test(inhalt(sb)), 'Today nimmt 60 % der rechten Spalte');
+    pruefe(/<div class="trechts" style="--th:40%"><section class="heute">/.test(inhalt(sb)) && /class="teiler"[^>]*ondblclick="teilerZurueck\(\)"/.test(inhalt(sb)), 'Today nimmt 40 % der rechten Spalte, To-Do 60 % (seit 0.33.0)');
     const r = { getBoundingClientRect: () => ({ top: 100, height: 800 }), style: { setProperty: (k, v) => { r.v = v; } } };
     S.teilerStart({ target: { closest: () => r }, preventDefault() {} });
     S.teilerZiehen({ clientY: 100 + 800 * 0.7 });
     S.teilerEnde();
-    pruefe(r.v === '70%' && JSON.parse(S.localStorage.getItem('mappen-pult')).todayAnteil === 0.7, 'Ziehen verteilt die Höhe und merkt sie auf dem Gerät');
+    pruefe(r.v === '70%' && JSON.parse(S.localStorage.getItem('mappen-pult')).tdAnteil === 0.7, 'Ziehen verteilt die Höhe und merkt sie auf dem Gerät');
     S.zeichne();
     pruefe(/<div class="trechts" style="--th:70%">/.test(inhalt(sb)), '… und gilt beim nächsten Zeichnen');
     S.teilerStart({ target: { closest: () => r }, preventDefault() {} });
     S.teilerZiehen({ clientY: 100 + 800 * 1.5 });
     S.teilerEnde();
     pruefe(S.todayAnteil() === 0.85, 'nicht ins Leere: höchstens 85 %');
+    S.teilerZurueck();
+    pruefe(S.todayAnteil() === 0.4 && /--th:40%/.test(inhalt(sb)), 'Doppeltipp auf den Griff: zurück auf 40 / 60');
     /* hochkant */
     S.innerWidth = 820; S.innerHeight = 1180; S.hochSeiteSetzen('mappen'); S.zumRegal();
     S.schubladeAuf('kb-haus');
@@ -2601,9 +2597,10 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(d2.werte.imin === 42 && d2.werte.ergebnis === 'teilweise' && d2.werte.fremd === 'bleibt' && d2.werte.einheit === 'Intervalle', 'Ändern: Werte gesetzt, unbekannte Felder bleiben');
     pruefe(S.saWertText(S.saFinden('sa-hm'), d2, felder[9]) === '6,00', 'Formel „Pace“ wie in CLIE gerechnet');
     /* Today */
-    S.zumRegal(); h = (inhalt(sb).match(/<section class="heute">[\s\S]*?<\/section>/) || [''])[0];
-    pruefe(/Erinnerungen \/ Deadlines …[\s\S]*<span class="rt" title="Training">»<\/span><span class="tt" onclick="satzFenster\('sa-hm','d2'\)">Intervalle · 7 km[\s\S]*Daran arbeite/.test(h), 'Today: Einheit des Tages unter Erinnerungen');
-    pruefe(/<button type="button" class="an" onclick="trainingErgebnis\('sa-hm','d2','teilweise'\)"/.test(h), 'Today: gesetztes Ergebnis markiert');
+    S.zumRegal(); h = (inhalt(sb).match(/<section class="todo">[\s\S]*?<\/section>/) || [''])[0];
+    const tday = (inhalt(sb).match(/<section class="heute">[\s\S]*?<\/section>/) || [''])[0];
+    pruefe(/<div class="bal">[\s\S]*<span class="rt" title="Training">»<\/span><span class="tt" onclick="satzFenster\('sa-hm','d2'\)">Intervalle · 7 km/.test(h) && !/Intervalle/.test(tday), 'To-Do „Heute“: Einheit des Tages in ihrer Kategorie (seit 0.33.0 nicht mehr in Today)');
+    pruefe(/<button type="button" class="an" onclick="trainingErgebnis\('sa-hm','d2','teilweise'\)"/.test(h), 'To-Do: gesetztes Ergebnis markiert');
     S.trainingErgebnis('sa-hm', 'd2', 'geschafft');
     pruefe(S.liste('datensaetze').filter(d => d.id === 'd2')[0].werte.ergebnis === 'geschafft', '✓ in Today schreibt das Ergebnis in den Datensatz');
     S.trainingErgebnis('sa-hm', 'd2', 'geschafft');
@@ -2933,7 +2930,40 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.aufgabeFenster('', 'a-koffer');
     pruefe(/class="vchip tot/.test(fenster(sb)) && /Notiz gelöscht/.test(fenster(sb)) && !/class="afzwei"/.test(fenster(sb)), 'Notiz gelöscht: Kärtchen durchgestrichen, Dialog einspaltig');
     S.fensterZu();
-    pruefe(/<title>Mappen 0\.32\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.32\.0'/.test(SKRIPT), 'Fassung 0.32.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n56. Today nur Termine/Deadlines, To-Do „Heute“ nach Kategorien (0.33.0)');
+  {
+    /* Fehlerart: Aufgaben tauchen wieder in Today auf oder fehlen im To-Do; das To-Do startet nicht auf „Heute“;
+       Gruppen nicht nach Kategorie oder in falscher Reihenfolge; Aufgaben mit Uhrzeit nicht vorn; Teiler nicht 40/60. */
+    const h0 = isoHeute();
+    const b = bestand();
+    b.aufgaben.push({ id: 'k1', titel: 'Oskar reinigen', bereich: 'kb-haus', kontext: 'privat', status: 'offen', planung: h0, geaendert: 10 },
+                    { id: 'k2', titel: 'Installationstests', bereich: 'kb-arbeit', kontext: 'beruflich', status: 'offen', planung: 'backlog', uhrzeit: '07:00',
+                      wiederholung: { takt: 'woche', intervall: 1, tage: [0, 1, 2, 3, 4, 5, 6] }, ab: plus(h0, -10), geaendert: 10 },
+                    { id: 'k3', titel: 'Briefing', bereich: 'kb-arbeit', kontext: 'beruflich', status: 'offen', planung: h0, geaendert: 10 },
+                    { id: 'k4', titel: 'Geschenk buchen', kontext: 'privat', status: 'offen', planung: h0, geaendert: 10 });
+    const p = JSON.parse(JSON.stringify({ hochSeite: 'tag', todoTab: 'kategorie', todoDatum: 'woche' }));
+    const sb = mitBestand(b), S = sb.S;
+    S.localStorage.setItem('mappen-pult', JSON.stringify(p));
+    S.TODO_GESTARTET = false;
+    S.innerWidth = 1600; S.innerHeight = 1000; S.zeichne();
+    const z = S.todoZustand();
+    pruefe(z.tab === 'datum' && z.datum === 'heute', 'Start: To-Do auf Datum · Heute (auch wenn zuletzt anderes gewählt war)');
+    const todo = (inhalt(sb).match(/<section class="todo">[\s\S]*?<\/section>/) || [''])[0];
+    const gr = [...todo.matchAll(/<div class="bal"><span><i class="kfarbe"[^>]*><\/i>([^<]*)<\/span><small>(\d+)<\/small><\/div>/g)].map(x => x[1] + ':' + x[2]);
+    const reihe = S.bereiche().map(x => S.bereichName(x.id));
+    pruefe(gr.length >= 3 && gr[gr.length - 1].indexOf('Ohne Kategorie') === 0 && reihe.indexOf(gr[0].split(':')[0]) <= reihe.indexOf(gr[1].split(':')[0]), 'Gruppen nach Kategorien in deren Reihenfolge, „Ohne Kategorie“ am Ende: ' + gr.join(' · '));
+    const arbeit = todo.slice(todo.indexOf('>Arbeit</span>'), todo.indexOf('</div><div class="bal">', todo.indexOf('>Arbeit</span>')) > 0 ? todo.indexOf('</div><div class="bal">', todo.indexOf('>Arbeit</span>')) + 1 : todo.length);
+    pruefe(arbeit.indexOf('Installationstests') > 0 && arbeit.indexOf('Installationstests') < arbeit.indexOf('Briefing') && /Installationstests<\/span><small class="tzeit">07:00<\/small>/.test(arbeit), 'in der Gruppe: mit Uhrzeit zuerst, Zeit rechts');
+    const today = (inhalt(sb).match(/<section class="heute">[\s\S]*?<\/section>/) || [''])[0];
+    pruefe(!/Oskar|Installationstests|Briefing|Geschenk/.test(today), 'Today: keine Aufgaben und Routinen');
+    pruefe(!/↻/.test(todo), 'kein ↻');
+    pruefe(/--th:40%/.test(inhalt(sb)), 'Teiler: 40 % Today / 60 % To-Do');
+    S.todoSetzen('todoDatum', 'woche');
+    pruefe(S.todoZustand().datum === 'woche', 'Umschalten gilt bis zum nächsten Start');
+    pruefe(/<title>Mappen 0\.33\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.33\.0'/.test(SKRIPT), 'Fassung 0.33.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');

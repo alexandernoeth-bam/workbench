@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.32.0</title>
+<title>Mappen 0.33.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -323,11 +323,14 @@ input.ntitel{width:100%;border:0;border-bottom:1px dashed #cfc5b2;background:tra
 .tisch > .schrank{grid-column:2;grid-row:1 / 3}
 .tisch > .trechts{grid-column:3;grid-row:1 / 3}
 .trechts{display:flex;flex-direction:column;min-height:0}
-.trechts > .heute{flex:0 0 calc(var(--th,60%) - 7px);min-height:0}
+.trechts > .heute{flex:0 0 calc(var(--th,40%) - 7px);min-height:0}
 .trechts > .todo{flex:1 1 0;min-height:0}
 .teiler{flex:0 0 14px;cursor:row-resize;display:flex;align-items:center;justify-content:center;touch-action:none}
 .teiler span{width:64px;height:6px;border-radius:3px;background:rgba(255,255,255,.55);box-shadow:0 0 0 1px rgba(0,0,0,.25)}
 .teiler:hover span{background:#fff}
+/* 0.33.0: Kategorie-Gruppen im To-Do „Heute“ */
+.kfarbe{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.tz small.tzeit{font:12px "Segoe UI",sans-serif;color:var(--leise)}
 .schrank{background:linear-gradient(90deg,#6a4d33,#7a5a3c 8%,#7a5a3c 92%,#6a4d33);border-radius:6px;padding:10px 10px 12px;box-shadow:0 8px 18px rgba(0,0,0,.4),inset 0 0 0 2px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:7px;overflow-y:auto;min-height:0}
 .schrank .schkopf{font:600 11px "Segoe UI",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#efe5d2;margin:0 2px}
 .schrank .strenn{flex:0 0 2px;background:rgba(0,0,0,.28);margin:3px 0}
@@ -765,7 +768,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.32.0';
+var APP_VERSION = '0.33.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -1754,10 +1757,13 @@ function schubladeHtml(blaetter) {
 }
 /* Today | To-Do: Anteil von Today an der Höhe der rechten Spalte, zum Ziehen (nur dieses Gerät) */
 var TEILER = null;
-function todayAnteil() { var a = Number(pultLesen().todayAnteil); return a >= 0.2 && a <= 0.85 ? a : 0.6; }
+/* 0.33.0: Start 40 % Today / 60 % To-Do — eigener Schlüssel, damit die alte Höhe (60 % Today) nicht mehr gilt */
+var TODAY_STD = 0.4;
+function todayAnteil() { var a = Number(pultLesen().tdAnteil); return a >= 0.2 && a <= 0.85 ? a : TODAY_STD; }
+function teilerZurueck() { var v = pultLesen(); delete v.tdAnteil; pultSchreiben(v); zeichne(); }
 function rechtsHtml() {
   return '<div class="trechts" style="--th:' + Math.round(todayAnteil() * 1000) / 10 + '%"><section class="heute">' + heuteHtml() + '</section>'
-    + '<div class="teiler" onpointerdown="teilerStart(event)" role="separator" aria-orientation="horizontal" aria-label="Today und To-Do: Höhe verteilen"><span></span></div>'
+    + '<div class="teiler" onpointerdown="teilerStart(event)" ondblclick="teilerZurueck()" title="Ziehen verteilt die Höhe · Doppeltipp: 40 / 60" role="separator" aria-orientation="horizontal" aria-label="Today und To-Do: Höhe verteilen"><span></span></div>'
     + '<section class="todo">' + todoHtml() + '</section></div>';
 }
 function teilerStart(ev) {
@@ -1776,7 +1782,7 @@ function teilerZiehen(ev) {
 function teilerEnde() {
   if (!TEILER) { return; }
   var v = pultLesen();
-  v.todayAnteil = Math.round(TEILER.anteil * 100) / 100;
+  v.tdAnteil = Math.round(TEILER.anteil * 100) / 100;
   pultSchreiben(v);
   TEILER = null;
 }
@@ -3613,7 +3619,7 @@ function aufgabeMarke(a) {
 function aufgabeZeileHtml(a, rechts, tag, zeit) {
   var rt = !!a.wiederholung, ok = rt ? istErledigtAn(a, tag || isoDatum()) : a.status === 'erledigt';
   var oeffnen = rt ? 'routineFenster(\'' + esc(a.id) + '\'' + (tag ? ',\'' + esc(tag) + '\'' : '') + ')' : 'aufgabeFenster(\'\',\'' + esc(a.id) + '\')';
-  return '<div class="tz' + (ok ? ' ok' : '') + '">' + (rt ? '<span class="rt" title="Routine">↻</span>' : '')
+  return '<div class="tz' + (ok ? ' ok' : '') + '">'
     + '<button type="button" class="bx" onclick="aufgabeHaken(\'' + esc(a.id) + '\'' + (rt ? ',\'' + esc(tag || isoDatum()) + '\'' : '') + ')" aria-label="' + (ok ? 'wieder offen' : 'erledigt') + '"></button>'
     + '<span class="tt" onclick="' + oeffnen + '">' + (zeit ? '<i class="tdzeit">' + esc(zeit) + '</i>' : '') + esc(String(a.titel || '').trim() || '(ohne Titel)') + '</span>' + verweisClipHtml(a) + (rechts || '') + '</div>';
 }
@@ -3645,36 +3651,17 @@ function deadlinesHeute(is) {
     return true;
   }).sort(function (a, b) { return a.datum < b.datum ? -1 : 1; });
 }
-function routinenHeute(is) {
-  return liste('aufgaben').filter(function (a) { return a && a.id && a.wiederholung && aufgabePasst(a) && (aufgabeFaelligAn(a, is) || istErledigtAn(a, is)); })
-    .sort(function (a, b) { return String(aufgabeZeitAn(a, is) || '99').localeCompare(String(aufgabeZeitAn(b, is) || '99')) || String(a.titel || '').localeCompare(String(b.titel || '')); });
-}
-function aufgabenHeute(is) {
-  return liste('aufgaben').filter(function (a) {
-    if (!a || !a.id || a.wiederholung || !aufgabePasst(a)) { return false; }
-    if (a.status === 'erledigt') { return a.erledigtAm === is; }
-    /* seit 0.10.3 nur, was für heute geplant ist — Überfälliges steht im To-Do */
-    return istDatum(a.planung) && a.planung === is;
-  }).sort(function (a, b) {
-    return (a.status === 'erledigt' ? 1 : 0) - (b.status === 'erledigt' ? 1 : 0) || String(a.uhrzeit || '99').localeCompare(String(b.uhrzeit || '99'))
-      || String(a.titel || '').localeCompare(String(b.titel || ''));
-  });
-}
-/* ---------- Today wie in CLIE (0.24.0) ----------
-   Aufbau wie tdHtml in CLIE 0.156.0: Kalenderblatt mit ◀ ▶ (andere Tage) und ◷ (Uhrzeit-Termine ein/aus),
-   „Erinnerungen / Deadlines …“ mit ganztägigen Terminen, Deadlines und Routinen, darunter „Daran arbeite ich
-   heute …“. Liegengebliebenes bleibt im To-Do (seit 0.10.3) — hier nur der Hinweis darauf.
-   Welcher Tag zu sehen ist und ob Termine/Erledigtes gezeigt werden, gilt nur für diese Sitzung. */
+/* ---------- Today (seit 0.33.0 nur Termine und Deadlines) ----------
+   Kalenderblatt mit ◀ ▶ (andere Tage), „Termine“ (ganztägige zuerst, dann nach Uhrzeit) und „Deadlines“.
+   Aufgaben, Routinen und Trainingseinheiten stehen im To-Do. Welcher Tag zu sehen ist, gilt nur für diese Sitzung. */
 var TD_SYM_KALENDER = '<svg class="tdsym" viewBox="0 0 20 20" aria-label="ganztägig"><rect x="2" y="3.5" width="16" height="14.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/>'
   + '<path d="M2 8h16M6.5 1.5v4M13.5 1.5v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 var TD_SYM_DEADLINE = '<svg class="tdsym" viewBox="0 0 20 20" aria-label="Deadline"><circle cx="9" cy="11" r="7.6" fill="none" stroke="currentColor" stroke-width="1.6"/>'
   + '<circle cx="9" cy="11" r="4.3" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="11" r="1.6" fill="currentColor"/>'
   + '<path d="M9 11L17.5 2.5M14 2.5h3.5V6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-var TD_SYM_UHR = '<svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7.3" fill="none" stroke="currentColor" stroke-width="1.7"/>'
-  + '<path d="M9 4.5V9l3 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
 var FU_VORLAUF = 3;
 function tdZustand() {
-  if (!mp.td || typeof mp.td !== 'object') { mp.td = { tag: '', termine: false, erlWeg: false }; }
+  if (!mp.td || typeof mp.td !== 'object') { mp.td = { tag: '' }; }
   return mp.td;
 }
 function tdTag() { var z = tdZustand(); return istDatum(z.tag) ? z.tag : isoDatum(); }
@@ -3685,55 +3672,35 @@ function tdGehe(n) {
   if (hatKalRecht() && KAL.tag !== tdTag()) { termineHolen(tdTag()); }
   zeichne();
 }
-function tdTermineUm() { var z = tdZustand(); z.termine = !z.termine; zeichne(); }
-function tdErlUm() { var z = tdZustand(); z.erlWeg = !z.erlWeg; zeichne(); }
 function heuteHtml() {
-  var is = tdTag(), d = ausIso(is), heute = is === isoDatum(), z = tdZustand();
+  /* 0.33.0: Today zeigt nur Termine (alle, ganztägige zuerst) und Deadlines — Aufgaben, Routinen und
+     Trainingseinheiten stehen im To-Do („Heute“, nach Kategorien) */
+  var is = tdTag(), d = ausIso(is), heute = is === isoDatum();
   var t = termineHeute(is), ganz = t.filter(function (x) { return x.ganztags; }), zeit = t.filter(function (x) { return !x.ganztags; });
   var h = '<div class="tdk"><span class="tdtab">Today</span></div>'
     + '<div class="tdd"><span class="tdz">' + d.getDate() + '</span><span class="tdw"><b>' + WOCHENTAGE[d.getDay()] + '</b><small>' + MONATE[d.getMonth()] + ' ' + d.getFullYear() + (heute ? ' · heute' : '') + '</small></span>'
     + '<span class="tdpf">' + (heute ? '' : '<button type="button" onclick="tdGehe(0)">Heute</button>')
-    + (zeit.length ? '<button type="button" class="tduhr' + (z.termine ? ' an' : '') + '" onclick="tdTermineUm()" aria-label="Termine ' + (z.termine ? 'ausblenden' : 'einblenden') + '">' + TD_SYM_UHR + zeit.length + '</button>' : '')
     + '<button type="button" onclick="tdGehe(-1)" aria-label="Tag zurück">◀</button><button type="button" onclick="tdGehe(1)" aria-label="Tag vor">▶</button></span></div>';
-  var weg = 0;
-  var sichtbar = function (a) {
-    var erl = a.wiederholung ? istErledigtAn(a, is) : a.status === 'erledigt';
-    if (erl) { weg++; }
-    return !(erl && z.erlWeg);
-  };
-  var tag = ganz.map(function (x) {
-    return '<div class="tz tdz2">' + TD_SYM_KALENDER + '<span class="tt" onclick="terminFenster(\'' + x.quelle + '\',\'' + esc(x.id) + '\')">' + esc(x.titel) + '</span></div>';
-  }).join('') + deadlinesHeute(is).map(function (x) {
+  var termine = ganz.map(function (x) {
+    return '<div class="tz tdz2">' + TD_SYM_KALENDER + '<span class="tt" onclick="terminFenster(\'' + x.quelle + '\',\'' + esc(x.id) + '\')">' + esc(x.titel) + '</span><small>ganztags</small></div>';
+  }).join('') + zeit.map(function (x) {
+    return '<div class="tz"><span class="zeit">' + esc(x.zeit) + '</span><span class="tt" onclick="terminFenster(\'' + x.quelle + '\',\'' + esc(x.id) + '\')">' + esc(x.titel) + '</span>'
+      + '<small>' + esc(x.quelle === 'outlook' ? 'Outlook' : (x.kalName || 'Google')) + '</small></div>';
+  }).join('');
+  var dls = deadlinesHeute(is).map(function (x) {
     var a = x.aufgabeId ? finde('aufgaben', x.aufgabeId) : null;
     var ruf = a ? 'aufgabeFenster(\'\',\'' + esc(a.id) + '\')' : 'deadlineFenster(\'' + esc(x.id) + '\')';
     return '<div class="tz tdz2">' + TD_SYM_DEADLINE + '<span class="tt" onclick="' + ruf + '">' + esc(x.titel || (a ? a.titel : '') || '') + '</span>'
       + '<small class="bis' + (x.datum < isoDatum() ? ' ue' : '') + '">bis ' + esc(kurzDatum(x.datum)) + '</small></div>';
-  }).join('') + trainingHeute(is).filter(function (x) {
-    var erl = saWert(x.s, x.d, 'ergebnis') === 'geschafft';
-    if (erl) { weg++; }
-    return !(erl && z.erlWeg);
-  }).map(trainingZeileHtml).join('') + routinenHeute(is).filter(sichtbar).map(function (a) {
-    var zz = aufgabeZeitAn(a, is);
-    return aufgabeZeileHtml(a, aufgabeMarke(a), is, zz);
   }).join('');
-  h += '<div class="tdbal">Erinnerungen / Deadlines …</div>' + (tag || '<p class="hinweis2">Nichts für diesen Tag.</p>');
-  if (z.termine && zeit.length) {
-    h += '<div class="tdbal">Termine …</div>' + zeit.map(function (x) {
-      return '<div class="tz"><span class="zeit">' + esc(x.zeit) + '</span><span class="tt" onclick="terminFenster(\'' + x.quelle + '\',\'' + esc(x.id) + '\')">' + esc(x.titel) + '</span>'
-        + '<small>' + esc(x.quelle === 'outlook' ? 'Outlook' : (x.kalName || 'Google')) + '</small></div>';
-    }).join('');
-  }
-  var au = aufgabenHeute(is).filter(sichtbar);
-  h += '<div class="tdbal">Daran arbeite ich ' + esc(heute ? 'heute' : 'am ' + WT_KURZ[d.getDay()] + ' ' + kurzDatum(is)) + (katGewaehlt() ? ' · ' + esc(bereichName(katGewaehlt())) : '') + ' …</div>'
-    + (au.length ? au.map(function (a) { return aufgabeZeileHtml(a, aufgabeMarke(a), '', a.uhrzeit); }).join('')
-      : '<p class="hinweis2">Nichts geplant — „Neu“ legt etwas an.</p>');
+  h += '<div class="tdbal">Termine</div>' + (termine || '<p class="hinweis2">Keine Termine an diesem Tag.</p>');
+  h += '<div class="tdbal">Deadlines</div>' + (dls || '<p class="hinweis2">Keine Deadlines.</p>');
   var ue = heute ? ueberfaelligeAufgaben().length : 0;
-  if (ue) { h += '<p class="hinweis2 ue">' + ue + (ue === 1 ? ' überfällige steht' : ' überfällige stehen') + ' im To-Do</p>'; }
+  if (ue) { h += '<p class="hinweis2 ue">' + ue + (ue === 1 ? ' überfällige Aufgabe steht' : ' überfällige Aufgaben stehen') + ' im To-Do</p>'; }
   if (!hatKalRecht()) {
     h += '<p class="hinweis2">' + (tokenGueltig() ? 'Google-Termine: <button type="button" onclick="anmelden(false, false, true)">Kalender verbinden …</button>' : 'Google-Termine erscheinen, sobald Mappen mit Google verbunden ist.') + '</p>';
   } else if (KAL.fehler) { h += '<p class="hinweis2">' + esc(KAL.fehler) + '</p>'; }
-  h += '<div class="tdfuss"><button type="button" class="knopf" onclick="tdNeuFenster()">Neu</button>'
-    + (weg ? '<button type="button" class="knopf" onclick="tdErlUm()">' + (z.erlWeg ? weg + ' erledigt · zeigen' : 'Erledigtes verbergen') + '</button>' : '') + '</div>';
+  h += '<div class="tdfuss"><button type="button" class="knopf" onclick="tdNeuFenster()">Neu</button></div>';
   return h;
 }
 /* Neu: Aufgabe, Termin oder Deadline — für den Tag, der gerade zu sehen ist (wie tdNeu in CLIE) */
@@ -3808,8 +3775,11 @@ function showLesen() {
   return s;
 }
 function wocheMontag(is) { return tagePlus(is, -((ausIso(is).getDay() + 6) % 7)); }
+/* 0.33.0: bei jedem Start der App steht das To-Do auf Datum · Heute; Umschalten gilt bis zum nächsten Start */
+var TODO_GESTARTET = false;
 function todoZustand() {
   var v = pultLesen();
+  if (!TODO_GESTARTET) { TODO_GESTARTET = true; v.todoTab = 'datum'; v.todoDatum = 'heute'; pultSchreiben(v); }
   return { tab: TODO_TABS.some(function (x) { return x[0] === v.todoTab; }) ? v.todoTab : 'datum',
            datum: TODO_DATUM.some(function (x) { return x[0] === v.todoDatum; }) ? v.todoDatum : 'woche',
            wm: v.wocheModus === 'vorschau' ? 'vorschau' : 'erledigt',
@@ -3878,15 +3848,15 @@ function todoSortieren(l, art) {
     return r || String(a.titel || '').localeCompare(String(b.titel || ''), 'de');
   });
 }
-function todoZeileHtml(a, mitDatum, tag) {
+function todoZeileHtml(a, mitDatum, tag, zeit) {
   var show = showLesen(), d = todoDatumVon(a), h = isoDatum();
   var rt = !!a.wiederholung, t = tag || d || h;
   var ok = rt ? istErledigtAn(a, t) : a.status === 'erledigt';
   var rechts = (show.datum && mitDatum !== false && d ? '<small' + (!ok && d < h ? ' class="ue"' : '') + '>' + esc(kurzDatum(d)) + '</small>' : '')
     + (show.kat && aufgabeKategorie(a) ? '<small>' + esc(bereichName(aufgabeKategorie(a))) + '</small>' : '') + aufgabeMarke(a);
-  return '<div class="tz' + (ok ? ' ok' : '') + (mp.todoWahl === a.id ? ' an' : '') + '">' + (rt ? '<span class="rt" title="Routine">↻</span>' : '')
+  return '<div class="tz' + (ok ? ' ok' : '') + (mp.todoWahl === a.id ? ' an' : '') + '">'
     + '<button type="button" class="bx" onclick="aufgabeHaken(\'' + esc(a.id) + '\'' + (rt ? ',\'' + esc(t) + '\'' : '') + ')" aria-label="' + (ok ? 'wieder offen' : 'erledigt') + '"></button>'
-    + '<span class="tt" onclick="todoTippen(\'' + esc(a.id) + '\')">' + esc(String(a.titel || '').trim() || '(ohne Titel)') + '</span>' + verweisClipHtml(a) + rechts + '</div>';
+    + '<span class="tt" onclick="todoTippen(\'' + esc(a.id) + '\')">' + esc(String(a.titel || '').trim() || '(ohne Titel)') + '</span>' + verweisClipHtml(a) + (zeit ? '<small class="tzeit">' + esc(zeit) + '</small>' : '') + rechts + '</div>';
 }
 /* Erster Tipp wählt, zweiter öffnet die Details — wie in CLIE */
 function todoTippen(id) {
@@ -3929,6 +3899,7 @@ function todoListeHtml(z) {
       if (d < h && !erl) { return false; }
       return d <= bis;
     });
+    if (z.datum === 'heute') { return o + heuteNachKategorien(l); }
     if (!l.length) { return o + '<p class="hinweis2">Nichts mit diesem Datum.</p>'; }
     var gruppen = {}, reihe = [];
     todoSortieren(l, 'datum').forEach(function (a) {
@@ -3958,6 +3929,30 @@ function todoListeHtml(z) {
     return o;
   }
   return todoSortieren(l, show.sort).map(function (a) { return todoZeileHtml(a); }).join('');
+}
+/* 0.33.0: „Heute“ nach Kategorien (Reihenfolge der Bereiche, „Ohne Kategorie“ am Ende); in der Gruppe
+   zuerst mit Uhrzeit (nach Zeit), dann wie unter Show gewählt. Trainingseinheiten des Tages in der Kategorie ihrer Mappe. */
+function heuteNachKategorien(l) {
+  var show = showLesen(), h = isoDatum(), nach = {};
+  var dazu = function (k, e) { if (!nach[k]) { nach[k] = { a: [], t: [] }; } nach[k][e.s ? 't' : 'a'].push(e); };
+  l.forEach(function (a) { dazu(aufgabeKategorie(a) || '', a); });
+  trainingHeute(h).forEach(function (x) {
+    if (!show.erl && saWert(x.s, x.d, 'ergebnis') === 'geschafft') { return; }
+    if (!aufgabePasst({ projektId: x.p.id, kontext: istBeruflich(x.p) ? 'beruflich' : 'privat', bereich: projektBereich(x.p) })) { return; }
+    dazu(projektBereich(x.p) || '', x);
+  });
+  var folge = bereiche().map(function (b) { return b.id; }).filter(function (k) { return nach[k]; });
+  Object.keys(nach).forEach(function (k) { if (k && folge.indexOf(k) < 0) { folge.push(k); } });
+  if (nach['']) { folge.push(''); }
+  if (!folge.length) { return '<p class="hinweis2">Für heute ist nichts geplant.</p>'; }
+  return folge.map(function (k) {
+    var g = nach[k], mitZeit = g.a.filter(function (a) { return aufgabeZeitAn(a, h); }), ohne = g.a.filter(function (a) { return !aufgabeZeitAn(a, h); });
+    mitZeit.sort(function (a, b) { return String(aufgabeZeitAn(a, h)).localeCompare(String(aufgabeZeitAn(b, h))); });
+    return '<div class="bal"><span><i class="kfarbe" style="background:' + farbeVon(k) + '"></i>' + esc(bereichName(k) || 'Ohne Kategorie') + '</span><small>' + (g.a.length + g.t.length) + '</small></div>'
+      + mitZeit.map(function (a) { return todoZeileHtml(a, false, h, aufgabeZeitAn(a, h)); }).join('')
+      + g.t.map(trainingZeileHtml).join('')
+      + todoSortieren(ohne, show.sort === 'datum' ? 'abc' : show.sort).map(function (a) { return todoZeileHtml(a, false, h); }).join('');
+  }).join('');
 }
 /* Woche: Montag bis Sonntag — „Erledigt“ was an dem Tag abgehakt wurde, „Vorschau“ was geplant oder fällig ist.
    Anders als in CLIE ohne Terminzeiten (Mappen kennt die Google-Termine nur für heute). */
