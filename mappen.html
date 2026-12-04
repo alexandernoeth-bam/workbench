@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.30.0</title>
+<title>Mappen 0.31.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -382,6 +382,13 @@ section.heute.zziel,section.todo.zziel{outline:4px solid #fff59d;outline-offset:
 .echip.heute{outline:2px solid #1f565f;outline-offset:1px}
 .pdiag{display:block;width:100%;max-width:640px;height:auto}
 .satabw{overflow-x:auto}
+/* 0.31.0: Farbwahl der Mappe */
+.farbwahl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 8px}
+.fchip{width:30px;height:30px;border-radius:5px;border:2px solid rgba(0,0,0,.18);cursor:pointer;padding:0;box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)}
+.fchip.std{width:auto;padding:0 10px;color:#fff;font:600 12px "Segoe UI",sans-serif;text-shadow:0 1px 1px rgba(0,0,0,.4)}
+.fchip.an,.ffrei.an{outline:3px solid var(--tinte);outline-offset:2px}
+.ffrei{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--leise);border-radius:5px;padding:0 4px;margin:0;cursor:pointer}
+.ffrei input{width:30px;height:30px;padding:0;border:0;background:none;cursor:pointer}
 /* 0.30.0: Kopfwerte und Diagramme der Sammlung (wie in CLIE) */
 .sakw{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:2px solid var(--tinte);padding:2px;margin:0 0 14px;background:#fff}
 .sakw.drei{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -734,7 +741,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.30.0';
+var APP_VERSION = '0.31.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -835,6 +842,34 @@ function istArbeit(id) {
   if (id === ARBEIT) { return true; }
   var n = String(bereichName(id) || '').trim().toLowerCase();
   return n.indexOf('arbeit') === 0 && !/[a-zäöüß]/.test(n.charAt(6));
+}
+/* 0.31.0: eigene Farbe je Mappe (m.farbe) — ohne Wahl wie bisher nach dem Bereich */
+var MAPPEN_FARBWAHL = [['#c9a46e', 'Kraftpapier'], ['#c48f2c', 'Ocker'], ['#d98a6c', 'Lachs'], ['#b5523b', 'Ziegelrot'], ['#8a3b4a', 'Bordeaux'], ['#6b5b8a', 'Pflaume'],
+                       ['#2d4a7a', 'Marine'], ['#4f6d7a', 'Schiefer'], ['#2f6f73', 'Türkis'], ['#7f9a6a', 'Salbei'], ['#3e5c3a', 'Tanne'], ['#9aa3ab', 'Grau']];
+function farbeOk(f) { return /^#[0-9a-f]{6}$/i.test(String(f || '')); }
+function mappeFarbe(p) {
+  var m = p ? mappeVon(p) : null;
+  return (m && farbeOk(m.farbe)) ? m.farbe : farbeVon(p ? projektBereich(p) : '');
+}
+function dokOrdnerFarbe(m) { return (m && farbeOk(m.farbe)) ? m.farbe : farbeVon(dokOrdnerBereich(m)); }
+function farbwahlHtml(aktuell, standard) {
+  var f = farbeOk(aktuell) ? String(aktuell).toLowerCase() : '', fest = MAPPEN_FARBWAHL.some(function (x) { return x[0] === f; });
+  var chip = function (wert, farbe, name) {
+    return '<button type="button" class="fchip' + (wert === f ? ' an' : '') + '" data-f="' + esc(wert) + '" style="background:' + farbe + '" title="' + esc(name) + '" aria-label="' + esc(name) + '" onclick="farbeWahl(\'' + esc(wert) + '\')"></button>';
+  };
+  return '<label>Farbe der Mappe</label><input id="fFarbe" type="hidden" value="' + esc(f) + '"><div class="farbwahl">'
+    + '<button type="button" class="fchip std' + (f ? '' : ' an') + '" data-f="" style="background:' + standard + '" title="Standard: Farbe des Bereichs" onclick="farbeWahl(\'\')">Standard</button>'
+    + MAPPEN_FARBWAHL.map(function (x) { return chip(x[0], x[0], x[1]); }).join('')
+    + '<label class="ffrei' + (f && !fest ? ' an' : '') + '" title="Eigene Farbe"><input id="fFarbeFrei" type="color" value="' + esc(f && !fest ? f : '#c9a46e') + '" oninput="farbeWahl(this.value, true)">eigene</label></div>';
+}
+function farbeWahl(f, frei) {
+  f = farbeOk(f) ? String(f).toLowerCase() : '';
+  var e = document.getElementById('fFarbe');
+  if (e) { e.value = f; }
+  var l = document.querySelectorAll ? document.querySelectorAll('.farbwahl .fchip') : [];
+  for (var i = 0; i < l.length; i++) { if (l[i].getAttribute('data-f') === f && !frei) { l[i].classList.add('an'); } else { l[i].classList.remove('an'); } }
+  var ff = document.querySelector ? document.querySelector('.farbwahl .ffrei') : null;
+  if (ff) { if (frei) { ff.classList.add('an'); } else { ff.classList.remove('an'); } }
 }
 function farbeVon(bereich) {
   /* 0.10.1: Arbeit in DATEV-Hellgrün, die Unterkategorien („Arbeit – …“) in DATEV-Dunkelgrün */
@@ -1523,7 +1558,7 @@ function eintragVon(p) {
   var f = faelligVon(p), vorn = istVorgezogen(p), n = aufgabenVon(p.id).filter(function (a) { return a.status !== 'erledigt'; }).length;
   var info = p.status === 'ruht' ? 'ruht' : (f && vorn ? kurzDatum(f.datum) : (vorn ? 'vorn' : (n ? n + ' Aufg.' : '')));
   return { id: p.id, name: p.name || 'ohne Namen', info: info, frist: vorn && p.status !== 'ruht', datum: (vorn && f) ? f.datum : '', text: f ? f.text : '',
-           ruht: p.status === 'ruht', farbe: farbeVon(projektBereich(p)), bereich: bereichName(projektBereich(p)) || 'Ohne Bereich' };
+           ruht: p.status === 'ruht', farbe: mappeFarbe(p), bereich: bereichName(projektBereich(p)) || 'Ohne Bereich' };
 }
 function registerBlaetter() {
   var plan = sonderMappe(PLAN_ID), ziele = sonderMappe(ZIELE_ID);
@@ -2020,7 +2055,7 @@ function mzettelHtml(z, klebt) {
   var x = klebt ? prozent(z.ax, 80) : prozent(z.px, 88), y = klebt ? prozent(z.ay, 80) : prozent(z.py, 90);
   return '<div class="zettel mz' + (klebt ? ' klebt' : '') + '" data-zettel="' + esc(z.id) + '" data-wo="mappe" style="left:' + x + '%;top:' + y + '%;background:' + esc(z.farbe || ZETTEL_FARBEN[0]) + ';transform:rotate(' + (Number(z.dreh) || 0) + 'deg)">'
     + '<div class="griff" onpointerdown="zettelZiehen(event,\'' + esc(z.id) + '\')" title="Ziehen — frei auf den Deckel, auf ein Dokument, auf Today, ins To-Do oder zurück auf den Schreibtisch"></div>'
-    + '<textarea aria-label="Zettel" onchange="zettelText(\'' + esc(z.id) + '\', this.value)">' + esc(z.text || '') + '</textarea>'
+    + '<textarea aria-label="Zettel" oninput="zettelTippen(\'' + esc(z.id) + '\', this.value)" onchange="zettelText(\'' + esc(z.id) + '\', this.value)">' + esc(z.text || '') + '</textarea>'
     + '<div class="zf"><span>' + (klebt ? '📌' : '') + '</span><button type="button" onclick="zettelWegFrage(\'' + esc(z.id) + '\')" aria-label="Wegwerfen">✕</button></div></div>';
 }
 /* die an einem Foto klebenden Zettel (im Platz des Fotos) */
@@ -2099,7 +2134,7 @@ function pinnwandHtml(x, b, h) {
       var zx = Math.max(0, Math.min(b - ZETTEL_B - 6, Number(z.x) || 0)), zy = Math.max(30, Math.min(h - ZETTEL_H - 6, Number(z.y) || 40));
       return '<div class="zettel" data-zettel="' + esc(z.id) + '" style="left:' + Math.round(zx) + 'px;top:' + Math.round(zy) + 'px;background:' + esc(z.farbe || ZETTEL_FARBEN[0]) + ';transform:rotate(' + (Number(z.dreh) || 0) + 'deg)">'
         + '<div class="griff" onpointerdown="zettelZiehen(event,\'' + esc(z.id) + '\')" title="Ziehen — auf eine Akte, auf Today oder ins To-Do"></div>'
-        + '<textarea aria-label="Zettel" onchange="zettelText(\'' + esc(z.id) + '\', this.value)">' + esc(z.text || '') + '</textarea>'
+        + '<textarea aria-label="Zettel" oninput="zettelTippen(\'' + esc(z.id) + '\', this.value)" onchange="zettelText(\'' + esc(z.id) + '\', this.value)">' + esc(z.text || '') + '</textarea>'
         + '<div class="zf"><button type="button" onclick="zettelZielFenster(\'' + esc(z.id) + '\')">→ Akte</button><button type="button" onclick="zettelWegFrage(\'' + esc(z.id) + '\')" aria-label="Wegwerfen">✕</button></div></div>';
     }).join('') + '</div>';
 }
@@ -2111,6 +2146,29 @@ function zettelNeu(farbe) {
   zeichne();
   var t = document.querySelector ? document.querySelector('[data-zettel="' + z.id + '"] textarea') : null;
   if (t && t.focus) { t.focus(); }
+}
+/* 0.31.0: schon beim Tippen speichern (kurz verzögert) — sonst zeichnet der Abgleich den alten Stand */
+var ZETTEL_TIPP = {};
+function zettelTippen(id, text) {
+  if (id in ZETTEL_TIPP) { window.clearTimeout(ZETTEL_TIPP[id]); }
+  ZETTEL_TIPP[id] = window.setTimeout(function () { delete ZETTEL_TIPP[id]; zettelText(id, text); }, 700);
+}
+/* Wird neu gezeichnet, während in einem Zettel geschrieben wird: Text sichern, danach Cursor und Markierung zurück */
+function zettelFokusVorher() {
+  var a = document.activeElement;
+  if (!a || a.tagName !== 'TEXTAREA' || !a.closest) { return null; }
+  var z = a.closest('[data-zettel]');
+  if (!z) { return null; }
+  var id = z.getAttribute('data-zettel');
+  if (id in ZETTEL_TIPP) { window.clearTimeout(ZETTEL_TIPP[id]); delete ZETTEL_TIPP[id]; }
+  zettelText(id, a.value);
+  return { id: id, s: a.selectionStart, e: a.selectionEnd, oben: a.scrollTop || 0 };
+}
+function zettelFokusNachher(v) {
+  if (!v || !document.querySelector) { return; }
+  var t = document.querySelector('[data-zettel="' + v.id + '"] textarea');
+  if (!t || typeof t.focus !== 'function') { return; }
+  try { t.focus(); if (t.setSelectionRange && typeof v.s === 'number') { t.setSelectionRange(v.s, v.e); } t.scrollTop = v.oben; } catch (x) { /* egal */ }
 }
 function zettelText(id, text) {
   var z = finde('zettel', id);
@@ -3523,7 +3581,7 @@ function aufgabePasst(a) {
 }
 function aufgabeMarke(a) {
   var p = a.projektId ? finde('projekte', a.projektId) : null;
-  return p ? '<small class="p" style="--f:' + farbeVon(projektBereich(p)) + '" onclick="mappeOeffnen(\'' + esc(p.id) + '\',\'aufgaben\')">' + esc(rueckenKuerzen(p.name, 1)) + '</small>' : '';
+  return p ? '<small class="p" style="--f:' + mappeFarbe(p) + '" onclick="mappeOeffnen(\'' + esc(p.id) + '\',\'aufgaben\')">' + esc(rueckenKuerzen(p.name, 1)) + '</small>' : '';
 }
 /* tag: bei Routinen der Tag, an dem abgehakt wird */
 function aufgabeZeileHtml(a, rechts, tag, zeit) {
@@ -4031,7 +4089,7 @@ function dokRueckenHtml(m) {
   var text = eigen ? rueckenKuerzen(titel, lang ? 2 : 1) : rueckenKuerzen(titel, 3);
   return '<button type="button" class="ruecken marmor" onclick="mappeOeffnen(\'' + esc(m.id) + '\')" title="' + esc(m.name) + '">'
     + '<span class="schild' + (eigen ? ' eigen' + (lang ? ' lang' : '') : '') + '"><span>' + esc(text) + '</span></span>'
-    + '<span class="band" style="background:' + farbeVon(dokOrdnerBereich(m)) + '"></span><span class="loch"></span></button>';
+    + '<span class="band" style="background:' + dokOrdnerFarbe(m) + '"></span><span class="loch"></span></button>';
 }
 
 function archivJahre() {
@@ -4089,7 +4147,7 @@ function archivHtml() {
       var a = (m && m.archiv) || null;
       var grund = a ? abschlussText(a) : 'abgeschlossen';
       return '<button type="button" class="z1" onclick="mappeOeffnen(\'' + esc(p.id) + '\')"><span><span style="display:inline-block;width:10px;height:14px;border-radius:2px;margin-right:8px;vertical-align:-2px;background:'
-        + farbeVon(projektBereich(p)) + '"></span><b>' + esc(p.name) + '</b><br><small style="color:var(--leise)">'
+        + mappeFarbe(p) + '"></span><b>' + esc(p.name) + '</b><br><small style="color:var(--leise)">'
         + esc(bereichName(projektBereich(p)) || 'ohne Bereich') + (a && istDatum(a.datum) ? ' · archiviert ' + esc(langDatum(a.datum)) : '') + ' · <i>' + esc(grund) + '</i></small></span><span>ansehen ›</span></button>';
     }).join('') + '</div>';
 }
@@ -4168,10 +4226,10 @@ function ordnerHtml() {
   };
   if (istQuer()) {
     var rechts = blatt();
-    return ordnerDoppel(deckelHtml(mappeLesen(p), p.name), rechts, reiter, mp.reiter, farbeVon(projektBereich(p)));
+    return ordnerDoppel(deckelHtml(mappeLesen(p), p.name), rechts, reiter, mp.reiter, mappeFarbe(p));
   }
   var inner = blatt();
-  return ordnerRahmen(inner, mp.reiter === 'deckblatt', reiter, farbeVon(projektBereich(p)));
+  return ordnerRahmen(inner, mp.reiter === 'deckblatt', reiter, mappeFarbe(p));
 }
 
 /* Dokumentenordner: ein Blatt ohne Trennblätter */
@@ -5529,10 +5587,11 @@ function zeichne() {
   var l = document.getElementById('leiste');
   if (l) { l.innerHTML = leisteHtml(); }
   var i = document.getElementById('inhalt');
-  var schreibVorher = schreibFeldVorher();
+  var schreibVorher = schreibFeldVorher(), zettelVorher = zettelFokusVorher();
   var html = mp.sicht === 'ordner' ? ((querZuletzt && !tischEng()) ? tischOffenHtml() : ordnerHtml()) : (mp.sicht === 'archiv' ? archivHtml() : regalHtml());
   if (i) { i.innerHTML = html; }
   schreibFeldNachher(schreibVorher, html);
+  zettelFokusNachher(zettelVorher);
   fensterZeichnen();
   standZeichnen();
 }
@@ -5638,6 +5697,7 @@ function mappeBearbeiten(id) {
       + '<label for="fName">Name</label><input id="fName" type="text" maxlength="120" value="' + esc(dm.name) + '">'
       + '<label for="fRuecken">Rückenschild (optional)</label><input id="fRuecken" type="text" maxlength="30" value="' + esc(dm.ruecken || '') + '">'
       + '<label for="fBereich">Lebensbereich</label>' + bereichAuswahl('fBereich', dokOrdnerBereich(dm))
+      + farbwahlHtml(dm.farbe, farbeVon(dokOrdnerBereich(dm)))
       + '<label for="fAblage">Ablage (Drive-Ordner oder OneNote-Abschnitt)</label><input id="fAblage" type="url" inputmode="url" spellcheck="false" placeholder="https://… oder onenote:…" value="' + esc(dm.ablage || '') + '">'
       + (mp.loeschFrage === id ? '<p class="hinweis">Den Dokumentenordner aus dem Regal nehmen? Die Dateien in Drive bleiben, wie sie sind. <button type="button" class="knopf rot" onclick="dokOrdnerWeg(\'' + esc(id) + '\')">Ja, entfernen</button></p>' : '')
       + knopfreihe('dokOrdnerOk(\'' + esc(id) + '\')', '<button type="button" class="knopf rot" onclick="dokOrdnerWegFrage(\'' + esc(id) + '\')">Entfernen …</button>'));
@@ -5658,6 +5718,7 @@ function mappeBearbeiten(id) {
   fensterAuf('<h3>Mappe bearbeiten</h3>'
     + '<label for="fName">Name des Projekts</label><input id="fName" type="text" maxlength="200" value="' + esc(p.name) + '">'
         + '<label for="fBereich">Lebensbereich</label>' + bereichAuswahl('fBereich', projektBereich(p))
+    + farbwahlHtml(m.farbe, farbeVon(projektBereich(p)))
     + '<label for="fZustand">Zustand</label><select id="fZustand">' + ZUSTAENDE.map(function (z) {
       return '<option value="' + z[0] + '"' + ((p.status === 'ruht' ? 'ruht' : 'laufend') === z[0] ? ' selected' : '') + '>' + z[1] + '</option>';
     }).join('') + '</select>'
@@ -5686,6 +5747,8 @@ function dokOrdnerOk(id) {
   var b = feld('fBereich');
   if (b && bereichName(b)) { dm.bereich = b; } else { delete dm.bereich; }
   if (a) { dm.ablage = a; } else { delete dm.ablage; }
+  var fa = feld('fFarbe');
+  if (farbeOk(fa)) { dm.farbe = fa.toLowerCase(); } else { delete dm.farbe; }
   merken('mappen', dm);
   mp.loeschFrage = '';
   fensterZu();
@@ -5729,6 +5792,8 @@ function mappeOk(id) {
   if (zid && finde('ziele', zid)) { m.zielId = zid; } else { delete m.zielId; }
   var sid = feld('fSammlung');
   if (sid && saFinden(sid)) { m.sammlungId = sid; } else { delete m.sammlungId; }
+  var fa = feld('fFarbe');
+  if (farbeOk(fa)) { m.farbe = fa.toLowerCase(); } else { delete m.farbe; }
   if (JSON.stringify(m) !== JSON.stringify(alt)) {
     var echt = mappeZumAendern(p);
     Object.keys(echt).forEach(function (k) { if (k !== 'id') { delete echt[k]; } });

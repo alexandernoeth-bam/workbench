@@ -2836,7 +2836,61 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const h = inhalt(sb);
     pruefe(h.indexOf('class="sakw') > 0 && h.indexOf('class="sadias"') > h.indexOf('class="sakw') && h.indexOf('class="satab"') > h.indexOf('class="sadias"'), 'Trennblatt: Kopfwerte, dann Diagramme, dann die Tabelle');
     pruefe(S.saKopfwerteHtml(S.saFinden('sa-t')) === '' && S.saDiagrammeHtml(S.saFinden('sa-t')) === '', 'ohne Einrichtung in CLIE: nichts zusätzlich');
-    pruefe(/<title>Mappen 0\.30\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.30\.0'/.test(SKRIPT), 'Fassung 0.30.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n53. Haftzettel: Getipptes überlebt das Neuzeichnen (0.31.0)');
+  {
+    /* Fehlerart: der Abgleich zeichnet neu, während getippt wird — der Zettel springt auf den gespeicherten
+       (leeren) Stand zurück, der Cursor ist weg; Text wird erst beim Verlassen gespeichert. */
+    const b = bestand();
+    b.zettel = [{ id: 'zt-1', text: '', farbe: '#fff59d', x: 20, y: 40, geaendert: 5 }];
+    const sb = mitBestand(b), S = sb.S;
+    pruefe((QUELLE.match(/oninput="zettelTippen\(/g) || []).length === 2, 'beide Zettelarten speichern schon beim Tippen');
+    S.zettelTippen('zt-1', 'Zahn');
+    pruefe(S.finde('zettel', 'zt-1').text === '' && ('zt-1' in S.ZETTEL_TIPP), 'beim Tippen: kurz verzögert (kein Speichern bei jedem Zeichen)');
+    /* aktiver Zettel beim Neuzeichnen */
+    let fokus = null, auswahl = null;
+    const ta = { tagName: 'TEXTAREA', value: 'Zahnarzt anrufen', selectionStart: 8, selectionEnd: 8, scrollTop: 0,
+                 closest: sel => (sel === '[data-zettel]' ? { getAttribute: () => 'zt-1' } : null) };
+    const neu = { focus: () => { fokus = 'zt-1'; }, setSelectionRange: (a, e) => { auswahl = [a, e]; }, scrollTop: 0 };
+    const altAktiv = S.document.activeElement, altQs = S.document.querySelector;
+    S.document.activeElement = ta;
+    S.document.querySelector = sel => (sel === '[data-zettel="zt-1"] textarea' ? neu : (altQs ? altQs.call(S.document, sel) : null));
+    S.zeichne();
+    pruefe(S.finde('zettel', 'zt-1').text === 'Zahnarzt anrufen' && S.OFFEN['zettel|zt-1'] && !('zt-1' in S.ZETTEL_TIPP), 'vor dem Neuzeichnen: der getippte Text ist gespeichert');
+    pruefe(fokus === 'zt-1' && auswahl && auswahl[0] === 8 && auswahl[1] === 8, 'nach dem Neuzeichnen: Cursor wieder an derselben Stelle');
+    S.document.activeElement = altAktiv; S.document.querySelector = altQs;
+    pruefe(/zettelVorher = zettelFokusVorher\(\)[\s\S]{0,400}i\.innerHTML = html;[\s\S]{0,120}zettelFokusNachher\(zettelVorher\)/.test(SKRIPT), 'zeichne: sichern vorher, Fokus nachher');
+  }
+
+  /* ============================================================ */
+  console.log('\n54. Eigene Farbe je Mappe (0.31.0)');
+  {
+    /* Fehlerart: die gewählte Farbe erscheint nicht überall (Akte, Register, offene Mappe, Verweise), geht beim
+       Speichern verloren oder überschreibt den Bereich; ohne Wahl muss die Bereichsfarbe bleiben. */
+    const b = bestand();
+    const sb = mitBestand(b), S = sb.S;
+    const p = S.finde('projekte', 'p-pv'), std = S.farbeVon(S.projektBereich(p));
+    pruefe(S.mappeFarbe(p) === std, 'ohne Wahl: Farbe des Bereichs');
+    S.mappeBearbeiten('p-pv');
+    let f = fenster(sb);
+    pruefe(/Farbe der Mappe/.test(f) && /class="fchip std an"/.test(f) && (f.match(/class="fchip"/g) || []).length === 12 && /id="fFarbeFrei" type="color"/.test(f), 'Dialog: Standard gewählt, 12 Farben, eigene Farbe');
+    sb.el('fFarbe').value = '#2d4a7a';
+    S.mappeOk('p-pv');
+    const m = S.mappeVon(p);
+    pruefe(m.farbe === '#2d4a7a' && S.mappeFarbe(p) === '#2d4a7a' && S.projektBereich(p) && S.OFFEN['mappen|' + m.id], 'gespeichert an der Mappe (synchronisiert), Bereich bleibt');
+    pruefe(S.eintragVon(p).farbe === '#2d4a7a', 'Akte/Register/Schublade nehmen die Farbe');
+    S.mappeOeffnen('p-pv');
+    pruefe(inhalt(sb).indexOf('#2d4a7a') > 0, 'aufgeklappte Mappe in der Farbe');
+    S.mappeBearbeiten('p-pv');
+    pruefe(/class="fchip an" data-f="#2d4a7a"/.test(fenster(sb)), 'Dialog zeigt die gewählte Farbe');
+    sb.el('fFarbe').value = '';
+    S.mappeOk('p-pv');
+    pruefe(!('farbe' in S.mappeVon(p)) && S.mappeFarbe(p) === std, 'zurück auf Standard: Feld entfernt, Bereichsfarbe');
+    pruefe(!S.farbeOk('red') && !S.farbeOk('#12345') && S.farbeOk('#A1b2C3'), 'nur gültige Farben (#rrggbb)');
+    pruefe(S.dokOrdnerFarbe({ farbe: '#3e5c3a' }) === '#3e5c3a' && S.dokOrdnerFarbe({}) === S.farbeVon(''), 'Dokumentenordner: eigene Farbe oder Bereich');
+    pruefe(/<title>Mappen 0\.31\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.31\.0'/.test(SKRIPT), 'Fassung 0.31.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
