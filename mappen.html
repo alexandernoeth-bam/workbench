@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.35.0</title>
+<title>Mappen 0.36.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -458,6 +458,10 @@ section.heute.zziel,section.todo.zziel{outline:4px solid #fff59d;outline-offset:
 .notizblock .e{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px dotted #cfc5b2;padding:7px 12px;cursor:pointer;color:var(--tinte)}
 .notizblock .e b{display:block;font:15px Georgia,serif}.notizblock .e small{color:#8a8378;font:11.5px "Segoe UI",sans-serif}
 .notizblock .e.an{background:#fff;border-left:4px solid var(--rot);padding-left:8px}
+.notizblock .barchiv{display:flex;justify-content:space-between;align-items:center;border:0;border-top:1px solid #d9cfbd;background:none;padding:8px 12px;font:13px "Segoe UI",sans-serif;color:var(--leise);cursor:pointer;text-align:left}
+.notizblock .barchiv.an{background:#efe8da;color:var(--tinte);font-weight:600}
+.notizblock .bliste .e.arch b{color:var(--leise)}
+.archband{background:#efe8da;border:1px dashed #b8ab92;border-radius:4px;padding:6px 10px;font-size:12.5px;margin:6px 0 10px;color:#5a4f43}
 .notizblock .bfuss{padding:8px 10px;display:flex;gap:6px;flex-wrap:wrap;border-top:1px solid #cfc5b2;align-items:center}
 .notizblock .bfuss .katwahl{flex:1;min-width:0;color:var(--tinte);background:#fff;border:1px solid #cfc5b2;border-radius:12px;padding:3px 8px;font:13px "Segoe UI",sans-serif}
 .notizblock{height:calc(100vh - 92px)}.tischlinks .notizblock{height:100%}
@@ -771,7 +775,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.35.0';
+var APP_VERSION = '0.36.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -2617,10 +2621,37 @@ function notizPasst(g) {
   return mp.filter === 'beruf' ? beruf : !beruf;
 }
 function istFreieNotiz(g) { return !!(g && g.id && !g.kompass && !g.checkliste && g.istVorlage !== true); }
-function blockNotizen() {
-  return liste('gedanken').filter(function (g) { return istFreieNotiz(g) && notizPasst(g); }).sort(function (a, b) {
+/* 0.36.0: Archiv — g.archiviert (ISO-Datum) an der Notiz; archivierte stehen nur in der Archiv-Sicht (neueste zuerst) */
+function notizArchiviert(g) { return !!(g && istDatum(g.archiviert)); }
+function blockNotizen(archiv) {
+  return liste('gedanken').filter(function (g) { return istFreieNotiz(g) && notizPasst(g) && notizArchiviert(g) === !!archiv; }).sort(function (a, b) {
+    if (archiv && a.archiviert !== b.archiviert) { return a.archiviert < b.archiviert ? 1 : -1; }
     return (Number(b.geaendert) || 0) - (Number(a.geaendert) || 0) || String(a.titel || '').localeCompare(String(b.titel || ''), 'de');
   });
+}
+function blockArchivUm() {
+  if (SCHREIBT) { schreibenEnde(true); }
+  mp.blockArchiv = !mp.blockArchiv; mp.blockId = ''; mp.blockSuche = '';
+  zeichne();
+}
+function notizArchivieren(id) {
+  var g = finde('gedanken', id);
+  if (!g) { return; }
+  if (schreibtGerade('notiz', id)) { schreibenEnde(true); }
+  g.archiviert = isoDatum();
+  merken('gedanken', g);
+  if (mp.blockId === id) { mp.blockId = ''; }
+  melde('„' + notizTitel(g) + '“ liegt im Archiv.');
+  zeichne();
+}
+function notizZurueckholen(id) {
+  var g = finde('gedanken', id);
+  if (!g) { return; }
+  delete g.archiviert;
+  merken('gedanken', g);
+  mp.blockArchiv = false; mp.blockId = id; mp.blockSuche = '';
+  melde('„' + notizTitel(g) + '“ ist zurück im Notizblock.');
+  zeichne();
 }
 function notizTitel(g) { return String(g.titel || '').trim() || String(g.text || '').trim().split('\n')[0].slice(0, 60) || '(ohne Titel)'; }
 function blockKarteHtml() {
@@ -2644,41 +2675,52 @@ function blockSuchtreffer(l) {
 function blockListeHtml(l, an) {
   return l.length ? l.map(function (g) {
     var b = notizBereich(g);
-    return '<button type="button" class="e' + (g.id === an ? ' an' : '') + '" onclick="blockWahl(\'' + esc(g.id) + '\')"><b>' + esc(notizTitel(g)) + '</b><small>'
-      + esc(b ? bereichName(b) : 'ohne Bereich') + (g.geaendert ? ' · ' + esc(wannText(Number(g.geaendert))) : '') + '</small></button>';
-  }).join('') : '<p class="hinweis2">' + (mp.blockSuche ? 'Nichts gefunden.' : 'Keine Notizen in dieser Auswahl.') + '</p>';
+    return '<button type="button" class="e' + (g.id === an ? ' an' : '') + (notizArchiviert(g) ? ' arch' : '') + '" onclick="blockWahl(\'' + esc(g.id) + '\')"><b>' + esc(notizTitel(g)) + '</b><small>'
+      + (notizArchiviert(g) ? '🗄 archiviert ' + esc(langDatum(g.archiviert)) : esc(b ? bereichName(b) : 'ohne Bereich') + (g.geaendert ? ' · ' + esc(wannText(Number(g.geaendert))) : '')) + '</small></button>';
+  }).join('') : '<p class="hinweis2">' + (mp.blockSuche ? 'Nichts gefunden.' : (mp.blockArchiv ? 'Das Archiv ist leer.' : 'Keine Notizen in dieser Auswahl.')) + '</p>';
 }
 /* Suchen ohne die ganze Seite neu zu zeichnen — sonst verlöre das Suchfeld beim Tippen den Fokus */
 function blockSuchen(t) {
   mp.blockSuche = String(t || '');
   var e = document.getElementById('blockListe');
-  if (e) { e.innerHTML = blockListeHtml(blockSuchtreffer(blockNotizen()), blockAktuell()); }
+  if (e) { e.innerHTML = blockListeHtml(blockSuchtreffer(blockNotizen(mp.blockArchiv)), blockAktuell()); }
 }
 function blockAktuell() {
-  var l = blockSuchtreffer(blockNotizen());
+  var l = blockSuchtreffer(blockNotizen(mp.blockArchiv));
   return l.some(function (g) { return g.id === mp.blockId; }) ? mp.blockId : (l[0] ? l[0].id : '');
 }
 function blockHtml() {
-  var l = blockSuchtreffer(blockNotizen()), an = blockAktuell(), g = an ? finde('gedanken', an) : null;
-  var h = '<div class="notizblock"><div class="li"><div class="bkopf"><span>Notizblock</span><button type="button" onclick="zumRegal()">‹ ' + (istQuer() ? 'Schreibtisch' : 'Pult') + '</button></div>'
-    + '<input class="such" type="search" placeholder="Suchen …" aria-label="Notizen durchsuchen" value="' + esc(mp.blockSuche || '') + '" oninput="blockSuchen(this.value)">'
+  var arch = !!mp.blockArchiv, l = blockSuchtreffer(blockNotizen(arch)), an = blockAktuell(), g = an ? finde('gedanken', an) : null;
+  var h = '<div class="notizblock"><div class="li"><div class="bkopf"><span>Notizblock' + (arch ? ' · Archiv' : '') + '</span><button type="button" onclick="zumRegal()">‹ ' + (istQuer() ? 'Schreibtisch' : 'Pult') + '</button></div>'
+    + '<input class="such" type="search" placeholder="' + (arch ? 'Im Archiv suchen …' : 'Suchen …') + '" aria-label="Notizen durchsuchen" value="' + esc(mp.blockSuche || '') + '" oninput="blockSuchen(this.value)">'
     + '<div class="bliste" id="blockListe">' + blockListeHtml(l, an) + '</div>'
+    + '<button type="button" class="barchiv' + (arch ? ' an' : '') + '" onclick="blockArchivUm()">' + (arch ? '<span>‹ zurück zu den Notizen</span>' : '<span>🗄 Archiv</span><small>' + blockNotizen(true).length + '</small>') + '</button>'
     + '<div class="bfuss"><button type="button" class="knopf voll" style="margin:0" onclick="notizNeu()">+ Neu</button>' + katAuswahlHtml() + '</div></div><div class="re">';
   if (!g) {
     h += '<p class="hinweis">Links eine Notiz wählen oder mit „+ Neu“ eine anlegen.</p>';
   } else {
     var b = notizBereich(g), schreibt = schreibtGerade('notiz', g.id), privat = (g.kontext === 'beruflich' || istArbeit(g.bereich)) ? 'beruflich' : 'privat';
-    var kopf = schreibt
-      ? '<input id="nTitel" class="ntitel an" type="text" maxlength="200" placeholder="Titel" value="' + esc(g.titel || '') + '" oninput="edSpeichernPlanen()" onkeydown="titelTaste(event)">'
-        + '<div class="meta">' + bereichAuswahl('nBereich', b).replace('<select ', '<select onchange="edSpeichern()" ') + ' · ' + privat + '</div>'
-      : '<h3 class="ntitel" onclick="schreibenAn(\'notiz\',\'' + esc(g.id) + '\',-2)">' + esc(notizTitel(g)) + '</h3><div class="meta">' + esc(b ? bereichName(b) : 'ohne Bereich') + ' · ' + privat
-        + (g.geaendert ? ' · zuletzt geändert ' + esc(wannText(Number(g.geaendert))) : '') + ' · auch in CLIE (Memo Pad)' + spiegelVerweisHtml('notiz', g.id) + '</div>';
-    h += schreibFeldHtml('notiz', g.id, String(g.text || ''), true, kopf)
-      + '<div class="knopfreihe">'
-      + '<button type="button" class="knopf" onclick="kopierenFenster(\'notiz\',\'' + esc(g.id) + '\')">Kopieren …</button>'
-      + '<button type="button" class="knopf" onclick="notizMappeFenster(\'' + esc(g.id) + '\')">In Mappe legen …</button>'
-      + '<button type="button" class="knopf" onclick="gdocFenster(\'' + esc(g.id) + '\',\'notiz\')">+ als Google Doc</button>'
-      + '<span class="luecke"></span><button type="button" class="knopf rot" onclick="notizLoeschFrage(\'' + esc(g.id) + '\')">Löschen …</button></div>';
+    if (notizArchiviert(g)) {
+      /* im Archiv: lesen ja, bearbeiten erst nach dem Zurückholen */
+      h += '<h3 class="ntitel">' + esc(notizTitel(g)) + '</h3><div class="meta">' + esc(b ? bereichName(b) : 'ohne Bereich') + ' · ' + privat + '</div>'
+        + '<div class="archband">🗄 Im Archiv seit ' + esc(langDatum(g.archiviert)) + '. Lesen geht, zum Bearbeiten erst zurückholen.</div>'
+        + schreibFeldHtml('notiz', g.id, String(g.text || ''), false, '')
+        + '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="notizZurueckholen(\'' + esc(g.id) + '\')">↩ Aus dem Archiv holen</button>'
+        + '<span class="luecke"></span><button type="button" class="knopf rot" onclick="notizLoeschFrage(\'' + esc(g.id) + '\')">Löschen …</button></div>';
+    } else {
+      var kopf = schreibt
+        ? '<input id="nTitel" class="ntitel an" type="text" maxlength="200" placeholder="Titel" value="' + esc(g.titel || '') + '" oninput="edSpeichernPlanen()" onkeydown="titelTaste(event)">'
+          + '<div class="meta">' + bereichAuswahl('nBereich', b).replace('<select ', '<select onchange="edSpeichern()" ') + ' · ' + privat + '</div>'
+        : '<h3 class="ntitel" onclick="schreibenAn(\'notiz\',\'' + esc(g.id) + '\',-2)">' + esc(notizTitel(g)) + '</h3><div class="meta">' + esc(b ? bereichName(b) : 'ohne Bereich') + ' · ' + privat
+          + (g.geaendert ? ' · zuletzt geändert ' + esc(wannText(Number(g.geaendert))) : '') + ' · auch in CLIE (Memo Pad)' + spiegelVerweisHtml('notiz', g.id) + '</div>';
+      h += schreibFeldHtml('notiz', g.id, String(g.text || ''), true, kopf)
+        + '<div class="knopfreihe">'
+        + '<button type="button" class="knopf" onclick="kopierenFenster(\'notiz\',\'' + esc(g.id) + '\')">Kopieren …</button>'
+        + '<button type="button" class="knopf" onclick="notizMappeFenster(\'' + esc(g.id) + '\')">In Mappe legen …</button>'
+        + '<button type="button" class="knopf" onclick="gdocFenster(\'' + esc(g.id) + '\',\'notiz\')">+ als Google Doc</button>'
+        + '<button type="button" class="knopf" onclick="notizArchivieren(\'' + esc(g.id) + '\')">🗄 Archivieren</button>'
+        + '<span class="luecke"></span><button type="button" class="knopf rot" onclick="notizLoeschFrage(\'' + esc(g.id) + '\')">Löschen …</button></div>';
+    }
   }
   return h + '</div></div>';
 }
@@ -2993,6 +3035,7 @@ function kopierHilfe(inhalt) {
 /* „+ Neu“: eine leere Notiz, gleich zum Schreiben offen (bleibt sie leer, verschwindet sie beim Beenden wieder) */
 function notizNeu() {
   if (SCHREIBT) { schreibenEnde(true); }
+  mp.blockArchiv = false;
   var g = { id: neueKennung(), titel: '', text: '', kontext: mp.filter === 'beruf' ? 'beruflich' : 'privat', ordnung: naechsteOrdnung() };
   bereichSchreiben(g, katGewaehlt() || (mp.filter === 'beruf' ? ARBEIT : ''));
   merken('gedanken', g);
@@ -5894,7 +5937,7 @@ function verweisFeldHtml(f) {
 function verweisKandidaten(f) {
   var q = String(f.vsuche || '').trim().toLowerCase(), schon = f.verweise.map(function (v) { return v.art + '|' + v.id; });
   var l = f.vwahl === 'notiz'
-    ? liste('gedanken').filter(istFreieNotiz).sort(function (a, b) { return (Number(b.geaendert) || 0) - (Number(a.geaendert) || 0); })
+    ? liste('gedanken').filter(function (g) { return istFreieNotiz(g) && !notizArchiviert(g); }).sort(function (a, b) { return (Number(b.geaendert) || 0) - (Number(a.geaendert) || 0); })
       .map(function (g) { return { art: 'notiz', id: g.id, name: notizTitel(g), such: notizTitel(g) + '\n' + String(g.text || '') }; })
     : liste('projekte').filter(function (p) { return p && p.id && !istArchiviert(p); }).sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || ''), 'de'); })
       .map(function (p) { return { art: 'mappe', id: p.id, name: String(p.name || 'Mappe'), such: String(p.name || '') }; });
@@ -5951,7 +5994,7 @@ function verweisSeiteHtml(f) {
     return '<button type="button"' + (k === i ? ' class="an"' : '') + ' onclick="aufgabeVerweisZeigen(' + k + ')">' + verweisZeichen(v) + ' ' + esc(verweisName(v)) + (v.art === 'mappe' ? ' ↗' : '') + '</button>';
   }).join('') + '</div>' : '';
   return '<div class="vseite">' + reiter + '<div class="vkopf"><h4>' + esc(notizTitel(g)) + '</h4><button type="button" class="knopf" onclick="aufgabeZurNotiz(\'' + esc(g.id) + '\')">Im Notizblock öffnen ↗</button></div>'
-    + '<div class="vmeta">Notizblock' + (g.geaendert ? ' · zuletzt geändert ' + esc(wannText(Number(g.geaendert))) : '') + '</div>'
+    + '<div class="vmeta">Notizblock' + (notizArchiviert(g) ? ' · 🗄 im Archiv' : '') + (g.geaendert ? ' · zuletzt geändert ' + esc(wannText(Number(g.geaendert))) : '') + '</div>'
     + '<div class="vtext md">' + (String(g.text || '').trim() ? mdHtml(String(g.text || ''), 'afnotiz', g.id) : '<p class="hinweis2">Die Notiz ist noch leer.</p>') + '</div></div>';
 }
 function aufgabeZurMappe(pid) {

@@ -2994,7 +2994,51 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const v = JSON.parse(S.localStorage.getItem('mappen-pult')); v.tdWeg['2000-01-01'] = ['outlook|alt']; S.localStorage.setItem('mappen-pult', JSON.stringify(v));
     S.tdTerminWeg('outlook', 'o-spaet');
     pruefe(!('2000-01-01' in JSON.parse(S.localStorage.getItem('mappen-pult')).tdWeg), 'ältere Tage fallen von selbst heraus');
-    pruefe(/<title>Mappen 0\.35\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.35\.0'/.test(SKRIPT), 'Fassung 0.35.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n60. Notizblock: Archiv (0.36.0)');
+  {
+    /* Fehlerart: archivierte Notizen bleiben in Liste/Suche/Auswahl oder sind verloren; im Archiv lässt sich
+       schreiben (Text ändert sich ungewollt); Zurückholen klappt nicht; Zähler falsch. */
+    const h0 = isoHeute();
+    const b = bestand();
+    b.gedanken = [{ id: 'g-a', titel: 'Packliste Travemünde', text: '[x] Laufschuhe', kontext: 'privat', ordnung: 1, geaendert: 3 },
+                  { id: 'g-b', titel: 'Ideen Carport', text: 'Holz', kontext: 'privat', ordnung: 2, geaendert: 2 },
+                  { id: 'g-c', titel: 'Packliste Wien', text: '[] Schal', kontext: 'privat', ordnung: 3, geaendert: 1, archiviert: '2026-11-20' }];
+    b.aufgaben = (b.aufgaben || []).concat([{ id: 'a-v', titel: 'Packen', status: 'offen', planung: 'backlog', kontext: 'privat', verweise: [{ art: 'notiz', id: 'g-a' }] }]);
+    const sb = mitBestand(b), S = sb.S;
+    S.innerWidth = 2560; S.innerHeight = 1400;
+    S.blockOeffnen('');
+    let h = inhalt(sb);
+    pruefe(/Packliste Travemünde/.test(h) && !/Packliste Wien/.test(h) && /class="barchiv" onclick="blockArchivUm\(\)"><span>🗄 Archiv<\/span><small>1<\/small>/.test(h), 'Liste ohne Archiviertes, unten „🗄 Archiv 1“');
+    S.blockWahl('g-a');
+    pruefe(/notizArchivieren\('g-a'\)">🗄 Archivieren/.test(inhalt(sb)), 'Knopf „🗄 Archivieren“ an der Notiz');
+    S.schreibenAn('notiz', 'g-a'); sb.el('edDoc').value = '[x] Laufschuhe\n[x] Ladekabel';
+    S.notizArchivieren('g-a');
+    const ga = S.finde('gedanken', 'g-a');
+    pruefe(ga.archiviert === h0 && ga.text === '[x] Laufschuhe\n[x] Ladekabel' && !S.SCHREIBT && S.OFFEN['gedanken|g-a'], 'archivieren: Datum gesetzt, Getipptes vorher gespeichert, Schreiben beendet');
+    h = inhalt(sb);
+    pruefe(!/Packliste Travemünde/.test((h.match(/id="blockListe">[\s\S]*?<\/div>/) || [''])[0]) && /<small>2<\/small>/.test(h), 'weg aus der Liste, Archiv zählt 2');
+    S.blockSuchen('Packliste');
+    pruefe(!/Packliste/.test(sb.el('blockListe').innerHTML), 'Suche findet Archiviertes nicht');
+    S.blockSuchen('');
+    pruefe(S.blockNotizen().length === 1 && /Notizen · 1/.test(S.blockKarteHtml()), 'Zähler/Karte ohne Archiviertes');
+    S.aufgabeFenster('', 'a-v'); S.aufgabeVerweisWahl('notiz');
+    pruefe(!/Packliste/.test(sb.el('fVListe').innerHTML) && /🗄 im Archiv/.test(fenster(sb)), '„+ Notiz“ bietet Archiviertes nicht an; verknüpfte bleibt, mit Hinweis');
+    S.fensterZu();
+    S.blockArchivUm();
+    h = inhalt(sb);
+    const liste = (h.match(/id="blockListe">[\s\S]*?<button type="button" class="barchiv/) || [''])[0];
+    pruefe(/Notizblock · Archiv/.test(h) && liste.indexOf('Packliste Travemünde') < liste.indexOf('Packliste Wien') && /🗄 archiviert/.test(liste) && /‹ zurück zu den Notizen/.test(h), 'Archiv-Sicht: neueste zuerst, „‹ zurück zu den Notizen“');
+    S.blockWahl('g-c'); h = inhalt(sb);
+    pruefe(/Im Archiv seit 20\.11\.2026/.test(h) && !/✎ Bearbeiten/.test(h) && !/mdHaken\('notiz','g-c'/.test(h) && !/schreibenAn\('notiz','g-c'/.test(h) && /notizZurueckholen\('g-c'\)">↩ Aus dem Archiv holen/.test(h), 'im Archiv: lesen, nicht schreiben, nicht abhaken; „↩ Aus dem Archiv holen“');
+    S.notizZurueckholen('g-c');
+    pruefe(!('archiviert' in S.finde('gedanken', 'g-c')) && !S.mp.blockArchiv && S.mp.blockId === 'g-c' && /Packliste Wien/.test(inhalt(sb)), 'zurückgeholt: wieder normal und gleich gewählt');
+    S.blockArchivUm(); S.notizNeu();
+    pruefe(!S.mp.blockArchiv && S.SCHREIBT, '„+ Neu“ im Archiv: zurück zu den Notizen, neue Notiz offen');
+    S.schreibenEnde();
+    pruefe(/<title>Mappen 0\.36\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.36\.0'/.test(SKRIPT), 'Fassung 0.36.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
