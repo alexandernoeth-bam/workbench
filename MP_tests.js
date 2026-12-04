@@ -2415,7 +2415,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const fronten = [...h.matchAll(/onclick="schubladeAuf\('([^']+)'\)"[^>]*><span class="lkarte"[^>]*><b>([^<]*)<\/b>(?:<small[^>]*>([^<]*)<\/small>)?/g)].map(x => [x[1], x[2], x[3] || '']);
     const ids = fronten.map(f => f[0]);
     const bl = S.registerBlaetter().filter(x => x.id !== 'plan');
-    pruefe(JSON.stringify(ids.slice(0, bl.length)) === JSON.stringify(bl.map(x => x.id)) && ids.slice(-3).join() === 'plan,ablage,notiz', 'je Lebensbereich eine Schublade, darunter Plan & Ziele, Ablage, Notizblock');
+    pruefe(JSON.stringify(ids.slice(0, bl.length)) === JSON.stringify(bl.map(x => x.id)) && ids.filter(i => i !== 'arbeit').slice(-3).join() === 'plan,ablage,notiz', 'je Lebensbereich eine Schublade, darunter Plan & Ziele, Ablage, Notizblock (seit 0.38.0 danach die Arbeitsfläche)');
     const haus = bl.filter(x => x.id === 'kb-haus')[0], fh = fronten.filter(f => f[0] === 'kb-haus')[0];
     pruefe(haus && fh && fh[1] === haus.name.replace(/&/g, '&amp;') && fh[2].indexOf(String(haus.e.length)) === 0, 'Front: Name und Zahl der Mappen');
     pruefe(!/class="ausschub"/.test(h) && !/class="register"/.test(h) && !/class="tablage"/.test(h), 'geschlossen: keine Schublade draußen, kein Register, keine Ablage-Spalte');
@@ -3089,7 +3089,61 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.reiterWahl('dokumente');
     pruefe(/<span class="onz"[^>]*>N<\/span> OneNote<\/span><span class="t"[^>]*>Konzept MK 2\.0/.test(inhalt(sb)) && /dokAnheftenUm\('/.test(inhalt(sb)) && /leitdocOeffnen\(/.test(inhalt(sb)), 'Dokumente: OneNote-Zeichen, 📎 zum Anheften, Leit-Doc öffnet über beide Formen');
     pruefe(/document\.addEventListener\('paste', onEinfuegen\)/.test(SKRIPT) && /document\.addEventListener\('drop', onFallen\)/.test(SKRIPT), 'Einfügen und Ziehen sind angemeldet');
-    pruefe(/<title>Mappen 0\.37\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.37\.0'/.test(SKRIPT), 'Fassung 0.37.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n62. Schublade „Arbeitsfläche“: OneNote-Seiten in Arbeit, Erledigt, In OneNote aufräumen (0.38.0)');
+  {
+    /* Fehlerart: Strg+V bei offener Schublade landet in der Akte statt auf der Arbeitsfläche (oder umgekehrt);
+       Seiten doppelt; „Erledigt“ verliert die Seite ohne Aufräum-Eintrag; Kategorie/Akte nicht übernommen;
+       die Schublade erscheint in der Ansicht „Privat“. */
+    const h0 = isoHeute();
+    const link = n => 'onenote:https://firma.sharepoint.com/sites/QS/SiteAssets/QS/Arbeitsflaeche.one#' + encodeURIComponent(n) + '&section-id={A1}&page-id={' + n.length + '}&end';
+    const b = bestand();
+    const sb = mitBestand(b), S = sb.S;
+    S.innerWidth = 1600; S.innerHeight = 1000; S.filterSetzen('beruf'); S.zeichne();
+    let h = inhalt(sb);
+    pruefe(/schubladeAuf\('arbeit'\)"[^>]*><span class="lkarte" style="--f:#039a9a"><b>Arbeitsfläche<\/b><small[^>]*>0<\/small>/.test(h), 'Ansicht Beruf: Schublade „Arbeitsfläche“ in DATEV-Petrol');
+    S.filterSetzen('privat'); S.zeichne();
+    pruefe(!/schubladeAuf\('arbeit'\)/.test(inhalt(sb)), 'Ansicht Privat: keine Arbeitsfläche');
+    S.filterSetzen('alle'); S.schubladeAuf('arbeit');
+    pruefe(/class="aus aaf"/.test(inhalt(sb)) && /Strg\+V/.test(inhalt(sb)) && /Die Arbeitsfläche ist leer/.test(inhalt(sb)), 'offen: Hinweis auf Strg+V');
+    let halt = 0;
+    S.onEinfuegen({ clipboardData: { getData: () => link('Vorbereitung Gespräch Freigabe') }, target: { tagName: 'BODY' }, preventDefault() { halt++; } });
+    S.onEinfuegen({ clipboardData: { getData: () => link('Entwurf Testkonzept') }, target: { tagName: 'BODY' }, preventDefault() { halt++; } });
+    S.onEinfuegen({ clipboardData: { getData: () => link('Entwurf Testkonzept') }, target: { tagName: 'BODY' }, preventDefault() { halt++; } });
+    const m = S.afSatz(false), bl = S.afBlaetter(m);
+    pruefe(halt === 3 && bl.length === 2 && bl[0].titel === 'Vorbereitung Gespräch Freigabe' && bl[0].abschnitt === 'Arbeitsflaeche' && /^onenote:/.test(bl[0].linkApp) && /^https:/.test(bl[0].link) && bl[0].seit === h0 && S.OFFEN['mappen|mp-arbeitsflaeche'], 'Strg+V: Seiten auf der Arbeitsfläche (Titel, Abschnitt, beide Links), nicht doppelt');
+    pruefe(!S.mp.fenster && !((S.mappeVon(S.finde('projekte', 'p-pv')) || {}).dokumente || []).length, 'kein Akten-Dialog, nichts in einer Akte');
+    m.blaetter[1].seit = plus(h0, -22);
+    S.zeichne(); h = inhalt(sb);
+    pruefe(/class="afbl alt"[\s\S]*seit 3 Wochen/.test(h) && /afErledigtFenster\('af-/.test(h), 'älter als zwei Wochen: rot, „seit 3 Wochen“; „Erledigt …“ an jeder Seite');
+    const alt = S.afBlaetter(m)[0];
+    S.afErledigtFenster(alt.id);
+    pruefe(/Archivieren<\/b> nach/.test(fenster(sb)) && /Löschen<\/b>/.test(fenster(sb)) && /zusätzlich als Dokument in eine Akte/.test(fenster(sb)), 'Erledigt-Dialog: Archivieren nach / Löschen / zusätzlich in eine Akte');
+    S.afErledigtOk();
+    pruefe(S.mp.fenster && S.afBlaetter(m).length === 2, 'ohne Kategorie: nichts passiert, Hinweis');
+    sb.el('fAfNeu').value = 'Meetings'; S.afKatNeu();
+    S.afErlWahl('akte', true); S.afErlWahl('mid', 'p-pv');
+    pruefe(/class="chip an"[^>]*>Meetings</.test(fenster(sb)) && /<option value="p-pv" selected>/.test(fenster(sb)), 'neue Kategorie gewählt, Akte gewählt');
+    S.afErledigtOk();
+    const doks = (S.mappeVon(S.finde('projekte', 'p-pv')) || {}).dokumente || [];
+    pruefe(S.afBlaetter(m).length === 1 && S.afAufraeumen(m).length === 1 && S.afAufraeumen(m)[0].kategorie === 'Meetings' && m.letzteKategorie === 'Meetings' && S.afKategorien(m).join() === 'Meetings', 'Erledigt: weg von der Fläche, Aufräum-Eintrag „nach Meetings“, Kategorie gemerkt');
+    pruefe(doks.some(d => d.typ === 'onenote' && d.name === 'Entwurf Testkonzept' && /^onenote:/.test(d.linkApp)), 'zusätzlich als OneNote-Dokument in der Akte');
+    h = inhalt(sb);
+    pruefe(/Noch in OneNote aufräumen/.test(h) && /„Entwurf Testkonzept“ <b>nach Archiv · Meetings verschieben<\/b>/.test(h) && /schubladeAuf\('arbeit'\)"[\s\S]{0,200}1 · 1 aufräumen/.test(h), 'Liste „Noch in OneNote aufräumen“, am Schild „1 · 1 aufräumen“');
+    const b2 = S.afBlaetter(m)[0];
+    S.afErledigtFenster(b2.id);
+    pruefe(/class="chip an"[^>]*>Meetings</.test(fenster(sb)), 'nächstes Mal: zuletzt gewählte Kategorie vorbelegt');
+    S.afErlWahl('was', 'loeschen'); S.afErledigtOk();
+    pruefe(S.afAufraeumen(m).some(x => x.was === 'loeschen' && x.titel === 'Vorbereitung Gespräch Freigabe') && /„Vorbereitung Gespräch Freigabe“ <b>löschen<\/b>/.test(inhalt(sb)), 'Löschen: Aufräum-Eintrag „löschen“');
+    S.afAufgeraeumt(S.afAufraeumen(m)[0].id);
+    pruefe(S.afAufraeumen(m).length === 1, 'abgehakt: Eintrag weg');
+    S.schubladeZu(); S.mappeOeffnen('p-pv');
+    S.onEinfuegen({ clipboardData: { getData: () => link('Noch eine Seite') }, target: { tagName: 'BODY' }, preventDefault() {} });
+    pruefe(/Aus OneNote/.test(fenster(sb)) && S.afBlaetter(m).length === 0, 'Schublade zu, Mappe offen: Strg+V geht wie bisher in die Akte');
+    S.fensterZu();
+    pruefe(/<title>Mappen 0\.38\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.38\.0'/.test(SKRIPT), 'Fassung 0.38.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');

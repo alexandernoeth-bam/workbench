@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.37.0</title>
+<title>Mappen 0.38.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -338,6 +338,24 @@ main{max-width:900px;margin:0 auto;padding:20px 22px 40px}
 .foto.dokblatt .dkopf{background:#5f6b73;color:#fff;font:600 11.5px "Segoe UI",sans-serif;padding:5px 8px;display:flex;gap:6px;align-items:center}
 .foto.dokblatt.one .dkopf{background:#7719aa}.foto.dokblatt .dkopf .onz{background:#fff;color:#7719aa}
 .foto.dokblatt .dtitel{padding:10px 10px 4px;font:16px/1.3 Georgia,serif;color:var(--tinte);flex:1}
+.aus.aaf{width:min(560px,92vw)}
+.afhinw{font-size:12.5px;color:var(--leise);margin:0 0 8px;padding:6px 10px;background:#eef7f7;border-left:3px solid #039a9a;border-radius:3px}
+.afhinw.ue{color:#b2432f;background:#fbeeea;border-left-color:#b2432f}
+.afbl{display:flex;align-items:center;gap:10px;padding:7px 4px;border-bottom:1px solid #e6ddcf}
+.afbl .afoffen{flex:1;display:flex;gap:10px;align-items:center;border:0;background:none;text-align:left;cursor:pointer;padding:2px 0;min-width:0}
+.afbl .afoffen span{min-width:0}.afbl .afoffen b{display:block;font:400 15.5px Georgia,serif;color:var(--tinte)}
+.afbl .afoffen small{display:block;font-size:12px;color:var(--leise)}
+.afbl.alt .afoffen small{color:#b2432f}
+.afbl .knopf{margin:0;font-size:13px;padding:3px 10px;white-space:nowrap}
+.afbl .onz{width:22px;height:22px;font-size:12px;flex:0 0 22px}
+.afauf{margin-top:12px;padding-top:4px;border-top:2px solid #039a9a}
+.afauf .lbl{display:flex;justify-content:space-between}
+.afz{display:flex;gap:9px;align-items:flex-start;padding:4px 0;font-size:13.5px;cursor:pointer}.afz input{margin-top:3px}
+.afkats{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 8px 24px}
+.afkats .chip{border:1px solid var(--tinte);border-radius:14px;padding:2px 10px;background:#fff;font-size:13px;cursor:pointer}
+.afkats .chip.an{background:#039a9a;border-color:#039a9a;color:#fff}
+.afkats .chip.plus{border-style:dashed;color:var(--leise)}
+.fenster .afkats input[type=text]{width:150px;display:inline-block;margin:0;padding:2px 10px;font-size:13px;border:1px dashed #b8ab92;border-radius:14px;padding:2px 10px;font-size:13px;background:#fff}
 .kfarbe{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;vertical-align:middle}
 .tz small.tzeit{font:12px "Segoe UI",sans-serif;color:var(--leise)}
 .schrank{background:linear-gradient(90deg,#6a4d33,#7a5a3c 8%,#7a5a3c 92%,#6a4d33);border-radius:6px;padding:10px 10px 12px;box-shadow:0 8px 18px rgba(0,0,0,.4),inset 0 0 0 2px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:7px;overflow-y:auto;min-height:0}
@@ -781,7 +799,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.37.0';
+var APP_VERSION = '0.38.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -1724,6 +1742,10 @@ function schrankHtml(blaetter) {
     + (plan ? ladeFrontHtml('plan', 'Plan & Ziele', plan.farbe, String(plan.e.length), false, true) : '')
     + ladeFrontHtml('ablage', 'Ablage', '#5c5146', doks + (doks === 1 ? ' Ordner' : ' Ordner'), false, true)
     + ladeFrontHtml('notiz', 'Notizblock', '#3a3330', nb.length + (nb.length && nb[0].geaendert ? ' · ' + wannText(Number(nb[0].geaendert)) : ''), false, true);
+  if (afSichtbar()) {
+    var af = afSatz(false), nAf = af ? afBlaetter(af).length : 0, nAuf = af ? afAufraeumen(af).length : 0;
+    h += ladeFrontHtml('arbeit', 'Arbeitsfläche', AF_FARBE, nAf + (nAuf ? ' · ' + nAuf + ' aufräumen' : ''), nAuf > 0, true);
+  }
   return h + '</div>' + schubladeHtml(blaetter);
 }
 function schubladeHtml(blaetter) {
@@ -1759,6 +1781,16 @@ function schubladeHtml(blaetter) {
     }).join('') : '<p class="lleer">Noch keine Notizen.</p>') + '</div>'
       + '<p class="lfuss"><button type="button" class="knopf" onclick="schubladeNotiz(\'\')">＋ Notiz</button>'
       + '<button type="button" class="knopf" onclick="mp.lade=\'\';blockOeffnen(\'\')">Notizblock öffnen</button></p>';
+  } else if (id === 'arbeit' && afSichtbar()) {
+    var afm = afSatz(false), bl = afm ? afBlaetter(afm) : [], auf = afm ? afAufraeumen(afm) : [];
+    name = 'Arbeitsfläche'; farbe = AF_FARBE; info = 'OneNote · beruflich · ' + bl.length + (bl.length === 1 ? ' Seite' : ' Seiten'); breit = ' aaf';
+    innen = '<p class="afhinw">In OneNote „Link zu Seite kopieren“, dann hier <b>Strg+V</b> — die Seite liegt auf der Arbeitsfläche.</p>'
+      + (bl.length ? bl.map(afBlattHtml).join('') : '<p class="lleer">Die Arbeitsfläche ist leer.</p>')
+      + (bl.length > AF_VIEL ? '<p class="afhinw ue">Mehr als ' + AF_VIEL + ' Seiten — Zeit zum Aufräumen.</p>' : '')
+      + (auf.length ? '<div class="afauf"><div class="lbl"><span>Noch in OneNote aufräumen</span><span>' + auf.length + '</span></div>' + auf.map(function (x) {
+        return '<label class="afz"><input type="checkbox" onchange="afAufgeraeumt(\'' + esc(x.id) + '\')"><span>„' + esc(x.titel) + '“ <b>'
+          + (x.was === 'loeschen' ? 'löschen' : 'nach Archiv · ' + esc(x.kategorie || '?') + ' verschieben') + '</b></span></label>';
+      }).join('') + '</div>' : '');
   } else {
     mp.lade = '';
     return '';
@@ -1767,6 +1799,118 @@ function schubladeHtml(blaetter) {
     + '<div class="afront"><button type="button" class="lkarte" style="--f:' + farbe + '" onclick="schubladeZu()"><b>' + esc(name) + '</b><small>' + esc(info) + '</small></button>'
     + '<button type="button" class="ax" onclick="schubladeZu()" aria-label="Schublade schließen">✕</button></div>'
     + '<div class="ainnen">' + innen + '</div></div></div>';
+}
+/* ---------- 0.38.0: Schublade „Arbeitsfläche“ — OneNote-Seiten in Arbeit (beruflich) ----------
+   Ein eigener Satz in den Mappen (id mp-arbeitsflaeche): blaetter (Titel, Abschnitt, beide Links, seit),
+   kategorien (die Archiv-Abschnitte in OneNote, unabhängig von den Akten) und aufraeumen (was in OneNote
+   noch zu verschieben oder zu löschen ist — Mappen selbst kann dort nichts ändern). Farbe: DATEV-Petrol. */
+var AF_ID = 'mp-arbeitsflaeche', AF_FARBE = '#039a9a', AF_ALT = 14, AF_VIEL = 10;
+function afSichtbar() { return mp.filter !== 'privat'; }
+function afSatz(anlegen) {
+  var m = mappeSatz(AF_ID);
+  if (m || !anlegen) { return m || null; }
+  m = { id: AF_ID, art: 'arbeitsflaeche', name: 'Arbeitsfläche', blaetter: [], kategorien: [], aufraeumen: [] };
+  if (!Array.isArray(ROH.mappen)) { ROH.mappen = []; }
+  ROH.mappen.push(m);
+  return m;
+}
+function afBlaetter(m) { return (Array.isArray(m.blaetter) ? m.blaetter : []).filter(function (b) { return b && b.id; }).sort(function (a, b) { return String(a.seit || '') < String(b.seit || '') ? -1 : 1; }); }
+function afAufraeumen(m) { return (Array.isArray(m.aufraeumen) ? m.aufraeumen : []).filter(function (x) { return x && x.id; }); }
+function afKategorien(m) { return (Array.isArray(m && m.kategorien) ? m.kategorien : []).filter(function (k) { return typeof k === 'string' && k.trim(); }); }
+function afBlattHtml(b) {
+  var tage = istDatum(b.seit) ? Math.round((ausIso(isoDatum()) - ausIso(b.seit)) / 86400000) : 0, alt = tage > AF_ALT;
+  var seit = !istDatum(b.seit) ? '' : (tage === 0 ? 'seit heute' : (alt ? 'seit ' + Math.floor(tage / 7) + ' Wochen' : 'seit ' + kurzDatum(b.seit)));
+  return '<div class="afbl' + (alt ? ' alt' : '') + '"><button type="button" class="afoffen" onclick="afOeffnen(\'' + esc(b.id) + '\')">' + ON_ZEICHEN
+    + '<span><b>' + esc(b.titel) + '</b><small>' + esc((b.abschnitt ? b.abschnitt + ' · ' : '') + seit) + '</small></span></button>'
+    + '<button type="button" class="knopf" onclick="afErledigtFenster(\'' + esc(b.id) + '\')">Erledigt …</button></div>';
+}
+function afOeffnen(id) {
+  var m = afSatz(false), b = m ? afBlaetter(m).filter(function (x) { return x.id === id; })[0] : null;
+  if (b) { zweiLinksOeffnen(b.linkApp, b.link); }
+}
+function afFangen(text) {
+  var d = onAusText(text);
+  if (!d) { melde('Darin steckt kein Link, mit dem Mappen etwas anfangen kann.', 'warn'); return false; }
+  var m = afSatz(true);
+  if (afBlaetter(m).some(function (b) { return linkGleich(b.link, d.web) || linkGleich(b.linkApp, d.app); })) { melde('„' + d.titel + '“ liegt schon auf der Arbeitsfläche.'); return true; }
+  if (!Array.isArray(m.blaetter)) { m.blaetter = []; }
+  var b = { id: 'af-' + neueKennung(), titel: d.titel, link: d.web, seit: isoDatum() };
+  if (d.app) { b.linkApp = d.app; }
+  if (d.abschnitt) { b.abschnitt = d.abschnitt; }
+  m.blaetter.push(b);
+  merken('mappen', m);
+  melde('„' + d.titel + '“ liegt auf der Arbeitsfläche.');
+  zeichne();
+  return true;
+}
+function afErledigtFenster(id) {
+  var m = afSatz(false), b = m ? afBlaetter(m).filter(function (x) { return x.id === id; })[0] : null;
+  if (!b) { return; }
+  if (!mp.afe || mp.afe.id !== id) { mp.afe = { id: id, was: 'archiv', kat: String(m.letzteKategorie || afKategorien(m)[0] || ''), akte: false, mid: '' }; }
+  var f = mp.afe, kats = afKategorien(m);
+  var chip = function (k) { return '<button type="button" class="chip' + (k === f.kat && f.was === 'archiv' ? ' an' : '') + '" onclick="afErlWahl(\'kat\',' + esc(JSON.stringify(k)) + ')">' + esc(k) + '</button>'; };
+  var mappen = aktiveMappen().slice().sort(function (x, y) { return String(x.name || '').localeCompare(String(y.name || ''), 'de'); });
+  fensterAuf('<h3>Erledigt: ' + esc(b.titel) + '</h3><p class="hinweis" style="margin:-4px 0 8px">Was machst du damit in OneNote?</p>'
+    + '<label class="oncb"><input type="radio" name="fAfWas"' + (f.was === 'archiv' ? ' checked' : '') + ' onchange="afErlWahl(\'was\',\'archiv\')"><span><b>Archivieren</b> nach</span></label>'
+    + '<div class="afkats">' + kats.map(chip).join('') + '<input id="fAfNeu" type="text" maxlength="60" placeholder="+ Kategorie" onkeydown="if(event.key===\'Enter\'){event.preventDefault();afKatNeu();}"><button type="button" class="chip plus" onclick="afKatNeu()">＋</button></div>'
+    + '<label class="oncb"><input type="radio" name="fAfWas"' + (f.was === 'loeschen' ? ' checked' : '') + ' onchange="afErlWahl(\'was\',\'loeschen\')"><span><b>Löschen</b></span></label>'
+    + '<label class="oncb"><input id="fAfAkte" type="checkbox"' + (f.akte ? ' checked' : '') + ' onchange="afErlWahl(\'akte\',this.checked)"><span>zusätzlich als Dokument in eine Akte legen</span></label>'
+    + (f.akte ? '<select id="fAfMappe" onchange="afErlWahl(\'mid\',this.value)" style="margin-left:24px"><option value="">– Mappe wählen –</option>' + mappen.map(function (p) {
+      return '<option value="' + esc(p.id) + '"' + (p.id === f.mid ? ' selected' : '') + '>' + esc(p.name) + '</option>';
+    }).join('') + '</select>' : '')
+    + knopfreihe('afErledigtOk()').replace('>OK<', '>Erledigt<'));
+}
+function afErlWahl(feldName, wert) {
+  if (!mp.afe) { return; }
+  if (feldName === 'kat') { mp.afe.kat = String(wert); mp.afe.was = 'archiv'; }
+  else if (feldName === 'akte') { mp.afe.akte = !!wert; }
+  else { mp.afe[feldName] = String(wert); }
+  afErledigtFenster(mp.afe.id);
+}
+function afKatNeu() {
+  var t = String(feld('fAfNeu') || '').trim().slice(0, 60);
+  if (!t || !mp.afe) { return; }
+  var m = afSatz(true);
+  if (!Array.isArray(m.kategorien)) { m.kategorien = []; }
+  if (!afKategorien(m).some(function (k) { return k.toLowerCase() === t.toLowerCase(); })) { m.kategorien.push(t); merken('mappen', m); }
+  mp.afe.kat = afKategorien(m).filter(function (k) { return k.toLowerCase() === t.toLowerCase(); })[0];
+  mp.afe.was = 'archiv';
+  afErledigtFenster(mp.afe.id);
+}
+function afErledigtOk() {
+  var f = mp.afe, m = afSatz(true);
+  var b = f ? afBlaetter(m).filter(function (x) { return x.id === f.id; })[0] : null;
+  if (!b) { mp.afe = null; fensterZu(); return; }
+  if (f.was === 'archiv' && !f.kat) { melde('Bitte eine Kategorie wählen oder anlegen.', 'warn'); return; }
+  if (f.akte) {
+    var p = finde('projekte', f.mid);
+    if (!p) { melde('Bitte eine Mappe wählen.', 'warn'); return; }
+    var am = mappeZumAendern(p);
+    if (!Array.isArray(am.dokumente)) { am.dokumente = []; }
+    if (!am.dokumente.some(function (d) { return d && (linkGleich(d.link, b.link) || linkGleich(d.linkApp, b.linkApp)); })) {
+      var d = { id: 'dok-' + neueKennung(), angelegt: jetzt(), typ: 'onenote', datum: isoDatum(), name: b.titel, link: b.link };
+      if (b.linkApp) { d.linkApp = b.linkApp; }
+      if (b.abschnitt) { d.abschnitt = b.abschnitt; }
+      am.dokumente.push(d);
+      merken('mappen', am);
+    }
+  }
+  m.blaetter = (m.blaetter || []).filter(function (x) { return !(x && x.id === b.id); });
+  if (!Array.isArray(m.aufraeumen)) { m.aufraeumen = []; }
+  m.aufraeumen.push({ id: 'afa-' + neueKennung(), titel: b.titel, was: f.was === 'loeschen' ? 'loeschen' : 'archiv', kategorie: f.was === 'loeschen' ? '' : f.kat, am: isoDatum() });
+  if (f.was === 'archiv') { m.letzteKategorie = f.kat; }
+  merken('mappen', m);
+  mp.afe = null;
+  fensterZu();
+  melde('Erledigt — in OneNote noch ' + (f.was === 'loeschen' ? 'löschen.' : 'nach „' + f.kat + '“ verschieben.'));
+  zeichne();
+}
+function afAufgeraeumt(id) {
+  var m = afSatz(false);
+  if (!m) { return; }
+  m.aufraeumen = afAufraeumen(m).filter(function (x) { return x.id !== id; });
+  merken('mappen', m);
+  zeichne();
 }
 /* Today | To-Do: Anteil von Today an der Höhe der rechten Spalte, zum Ziehen (nur dieses Gerät) */
 var TEILER = null;
@@ -6704,12 +6848,21 @@ function onEinfuegen(e) {
   if (tag === 'INPUT' || tag === 'TEXTAREA' || (z && z.isContentEditable)) { return; }
   var txt = '';
   try { txt = e.clipboardData.getData('text/plain') || ''; } catch (x) { txt = ''; }
-  if (!ON_URL.test(txt) || !linkZielMappe()) { return; }
+  if (!ON_URL.test(txt)) { return; }
+  if (mp.lade === 'arbeit' && afSichtbar()) { if (e.preventDefault) { e.preventDefault(); } afFangen(txt); return; }
+  if (!linkZielMappe()) { return; }
   if (onFangen(txt) && e.preventDefault) { e.preventDefault(); }
 }
-function onZiehenAuf(e) { if (linkZielMappe() && e && e.preventDefault) { e.preventDefault(); } }
+function onZiehenAuf(e) { if ((linkZielMappe() || mp.lade === 'arbeit') && e && e.preventDefault) { e.preventDefault(); } }
 function onFallen(e) {
-  if (!e || !e.dataTransfer || !linkZielMappe() || mp.fenster) { return; }
+  if (!e || !e.dataTransfer || mp.fenster) { return; }
+  if (mp.lade === 'arbeit' && afSichtbar()) {
+    var u2 = '', t2 = '';
+    try { u2 = e.dataTransfer.getData('text/uri-list') || ''; t2 = e.dataTransfer.getData('text/plain') || ''; } catch (x) { /* egal */ }
+    if (ON_URL.test(u2 + '\n' + t2)) { if (e.preventDefault) { e.preventDefault(); } afFangen(u2 + '\n' + t2); }
+    return;
+  }
+  if (!linkZielMappe()) { return; }
   var uri = '', txt = '';
   try { uri = e.dataTransfer.getData('text/uri-list') || ''; } catch (x) { uri = ''; }
   try { txt = e.dataTransfer.getData('text/plain') || ''; } catch (x) { txt = ''; }
