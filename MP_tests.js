@@ -2946,7 +2946,16 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.mdHaken('notiz', 'g1', 0);
     pruefe(S.edText() === '[] Hemden\n[] Hosen\n[] Socken\n[] Schal' && S.finde('gedanken', 'g1').text === '[] Hemden\n[] Hosen\n[] Socken', 'Abhaken bei offenem Editor: nichts überschrieben');
     S.schreibenEnde();
-    pruefe(/<title>Mappen 0\.34\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.34\.0'/.test(SKRIPT), 'Fassung 0.34.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n58. Aufgabe mit Notiz: iPad hochkant zweispaltig (0.34.1)');
+  {
+    /* Fehlerart: auf dem iPad hochkant (768–834 px) rutscht die Notiz unter den Dialog, obwohl Platz für zwei Spalten ist. */
+    const m = QUELLE.match(/@media \(max-width:(\d+)px\)\{\.afzwei\{grid-template-columns:1fr\}\}/);
+    pruefe(m && Number(m[1]) < 768, 'untereinander erst unter der iPad-Breite (hier: unter ' + (m ? Number(m[1]) + 1 : '?') + ' px)');
+    pruefe(/\.afzwei\{display:grid;grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)/.test(QUELLE), 'sonst zwei gleich breite Spalten');
+    pruefe(/<title>Mappen 0\.34\.1<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.34\.1'/.test(SKRIPT), 'Fassung 0.34.1 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
