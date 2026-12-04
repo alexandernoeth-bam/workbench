@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.36.0</title>
+<title>Mappen 0.37.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -332,6 +332,12 @@ main{max-width:900px;margin:0 auto;padding:20px 22px 40px}
 .tz.tdvorbei .tt,.tz.tdvorbei .zeit{color:var(--leise);text-decoration:line-through}
 .tdausgeblendet{font-size:12.5px;color:var(--leise);margin:4px 12px 2px}
 .tdausgeblendet button{border:0;background:none;color:#1f565f;text-decoration:underline;cursor:pointer;padding:0;font-size:12.5px}
+.onz{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:3px;background:#7719aa;color:#fff;font:700 10px "Segoe UI",sans-serif;vertical-align:-2px}
+.oncb{display:flex;gap:9px;align-items:flex-start;margin:8px 0;font-size:14.5px;cursor:pointer}.oncb input{margin-top:3px}.oncb small{display:block;color:var(--leise);font-size:12px}
+.foto.dokblatt{display:flex;flex-direction:column;min-height:150px;padding:0 0 26px}
+.foto.dokblatt .dkopf{background:#5f6b73;color:#fff;font:600 11.5px "Segoe UI",sans-serif;padding:5px 8px;display:flex;gap:6px;align-items:center}
+.foto.dokblatt.one .dkopf{background:#7719aa}.foto.dokblatt .dkopf .onz{background:#fff;color:#7719aa}
+.foto.dokblatt .dtitel{padding:10px 10px 4px;font:16px/1.3 Georgia,serif;color:var(--tinte);flex:1}
 .kfarbe{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;vertical-align:middle}
 .tz small.tzeit{font:12px "Segoe UI",sans-serif;color:var(--leise)}
 .schrank{background:linear-gradient(90deg,#6a4d33,#7a5a3c 8%,#7a5a3c 92%,#6a4d33);border-radius:6px;padding:10px 10px 12px;box-shadow:0 8px 18px rgba(0,0,0,.4),inset 0 0 0 2px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:7px;overflow-y:auto;min-height:0}
@@ -775,7 +781,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.36.0';
+var APP_VERSION = '0.37.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -811,7 +817,7 @@ var FARBEN = { 'kb-haus': 'var(--kraft)', 'kb-gesundheit': 'var(--salbei)', 'kb-
                'kb-beziehungen': 'var(--pflaume)', 'kb-geist': 'var(--tuerkis)', 'kb-finanzen': 'var(--moos)' };
 var FARBEN_REIHE = ['var(--kraft)', 'var(--salbei)', 'var(--schiefer)', 'var(--ziegel)', 'var(--pflaume)', 'var(--tuerkis)', 'var(--moos)'];
 var DOK_TYPEN = [['leitdoc', 'Leit-Doc'], ['vertrag', 'Vertrag'], ['angebot', 'Angebot'], ['plan', 'Plan'], ['rechnung', 'Rechnung'],
-                 ['formular', 'Formular'], ['beleg', 'Beleg'], ['notiz', 'Notiz'], ['sonstiges', 'Sonstiges']];
+                 ['formular', 'Formular'], ['beleg', 'Beleg'], ['notiz', 'Notiz'], ['onenote', 'OneNote'], ['sonstiges', 'Sonstiges']];
 var ABSCHLUSS = [['erreicht', 'erreicht'], ['beendet', 'beendet'], ['verworfen', 'verworfen'], ['uebergegangen', 'übergegangen in …']];
 var ZUSTAENDE = [['laufend', 'läuft'], ['ruht', 'ruht']];
 
@@ -5125,10 +5131,11 @@ function dokListeHtml(m, titel, ohneKopf) {
   });
   var typName = function (t) { var x = DOK_TYPEN.filter(function (d) { return d[0] === t; })[0]; return x ? x[1] : 'Sonstiges'; };
   return (ohneKopf ? '' : '<div class="lbl" style="margin-top:0">Dokumente · ' + esc(titel) + '</div>') + ablageHtml(m)
-    + (linkOk(m.leitdoc) ? '<button type="button" class="knopf" onclick="linkOeffnen(\'' + esc(m.leitdoc) + '\')">Leit-Doc ›</button>' : '')
+    + (linkOk(m.leitdoc) ? '<button type="button" class="knopf" onclick="leitdocOeffnen(\'' + esc(m.id) + '\')">' + (istOneNoteLink(m.leitdocApp || m.leitdoc) ? ON_ZEICHEN + ' ' : '') + 'Leit-Doc ›</button>' : '')
     + '<div class="lbl">Schlüsseldokumente</div>'
     + (l.length ? l.map(function (d) {
-      return '<div class="zeile"><span class="typ">' + esc(typName(d.typ)) + '</span><span class="t" onclick="dokumentOeffnen(\'' + esc(m.id) + '\',\'' + esc(d.id) + '\')">' + esc(d.name) + (d.herkunft && d.herkunft.name ? '<span class="herkunft">aus ' + esc(d.herkunft.name) + '</span>' : '') + '</span>'
+      return '<div class="zeile"><span class="typ">' + (d.typ === 'onenote' ? ON_ZEICHEN + ' ' : '') + esc(typName(d.typ)) + '</span><span class="t" onclick="dokumentOeffnen(\'' + esc(m.id) + '\',\'' + esc(d.id) + '\')">' + esc(d.name) + (d.herkunft && d.herkunft.name ? '<span class="herkunft">aus ' + esc(d.herkunft.name) + '</span>' : '') + '</span>'
+        + '<button type="button" class="k heft' + (istAngeheftet(m, d.id) ? ' an' : '') + '" title="auf den Aktendeckel heften" onclick="dokAnheftenUm(\'' + esc(m.id) + '\',\'' + esc(d.id) + '\')">📎</button>'
         + '<button type="button" class="knopf" style="margin:0" onclick="dokumentFenster(\'' + esc(m.id) + '\',\'' + esc(d.id) + '\')">✎</button>'
         + '<span class="r">' + (istDatum(d.datum) ? esc(langDatum(d.datum)) : '') + '</span></div>';
     }).join('') : '<p class="hinweis">Noch keine Schlüsseldokumente.</p>')
@@ -5285,9 +5292,11 @@ function heftKnopfHtml(m, fid) {
 /* Was auf dem Deckel liegt: die angehefteten Dateien, sonst die neuesten Fotos der Ablage. null = lädt noch */
 function deckelStuecke(m) {
   var wurzel = ordnerIdAus(m.ablage);
-  var eigene = angeheftet(m);
+  var eigene = angeheftet(m).filter(function (x) { return !x.dok; });
+  /* angeheftete Schlüsseldokumente zählen mit: dann keine automatischen Fotos */
+  if (!eigene.length && angeheftet(m).length) { return []; }
   if (eigene.length) {
-    return eigene.slice(0, DECKEL_MAX).map(function (x) {
+    return eigene.slice(0, DECKEL_MAX - deckelDokBlaetter(m).length).map(function (x) {
       var f = ablageDatei(x.id);
       if (!f) { einzelnHolen(x.id); return { id: x.id, name: x.name || '…' }; }
       return f;
@@ -5333,15 +5342,21 @@ function deckelInhaltHtml(m, titel) {
   var h = '<div class="aufdruck"><span>' + esc(titel) + '</span><span class="aknoepfe">'
     + (kann ? '<button type="button" class="mini2" onclick="anheftenFenster(\'' + esc(m.id) + '\')">📎 anheften …</button>' : '')
     + (umklappbar ? '<button type="button" class="mini2" onclick="deckelSeite(true)">↺ Vorderseite</button>' : '') + '</span></div>';
-  if (!wurzel) { return h + '<p class="hinweis">Mit einer Ablage in Google Drive lassen sich hier Fotos und Dokumente anheften.</p>'; }
-  if (!tokenGueltig()) { return h + '<p class="hinweis">Mit Google verbinden, um die angehefteten Fotos zu sehen.</p>'; }
+  var dokBl = deckelDokBlaetter(m), key0 = deckelSchluessel(m);
+  var nurDoks = function (hinweis) {
+    return h + (dokBl.length ? '<div class="fotos">' + dokBl.map(function (d, i) { return dokBlattHtml(m, d, i, key0); }).join('') + '</div><span class="fuss3">' + dokBl.length + ' angeheftet</span>'
+      : '<p class="hinweis">' + hinweis + '</p>');
+  };
+  if (!wurzel) { return nurDoks('Mit 📎 an einem Schlüsseldokument (z. B. einer OneNote-Seite: in der Mappe Strg+V) liegt es hier obenauf. Mit einer Ablage in Google Drive auch Fotos.'); }
+  if (!tokenGueltig()) { return nurDoks('Mit Google verbinden, um die angehefteten Fotos zu sehen.'); }
   if (!hatMetaRecht()) { return h + '<p class="hinweis">Für die Fotos braucht die App das Recht, Namen und Eckdaten deiner Drive-Dateien zu lesen.</p><button type="button" class="mini2" onclick="anmelden(true)">Inhalt anzeigen …</button>'; }
   var stuecke = deckelStuecke(m);
-  if (stuecke === null) { return h + '<p class="hinweis">lädt …</p>'; }
-  if (!stuecke.length) { return h + '<p class="hinweis">Noch nichts angeheftet — „📎 anheften …“ oder Fotos in die Ablage legen.</p>'; }
+  if (stuecke === null) { return nurDoks('lädt …'); }
+  if (!stuecke.length && !dokBl.length) { return h + '<p class="hinweis">Noch nichts angeheftet — „📎 anheften …“ oder Fotos in die Ablage legen.</p>'; }
   var kom = (m.kommentare && typeof m.kommentare === 'object') ? m.kommentare : {};
   var eigene = angeheftet(m).length, key = deckelSchluessel(m);
-  return h + '<div class="fotos">' + stuecke.map(function (f, i) {
+  return h + '<div class="fotos">' + dokBl.map(function (d, i) { return dokBlattHtml(m, d, i, key); }).join('') + stuecke.map(function (f, i) {
+    i += dokBl.length;
     var unter = String(kom[f.id] || '').trim() || String(f.name || '').replace(/\.[a-z0-9]{2,4}$/i, '');
     return '<div class="fotoplatz" data-dok="' + esc(f.id) + '"><button type="button" class="foto" style="transform:rotate(' + DECKEL_DREHUNG[i % DECKEL_DREHUNG.length] + 'deg)" onclick="dateiOeffnen(\'' + esc(f.id) + '\')">'
       + KLAMMER_SVG + '<span class="abzug">' + bildHtml(f, dateiArt(f)) + '</span><span class="unterschrift">' + esc(unter) + '</span></button>' + angeklebtHtml(key, f.id) + '</div>';
@@ -5733,6 +5748,7 @@ function linksLesen(m) {
   if (a && !linkOk(a)) { melde('Die Ablage braucht einen Link, der mit https:// oder onenote: beginnt.', 'warn'); return false; }
   if (l && !linkOk(l)) { melde('Das Leit-Doc braucht einen Link, der mit https:// beginnt.', 'warn'); return false; }
   if (a) { m.ablage = a; } else { delete m.ablage; }
+  if (l !== String(m.leitdoc || '')) { delete m.leitdocApp; }
   if (l) { m.leitdoc = l; } else { delete m.leitdoc; }
   return true;
 }
@@ -6545,7 +6561,161 @@ function dokumentWeg(mid, did) {
 function dokumentOeffnen(mid, did) {
   var m = dokumentTraeger(mid, false);
   var d = m ? (m.dokumente || []).filter(function (x) { return x && x.id === did; })[0] : null;
-  if (d) { linkOeffnen(d.link); }
+  if (d) { zweiLinksOeffnen(d.linkApp, d.link); }
+}
+/* ---------- 0.37.0: OneNote-Seiten in der Akte (wie das OneNote-Radar in CLIE) ----------
+   Strg+V (oder Ziehen) mit einem Link in der offenen Mappe: Dialog „Aus OneNote“ — als Dokument, als Leit-Doc,
+   auf den Aktendeckel. Gespeichert werden beide Formen: onenote: öffnet am Windows-PC die App, https den Browser. */
+var ON_URL = /(onenote:)?https?:\/\/[^\s"'<>)\]]+/i;
+var ON_ZEICHEN = '<span class="onz" aria-label="OneNote">N</span>';
+function istOneNoteLink(l) { var x = String(l || '').toLowerCase(); return /^onenote:/.test(x) || /\.one(#|%23|\||%7c|$)/.test(x) || /onenote\.aspx|wd=target/.test(x); }
+function istWindows() { try { return /Win/i.test(String(navigator.platform || '')) || /Windows/i.test(String(navigator.userAgent || '')); } catch (e) { return false; } }
+function zweiLinksOeffnen(app, web) {
+  if (app && /^onenote:/i.test(app) && (istWindows() || !linkOk(web))) { window.location.href = app; return; }
+  linkOeffnen(linkOk(web) ? web : app);
+}
+function leitdocOeffnen(mid) { var m = dokumentTraeger(mid, false); if (m) { zweiLinksOeffnen(m.leitdocApp, m.leitdoc); } }
+function onAusText(text) {
+  var t = String(text || ''), m = t.match(ON_URL);
+  if (!m) { return null; }
+  var roh = m[0].replace(/[.,;]+$/, ''), app = '', web = '';
+  var one = /^onenote:/i.test(roh) || istOneNoteLink(roh);
+  if (/^onenote:/i.test(roh)) { app = roh; web = roh.replace(/^onenote:/i, ''); } else { web = roh; app = one ? 'onenote:' + roh : ''; }
+  /* eine zweite Form im selben Text (OneNote kopiert oft beide) */
+  var alle = t.match(new RegExp(ON_URL.source, 'gi')) || [];
+  alle.forEach(function (x) { x = x.replace(/[.,;]+$/, ''); if (/^onenote:/i.test(x) && !app) { app = x; } if (!/^onenote:/i.test(x) && /^https:/i.test(x)) { web = x; } });
+  if (!/^https:\/\//i.test(web)) { return null; }
+  var dec = function (x) { try { return decodeURIComponent(String(x).replace(/\+/g, ' ')).trim(); } catch (e) { return String(x).replace(/\+/g, ' ').trim(); } };
+  var titel = '', abschnitt = '', quelle = app || web;
+  var r = quelle.indexOf('#');
+  if (r >= 0) { titel = dec(quelle.slice(r + 1).split('&')[0]); }
+  var ab = quelle.slice(0, r >= 0 ? r : quelle.length).match(/\/([^\/?#]+)\.one(?:$|[?#])/i);
+  if (ab) { abschnitt = dec(ab[1]); }
+  var wd = web.match(/wd=target(?:%28|\()([^)]*?)(?:%29|\))/i);
+  if (wd) {
+    var teile = dec(wd[1]).split('|');
+    if (!abschnitt && /\.one$/i.test(teile[0] || '')) { abschnitt = teile[0].replace(/\.one$/i, ''); }
+    if (!titel && teile.length > 2) { titel = String(teile[1] || '').replace(/^[^\/]*\//, '').trim(); }
+  }
+  if (!titel) { titel = t.split('\n').map(function (z) { return z.trim(); }).filter(function (z) { return z && !ON_URL.test(z); })[0] || ''; }
+  if (!titel) { titel = one ? 'OneNote-Seite' : 'Link'; }
+  return { titel: titel.slice(0, 160), abschnitt: abschnitt.slice(0, 80), app: app, web: web, onenote: one };
+}
+/* In welche Mappe ein eingefügter Link geht — nur, wenn eine Mappe mit Dokumenten offen ist */
+function linkZielMappe() {
+  if (mp.sicht !== 'ordner' || !mp.id || mp.id === BLOCK_ID) { return ''; }
+  return dokumentTraeger(mp.id, false) ? mp.id : '';
+}
+function linkGleich(a, b) { return !!a && !!b && String(a).replace(/^onenote:/i, '').trim().toLowerCase() === String(b).replace(/^onenote:/i, '').trim().toLowerCase(); }
+function onFangen(text) {
+  var mid = linkZielMappe();
+  if (!mid) { return false; }
+  var d = onAusText(text);
+  if (!d) { return false; }
+  var m = dokumentTraeger(mid, false), doks = (m && Array.isArray(m.dokumente)) ? m.dokumente : [];
+  var da = doks.filter(function (x) { return x && (linkGleich(x.link, d.web) || linkGleich(x.linkApp, d.app)); })[0];
+  mp.on = { mid: mid, titel: d.titel, abschnitt: d.abschnitt, app: d.app, web: d.web, onenote: d.onenote, schon: da ? da.id : '',
+            dok: !da, leit: false, heften: !!d.onenote && !da };
+  onFensterZeigen();
+  return true;
+}
+function onFensterZeigen() {
+  var f = mp.on;
+  if (!f) { return; }
+  var m = dokumentTraeger(f.mid, false), alt = m && linkOk(m.leitdoc) ? m.leitdoc : '';
+  var altDok = alt ? (m.dokumente || []).filter(function (x) { return x && linkGleich(x.link, alt); })[0] : null;
+  var name = (m && (m.name || (finde('projekte', String(f.mid).replace(/^mp-/, '')) || {}).name)) || '';
+  var cb = function (id, an, text, klein) {
+    return '<label class="oncb"><input id="' + id + '" type="checkbox"' + (an ? ' checked' : '') + '><span>' + text + (klein ? '<small>' + klein + '</small>' : '') + '</span></label>';
+  };
+  fensterAuf('<h3>' + (f.onenote ? ON_ZEICHEN + ' Aus OneNote' : 'Link übernehmen') + '</h3>'
+    + (name ? '<p class="hinweis" style="margin:-4px 0 6px">in die Mappe „' + esc(name) + '“</p>' : '')
+    + (f.schon ? '<p class="hinweis">Diese Seite liegt schon in der Akte — sie wird nicht doppelt angelegt.</p>' : '')
+    + '<label for="fOnTitel">Titel</label><input id="fOnTitel" type="text" maxlength="160" value="' + esc(f.titel) + '">'
+    + (f.abschnitt ? '<p class="hinweis" style="margin:2px 0 0">Abschnitt: ' + esc(f.abschnitt) + '</p>' : '')
+    + '<label>Was soll daraus werden?</label>'
+    + cb('fOnDok', f.dok, f.schon ? 'als <b>Dokument</b> (Titel übernehmen)' : 'als <b>Dokument</b> in die Akte', f.onenote ? 'Typ OneNote, Datum von heute' : 'Datum von heute')
+    + cb('fOnLeit', f.leit, 'als <b>Leit-Doc</b> der Mappe', alt && !linkGleich(alt, f.web) ? 'ersetzt das bisherige' + (altDok ? ': „' + esc(altDok.name) + '“' : '') : '')
+    + cb('fOnHeft', f.heften, 'auf den <b>Aktendeckel</b> heften', '')
+    + knopfreihe('onOk()').replace('>OK<', '>Übernehmen<'));
+}
+function onOk() {
+  var f = mp.on;
+  if (!f) { fensterZu(); return; }
+  var titel = (feld('fOnTitel') || f.titel).trim().slice(0, 160) || f.titel;
+  var dok = haken('fOnDok'), leit = haken('fOnLeit'), heft = haken('fOnHeft');
+  if (!dok && !leit && !heft) { melde('Bitte mindestens eins ankreuzen.', 'warn'); return; }
+  var m = dokumentTraeger(f.mid, true);
+  if (!m) { mp.on = null; fensterZu(); return; }
+  if (!Array.isArray(m.dokumente)) { m.dokumente = []; }
+  var d = f.schon ? m.dokumente.filter(function (x) { return x && x.id === f.schon; })[0] : null;
+  if ((dok || heft) && !d) {
+    d = { id: 'dok-' + neueKennung(), angelegt: jetzt(), typ: f.onenote ? 'onenote' : 'sonstiges', datum: isoDatum() };
+    m.dokumente.push(d);
+  }
+  if (d) {
+    d.name = titel; d.link = f.web;
+    if (f.app) { d.linkApp = f.app; }
+    if (f.abschnitt) { d.abschnitt = f.abschnitt; }
+  }
+  if (leit) { m.leitdoc = f.web; if (f.app) { m.leitdocApp = f.app; } else { delete m.leitdocApp; } }
+  if (heft && d && !istAngeheftet(m, d.id)) {
+    var l = angeheftet(m);
+    if (l.length >= DECKEL_MAX) { melde('Auf dem Deckel ist Platz für ' + DECKEL_MAX + ' — das Dokument liegt in der Akte, aber nicht auf dem Deckel.', 'warn'); }
+    else { l.push({ id: d.id, name: titel, dok: true }); m.angeheftet = l; }
+  }
+  merken('mappen', m);
+  mp.on = null;
+  fensterZu();
+  melde('„' + titel + '“ liegt in der Akte.');
+  zeichne();
+}
+function dokAnheftenUm(mid, did) {
+  var m = dokumentTraeger(mid, true);
+  if (!m) { return; }
+  var d = (m.dokumente || []).filter(function (x) { return x && x.id === did; })[0];
+  var l = angeheftet(m);
+  if (l.some(function (x) { return x.id === did; })) { m.angeheftet = l.filter(function (x) { return x.id !== did; }); }
+  else {
+    if (!d) { return; }
+    if (l.length >= DECKEL_MAX) { melde('Auf dem Deckel ist Platz für ' + DECKEL_MAX + ' — erst eins abnehmen.', 'warn'); return; }
+    l.push({ id: did, name: String(d.name || '').slice(0, 160), dok: true });
+    m.angeheftet = l;
+  }
+  merken('mappen', m);
+  zeichne();
+}
+/* angeheftete Schlüsseldokumente (OneNote, SharePoint …) — gehen ohne Google-Ablage */
+function deckelDokBlaetter(m) {
+  var doks = Array.isArray(m.dokumente) ? m.dokumente : [];
+  return angeheftet(m).filter(function (x) { return x.dok; }).map(function (x) {
+    return doks.filter(function (d) { return d && d.id === x.id; })[0] || null;
+  }).filter(Boolean);
+}
+function dokBlattHtml(m, d, i, key) {
+  var one = d.typ === 'onenote' || istOneNoteLink(d.linkApp || d.link);
+  return '<div class="fotoplatz" data-dok="' + esc(d.id) + '"><button type="button" class="foto dokblatt' + (one ? ' one' : '') + '" style="transform:rotate(' + DECKEL_DREHUNG[i % DECKEL_DREHUNG.length] + 'deg)" onclick="dokumentOeffnen(\'' + esc(m.id) + '\',\'' + esc(d.id) + '\')">'
+    + KLAMMER_SVG + '<span class="dkopf">' + (one ? ON_ZEICHEN + ' OneNote' : '🔗 Dokument') + '</span><span class="dtitel">' + esc(d.name || '') + '</span>'
+    + '<span class="unterschrift">' + esc(d.abschnitt ? 'Abschnitt ' + d.abschnitt : (DOK_TYPEN.filter(function (t) { return t[0] === d.typ; })[0] || ['', ''])[1]) + '</span></button>' + angeklebtHtml(key, d.id) + '</div>';
+}
+function onEinfuegen(e) {
+  if (!e || !e.clipboardData || mp.fenster) { return; }
+  var z = e.target, tag = z && z.tagName ? String(z.tagName).toUpperCase() : '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || (z && z.isContentEditable)) { return; }
+  var txt = '';
+  try { txt = e.clipboardData.getData('text/plain') || ''; } catch (x) { txt = ''; }
+  if (!ON_URL.test(txt) || !linkZielMappe()) { return; }
+  if (onFangen(txt) && e.preventDefault) { e.preventDefault(); }
+}
+function onZiehenAuf(e) { if (linkZielMappe() && e && e.preventDefault) { e.preventDefault(); } }
+function onFallen(e) {
+  if (!e || !e.dataTransfer || !linkZielMappe() || mp.fenster) { return; }
+  var uri = '', txt = '';
+  try { uri = e.dataTransfer.getData('text/uri-list') || ''; } catch (x) { uri = ''; }
+  try { txt = e.dataTransfer.getData('text/plain') || ''; } catch (x) { txt = ''; }
+  if (!ON_URL.test(uri + '\n' + txt)) { return; }
+  if (e.preventDefault) { e.preventDefault(); }
+  onFangen(uri + '\n' + txt);
 }
 
 /* ---------- Ziele (DB.ziele — dieselben wie in CLIE) ---------- */
@@ -6683,6 +6853,9 @@ function start() {
   window.addEventListener('resize', groesseGeaendert);
   window.addEventListener('orientationchange', groesseGeaendert);
   document.addEventListener('fullscreenchange', zeichne);
+  document.addEventListener('paste', onEinfuegen);
+  document.addEventListener('dragover', onZiehenAuf);
+  document.addEventListener('drop', onFallen);
 }
 
 if (!window.MAPPEN_TEST) { start(); }

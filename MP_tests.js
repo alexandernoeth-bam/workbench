@@ -840,7 +840,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     let deckel = () => { const h = inhalt(sb); return h.slice(h.indexOf('class="deckel"'), h.indexOf('class="bund"')); };
     pruefe(/Mit Google verbinden, um die angehefteten Fotos/.test(deckel()) && sb.drive.listAnzahl === 0, 'nicht verbunden: Hinweis, keine Abfrage');
     sb.S.mappeOeffnen('p-lauf');
-    pruefe(/Mit einer Ablage in Google Drive lassen sich hier Fotos/.test(deckel()), 'OneNote-Ablage: Hinweis, keine Fotos');
+    pruefe(/Mit einer Ablage in Google Drive auch Fotos/.test(deckel()), 'OneNote-Ablage: Hinweis, keine Fotos');
     sb.drive.ordner[ORD] = [
       { id: 'sub', name: 'Fotos Bau', mimeType: 'application/vnd.google-apps.folder', modifiedTime: '2026-11-30T10:00:00Z' },
       { id: 'f1', name: 'Rechnung.pdf', mimeType: 'application/pdf', modifiedTime: '2026-11-29T10:00:00Z' },
@@ -3038,7 +3038,58 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.blockArchivUm(); S.notizNeu();
     pruefe(!S.mp.blockArchiv && S.SCHREIBT, '„+ Neu“ im Archiv: zurück zu den Notizen, neue Notiz offen');
     S.schreibenEnde();
-    pruefe(/<title>Mappen 0\.36\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.36\.0'/.test(SKRIPT), 'Fassung 0.36.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n61. OneNote-Seiten in der Akte: Strg+V, Dokument, Leit-Doc, Aktendeckel (0.37.0)');
+  {
+    /* Fehlerart: der eingefügte Link wird nicht erkannt (Titel/Abschnitt falsch, nur eine Linkform), landet doppelt,
+       überschreibt das Leit-Doc ungefragt, erscheint nicht auf dem Deckel (vor allem ohne Google-Ablage),
+       oder Strg+V in einem Eingabefeld wird abgefangen. */
+    const web = 'https://firma.sharepoint.com/sites/QS/SiteAssets/QS-Notizbuch/Testdaten.one#Konzept%20Musterkanzlei%202.0&section-id={AB12}&page-id={CD34}&end';
+    const app = 'onenote:' + web;
+    const S0 = mitBestand(bestand()).S;
+    const d = S0.onAusText(app);
+    pruefe(d && d.titel === 'Konzept Musterkanzlei 2.0' && d.abschnitt === 'Testdaten' && d.app === app && d.web === web && d.onenote, 'Link: Titel und Abschnitt erkannt, beide Formen');
+    const wd = S0.onAusText('https://firma.sharepoint.com/sites/QS/_layouts/OneNote.aspx?id=%2Fsites%2FQS&wd=target%28Meetings.one%7C1A2B%2FMeeting%2028.11.%20Datenschutz%7C3C4D%2F%29');
+    pruefe(wd && wd.abschnitt === 'Meetings' && wd.titel === 'Meeting 28.11. Datenschutz' && /^onenote:https:/.test(wd.app), 'Web-Link mit wd=target(…): Abschnitt und Titel, onenote:-Form ergänzt');
+    const both = S0.onAusText('Konzept\n' + app + '\n' + web);
+    pruefe(both.app === app && both.web === web, 'OneNote kopiert beide Formen: beide übernommen');
+    pruefe(!S0.onAusText('kein Link hier'), 'ohne Link: nichts');
+    /* in der Mappe */
+    const b = bestand();
+    const sb = mitBestand(b), S = sb.S;
+    S.innerWidth = 1600; S.innerHeight = 1000;
+    pruefe(!S.onFangen(app), 'ohne offene Mappe: nichts');
+    S.mappeOeffnen('p-pv');
+    let gefangen = 0;
+    S.onEinfuegen({ clipboardData: { getData: () => app }, target: { tagName: 'TEXTAREA' }, preventDefault() { gefangen++; } });
+    pruefe(!gefangen && !S.mp.fenster, 'Strg+V in einem Eingabefeld: normales Einfügen');
+    S.onEinfuegen({ clipboardData: { getData: () => app }, target: { tagName: 'BODY' }, preventDefault() { gefangen++; } });
+    let f = fenster(sb);
+    pruefe(gefangen === 1 && /Aus OneNote/.test(f) && /id="fOnTitel"[^>]*value="Konzept Musterkanzlei 2\.0"/.test(f) && /Abschnitt: Testdaten/.test(f) && /id="fOnDok" type="checkbox" checked/.test(f) && /id="fOnHeft" type="checkbox" checked/.test(f) && /id="fOnLeit" type="checkbox">/.test(f), 'Strg+V in der Mappe: Dialog — Dokument und Deckel vorgewählt, Leit-Doc nicht');
+    sb.el('fOnTitel').value = 'Konzept MK 2.0'; sb.el('fOnDok').checked = true; sb.el('fOnLeit').checked = true; sb.el('fOnHeft').checked = true;
+    S.onOk();
+    const m = S.mappeVon(S.finde('projekte', 'p-pv'));
+    const dok = (m.dokumente || []).filter(x => x.link === web)[0];
+    pruefe(dok && dok.name === 'Konzept MK 2.0' && dok.typ === 'onenote' && dok.linkApp === app && dok.abschnitt === 'Testdaten' && dok.datum === isoHeute(), 'Dokument: Typ OneNote, beide Links, Abschnitt, Datum');
+    pruefe(m.leitdoc === web && m.leitdocApp === app, 'Leit-Doc gesetzt (beide Formen)');
+    pruefe(S.angeheftet(m).some(x => x.id === dok.id && x.dok) && S.OFFEN['mappen|' + m.id], 'auf dem Aktendeckel, gemerkt');
+    const deckel = S.deckelHtml(S.mappeLesen(S.finde('projekte', 'p-pv')), 'PV');
+    pruefe(/class="fotoplatz" data-dok="dok-[^"]+"><button type="button" class="foto dokblatt one"[\s\S]*Konzept MK 2\.0[\s\S]*Abschnitt Testdaten/.test(deckel), 'Deckel: OneNote-Blatt — auch ohne Google-Ablage');
+    S.onFangen(web);
+    f = fenster(sb);
+    pruefe(/liegt schon in der Akte/.test(f) && /id="fOnDok" type="checkbox">/.test(f), 'dieselbe Seite noch einmal: Hinweis, nicht doppelt');
+    S.fensterZu(); S.mp.on = null;
+    S.onFangen('https://firma.sharepoint.com/:w:/r/sites/QS/Roadmap.docx');
+    pruefe(/ersetzt das bisherige: „Konzept MK 2\.0“/.test(fenster(sb)) && /Link übernehmen/.test(fenster(sb)), 'anderer Link: „Link übernehmen“, Leit-Doc-Hinweis „ersetzt das bisherige“');
+    S.fensterZu(); S.mp.on = null;
+    S.dokAnheftenUm(m.id, dok.id);
+    pruefe(!S.angeheftet(S.mappeVon(S.finde('projekte', 'p-pv'))).some(x => x.id === dok.id), '📎 am Schlüsseldokument nimmt es wieder ab');
+    S.reiterWahl('dokumente');
+    pruefe(/<span class="onz"[^>]*>N<\/span> OneNote<\/span><span class="t"[^>]*>Konzept MK 2\.0/.test(inhalt(sb)) && /dokAnheftenUm\('/.test(inhalt(sb)) && /leitdocOeffnen\(/.test(inhalt(sb)), 'Dokumente: OneNote-Zeichen, 📎 zum Anheften, Leit-Doc öffnet über beide Formen');
+    pruefe(/document\.addEventListener\('paste', onEinfuegen\)/.test(SKRIPT) && /document\.addEventListener\('drop', onFallen\)/.test(SKRIPT), 'Einfügen und Ziehen sind angemeldet');
+    pruefe(/<title>Mappen 0\.37\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.37\.0'/.test(SKRIPT), 'Fassung 0.37.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
