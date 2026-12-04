@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.31.0</title>
+<title>Mappen 0.32.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -210,6 +210,30 @@ main{max-width:900px;margin:0 auto;padding:20px 22px 40px}
 .nseite.leer{color:var(--leise);font-style:italic;background:none}
 .nseite a,.nseite .vw{color:#1f4e8c;text-decoration:underline;cursor:pointer}
 .fenster:has(#fSeite),.fenster:has(.mded){max-width:900px}
+/* 0.32.0: Aufgabe mit verknüpfter Notiz daneben */
+.fenster:has(.afzwei){max-width:1000px}
+.afzwei{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+@media (max-width:820px){.afzwei{grid-template-columns:1fr}}
+.vseite{background:#fffef6;border:1px solid #e6dcc0;border-radius:6px;padding:12px 16px;max-height:75vh;overflow:auto}
+.vkopf{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.vkopf h4{font:600 18px Georgia,serif;margin:0}.vkopf .knopf{margin:0;font-size:12.5px;padding:3px 9px}
+.vmeta{font-size:12px;color:var(--leise);margin:2px 0 8px}
+.vreiter{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.vreiter button{border:1px solid #d6cfa0;background:#fff;border-radius:12px;padding:1px 9px;font-size:12.5px;cursor:pointer}
+.vreiter button.an{background:#fff59d;border-color:#c9b54a}
+.vchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.vchip{display:inline-flex;align-items:center;border:1px solid #c9b54a;background:#fff59d;border-radius:14px;overflow:hidden}
+.vchip button{border:0;background:none;padding:3px 8px;font-size:13.5px;cursor:pointer;color:var(--tinte)}
+.vchip .vx{padding:3px 8px 3px 2px;color:var(--leise)}
+.vchip.an{box-shadow:0 0 0 2px var(--tinte)}
+.vchip.tot{background:#eee;border-color:#ccc}.vchip.tot button:first-child{text-decoration:line-through;color:var(--leise)}
+.vplus{border:1px dashed var(--leise);background:#fff;border-radius:14px;padding:3px 10px;font-size:13.5px;cursor:pointer;color:var(--leise)}
+.vplus.an{border-style:solid;color:var(--tinte);border-color:var(--tinte)}
+.vwahl{margin-top:6px;border:1px solid #d8cfbd;border-radius:6px;padding:6px;background:#fff}
+.vliste{max-height:180px;overflow:auto;display:flex;flex-direction:column}
+.vliste button{text-align:left;border:0;border-bottom:1px solid #f0ebe0;background:none;padding:6px 6px;font-size:14px;cursor:pointer}
+.vliste button:hover{background:#fffbe9}
+.vclip{border:0;background:#fff59d;border-radius:3px;padding:0 3px;margin:0 4px;font-size:13px;line-height:1.3;cursor:pointer;flex:0 0 auto}
 .knopfL.claude{background:transparent;border:1px solid #d8b84a;color:#f3d77a;margin-right:6px}
 .impgr{font:600 11px "Segoe UI",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--leise);margin:14px 0 4px;border-bottom:1px solid #d9cfbd}
 .impz{display:flex;gap:9px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;border-bottom:1px dotted #d9cfbd;padding:6px 0;cursor:pointer;color:var(--tinte);font:14px "Segoe UI",sans-serif}
@@ -741,7 +765,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.31.0';
+var APP_VERSION = '0.32.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -2475,6 +2499,8 @@ function mdHaken(art, id, nr) {
   satz[feldName] = zeilen.join('\n');
   merken(art === 'projekt' ? 'projekte' : 'gedanken', satz);
   zeichne();
+  /* 0.32.0: abgehakt in der Notiz neben dem Aufgaben-Dialog */
+  if (art === 'afnotiz' && mp.af && mp.fenster) { aufgabeNeuZeichnen(); }
 }
 function seiteHtml(p) {
   var m = mappeLesen(p), offen = !istArchiviert(p), schreibt = schreibtGerade('projekt', p.id);
@@ -3589,7 +3615,7 @@ function aufgabeZeileHtml(a, rechts, tag, zeit) {
   var oeffnen = rt ? 'routineFenster(\'' + esc(a.id) + '\'' + (tag ? ',\'' + esc(tag) + '\'' : '') + ')' : 'aufgabeFenster(\'\',\'' + esc(a.id) + '\')';
   return '<div class="tz' + (ok ? ' ok' : '') + '">' + (rt ? '<span class="rt" title="Routine">↻</span>' : '')
     + '<button type="button" class="bx" onclick="aufgabeHaken(\'' + esc(a.id) + '\'' + (rt ? ',\'' + esc(tag || isoDatum()) + '\'' : '') + ')" aria-label="' + (ok ? 'wieder offen' : 'erledigt') + '"></button>'
-    + '<span class="tt" onclick="' + oeffnen + '">' + (zeit ? '<i class="tdzeit">' + esc(zeit) + '</i>' : '') + esc(String(a.titel || '').trim() || '(ohne Titel)') + '</span>' + (rechts || '') + '</div>';
+    + '<span class="tt" onclick="' + oeffnen + '">' + (zeit ? '<i class="tdzeit">' + esc(zeit) + '</i>' : '') + esc(String(a.titel || '').trim() || '(ohne Titel)') + '</span>' + verweisClipHtml(a) + (rechts || '') + '</div>';
 }
 var WOCHENTAGE = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 var MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
@@ -3860,7 +3886,7 @@ function todoZeileHtml(a, mitDatum, tag) {
     + (show.kat && aufgabeKategorie(a) ? '<small>' + esc(bereichName(aufgabeKategorie(a))) + '</small>' : '') + aufgabeMarke(a);
   return '<div class="tz' + (ok ? ' ok' : '') + (mp.todoWahl === a.id ? ' an' : '') + '">' + (rt ? '<span class="rt" title="Routine">↻</span>' : '')
     + '<button type="button" class="bx" onclick="aufgabeHaken(\'' + esc(a.id) + '\'' + (rt ? ',\'' + esc(t) + '\'' : '') + ')" aria-label="' + (ok ? 'wieder offen' : 'erledigt') + '"></button>'
-    + '<span class="tt" onclick="todoTippen(\'' + esc(a.id) + '\')">' + esc(String(a.titel || '').trim() || '(ohne Titel)') + '</span>' + rechts + '</div>';
+    + '<span class="tt" onclick="todoTippen(\'' + esc(a.id) + '\')">' + esc(String(a.titel || '').trim() || '(ohne Titel)') + '</span>' + verweisClipHtml(a) + rechts + '</div>';
 }
 /* Erster Tipp wählt, zweiter öffnet die Details — wie in CLIE */
 function todoTippen(id) {
@@ -5887,7 +5913,8 @@ function aufgabeFenster(pid, aid, vorDatum, vor) {
   var dl = a ? deadlineVon(a.id) : null;
   mp.af = { pid: pid || '', id: a ? a.id : '', titel: a ? (a.titel || '') : '', bereich: a ? (a.bereich || '') : (p ? projektBereich(p) : (katGewaehlt() || '')),
             privat: !!(a && a.privat), projekt: p ? p.id : '', datum: a ? (istDatum(a.planung) ? a.planung : '') : (istDatum(vorDatum) ? vorDatum : ''),
-            zeit: a ? (a.uhrzeit || '') : '', notiz: a ? (a.beschreibung || '') : '', deadline: dl ? dl.datum : '', onenote: a ? (a.onenote || '') : '' };
+            zeit: a ? (a.uhrzeit || '') : '', notiz: a ? (a.beschreibung || '') : '', deadline: dl ? dl.datum : '', onenote: a ? (a.onenote || '') : '',
+            verweise: a ? verweiseVon(a).map(function (v) { return { art: v.art, id: v.id }; }) : [], vsicht: 0, vwahl: '', vsuche: '' };
   if (!a && vor && typeof vor === 'object') {
     if (vor.titel) { mp.af.titel = String(vor.titel).slice(0, 300); }
     if (vor.notiz) { mp.af.notiz = String(vor.notiz); }
@@ -5922,7 +5949,8 @@ function projektAuswahl(id, gewaehlt) {
 function aufgabeFensterHtml() {
   var f = mp.af, a = f.id ? finde('aufgaben', f.id) : null, h = isoDatum();
   var chip = function (w, text, an) { return '<button type="button"' + (an ? ' class="an"' : '') + ' onclick="aufgabeTagWahl(\'' + w + '\')">' + text + '</button>'; };
-  return '<h3>' + (a ? 'Aufgabe' : 'Neue Aufgabe') + (f.zettel ? ' <small class="vomzettel">vom Haftzettel</small>' : '') + '</h3>'
+  var seite = verweisSeiteHtml(f);
+  return (seite ? '<div class="afzwei"><div class="afl">' : '') + '<h3>' + (a ? 'Aufgabe' : 'Neue Aufgabe') + (f.zettel ? ' <small class="vomzettel">vom Haftzettel</small>' : '') + '</h3>'
     + '<label for="fTitel">Titel:</label><textarea id="fTitel" class="kurz" rows="2" maxlength="300">' + esc(f.titel) + '</textarea>'
     + '<label for="fBereich">Kategorie:</label>' + bereichAuswahl('fBereich', f.bereich)
     + '<label class="haken"><input id="fPrivat" type="checkbox"' + (f.privat ? ' checked' : '') + '> privat</label>'
@@ -5936,7 +5964,115 @@ function aufgabeFensterHtml() {
     + '<label for="fDeadline">Deadline — zugesagt oder von außen festgelegt:</label>'
     + '<div class="zeitpaar"><input id="fDeadline" type="date" value="' + esc(f.deadline) + '"><button type="button" class="knopf" onclick="aufgabeDeadlineLeeren()" aria-label="Deadline entfernen">✕</button></div>'
     + '<label for="fOneNote">OneNote:</label><input id="fOneNote" type="text" maxlength="2000" placeholder="Link zur Seite einfügen" value="' + esc(f.onenote) + '">'
-    + knopfreihe('aufgabeOk()', a ? '<button type="button" class="knopf" onclick="aufgabeLoeschenFrage(\'' + esc(a.id) + '\')">Löschen…</button>' : '');
+    + verweisFeldHtml(f)
+    + knopfreihe('aufgabeOk()', a ? '<button type="button" class="knopf" onclick="aufgabeLoeschenFrage(\'' + esc(a.id) + '\')">Löschen…</button>' : '')
+    + (seite ? '</div><div class="afr">' + seite + '</div></div>' : '');
+}
+/* ---- 0.32.0: Aufgaben mit freien Notizen und Mappen verknüpfen (a.verweise = [{art:'notiz'|'mappe', id}]) ---- */
+var VERWEISE_MAX = 10;
+function verweiseVon(a) {
+  return (a && Array.isArray(a.verweise) ? a.verweise : []).filter(function (v) { return v && (v.art === 'notiz' || v.art === 'mappe') && v.id; });
+}
+function verweisZiel(v) { return v.art === 'notiz' ? finde('gedanken', v.id) : finde('projekte', v.id); }
+function verweisName(v) {
+  var z = verweisZiel(v);
+  return z ? (v.art === 'notiz' ? notizTitel(z) : String(z.name || 'Mappe')) : (v.art === 'notiz' ? 'Notiz gelöscht' : 'Mappe gelöscht');
+}
+function verweisZeichen(v) { return v.art === 'notiz' ? '📝' : '📁'; }
+/* 📎 an der Aufgabe in Today und To-Do, wenn es eine erreichbare Verknüpfung gibt */
+function verweisClipHtml(a) {
+  var l = verweiseVon(a).filter(function (v) { return verweisZiel(v); });
+  if (!l.length) { return ''; }
+  return '<button type="button" class="vclip" title="' + esc(l.map(verweisName).join(' · ')) + '" aria-label="Verknüpfte Notiz öffnen" onclick="event.stopPropagation();aufgabeFenster(\'\',\'' + esc(a.id) + '\')">📎</button>';
+}
+function verweisFeldHtml(f) {
+  var h = '<label>Verknüpft:</label><div class="vchips">' + f.verweise.map(function (v, i) {
+    var z = verweisZiel(v);
+    return '<span class="vchip' + (z ? '' : ' tot') + (i === f.vsicht ? ' an' : '') + '"><button type="button" onclick="aufgabeVerweisZeigen(' + i + ')">' + verweisZeichen(v) + ' ' + esc(verweisName(v)) + '</button>'
+      + '<button type="button" class="vx" onclick="aufgabeVerweisWeg(' + i + ')" aria-label="Verknüpfung entfernen">✕</button></span>';
+  }).join('')
+    + (f.verweise.length < VERWEISE_MAX ? '<button type="button" class="vplus' + (f.vwahl === 'notiz' ? ' an' : '') + '" onclick="aufgabeVerweisWahl(\'notiz\')">+ Notiz</button>'
+      + '<button type="button" class="vplus' + (f.vwahl === 'mappe' ? ' an' : '') + '" onclick="aufgabeVerweisWahl(\'mappe\')">+ Mappe</button>' : '') + '</div>';
+  if (f.vwahl) {
+    h += '<div class="vwahl"><input id="fVSuche" type="search" placeholder="' + (f.vwahl === 'notiz' ? 'Notiz suchen …' : 'Mappe suchen …') + '" value="' + esc(f.vsuche) + '" oninput="aufgabeVerweisSuchen(this.value)">'
+      + '<div id="fVListe" class="vliste">' + verweisListeHtml(f) + '</div></div>';
+  }
+  return h;
+}
+function verweisKandidaten(f) {
+  var q = String(f.vsuche || '').trim().toLowerCase(), schon = f.verweise.map(function (v) { return v.art + '|' + v.id; });
+  var l = f.vwahl === 'notiz'
+    ? liste('gedanken').filter(istFreieNotiz).sort(function (a, b) { return (Number(b.geaendert) || 0) - (Number(a.geaendert) || 0); })
+      .map(function (g) { return { art: 'notiz', id: g.id, name: notizTitel(g), such: notizTitel(g) + '\n' + String(g.text || '') }; })
+    : liste('projekte').filter(function (p) { return p && p.id && !istArchiviert(p); }).sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || ''), 'de'); })
+      .map(function (p) { return { art: 'mappe', id: p.id, name: String(p.name || 'Mappe'), such: String(p.name || '') }; });
+  return l.filter(function (x) { return schon.indexOf(x.art + '|' + x.id) < 0 && (!q || x.such.toLowerCase().indexOf(q) >= 0); }).slice(0, 30);
+}
+function verweisListeHtml(f) {
+  var l = verweisKandidaten(f);
+  return l.length ? l.map(function (x) {
+    return '<button type="button" onclick="aufgabeVerweisDazu(\'' + x.art + '\',\'' + esc(x.id) + '\')">' + (x.art === 'notiz' ? '📝 ' : '📁 ') + esc(x.name) + '</button>';
+  }).join('') : '<p class="hinweis2">Nichts gefunden.</p>';
+}
+function aufgabeNeuZeichnen() { if (aufgabeFensterLesen()) { fensterAuf(aufgabeFensterHtml()); } }
+function aufgabeVerweisWahl(art) { var f = aufgabeFensterLesen(); if (!f) { return; } f.vwahl = f.vwahl === art ? '' : art; f.vsuche = ''; fensterAuf(aufgabeFensterHtml()); }
+/* Suchen ohne das Fenster neu zu zeichnen — sonst verlöre das Suchfeld den Fokus */
+function aufgabeVerweisSuchen(t) {
+  if (!mp.af) { return; }
+  mp.af.vsuche = String(t || '');
+  var e = document.getElementById('fVListe');
+  if (e) { e.innerHTML = verweisListeHtml(mp.af); }
+}
+function aufgabeVerweisDazu(art, id) {
+  var f = aufgabeFensterLesen();
+  if (!f || f.verweise.length >= VERWEISE_MAX) { return; }
+  if (!f.verweise.some(function (v) { return v.art === art && v.id === id; })) { f.verweise.push({ art: art, id: String(id) }); }
+  if (art === 'notiz') { f.vsicht = f.verweise.length - 1; }
+  f.vwahl = ''; f.vsuche = '';
+  fensterAuf(aufgabeFensterHtml());
+}
+function aufgabeVerweisWeg(i) {
+  var f = aufgabeFensterLesen();
+  if (!f) { return; }
+  f.verweise.splice(i, 1);
+  if (f.vsicht >= f.verweise.length) { f.vsicht = 0; }
+  fensterAuf(aufgabeFensterHtml());
+}
+function aufgabeVerweisZeigen(i) {
+  var f = aufgabeFensterLesen();
+  if (!f || !f.verweise[i]) { return; }
+  if (f.verweise[i].art === 'mappe') { aufgabeZurMappe(f.verweise[i].id); return; }
+  f.vsicht = i;
+  fensterAuf(aufgabeFensterHtml());
+}
+/* Die Notiz neben dem Dialog: Kästchen abhakbar; Mappe/Notizblock öffnen speichert die Aufgabe vorher */
+function verweisNotizIndex(f) {
+  if (f.verweise[f.vsicht] && f.verweise[f.vsicht].art === 'notiz' && verweisZiel(f.verweise[f.vsicht])) { return f.vsicht; }
+  for (var i = 0; i < f.verweise.length; i++) { if (f.verweise[i].art === 'notiz' && verweisZiel(f.verweise[i])) { return i; } }
+  return -1;
+}
+function verweisSeiteHtml(f) {
+  var i = verweisNotizIndex(f), g = i >= 0 ? verweisZiel(f.verweise[i]) : null;
+  if (!g) { return ''; }
+  var reiter = f.verweise.length > 1 ? '<div class="vreiter">' + f.verweise.map(function (v, k) {
+    if (!verweisZiel(v)) { return ''; }
+    return '<button type="button"' + (k === i ? ' class="an"' : '') + ' onclick="aufgabeVerweisZeigen(' + k + ')">' + verweisZeichen(v) + ' ' + esc(verweisName(v)) + (v.art === 'mappe' ? ' ↗' : '') + '</button>';
+  }).join('') + '</div>' : '';
+  return '<div class="vseite">' + reiter + '<div class="vkopf"><h4>' + esc(notizTitel(g)) + '</h4><button type="button" class="knopf" onclick="aufgabeZurNotiz(\'' + esc(g.id) + '\')">Im Notizblock öffnen ↗</button></div>'
+    + '<div class="vmeta">Notizblock' + (g.geaendert ? ' · zuletzt geändert ' + esc(wannText(Number(g.geaendert))) : '') + '</div>'
+    + '<div class="vtext md">' + (String(g.text || '').trim() ? mdHtml(String(g.text || ''), 'afnotiz', g.id) : '<p class="hinweis2">Die Notiz ist noch leer.</p>') + '</div></div>';
+}
+function aufgabeZurMappe(pid) {
+  var a = aufgabeUebernehmen();
+  if (!a) { return; }
+  mp.af = null; fensterZu();
+  if (finde('projekte', pid)) { mappeOeffnen(pid); } else { zeichne(); }
+}
+function aufgabeZurNotiz(gid) {
+  var a = aufgabeUebernehmen();
+  if (!a) { return; }
+  mp.af = null; fensterZu();
+  blockOeffnen(gid);
 }
 function aufgabeTagWahl(w) {
   var f = aufgabeFensterLesen();
@@ -5973,6 +6109,8 @@ function aufgabeUebernehmen() {
   a.beschreibung = String(f.notiz || '');
   var on = linkAusText(String(f.onenote || '')).trim();
   if (on) { a.onenote = on.slice(0, 2000); } else { delete a.onenote; }
+  var vw = (f.verweise || []).filter(function (v) { return v && (v.art === 'notiz' || v.art === 'mappe') && v.id; }).slice(0, VERWEISE_MAX);
+  if (vw.length) { a.verweise = vw.map(function (v) { return { art: v.art, id: String(v.id) }; }); } else { delete a.verweise; }
   bereichSchreiben(a, f.bereich || '');
   if (!a.bereich) { a.kontext = p ? (istBeruflich(p) ? 'beruflich' : 'privat') : (a.kontext === 'beruflich' ? 'beruflich' : 'privat'); }
   if (f.privat) { a.privat = true; } else { delete a.privat; }

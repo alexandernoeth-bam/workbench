@@ -2890,7 +2890,50 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(!('farbe' in S.mappeVon(p)) && S.mappeFarbe(p) === std, 'zurück auf Standard: Feld entfernt, Bereichsfarbe');
     pruefe(!S.farbeOk('red') && !S.farbeOk('#12345') && S.farbeOk('#A1b2C3'), 'nur gültige Farben (#rrggbb)');
     pruefe(S.dokOrdnerFarbe({ farbe: '#3e5c3a' }) === '#3e5c3a' && S.dokOrdnerFarbe({}) === S.farbeVon(''), 'Dokumentenordner: eigene Farbe oder Bereich');
-    pruefe(/<title>Mappen 0\.31\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.31\.0'/.test(SKRIPT), 'Fassung 0.31.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n55. Aufgabe mit Notiz oder Mappe verknüpft (0.32.0)');
+  {
+    /* Fehlerart: Verknüpfung geht beim Speichern verloren, 📎 fehlt in Today/To-Do, die Notiz erscheint nicht neben
+       dem Dialog, Abhaken in der Notiz wird nicht gespeichert, eine gelöschte Notiz bringt den Dialog zum Absturz. */
+    const h0 = isoHeute();
+    const b = bestand();
+    b.gedanken = (b.gedanken || []).concat([{ id: 'g-pack', titel: 'Packliste Gardasee', text: '[x] Laufschuhe\n[] Badesachen\n[] Ausweise', geaendert: 5 },
+                                            { id: 'g-ideen', titel: 'Ideen Carport', text: 'Holz oder Stahl', geaendert: 4 }]);
+    b.aufgaben = (b.aufgaben || []).concat([{ id: 'a-koffer', titel: 'Koffer packen', status: 'offen', planung: h0, kontext: 'privat', geaendert: 5 }]);
+    const sb = mitBestand(b), S = sb.S;
+    S.innerWidth = 1600; S.innerHeight = 1000;
+    S.aufgabeFenster('', 'a-koffer');
+    pruefe(/Verknüpft:/.test(fenster(sb)) && /aufgabeVerweisWahl\('notiz'\)">\+ Notiz/.test(fenster(sb)) && !/class="afzwei"/.test(fenster(sb)), 'Dialog: Feld „Verknüpft“, ohne Notiz einspaltig');
+    S.aufgabeVerweisWahl('notiz');
+    pruefe(/📝 Packliste Gardasee/.test(fenster(sb)) && /📝 Ideen Carport/.test(fenster(sb)), 'Auswahl: freie Notizen');
+    S.aufgabeVerweisSuchen('pack');
+    pruefe(/Packliste/.test(sb.el('fVListe').innerHTML) && !/Ideen/.test(sb.el('fVListe').innerHTML), 'Suche in der Auswahl');
+    S.aufgabeVerweisDazu('notiz', 'g-pack');
+    let f = fenster(sb);
+    pruefe(/class="afzwei"/.test(f) && /<h4>Packliste Gardasee<\/h4>/.test(f) && /mdHaken\('afnotiz','g-pack',1\)/.test(f), 'Notiz liegt neben dem Dialog, Kästchen abhakbar');
+    S.aufgabeVerweisWahl('mappe'); S.aufgabeVerweisDazu('mappe', 'p-pv');
+    pruefe(/📁 PV, Speicher, Wallbox/.test(fenster(sb)) && /class="vreiter"/.test(fenster(sb)), 'Mappe dazu: Reiter über der Notiz');
+    S.aufgabeOk();
+    const a = S.finde('aufgaben', 'a-koffer');
+    pruefe(JSON.stringify(a.verweise) === JSON.stringify([{ art: 'notiz', id: 'g-pack' }, { art: 'mappe', id: 'p-pv' }]) && S.OFFEN['aufgaben|a-koffer'], 'gespeichert als verweise an der Aufgabe');
+    S.zeichne();
+    const todo = S.todoZeileHtml(a), heute = S.aufgabeZeileHtml(a, '', h0);
+    pruefe(/class="vclip"[^>]*>📎/.test(todo) && /class="vclip"[^>]*>📎/.test(heute), '📎 im To-Do und in Today');
+    S.aufgabeFenster('', 'a-koffer');
+    pruefe(/<h4>Packliste Gardasee<\/h4>/.test(fenster(sb)), 'Aufgabe öffnen: die Notiz ist gleich offen');
+    S.mdHaken('afnotiz', 'g-pack', 1);
+    pruefe(S.finde('gedanken', 'g-pack').text === '[x] Laufschuhe\n[x] Badesachen\n[] Ausweise' && S.OFFEN['gedanken|g-pack'] && /<h4>Packliste Gardasee<\/h4>/.test(fenster(sb)), 'Abhaken im Dialog: in der Notiz gespeichert, Dialog bleibt');
+    S.aufgabeVerweisWeg(1);
+    S.aufgabeOk();
+    pruefe(JSON.stringify(S.finde('aufgaben', 'a-koffer').verweise) === JSON.stringify([{ art: 'notiz', id: 'g-pack' }]), 'Verknüpfung entfernen');
+    S.entfernen('gedanken', 'g-pack');
+    pruefe(S.verweisClipHtml(S.finde('aufgaben', 'a-koffer')) === '', 'Notiz gelöscht: kein 📎');
+    S.aufgabeFenster('', 'a-koffer');
+    pruefe(/class="vchip tot/.test(fenster(sb)) && /Notiz gelöscht/.test(fenster(sb)) && !/class="afzwei"/.test(fenster(sb)), 'Notiz gelöscht: Kärtchen durchgestrichen, Dialog einspaltig');
+    S.fensterZu();
+    pruefe(/<title>Mappen 0\.32\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.32\.0'/.test(SKRIPT), 'Fassung 0.32.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
