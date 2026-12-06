@@ -3143,7 +3143,39 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.onEinfuegen({ clipboardData: { getData: () => link('Noch eine Seite') }, target: { tagName: 'BODY' }, preventDefault() {} });
     pruefe(/Aus OneNote/.test(fenster(sb)) && S.afBlaetter(m).length === 0, 'Schublade zu, Mappe offen: Strg+V geht wie bisher in die Akte');
     S.fensterZu();
-    pruefe(/<title>Mappen 0\.38\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.38\.0'/.test(SKRIPT), 'Fassung 0.38.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n63. Routine mit Notiz verknüpft (0.38.1)');
+  {
+    /* Fehlerart: im Routinen-Dialog fehlt „Verknüpft“, die Verknüpfung geht beim Speichern verloren, die Notiz liegt
+       nicht daneben, Abhaken zeichnet den falschen Dialog, oder der Aufgaben-Dialog verwechselt sich mit der Routine. */
+    const h0 = isoHeute();
+    const b = bestand();
+    b.gedanken = [{ id: 'g-haus', titel: 'Erfolgsliste Haus', text: '[] Schreibtischschublade links\n[] Kabel hinter dem Monitor', kontext: 'privat', geaendert: 5 }];
+    b.aufgaben = (b.aufgaben || []).concat([{ id: 'r-haus', titel: 'Eine Sache im Haus', status: 'offen', planung: 'backlog', kontext: 'privat',
+      wiederholung: { takt: 'woche', intervall: 1, tage: [0, 1, 2, 3, 4, 5, 6] }, ab: plus(h0, -3) }]);
+    const sb = mitBestand(b), S = sb.S;
+    S.innerWidth = 1600; S.innerHeight = 1000;
+    S.aufgabeFenster('', 'r-haus');
+    pruefe(/<h3>Routine<\/h3>/.test(fenster(sb)) && /Verknüpft:/.test(fenster(sb)) && S.mp.vw === 'rt', 'Routinen-Dialog: Feld „Verknüpft“');
+    S.aufgabeVerweisWahl('notiz');
+    pruefe(/aufgabeVerweisDazu\('notiz','g-haus'\)/.test(fenster(sb)), '„+ Notiz“ bietet die Notizen an');
+    S.aufgabeVerweisSuchen('erfolg');
+    pruefe(/Erfolgsliste/.test(sb.el('fVListe').innerHTML), 'Suche im Routinen-Dialog');
+    S.aufgabeVerweisDazu('notiz', 'g-haus');
+    let f = fenster(sb);
+    pruefe(/class="afzwei"/.test(f) && /<h3>Routine<\/h3>/.test(f) && /<h4>Erfolgsliste Haus<\/h4>/.test(f), 'Notiz liegt neben dem Routinen-Dialog (kein Aufgaben-Dialog)');
+    S.mdHaken('afnotiz', 'g-haus', 0);
+    pruefe(S.finde('gedanken', 'g-haus').text.indexOf('[x] Schreibtischschublade links') === 0 && /<h3>Routine<\/h3>/.test(fenster(sb)), 'Abhaken: in der Notiz gespeichert, Routinen-Dialog bleibt');
+    S.routineOk();
+    const r = S.finde('aufgaben', 'r-haus');
+    pruefe(JSON.stringify(r.verweise) === JSON.stringify([{ art: 'notiz', id: 'g-haus' }]) && r.wiederholung && r.wiederholung.tage.length === 7, 'gespeichert an der Routine, Rhythmus unverändert');
+    pruefe(/class="vclip"/.test(S.todoZeileHtml(r, false, h0)), '📎 an der Routine im To-Do');
+    S.aufgabeFenster('', '', h0);
+    pruefe(S.mp.vw === 'af' && /Neue Aufgabe/.test(fenster(sb)) && !/class="afzwei"/.test(fenster(sb)), 'danach neue Aufgabe: eigener Zustand, keine Verwechslung');
+    S.fensterZu();
+    pruefe(/<title>Mappen 0\.38\.1<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.38\.1'/.test(SKRIPT), 'Fassung 0.38.1 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');

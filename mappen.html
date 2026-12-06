@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.38.0</title>
+<title>Mappen 0.38.1</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -799,7 +799,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.38.0';
+var APP_VERSION = '0.38.1';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -2654,7 +2654,7 @@ function mdHaken(art, id, nr) {
   merken(art === 'projekt' ? 'projekte' : 'gedanken', satz);
   zeichne();
   /* 0.32.0: abgehakt in der Notiz neben dem Aufgaben-Dialog */
-  if (art === 'afnotiz' && mp.af && mp.fenster) { aufgabeNeuZeichnen(); }
+  if (art === 'afnotiz' && vwZustand() && mp.fenster) { aufgabeNeuZeichnen(); }
 }
 function seiteHtml(p) {
   var m = mappeLesen(p), offen = !istArchiviert(p);
@@ -6015,6 +6015,7 @@ function aufgabeFenster(pid, aid, vorDatum, vor) {
     if (vor.notiz) { mp.af.notiz = String(vor.notiz); }
     if (vor.zettel) { mp.af.zettel = String(vor.zettel); }
   }
+  mp.vw = 'af';
   fensterAuf(aufgabeFensterHtml());
 }
 function aufgabeFensterLesen() {
@@ -6109,36 +6110,44 @@ function verweisListeHtml(f) {
     return '<button type="button" onclick="aufgabeVerweisDazu(\'' + x.art + '\',\'' + esc(x.id) + '\')">' + (x.art === 'notiz' ? '📝 ' : '📁 ') + esc(x.name) + '</button>';
   }).join('') : '<p class="hinweis2">Nichts gefunden.</p>';
 }
-function aufgabeNeuZeichnen() { if (aufgabeFensterLesen()) { fensterAuf(aufgabeFensterHtml()); } }
-function aufgabeVerweisWahl(art) { var f = aufgabeFensterLesen(); if (!f) { return; } f.vwahl = f.vwahl === art ? '' : art; f.vsuche = ''; fensterAuf(aufgabeFensterHtml()); }
+/* 0.38.1: dieselbe Verknüpfung im Aufgaben- und im Routinen-Dialog — mp.vw sagt, welcher offen ist */
+function vwRoutine() { return mp.vw === 'rt' && !!mp.rt; }
+function vwZustand() { return vwRoutine() ? mp.rt : mp.af; }
+function vwLesen() { return vwRoutine() ? routineFensterLesen() : aufgabeFensterLesen(); }
+function vwZeichnen() { fensterAuf(vwRoutine() ? routineFensterHtml() : aufgabeFensterHtml()); }
+function vwUebernehmen() { return vwRoutine() ? routineUebernehmen() : aufgabeUebernehmen(); }
+function vwSchliessen() { if (vwRoutine()) { mp.rt = null; } else { mp.af = null; } fensterZu(); }
+function aufgabeNeuZeichnen() { if (vwLesen()) { vwZeichnen(); } }
+function aufgabeVerweisWahl(art) { var f = vwLesen(); if (!f) { return; } f.vwahl = f.vwahl === art ? '' : art; f.vsuche = ''; vwZeichnen(); }
 /* Suchen ohne das Fenster neu zu zeichnen — sonst verlöre das Suchfeld den Fokus */
 function aufgabeVerweisSuchen(t) {
-  if (!mp.af) { return; }
-  mp.af.vsuche = String(t || '');
+  var f = vwZustand();
+  if (!f) { return; }
+  f.vsuche = String(t || '');
   var e = document.getElementById('fVListe');
-  if (e) { e.innerHTML = verweisListeHtml(mp.af); }
+  if (e) { e.innerHTML = verweisListeHtml(f); }
 }
 function aufgabeVerweisDazu(art, id) {
-  var f = aufgabeFensterLesen();
+  var f = vwLesen();
   if (!f || f.verweise.length >= VERWEISE_MAX) { return; }
   if (!f.verweise.some(function (v) { return v.art === art && v.id === id; })) { f.verweise.push({ art: art, id: String(id) }); }
   if (art === 'notiz') { f.vsicht = f.verweise.length - 1; }
   f.vwahl = ''; f.vsuche = '';
-  fensterAuf(aufgabeFensterHtml());
+  vwZeichnen();
 }
 function aufgabeVerweisWeg(i) {
-  var f = aufgabeFensterLesen();
+  var f = vwLesen();
   if (!f) { return; }
   f.verweise.splice(i, 1);
   if (f.vsicht >= f.verweise.length) { f.vsicht = 0; }
-  fensterAuf(aufgabeFensterHtml());
+  vwZeichnen();
 }
 function aufgabeVerweisZeigen(i) {
-  var f = aufgabeFensterLesen();
+  var f = vwLesen();
   if (!f || !f.verweise[i]) { return; }
   if (f.verweise[i].art === 'mappe') { aufgabeZurMappe(f.verweise[i].id); return; }
   f.vsicht = i;
-  fensterAuf(aufgabeFensterHtml());
+  vwZeichnen();
 }
 /* Die Notiz neben dem Dialog: Kästchen abhakbar; Mappe/Notizblock öffnen speichert die Aufgabe vorher */
 function verweisNotizIndex(f) {
@@ -6158,27 +6167,27 @@ function verweisSeiteHtml(f) {
     + '<div class="vtext md">' + (String(g.text || '').trim() ? mdHtml(String(g.text || ''), 'afnotiz', g.id) : '<p class="hinweis2">Die Notiz ist noch leer.</p>') + '</div></div>';
 }
 function aufgabeZurMappe(pid) {
-  var a = aufgabeUebernehmen();
+  var a = vwUebernehmen();
   if (!a) { return; }
-  mp.af = null; fensterZu();
+  vwSchliessen();
   if (finde('projekte', pid)) { mappeOeffnen(pid); } else { zeichne(); }
 }
 function aufgabeZurNotiz(gid) {
-  var a = aufgabeUebernehmen();
+  var a = vwUebernehmen();
   if (!a) { return; }
-  mp.af = null; fensterZu();
+  vwSchliessen();
   blockOeffnen(gid);
 }
 function aufgabeTagWahl(w) {
-  var f = aufgabeFensterLesen();
+  var f = vwLesen();
   if (!f) { return; }
   var h = isoDatum();
   f.datum = w === 'heute' ? h : (w === 'morgen' ? tagePlus(h, 1) : '');
   if (!f.datum) { f.zeit = ''; }
-  fensterAuf(aufgabeFensterHtml());
+  vwZeichnen();
 }
 function aufgabeDeadlineLeeren() {
-  var f = aufgabeFensterLesen();
+  var f = vwLesen();
   if (!f) { return; }
   f.deadline = '';
   var e = document.getElementById('fDeadline');
@@ -6267,7 +6276,9 @@ function routineFenster(aid, tag) {
   var w = a.wiederholung;
   mp.rt = { id: a.id, tag: istDatum(tag) ? tag : '', titel: a.titel || '', takt: w.takt === 'monat' ? 'monat' : 'woche', intervall: Math.max(1, Number(w.intervall) || 1),
             tage: Array.isArray(w.tage) ? w.tage.slice() : [], monatTag: Number(w.tag) || 1, uhrzeit: a.uhrzeit || '', ab: a.ab || '',
-            pausiert: !!a.pausiert, bereich: a.bereich || '', projekt: a.projektId || '' };
+            pausiert: !!a.pausiert, bereich: a.bereich || '', projekt: a.projektId || '',
+            verweise: verweiseVon(a).map(function (v) { return { art: v.art, id: v.id }; }), vsicht: 0, vwahl: '', vsuche: '' };
+  mp.vw = 'rt';
   fensterAuf(routineFensterHtml());
 }
 function routineFensterLesen() {
@@ -6309,7 +6320,8 @@ function routineFensterHtml() {
       return '<button type="button"' + (w[0] === an ? ' class="an"' : '') + ' onclick="routineWahl(\'' + feld + '\',\'' + w[0] + '\')">' + w[1] + '</button>';
     }).join('') + '</div>';
   };
-  var h = '<h3>Routine</h3><label for="rtName">Name:</label><input id="rtName" type="text" maxlength="200" value="' + esc(f.titel) + '">'
+  var seite = verweisSeiteHtml(f);
+  var h = (seite ? '<div class="afzwei"><div class="afl">' : '') + '<h3>Routine</h3><label for="rtName">Name:</label><input id="rtName" type="text" maxlength="200" value="' + esc(f.titel) + '">'
     + '<label>Rhythmus:</label>' + reihe('takt', [['woche', 'wöchentlich'], ['monat', 'monatlich']], f.takt);
   if (f.takt === 'woche') {
     h += '<div class="wahlreihe tage">' + [1, 2, 3, 4, 5, 6, 0].map(function (t) {
@@ -6328,7 +6340,8 @@ function routineFensterHtml() {
     + '<label>Nur diese Ausführung:</label><div class="fzeile"><span class="leise">' + (dt ? esc(WT_KURZ[ausIso(dt).getDay()] + ' ' + kurzDatum(dt)) : 'keine offene') + '</span>'
     + (dt ? '<button type="button" class="knopf" onclick="routineDiesmal()">Auslassen / Verlegen…</button>' : '') + '</div>'
     + '<div class="wahlreihe"><button type="button"' + (f.pausiert ? ' class="an"' : '') + ' onclick="routineWahl(\'pausiert\',\'\')">' + (f.pausiert ? '■' : '▢') + ' pausiert</button></div>';
-  return h + knopfreihe('routineOk()', '<button type="button" class="knopf" onclick="aufgabeLoeschenFrage(\'' + esc(f.id) + '\')">Löschen…</button>');
+  return h + verweisFeldHtml(f) + knopfreihe('routineOk()', '<button type="button" class="knopf" onclick="aufgabeLoeschenFrage(\'' + esc(f.id) + '\')">Löschen…</button>')
+    + (seite ? '</div><div class="afr">' + seite + '</div></div>' : '');
 }
 function routineUebernehmen() {
   var f = routineFensterLesen();
@@ -6352,6 +6365,8 @@ function routineUebernehmen() {
   a.projektId = p ? p.id : null;
   bereichSchreiben(a, f.bereich || '');
   if (f.pausiert) { a.pausiert = true; } else { delete a.pausiert; }
+  var vw = (f.verweise || []).filter(function (v) { return v && (v.art === 'notiz' || v.art === 'mappe') && v.id; }).slice(0, VERWEISE_MAX);
+  if (vw.length) { a.verweise = vw.map(function (v) { return { art: v.art, id: String(v.id) }; }); } else { delete a.verweise; }
   merken('aufgaben', a);
   return a;
 }
