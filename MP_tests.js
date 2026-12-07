@@ -236,14 +236,14 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/class="trenn"/.test(h) && /reiterWahl\('aufgaben'\)/.test(h) && /reiterWahl\('dokumente'\)/.test(h), 'Trennblätter Deckblatt, Aufgaben, Dokumente');
     /* Bearbeiten ohne Änderung legt nichts an */
     sb.S.mappeBearbeiten('p-pv');
-    pruefe(/id="fZiel"/.test(fenster(sb)) && /id="fAblage"/.test(fenster(sb)) && /id="fPlan"/.test(fenster(sb)), 'Bearbeiten: Zielzustand, Ablage, Plan, Ziel');
+    pruefe(/id="fZiel"/.test(fenster(sb)) && /id="fAblage"/.test(fenster(sb)) && /id="fPlanId"/.test(fenster(sb)), 'Bearbeiten: Zielzustand, Ablage, Plan (seit 0.41.0 Auswahl), Ziel');
     sb.S.mappeOk('p-pv');
     const mvb = sb.S.mappeSatz('mp-p-pv');
     pruefe(mvb && Object.keys(mvb).filter(k => ['id', 'art', 'projektId', 'dokumente', 'bearbeitet', 'geaendert'].indexOf(k) < 0).length === 0 && Object.keys(sb.S.OFFEN).every(k => k === 'mappen|mp-tisch' || k === 'mappen|mp-p-pv'), 'unverändert: die Mappe trägt nur den Tag des Ansehens (seit 0.27.1), sonst nichts');
     sb.S.mappeBearbeiten('p-pv');
     sb.el('fZiel').value = 'Anlage läuft, Auto lädt zu Hause.';
     sb.el('fAblage').value = 'Seite in OneNote onenote:https://d.docs.live.net/x/PV.one#Abschnitt&end ([Webansicht](https://onedrive.live.com/x))';
-    sb.el('fPlan').checked = true;
+    sb.el('fPlanId').value = 'mp-plan';
     sb.el('fZielId').value = 'z-78';
     sb.S.mappeOk('p-pv');
     const m = sb.S.mappeSatz('mp-p-pv');
@@ -378,7 +378,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const plan = sb.S.mappeSatz('mp-plan');
     pruefe(plan && plan.art === 'plan' && plan.meilensteine[0].titel === 'Q1-Review', 'Reviews als Meilensteine des Plans');
     sb.S.mappeBearbeiten('p-lauf');
-    sb.el('fPlan').checked = true;
+    sb.el('fPlanId').value = 'mp-plan';
     sb.S.mappeOk('p-lauf');
     sb.S.mappeOeffnen('mp-plan');
     pruefe(/Mappen im Plan · 1/.test(inhalt(sb)) && /Laufen bis Marathon/.test(inhalt(sb)), 'Mappe dem Plan zugeordnet — steht im Plan');
@@ -3370,7 +3370,93 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.nzLoeschen('erste-p-pv');
     pruefe(pv.flaeche === 'Angebote vergleichen', 'die erste lässt sich nicht löschen');
     pruefe(Object.keys(S.spiegelQuellen()).some(k => k === 'seite|' + s3.id), 'Spiegelung: weitere Notizen je eine Datei');
-    pruefe(/<title>Mappen 0\.40\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.40\.0'/.test(SKRIPT), 'Fassung 0.40.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n68. Mappe löschen: Aufgaben bleiben lose, nichts zeigt ins Leere (0.40.1)');
+  {
+    /* Fehlerart: beim Löschen einer Mappe verschwinden Aufgaben mit, Zettel hängen an einer Mappe, die es nicht
+       mehr gibt, Verweise aus Aufgaben zeigen ins Leere, CLIE bekommt keinen Grabstein. */
+    const b = bestand();
+    b.aufgaben = (b.aufgaben || []).concat([{ id: 'tl1', titel: 'Angebot einholen', status: 'offen', planung: 'backlog', kontext: 'privat', projektId: 'p-carport' },
+      { id: 'tl2', titel: 'Woanders', status: 'offen', planung: 'backlog', kontext: 'privat', verweise: [{ art: 'mappe', id: 'p-carport' }, { art: 'seite', id: 'sn-c1' }, { art: 'notiz', id: 'g1' }] }]);
+    b.mappen = (b.mappen || []).filter(m => m.id !== 'mp-p-carport').concat([{ id: 'mp-p-carport', art: 'projekt', projektId: 'p-carport', dokumente: [{ id: 'd1', name: 'Plan', link: 'https://x.de/a' }],
+      seiten: [{ id: 'sn-c1', titel: 'Maße', text: '6,2 m' }] }]);
+    b.zettel = (b.zettel || []).concat([{ id: 'zc1', text: 'Holz', mappe: 'p-carport', an: 'd1', ax: 5, ay: 5 }]);
+    const sb = mitBestand(b), S = sb.S;
+    S.mappeOeffnen('p-carport');
+    S.mappeBearbeiten('p-carport');
+    pruefe(/mappeLoeschFrage\('p-carport'\)">Mappe löschen …/.test(fenster(sb)), '„Mappe löschen …“ im Bearbeiten-Dialog');
+    S.mappeLoeschFrage('p-carport');
+    const f = fenster(sb);
+    pruefe(/2 Aufgaben — bleiben als lose Aufgaben/.test(f) && /1 Notiz — wird gelöscht/.test(f) && /1 Dokument-Link/.test(f) && /1 Haftzettel/.test(f) && /auch in CLIE/.test(f), 'Nachfrage nennt den Inhalt');
+    S.mappeLoeschen('p-carport');
+    const t1 = S.finde('aufgaben', 'tl1'), t2 = S.finde('aufgaben', 'tl2'), z = S.finde('zettel', 'zc1');
+    pruefe(!S.finde('projekte', 'p-carport') && !S.mappeSatz('mp-p-carport') && S.STEINE.some(x => x.s === 'projekte' && x.id === 'p-carport') && S.STEINE.some(x => x.s === 'mappen' && x.id === 'mp-p-carport'), 'Projekt und Mappe mit Grabstein weg');
+    pruefe(t1 && t1.projektId === null && t1.status === 'offen', 'Aufgabe bleibt, lose');
+    pruefe(t2.verweise.length === 1 && t2.verweise[0].art === 'notiz', 'Verweise auf Mappe und ihre Notizen entfernt, andere bleiben');
+    pruefe(z && !z.mappe && !z.an && typeof z.x === 'number', 'Haftzettel zurück auf dem Schreibtisch');
+    pruefe(S.mp.sicht === 'regal' && !S.mp.fenster, 'zurück im Regal, Dialog zu');
+    S.mappeLoeschen('gibt-es-nicht');
+    pruefe(true, 'unbekannte Mappe: kein Fehler');
+  }
+
+  /* ============================================================ */
+  console.log('\n69. Weitere Ziel-Mappen und Pläne in „Plan & Ziele“ (0.41.0)');
+  {
+    /* Fehlerart: Code rechnet fest mit genau einem Plan und einer Ziel-Mappe — neue landen im Nichts, Ziele oder
+       Mappen werden doppelt/gar nicht gezeigt, Löschen reißt Ziele oder Projekte mit, die festen sind löschbar. */
+    const sb = mitBestand(bestand()), S = sb.S;
+    S.mp.filter = 'alle'; S.innerWidth = 1600; S.innerHeight = 1000; S.zumRegal(); S.schubladeAuf('plan');
+    pruefe(/sonderNeuFenster\('ziele'\)">＋ Ziel-Mappe/.test(inhalt(sb)) && /sonderNeuFenster\('plan'\)">＋ Plan/.test(inhalt(sb)), 'Schublade „Plan & Ziele“: ＋ Ziel-Mappe, ＋ Plan');
+    S.sonderNeuFenster('ziele'); sb.el('fName').value = 'Berufliche Ziele'; sb.el('fJahr').value = '2027'; sb.el('fKontext').value = 'beruflich';
+    S.sonderNeuOk('ziele');
+    const zm = S.weitereZielMappen()[0];
+    pruefe(zm && /^mp-sz-/.test(zm.id) && zm.kontext === 'beruflich' && S.mp.id === zm.id && /Berufliche Ziele/.test(inhalt(sb)) && S.OFFEN['mappen|' + zm.id], 'Ziel-Mappe angelegt und aufgeschlagen');
+    const ids = () => S.registerBlaetter().filter(b => b.id === 'plan')[0].e.map(e => e.id);
+    pruefe(ids().indexOf(zm.id) >= 0, 'steht in der Schublade');
+    S.mp.filter = 'beruf';
+    pruefe(ids().indexOf(zm.id) >= 0 && ids().indexOf('mp-ziele') < 0, 'Filter beruflich: berufliche Ziel-Mappe ja, Private Ziele nein');
+    S.mp.filter = 'alle';
+    /* neues Ziel aus der Ziel-Mappe */
+    S.zielFenster('', zm.id);
+    pruefe(new RegExp('value="' + zm.id + '" selected').test(fenster(sb)), 'Ziel-Dialog: Ziel-Mappe vorgewählt');
+    sb.el('fName').value = 'QM-Rolle ausbauen'; S.zielOk('');
+    const zneu = S.liste('ziele').filter(z => z.name === 'QM-Rolle ausbauen')[0];
+    pruefe(zneu && zneu.kontext === 'beruflich' && S.zielMappeVon(zneu) === zm.id && S.zieleVonMappe(zm.id).some(z => z.id === zneu.id) && !S.zieleVonMappe('mp-ziele').some(z => z.id === zneu.id), 'neues Ziel: beruflich, in der Ziel-Mappe, nicht in Private Ziele');
+    /* bestehendes privates Ziel umhängen */
+    pruefe(S.zielMappeVon(S.finde('ziele', 'z-78')) === 'mp-ziele', 'privates Ziel ohne Zuordnung: Private Ziele');
+    S.zielZuordnen('z-78', zm.id);
+    pruefe(S.zielMappeVon(S.finde('ziele', 'z-78')) === zm.id && !S.zieleVonMappe('mp-ziele').some(z => z.id === 'z-78'), 'Ziel umgehängt, nur noch an einer Stelle');
+    /* Plan */
+    S.sonderNeuFenster('plan'); sb.el('fName').value = 'Plan 2027/28'; sb.el('fJahr').value = '27/28'; S.sonderNeuOk('plan');
+    const pl = S.weiterePlaene()[0];
+    pruefe(pl && /^mp-sp-/.test(pl.id) && Array.isArray(pl.meilensteine) && /Mappen im Plan · 0/.test(inhalt(sb)), 'Plan angelegt und aufgeschlagen');
+    S.mappeBearbeiten('p-pv');
+    pruefe(new RegExp('<option value="' + pl.id + '">Plan 2027/28 27/28</option>').test(fenster(sb)), 'Mappe bearbeiten: Plan zur Auswahl');
+    sb.el('fPlanId').value = pl.id; S.mappeOk('p-pv');
+    const mpv = S.mappeSatz('mp-p-pv');
+    pruefe(mpv.planId === pl.id && !mpv.imPlan && S.planVon(mpv) === pl.id, 'Mappe gehört zum neuen Plan (nicht zum 12-Monats-Plan)');
+    S.mappeOeffnen(pl.id);
+    pruefe(/Mappen im Plan · 1/.test(inhalt(sb)) && /PV, Speicher, Wallbox/.test(inhalt(sb)), 'steht im neuen Plan');
+    S.mappeOeffnen('mp-plan');
+    pruefe(!/mappeOeffnen\('p-pv'\)/.test(inhalt(sb)), 'nicht im 12-Monats-Plan');
+    S.mappeOeffnen('p-pv');
+    pruefe(new RegExp("mappeOeffnen\\('" + pl.id + "'\\)").test(inhalt(sb)), 'Deckblatt „Gehört zu“: der neue Plan');
+    /* Löschen */
+    S.mappeBearbeiten('mp-plan');
+    pruefe(!/sonderLoeschFrage/.test(fenster(sb)), '12-Monats-Plan: kein Löschen');
+    S.sonderLoeschen('mp-plan'); S.sonderLoeschen('mp-ziele');
+    pruefe(!!S.istSonderId('mp-plan') && S.STEINE.every(x => x.id !== 'mp-plan' && x.id !== 'mp-ziele'), 'die festen bleiben');
+    S.mappeBearbeiten(pl.id);
+    pruefe(/sonderLoeschFrage\('mp-sp-/.test(fenster(sb)), 'weiterer Plan: „Löschen …“');
+    S.sonderLoeschFrage(pl.id);
+    pruefe(/1 Mappe gehört dazu/.test(fenster(sb)), 'Nachfrage nennt die Mappen');
+    S.sonderLoeschen(pl.id);
+    pruefe(!S.mappeSatz(pl.id) && !S.mappeSatz('mp-p-pv').planId && S.finde('projekte', 'p-pv'), 'Plan weg, Mappe bleibt ohne Plan');
+    S.sonderLoeschen(zm.id);
+    pruefe(!S.mappeSatz(zm.id) && S.finde('ziele', 'z-78') && S.zielMappeVon(S.finde('ziele', 'z-78')) === 'mp-ziele' && S.finde('ziele', zneu.id), 'Ziel-Mappe weg, Ziele bleiben und stehen wieder bei Private Ziele');
+    pruefe(/<title>Mappen 0\.41\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.41\.0'/.test(SKRIPT), 'Fassung 0.41.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');

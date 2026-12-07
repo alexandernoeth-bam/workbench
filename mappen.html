@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.40.0</title>
+<title>Mappen 0.41.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -577,6 +577,7 @@ section.heute.zziel,section.todo.zziel{outline:4px solid #fff59d;outline-offset:
 .nztitel{margin:2px 0;flex:1;font:700 20px Georgia,serif}
 .nzwkz2{display:flex;gap:4px}
 .verweis.nzstern{margin-top:6px}
+.loeschliste{margin:4px 0 8px 18px;padding:0;font-size:13.5px;line-height:1.6}
 .tz small.frist{color:var(--tinte);font-weight:400}.tz small.frist.ue{color:var(--rot);font-weight:700}
 .tz.tdgeplant{color:var(--leise)}.tz.tdgeplant .tdsym{color:var(--leise)}
 .dlfrage{display:flex;align-items:center;gap:8px;margin:8px 12px 2px;border:1.5px dashed #1f565f;border-radius:4px;padding:6px 10px;font:13.5px "Segoe UI",sans-serif;color:#1f3a5f}
@@ -851,7 +852,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.40.0';
+var APP_VERSION = '0.41.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -1123,21 +1124,21 @@ function bearbeitZiel(s, satz) {
   if (s === 'projekte') { return satz.id || ''; }
   if (s === 'aufgaben') { return satz.projektId || ''; }
   if (s === 'followups') { var a = satz.aufgabeId ? finde('aufgaben', satz.aufgabeId) : null; return (a && a.projektId) || ''; }
-  if (s === 'ziele') { return ZIELE_ID; }
+  if (s === 'ziele') { return zielMappeVon(satz); }
   if (s === 'datensaetze') {
     var pz = satz.sammlung ? liste('projekte').filter(function (p) { var m = p && p.id ? mappeVon(p) : null; return m && m.sammlungId === satz.sammlung; })[0] : null;
     return pz ? pz.id : '';
   }
   if (s === 'mappen') {
     if (satz.art === 'projekt') { return satz.projektId || ''; }
-    if (satz.id === PLAN_ID || satz.id === ZIELE_ID) { return satz.id; }
+    if (istSonderId(satz.id)) { return satz.id; }
   }
   return '';
 }
 function bearbeitetVermerken(ziel, tag) {
   if (!ziel || !istDatum(tag)) { return; }
   var m;
-  if (ziel === PLAN_ID || ziel === ZIELE_ID) { m = sonderMappeZumAendern(ziel); } else {
+  if (istSonderId(ziel)) { m = sonderMappeZumAendern(ziel); } else {
     var p = finde('projekte', ziel);
     if (!p) { return; }
     m = mappeZumAendern(p);
@@ -1167,7 +1168,7 @@ function fremdeBearbeitungen(alt) {
       var ziel = bearbeitZiel(s, x);
       if (!ziel) { return; }
       var tag = isoDatum(new Date(Number(x.geaendert)));
-      var m = (ziel === PLAN_ID || ziel === ZIELE_ID) ? mappeSatz(ziel) : mappeSatz('mp-' + ziel);
+      var m = (istSonderId(ziel)) ? mappeSatz(ziel) : mappeSatz('mp-' + ziel);
       if (m && Array.isArray(m.bearbeitet) && m.bearbeitet.indexOf(tag) >= 0) { return; }
       bearbeitetVermerken(ziel, tag);
       zahl++;
@@ -1182,7 +1183,7 @@ function bearbeitSpuren(id) {
   var t = {}, heute = isoDatum();
   var tag = function (d) { if (istDatum(d) && d <= heute && d >= '2020-01-01') { t[d] = true; } };
   var stempel = function (x) { if (x && (Number(x.geaendert) || 0) >= BEARB.ab) { tag(isoDatum(new Date(Number(x.geaendert)))); } };
-  stempel((id === PLAN_ID || id === ZIELE_ID) ? mappeSatz(id) : mappeSatz('mp-' + id));
+  stempel((istSonderId(id)) ? mappeSatz(id) : mappeSatz('mp-' + id));
   BEARB_SAMMLUNGEN.forEach(function (s) {
     liste(s).forEach(function (x) {
       if (!x || bearbeitZiel(s, x) !== id) { return; }
@@ -1201,7 +1202,7 @@ function bearbeitSpuren(id) {
   return Object.keys(t);
 }
 function bearbeitTage(id) {
-  var m = (id === PLAN_ID || id === ZIELE_ID) ? mappeSatz(id) : mappeSatz('mp-' + id);
+  var m = (istSonderId(id)) ? mappeSatz(id) : mappeSatz('mp-' + id);
   var t = {};
   (m && Array.isArray(m.bearbeitet) ? m.bearbeitet : []).filter(istDatum).forEach(function (d) { t[d] = true; });
   bearbeitSpuren(id).forEach(function (d) { t[d] = true; });
@@ -1235,7 +1236,7 @@ function deckelSeite(vorne) {
 }
 function bearbZielVonMappe(m) {
   if (!m) { return ''; }
-  if (m.id === PLAN_ID || m.id === ZIELE_ID) { return m.id; }
+  if (istSonderId(m.id)) { return m.id; }
   return m.art === 'projekt' ? (m.projektId || '') : '';
 }
 function vorderseiteHtml(m, titel) {
@@ -1268,6 +1269,100 @@ function sonderMappeZumAendern(id) {
 function sonderMappe(id) {
   return mappeSatz(id) || (id === PLAN_ID ? { id: PLAN_ID, art: 'plan', name: '12-Monats-Plan', jahr: '26/27' }
                                          : { id: ZIELE_ID, art: 'ziele', name: 'Private Ziele', jahr: '2027' });
+}
+/* ---------- Weitere Pläne und Ziel-Mappen (0.41.0) ----------
+   Neben dem 12-Monats-Plan und den Privaten Zielen lassen sich eigene anlegen: Sätze in „mappen“ mit
+   id „mp-sp-…“ (art 'plan') bzw. „mp-sz-…“ (art 'ziele', kontext privat|beruflich). Welche Mappe zu
+   welchem Plan gehört, steht an der Projektmappe (imPlan = 12-Monats-Plan, planId = weiterer Plan);
+   welches Ziel in welcher Ziel-Mappe steht, an der Ziel-Mappe (zielIds). An den Zielen selbst (CLIE)
+   ändert sich nichts. */
+var SONDER_FARBE = { plan: '#5c6bc0', privat: '#c9a46a', beruflich: '#039a9a' };
+function istSonderId(id) {
+  if (id === PLAN_ID || id === ZIELE_ID) { return true; }
+  var m = /^mp-s[pz]-/.test(String(id || '')) ? mappeSatz(id) : null;
+  return !!(m && (m.art === 'plan' || m.art === 'ziele'));
+}
+function istWeitereSonder(id) { return id !== PLAN_ID && id !== ZIELE_ID && istSonderId(id); }
+function weiterePlaene() { return liste('mappen').filter(function (m) { return m && m.art === 'plan' && istWeitereSonder(m.id); }); }
+function weitereZielMappen() { return liste('mappen').filter(function (m) { return m && m.art === 'ziele' && istWeitereSonder(m.id); }); }
+function alleZielMappen() { return [sonderMappe(ZIELE_ID)].concat(weitereZielMappen()); }
+function sonderFarbe(m) {
+  if (m && farbeOk(m.farbe)) { return m.farbe; }
+  if (!m || m.id === PLAN_ID) { return 'var(--grau)'; }
+  if (m.id === ZIELE_ID) { return 'var(--sand)'; }
+  return m.art === 'plan' ? SONDER_FARBE.plan : (m.kontext === 'beruflich' ? SONDER_FARBE.beruflich : SONDER_FARBE.privat);
+}
+function zielBeruflich(z) { return !!z && (z.kontext === 'beruflich' || istArbeit(z.bereich)); }
+/* In welcher Ziel-Mappe steht ein Ziel: ausdrücklich zugeordnet, sonst privat → Private Ziele,
+   beruflich → erste berufliche Ziel-Mappe (gibt es keine: in keiner — wie bisher) */
+function zielMappeVon(z) {
+  if (!z || !z.id) { return ''; }
+  var da = alleZielMappen().filter(function (m) { return Array.isArray(m.zielIds) && m.zielIds.indexOf(z.id) >= 0; })[0];
+  if (da) { return da.id; }
+  if (zielBeruflich(z)) { var b = weitereZielMappen().filter(function (m) { return m.kontext === 'beruflich'; })[0]; return b ? b.id : ''; }
+  return ZIELE_ID;
+}
+function zieleVonMappe(id) {
+  return liste('ziele').filter(function (z) { return z && z.id && z.status !== 'abgeschlossen' && zielMappeVon(z) === id; });
+}
+function zielZuordnen(zid, mid) {
+  var z = finde('ziele', zid);
+  if (!z || zielMappeVon(z) === mid) { return; }
+  alleZielMappen().forEach(function (m) {
+    if (Array.isArray(m.zielIds) && m.zielIds.indexOf(zid) >= 0) { m.zielIds = m.zielIds.filter(function (x) { return x !== zid; }); merken('mappen', m); }
+  });
+  if (mid && istSonderId(mid)) {
+    var ziel = sonderMappeZumAendern(mid);
+    if (!Array.isArray(ziel.zielIds)) { ziel.zielIds = []; }
+    ziel.zielIds.push(zid);
+    merken('mappen', ziel);
+  }
+}
+/* Zu welchem Plan gehört eine Projektmappe */
+function planVon(m) {
+  if (!m) { return ''; }
+  if (m.planId && istWeitereSonder(m.planId)) { return m.planId; }
+  return m.imPlan ? PLAN_ID : '';
+}
+function allePlaene() { return [sonderMappe(PLAN_ID)].concat(weiterePlaene()); }
+function sonderNeuFenster(art) {
+  var ziele = art === 'ziele';
+  fensterAuf('<h3>' + (ziele ? 'Neue Ziel-Mappe' : 'Neuer Plan') + '</h3>'
+    + '<label for="fName">Name</label><input id="fName" type="text" maxlength="120" placeholder="' + (ziele ? 'z. B. Berufliche Ziele' : 'z. B. Plan 2027/28') + '">'
+    + '<label for="fJahr">Jahr auf dem Rücken</label><input id="fJahr" type="text" maxlength="12" placeholder="' + (ziele ? '2027' : '27/28') + '">'
+    + (ziele ? '<label for="fKontext">Welche Ziele gehören hinein?</label><select id="fKontext"><option value="privat">privat</option><option value="beruflich">beruflich</option></select>' : '')
+    + '<label for="fZiel">' + (ziele ? 'Worum es in diesen Zielen geht' : 'Zielzustand') + '</label><textarea id="fZiel"></textarea>'
+    + knopfreihe('sonderNeuOk(\'' + (ziele ? 'ziele' : 'plan') + '\')'));
+}
+function sonderNeuOk(art) {
+  var name = feld('fName').trim();
+  if (!name) { melde('Bitte einen Namen eingeben.', 'warn'); return; }
+  var ziele = art === 'ziele';
+  var m = { id: 'mp-' + (ziele ? 'sz-' : 'sp-') + neueKennung(), art: ziele ? 'ziele' : 'plan', name: name.slice(0, 120), jahr: feld('fJahr').trim().slice(0, 12), dokumente: [] };
+  if (ziele) { m.kontext = feld('fKontext') === 'beruflich' ? 'beruflich' : 'privat'; m.zielIds = []; } else { m.meilensteine = []; }
+  var z = feld('fZiel').trim();
+  if (z) { m.zielzustand = z.slice(0, 4000); }
+  merken('mappen', m);
+  fensterZu();
+  mp.lade = '';
+  mappeOeffnen(m.id);
+}
+function sonderLoeschFrage(id) {
+  if (!istWeitereSonder(id)) { return; }
+  var m = mappeSatz(id), plan = m.art === 'plan';
+  var n = plan ? liste('projekte').filter(function (p) { return planVon(mappeVon(p)) === id; }).length : zieleVonMappe(id).length;
+  fensterAuf('<h3>' + (plan ? 'Plan' : 'Ziel-Mappe') + ' löschen?</h3><p class="hinweis">„' + esc(m.name) + '“ wird gelöscht. '
+    + (plan ? (n ? n + (n === 1 ? ' Mappe gehört' : ' Mappen gehören') + ' dazu — sie bleiben, gehören dann zu keinem Plan.' : '')
+            : (n ? (n === 1 ? 'Das Ziel bleibt' : 'Die ' + n + ' Ziele bleiben') + ' (auch in CLIE) und stehen danach wieder in „Private Ziele“ bzw. der ersten beruflichen Ziel-Mappe.' : ''))
+    + '</p><div class="knopfreihe"><button type="button" class="knopf rot" onclick="sonderLoeschen(\'' + esc(id) + '\')">Löschen</button><button type="button" class="knopf" onclick="fensterZu()">Abbrechen</button></div>');
+}
+function sonderLoeschen(id) {
+  if (!istWeitereSonder(id)) { fensterZu(); return; }
+  liste('mappen').forEach(function (m) { if (m && m.planId === id) { delete m.planId; merken('mappen', m); } });
+  entfernen('mappen', id);
+  fensterZu();
+  if (mp.id === id) { zumRegal(); } else { zeichne(); }
+  melde('Gelöscht.');
 }
 
 /* ============================================================
@@ -1673,7 +1768,11 @@ function eintragVon(p) {
 function registerBlaetter() {
   var plan = sonderMappe(PLAN_ID), ziele = sonderMappe(ZIELE_ID);
   var pz = [{ id: PLAN_ID, name: plan.name || '12-Monats-Plan', info: plan.jahr || '', frist: false, datum: '', text: '', ruht: false, farbe: 'var(--grau)', bereich: 'Plan & Ziele' }];
+  var sonderE = function (m, fallback) { return { id: m.id, name: m.name || fallback, info: m.jahr || '', frist: false, datum: '', text: '', ruht: false, farbe: sonderFarbe(m), bereich: 'Plan & Ziele' }; };
+  weiterePlaene().forEach(function (m) { pz.push(sonderE(m, 'Plan')); });
   if (mp.filter !== 'beruf') { pz.push({ id: ZIELE_ID, name: ziele.name || 'Private Ziele', info: ziele.jahr || '', frist: false, datum: '', text: '', ruht: false, farbe: 'var(--sand)', bereich: 'Plan & Ziele' }); }
+  weitereZielMappen().filter(function (m) { return mp.filter === 'alle' || (mp.filter === 'beruf') === (m.kontext === 'beruflich'); })
+    .forEach(function (m) { pz.push(sonderE(m, 'Ziele')); });
   var l = [{ id: 'plan', name: 'Plan & Ziele', farbe: 'var(--grau)', e: pz }];
   var gruppen = bereiche().map(function (b) { return { id: b.id, name: b.name, farbe: farbeVon(b.id), e: [] }; });
   var ohne = { id: '-', name: 'Ohne Bereich', farbe: farbeVon(''), e: [] };
@@ -1704,7 +1803,7 @@ function pultMappe(blaetter) {
   var x = alle.filter(function (e) { return e.id === gemerkt; })[0];
   if (x) { return x; }
   var mitFrist = alle.filter(function (e) { return e.frist && e.datum; }).sort(function (a, b) { return a.datum < b.datum ? -1 : 1; })[0];
-  return mitFrist || alle.filter(function (e) { return e.id !== PLAN_ID && e.id !== ZIELE_ID; })[0] || alle[0] || null;
+  return mitFrist || alle.filter(function (e) { return !istSonderId(e.id); })[0] || alle[0] || null;
 }
 function pultStapelHtml(e) {
   if (!e) { return '<div class="stapel"><p class="leer">Noch keine Mappe — „+ Mappe“ legt eine an.</p></div>'; }
@@ -1714,7 +1813,7 @@ function pultStapelHtml(e) {
   if (e.text) {
     h += '<span class="notiz' + (e.frist ? ' frist' : '') + '"><i>Als Nächstes</i>' + esc(e.text) + (e.datum ? ' · ' + esc(kurzDatum(e.datum)) : '') + '</span>';
   }
-  var m = (e.id === PLAN_ID || e.id === ZIELE_ID) ? sonderMappe(e.id) : mappeVon(finde('projekte', e.id));
+  var m = (istSonderId(e.id)) ? sonderMappe(e.id) : mappeVon(finde('projekte', e.id));
   if (m && String(m.zielzustand || '').trim()) {
     var z = String(m.zielzustand).trim();
     h += '<span class="notiz"><i>Zielzustand</i>' + esc(z.length > 220 ? z.slice(0, 219) + '…' : z) + '</span>';
@@ -1814,7 +1913,8 @@ function schubladeHtml(blaetter) {
         + '<span class="kreiter" style="left:' + (10 + (i % 8) * 54) + 'px"></span><b>' + esc(e.name) + '</b>'
         + (e.info ? '<small' + (e.frist && e.datum && e.datum < isoDatum() ? ' class="ue"' : '') + '>' + esc(e.info) + '</small>' : '') + '</button>';
     }).join('') + (b.e.length ? '' : '<p class="lleer">Keine Mappe in dieser Auswahl.</p>')
-      + (id !== 'plan' ? '<p class="lfuss"><button type="button" class="knopf" onclick="schubladeNeu(\'' + esc(id === '-' ? '' : id) + '\')">＋ Mappe in diesem Bereich</button></p>' : '');
+      + (id !== 'plan' ? '<p class="lfuss"><button type="button" class="knopf" onclick="schubladeNeu(\'' + esc(id === '-' ? '' : id) + '\')">＋ Mappe in diesem Bereich</button></p>'
+        : '<p class="lfuss"><button type="button" class="knopf" onclick="sonderNeuFenster(\'ziele\')">＋ Ziel-Mappe</button><button type="button" class="knopf" onclick="sonderNeuFenster(\'plan\')">＋ Plan</button></p>');
   } else if (id === 'ablage') {
     var doks = dokOrdnerAlle().filter(dokPasstFilter).sort(function (x, y) {
       return dokRueckenText(x).localeCompare(dokRueckenText(y), 'de', { numeric: true, sensitivity: 'base' });
@@ -2653,7 +2753,7 @@ function mdInline(t) {
     if (x[1]) {
       var k = String(x[2]).replace(/^g:/, ''), ruf = '';
       if (x[1] === 'projekt' && finde('projekte', k)) { ruf = 'mappeOeffnen(\'' + esc(k) + '\')'; }
-      else if (x[1] === 'ziel' && finde('ziele', k)) { ruf = 'mappeOeffnen(\'' + ZIELE_ID + '\')'; }
+      else if (x[1] === 'ziel' && finde('ziele', k)) { ruf = 'mappeOeffnen(\'' + esc(zielMappeVon(finde('ziele', k)) || ZIELE_ID) + '\')'; }
       else if (x[1] === 'aufgabe' && finde('aufgaben', k)) { ruf = 'aufgabeFenster(\'\',\'' + esc(k) + '\')'; }
       else if (finde('gedanken', k)) { ruf = 'blockOeffnen(\'' + esc(k) + '\')'; }
       else if (finde('projekte', k)) { ruf = 'mappeOeffnen(\'' + esc(k) + '\')'; }
@@ -4786,8 +4886,7 @@ function ordnerDoppel(deckel, rechts, reiter, aktiv, farbe) {
 
 function ordnerHtml() {
   if (mp.id === BLOCK_ID) { return blockHtml(); }
-  if (mp.id === PLAN_ID) { return planHtml(); }
-  if (mp.id === ZIELE_ID) { return zieleHtml(); }
+  if (istSonderId(mp.id)) { return sonderMappe(mp.id).art === 'ziele' ? zieleHtml(mp.id) : planHtml(mp.id); }
   if (istDokId(mp.id)) { return dokOrdnerHtml(); }
   var p = finde('projekte', mp.id);
   if (!p) { return '<p class="leer">Diese Mappe gibt es nicht mehr. <button type="button" class="knopf" onclick="zumRegal()">Zum Regal</button></p>'; }
@@ -5696,9 +5795,11 @@ function deckblattHtml(p) {
 
 function gehoertZuHtml(m) {
   var teile = [];
-  if (m.imPlan) { teile.push('<button type="button" class="mini" onclick="mappeOeffnen(\'' + PLAN_ID + '\')"><span class="ic" style="background:var(--grau)"></span>' + esc(sonderMappe(PLAN_ID).name) + '</button>'); }
+  var pl = planVon(m);
+  if (pl) { var pm = sonderMappe(pl); teile.push('<button type="button" class="mini" onclick="mappeOeffnen(\'' + esc(pl) + '\')"><span class="ic" style="background:' + esc(sonderFarbe(pm)) + '"></span>' + esc(pm.name) + '</button>'); }
   var z = m.zielId ? finde('ziele', m.zielId) : null;
-  if (z) { teile.push('<button type="button" class="mini" onclick="mappeOeffnen(\'' + ZIELE_ID + '\')"><span class="ic" style="background:var(--sand)"></span>Ziel: ' + esc(z.name) + '</button>'); }
+  var zm = z ? (zielMappeVon(z) || ZIELE_ID) : '';
+  if (z) { teile.push('<button type="button" class="mini" onclick="mappeOeffnen(\'' + esc(zm) + '\')"><span class="ic" style="background:' + esc(sonderFarbe(sonderMappe(zm))) + '"></span>Ziel: ' + esc(z.name) + '</button>'); }
   return teile.length ? '<div>' + teile.join('') + '</div>' : '<p class="hinweis">Keinem Ziel und nicht dem Plan zugeordnet.</p>';
 }
 
@@ -6110,19 +6211,20 @@ function dateiStern(mid, fid) {
 }
 
 /* ---------- 12-Monats-Plan ---------- */
-function planHtml() {
-  var m = sonderMappe(PLAN_ID);
+function planHtml(id) {
+  id = id || PLAN_ID;
+  var m = sonderMappe(id), fb = sonderFarbe(m);
   var reiter = [['deckblatt', 'Deckblatt'], ['dokumente', 'Dokumente']];
   if (!reiter.some(function (r) { return r[0] === mp.reiter; })) { mp.reiter = 'deckblatt'; }
   if (mp.reiter === 'dokumente') {
-    return istQuer() ? ordnerDoppel(deckelHtml(m, m.name), dokumenteHtml(m, m.name), reiter, 'dokumente', 'var(--grau)')
-                     : ordnerRahmen(dokumenteHtml(m, m.name), false, reiter, 'var(--grau)');
+    return istQuer() ? ordnerDoppel(deckelHtml(m, m.name), dokumenteHtml(m, m.name), reiter, 'dokumente', fb)
+                     : ordnerRahmen(dokumenteHtml(m, m.name), false, reiter, fb);
   }
-  var drin = liste('projekte').filter(function (p) { var x = mappeVon(p); return x && x.imPlan && !istArchiviert(p); });
+  var drin = liste('projekte').filter(function (p) { var x = mappeVon(p); return x && planVon(x) === id && !istArchiviert(p); });
   var h = '<div class="kopf2"><h2>' + esc(m.name) + '</h2><span class="stempel">LÄUFT</span></div><div class="meta">' + esc(m.jahr || '') + ' · Reviews als Meilensteine</div>'
     + '<div class="lbl">Zielzustand</div>' + (String(m.zielzustand || '').trim() ? '<div class="ziel">' + esc(m.zielzustand) + '</div>' : '<div class="ziel leer">Noch nicht beschrieben — „Bearbeiten …“</div>')
     + '<div class="lbl">Meilensteine</div>' + zeitstrahlHtml(m, 'mappen')
-    + notizenHtml(m, PLAN_ID)
+    + notizenHtml(m, id)
     + '<div class="lbl">Mappen im Plan · ' + drin.length + '</div>'
     + (drin.length ? drin.map(function (p) {
       var ms = meilensteine(p);
@@ -6130,25 +6232,26 @@ function planHtml() {
       return '<button type="button" class="z1" onclick="mappeOeffnen(\'' + esc(p.id) + '\')"><span>' + esc(p.name) + '</span><span>' + (ms.length ? erreicht + ' von ' + ms.length + ' Meilensteinen' : 'ohne Meilensteine') + '</span></button>';
     }).join('') : '<p class="hinweis">Noch keine Mappe im Plan — im Deckblatt einer Mappe unter „Bearbeiten …“ zuordnen.</p>')
     + '<div class="lbl">Dokumente</div>' + dokVerweisHtml(m)
-    + '<div class="knopfreihe"><button type="button" class="knopf" onclick="meilensteinFenster(\'mappen\',\'' + PLAN_ID + '\',\'\')">+ Meilenstein</button>'
-    + '<button type="button" class="knopf" onclick="mappeBearbeiten(\'' + PLAN_ID + '\')">Bearbeiten …</button></div>';
-  if (istQuer()) { return ordnerDoppel(deckelHtml(m, m.name), h, reiter, 'deckblatt', 'var(--grau)'); }
-  return ordnerRahmen(h, true, reiter, 'var(--grau)');
+    + '<div class="knopfreihe"><button type="button" class="knopf" onclick="meilensteinFenster(\'mappen\',\'' + esc(id) + '\',\'\')">+ Meilenstein</button>'
+    + '<button type="button" class="knopf" onclick="mappeBearbeiten(\'' + esc(id) + '\')">Bearbeiten …</button></div>';
+  if (istQuer()) { return ordnerDoppel(deckelHtml(m, m.name), h, reiter, 'deckblatt', fb); }
+  return ordnerRahmen(h, true, reiter, fb);
 }
 
 /* ---------- Private Ziele ---------- */
-function zieleHtml() {
-  var m = sonderMappe(ZIELE_ID);
+function zieleHtml(id) {
+  id = id || ZIELE_ID;
+  var m = sonderMappe(id), fb = sonderFarbe(m);
   var reiter = [['deckblatt', 'Deckblatt'], ['dokumente', 'Dokumente']];
   if (!reiter.some(function (r) { return r[0] === mp.reiter; })) { mp.reiter = 'deckblatt'; }
   if (mp.reiter === 'dokumente') {
-    return istQuer() ? ordnerDoppel(deckelHtml(m, m.name), dokumenteHtml(m, m.name), reiter, 'dokumente', 'var(--sand)')
-                     : ordnerRahmen(dokumenteHtml(m, m.name), false, reiter, 'var(--sand)');
+    return istQuer() ? ordnerDoppel(deckelHtml(m, m.name), dokumenteHtml(m, m.name), reiter, 'dokumente', fb)
+                     : ordnerRahmen(dokumenteHtml(m, m.name), false, reiter, fb);
   }
-  var z = privateZiele().sort(function (a, b) { return String(a.zieltermin || '9999') < String(b.zieltermin || '9999') ? -1 : 1; });
+  var z = zieleVonMappe(id).sort(function (a, b) { return String(a.zieltermin || '9999') < String(b.zieltermin || '9999') ? -1 : 1; });
   var h = '<div class="kopf2"><h2>' + esc(m.name) + '</h2></div><div class="meta">' + z.length + (z.length === 1 ? ' Ziel' : ' Ziele') + ' · dieselben wie in CLIE</div>'
     + (String(m.zielzustand || '').trim() ? '<div class="ziel">' + esc(m.zielzustand) + '</div>' : '')
-    + notizenHtml(m, ZIELE_ID)
+    + notizenHtml(m, id)
     + '<div class="lbl">Ziele</div>'
     + (z.length ? z.map(function (x) {
       var mappen = liste('projekte').filter(function (p) { var mm = mappeVon(p); return mm && mm.zielId === x.id && !istArchiviert(p); });
@@ -6156,12 +6259,12 @@ function zieleHtml() {
         + (String(x.beschreibung || '').trim() ? '<br><small style="color:var(--leise)">' + esc(String(x.beschreibung).slice(0, 160)) + '</small>' : '')
         + (mappen.length ? '<br><small style="color:var(--leise)">Mappen: ' + mappen.map(function (p) { return esc(p.name); }).join(', ') + '</small>' : '')
         + '</span><span class="r">' + (istDatum(x.zieltermin) ? 'bis ' + esc(langDatum(x.zieltermin)) : '') + '</span></div>';
-    }).join('') : '<p class="hinweis">Noch keine privaten Ziele.</p>')
+    }).join('') : '<p class="hinweis">Noch keine Ziele in dieser Mappe.</p>')
     + '<div class="lbl">Dokumente</div>' + dokVerweisHtml(m)
-    + '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="zielFenster(\'\')">+ Ziel</button>'
-    + '<button type="button" class="knopf" onclick="mappeBearbeiten(\'' + ZIELE_ID + '\')">Bearbeiten …</button></div>';
-  if (istQuer()) { return ordnerDoppel(deckelHtml(m, m.name), h, reiter, 'deckblatt', 'var(--sand)'); }
-  return ordnerRahmen(h, true, reiter, 'var(--sand)');
+    + '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="zielFenster(\'\',\'' + esc(id) + '\')">+ Ziel</button>'
+    + '<button type="button" class="knopf" onclick="mappeBearbeiten(\'' + esc(id) + '\')">Bearbeiten …</button></div>';
+  if (istQuer()) { return ordnerDoppel(deckelHtml(m, m.name), h, reiter, 'deckblatt', fb); }
+  return ordnerRahmen(h, true, reiter, fb);
 }
 
 /* ============================================================
@@ -6289,13 +6392,15 @@ function mappeBearbeiten(id) {
       + knopfreihe('dokOrdnerOk(\'' + esc(id) + '\')', '<button type="button" class="knopf rot" onclick="dokOrdnerWegFrage(\'' + esc(id) + '\')">Entfernen …</button>'));
     return;
   }
-  if (id === PLAN_ID || id === ZIELE_ID) {
+  if (istSonderId(id)) {
     var s = sonderMappe(id);
     fensterAuf('<h3>' + esc(s.name) + ' bearbeiten</h3>'
       + '<label for="fName">Name</label><input id="fName" type="text" maxlength="120" value="' + esc(s.name) + '">'
       + '<label for="fJahr">Jahr auf dem Rücken</label><input id="fJahr" type="text" maxlength="12" value="' + esc(s.jahr || '') + '">'
-      + '<label for="fZiel">' + (id === PLAN_ID ? 'Zielzustand' : 'Worum es in diesen Zielen geht') + '</label><textarea id="fZiel">' + esc(s.zielzustand || '') + '</textarea>'
-      + linkFelderHtml(s) + knopfreihe('sonderMappeOk(\'' + id + '\')'));
+      + (istWeitereSonder(id) && s.art === 'ziele' ? '<label for="fKontext">Welche Ziele gehören hinein?</label><select id="fKontext"><option value="privat">privat</option><option value="beruflich"' + (s.kontext === 'beruflich' ? ' selected' : '') + '>beruflich</option></select>' : '')
+      + (istWeitereSonder(id) ? farbwahlHtml(s.farbe, sonderFarbe({ id: s.id, art: s.art, kontext: s.kontext })) : '')
+      + '<label for="fZiel">' + (s.art === 'plan' ? 'Zielzustand' : 'Worum es in diesen Zielen geht') + '</label><textarea id="fZiel">' + esc(s.zielzustand || '') + '</textarea>'
+      + linkFelderHtml(s) + knopfreihe('sonderMappeOk(\'' + esc(id) + '\')', istWeitereSonder(id) ? '<button type="button" class="knopf rot" onclick="sonderLoeschFrage(\'' + esc(id) + '\')">Löschen …</button>' : ''));
     return;
   }
   var p = finde('projekte', id);
@@ -6314,11 +6419,60 @@ function mappeBearbeiten(id) {
     + '<label for="fSammlung">Sammlung aus CLIE (Trennblatt „Programm“ bzw. „Sammlung“)</label><select id="fSammlung"><option value="">– keine –</option>' + saAlle().map(function (x) {
       return '<option value="' + esc(x.id) + '"' + (m.sammlungId === x.id ? ' selected' : '') + '>' + esc((x.art === 'training' ? '» ' : '') + (x.name || 'Sammlung')) + '</option>';
     }).join('') + '</select>'
-    + '<label class="haken"><input id="fPlan" type="checkbox"' + (m.imPlan ? ' checked' : '') + '> gehört zum 12-Monats-Plan</label>'
+    + '<label for="fPlanId">Gehört zum Plan</label><select id="fPlanId"><option value="">– keinem –</option>' + allePlaene().map(function (x) {
+      return '<option value="' + esc(x.id) + '"' + (planVon(m) === x.id ? ' selected' : '') + '>' + esc((x.name || 'Plan') + (x.jahr ? ' ' + x.jahr : '')) + '</option>';
+    }).join('') + '</select>'
     + '<label for="fZielId">Gehört zum Ziel</label><select id="fZielId"><option value="">– keinem –</option>' + liste('ziele').filter(function (z) { return z && z.id && z.status !== 'abgeschlossen'; }).map(function (z) {
       return '<option value="' + esc(z.id) + '"' + (m.zielId === z.id ? ' selected' : '') + '>' + esc(z.name) + '</option>';
     }).join('') + '</select>'
-    + knopfreihe('mappeOk(\'' + esc(p.id) + '\')'));
+    + knopfreihe('mappeOk(\'' + esc(p.id) + '\')', '<button type="button" class="knopf rot" onclick="mappeLoeschFrage(\'' + esc(p.id) + '\')">Mappe löschen …</button>'));
+}
+/* ---------- Mappe löschen (0.41.0) ----------
+   Projekt und Mappen-Satz bekommen einen Grabstein (verschwinden auch in CLIE). Aufgaben bleiben als lose
+   Aufgaben, Zettel gehen zurück auf den Schreibtisch, Verweise aus Aufgaben auf Mappe/Notizen fallen weg.
+   Dateien in Drive und OneNote bleiben unberührt — Mappen kennt nur Links dorthin. */
+function mappeInhalt(p) {
+  var m = mappeLesen(p);
+  return {
+    aufgaben: liste('aufgaben').filter(function (a) { return a && a.projektId === p.id; }).length,
+    notizen: seitenWeitere(m).length + (seiteText(p).trim() ? 1 : 0),
+    dokumente: (Array.isArray(m.dokumente) ? m.dokumente.filter(function (d) { return d && d.id; }).length : 0) + (m.ablage ? 1 : 0) + (m.leitdoc ? 1 : 0),
+    zettel: mappeZettel(deckelSchluessel(m)).length
+  };
+}
+function mappeLoeschFrage(pid) {
+  var p = finde('projekte', pid);
+  if (!p) { return; }
+  var n = mappeInhalt(p), teile = [];
+  if (n.aufgaben) { teile.push(n.aufgaben === 1 ? '1 Aufgabe — bleibt als lose Aufgabe' : n.aufgaben + ' Aufgaben — bleiben als lose Aufgaben'); }
+  if (n.notizen) { teile.push(n.notizen === 1 ? '1 Notiz — wird gelöscht' : n.notizen + ' Notizen — werden gelöscht'); }
+  if (n.dokumente) { teile.push(n.dokumente === 1 ? '1 Dokument-Link — die Datei selbst bleibt' : n.dokumente + ' Dokument-Links — die Dateien selbst bleiben'); }
+  if (n.zettel) { teile.push(n.zettel === 1 ? '1 Haftzettel — geht zurück auf den Schreibtisch' : n.zettel + ' Haftzettel — gehen zurück auf den Schreibtisch'); }
+  fensterAuf('<h3>Mappe löschen?</h3><p class="hinweis">„' + esc(p.name) + '“ wird gelöscht — auch in CLIE.'
+    + (teile.length ? '</p><ul class="loeschliste">' + teile.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul><p class="hinweis">' : ' Sie ist leer. ')
+    + 'Zum Aufheben statt Löschen: „Archivieren …“.</p>'
+    + '<div class="knopfreihe"><button type="button" class="knopf rot" onclick="mappeLoeschen(\'' + esc(pid) + '\')">Löschen</button><button type="button" class="knopf" onclick="fensterZu()">Abbrechen</button></div>');
+}
+function mappeLoeschen(pid) {
+  var p = finde('projekte', pid);
+  if (!p) { fensterZu(); return; }
+  if (SCHREIBT) { schreibenEnde(true); }
+  var m = mappeVon(p), key = deckelSchluessel(mappeLesen(p));
+  liste('aufgaben').forEach(function (a) { if (a && a.projektId === pid) { a.projektId = null; merken('aufgaben', a); } });
+  verweiseUmhaengen('mappe', pid, null);
+  seitenVon(p).forEach(function (sx) { verweiseUmhaengen('seite', sx.id, null); });
+  mappeZettel(key).forEach(function (z) {
+    var n = zettelListe().length;
+    delete z.mappe; delete z.an; delete z.ax; delete z.ay;
+    z.x = 16 + (n % 4) * 200; z.y = 40 + (Math.floor(n / 4) % 3) * 160;
+    merken('zettel', z);
+  });
+  if (m) { entfernen('mappen', m.id); }
+  entfernen('projekte', pid);
+  mp.nz = null;
+  fensterZu();
+  if (mp.id === pid) { zumRegal(); } else { zeichne(); }
+  melde('„' + p.name + '“ gelöscht.');
 }
 function dokOrdnerOk(id) {
   var dm = mappeSatz(id);
@@ -6374,7 +6528,10 @@ function mappeOk(id) {
   var ziel = feld('fZiel').trim();
   if (ziel) { m.zielzustand = ziel.slice(0, 4000); } else { delete m.zielzustand; }
   /* 0.6.0: Projektmappen haben keinen Rücken mehr — ein früher gesetzter Rückentext bleibt unangetastet */
-  if (haken('fPlan')) { m.imPlan = true; } else { delete m.imPlan; }
+  /* 0.41.0: Auswahl statt Haken — imPlan = 12-Monats-Plan (wie bisher, auch für CLIE), planId = weiterer Plan */
+  var pl = feld('fPlanId');
+  delete m.imPlan; delete m.planId;
+  if (pl === PLAN_ID) { m.imPlan = true; } else if (pl && istWeitereSonder(pl)) { m.planId = pl; }
   var zid = feld('fZielId');
   if (zid && finde('ziele', zid)) { m.zielId = zid; } else { delete m.zielId; }
   var sid = feld('fSammlung');
@@ -6410,6 +6567,11 @@ function sonderMappeOk(id) {
   m.jahr = feld('fJahr').trim().slice(0, 12);
   var z = feld('fZiel').trim();
   if (z) { m.zielzustand = z.slice(0, 4000); } else { delete m.zielzustand; }
+  if (istWeitereSonder(id)) {
+    if (m.art === 'ziele') { m.kontext = feld('fKontext') === 'beruflich' ? 'beruflich' : 'privat'; }
+    var fa = feld('fFarbe');
+    if (farbeOk(fa)) { m.farbe = fa.toLowerCase(); } else { delete m.farbe; }
+  }
   merken('mappen', m);
   fensterZu();
   zeichne();
@@ -7158,7 +7320,7 @@ function terminLoeschen(id) {
 
 /* ---------- Dokumente ---------- */
 function dokumentTraeger(mid, anlegen) {
-  if (mid === PLAN_ID || mid === ZIELE_ID) { return anlegen ? sonderMappeZumAendern(mid) : sonderMappe(mid); }
+  if (istSonderId(mid)) { return anlegen ? sonderMappeZumAendern(mid) : sonderMappe(mid); }
   if (istDokId(mid)) { var dm = mappeSatz(mid); return (dm && dm.art === 'dokumente') ? dm : null; }
   var p = finde('projekte', String(mid).replace(/^mp-/, ''));
   if (!p) { return null; }
@@ -7392,13 +7554,17 @@ function onFallen(e) {
 }
 
 /* ---------- Ziele (DB.ziele — dieselben wie in CLIE) ---------- */
-function zielFenster(zid) {
+function zielFenster(zid, mid) {
   var z = zid ? finde('ziele', zid) : null;
-  fensterAuf('<h3>' + (z ? 'Ziel' : 'Neues privates Ziel') + '</h3>'
+  var jetztIn = z ? zielMappeVon(z) : (mid && istSonderId(mid) ? mid : ZIELE_ID);
+  fensterAuf('<h3>' + (z ? 'Ziel' : 'Neues Ziel') + '</h3>'
     + '<label for="fName">Ziel</label><input id="fName" type="text" maxlength="200" value="' + esc(z ? z.name : '') + '">'
     + '<label for="fDatum">Bis wann</label><input id="fDatum" type="date" value="' + esc(z && istDatum(z.zieltermin) ? z.zieltermin : '') + '">'
     + '<label for="fBereich">Lebensbereich</label>' + bereichAuswahl('fBereich', z ? (z.bereich || '') : '')
     + '<label for="fBesch">Beschreibung</label><textarea id="fBesch">' + esc(z ? (z.beschreibung || '') : '') + '</textarea>'
+    + '<label for="fZielMappe">In der Ziel-Mappe</label><select id="fZielMappe">' + (jetztIn ? '' : '<option value="" selected>– keiner –</option>') + alleZielMappen().map(function (m) {
+      return '<option value="' + esc(m.id) + '"' + (m.id === jetztIn ? ' selected' : '') + '>' + esc((m.name || 'Ziele') + (m.jahr ? ' ' + m.jahr : '')) + '</option>';
+    }).join('') + '</select>'
     + knopfreihe('zielOk(\'' + esc(zid || '') + '\')'));
 }
 function zielOk(zid) {
@@ -7410,8 +7576,11 @@ function zielOk(zid) {
   z.zieltermin = istDatum(feld('fDatum')) ? feld('fDatum') : '';
   z.beschreibung = feld('fBesch').trim().slice(0, 4000);
   bereichSchreiben(z, feld('fBereich'));
-  if (istArbeit(z.bereich)) { melde('Ein Ziel im Bereich Arbeit steht nicht bei den privaten Zielen.', 'warn'); }
+  /* 0.41.0: ein neues Ziel in einer beruflichen Ziel-Mappe ist beruflich */
+  var zm = feld('fZielMappe'), zms = zm && istSonderId(zm) ? sonderMappe(zm) : null;
+  if (!zid && zms && zms.kontext === 'beruflich') { z.kontext = 'beruflich'; }
   merken('ziele', z);
+  if (zm && istSonderId(zm)) { zielZuordnen(z.id, zm); }
   fensterZu();
   zeichne();
 }
