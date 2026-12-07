@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.39.0</title>
+<title>Mappen 0.39.1</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -814,7 +814,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.39.0';
+var APP_VERSION = '0.39.1';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -6852,24 +6852,35 @@ function dokumentOeffnen(mid, did) {
 /* ---------- 0.37.0: OneNote-Seiten in der Akte (wie das OneNote-Radar in CLIE) ----------
    Strg+V (oder Ziehen) mit einem Link in der offenen Mappe: Dialog „Aus OneNote“ — als Dokument, als Leit-Doc,
    auf den Aktendeckel. Gespeichert werden beide Formen: onenote: öffnet am Windows-PC die App, https den Browser. */
-var ON_URL = /(onenote:)?https?:\/\/[^\s"'<>)\]]+/i;
+var ON_URL = /(onenote:)?https?:\/\/[^\s"'<>]+/i;
+/* 0.39.1: Klammern gehören zum Link (wd=target(…)) — nur eine überzählige schließende am Ende (Text in Klammern) fällt weg */
+function onUrlPutzen(x) {
+  x = String(x || '').replace(/[.,;]+$/, '');
+  var zu = function (a, b) { return x.split(b).length > x.split(a).length; };
+  while ((/\)$/.test(x) && zu('(', ')')) || (/\]$/.test(x) && zu('[', ']'))) { x = x.slice(0, -1).replace(/[.,;]+$/, ''); }
+  return x;
+}
 var ON_ZEICHEN = '<span class="onz" aria-label="OneNote">N</span>';
 function istOneNoteLink(l) { var x = String(l || '').toLowerCase(); return /^onenote:/.test(x) || /\.one(#|%23|\||%7c|$)/.test(x) || /onenote\.aspx|wd=target/.test(x); }
 function istWindows() { try { return /Win/i.test(String(navigator.platform || '')) || /Windows/i.test(String(navigator.userAgent || '')); } catch (e) { return false; } }
+/* 0.39.1: Nur Desktop-Links (…/Abschnitt.one#Seite&section-id=…) taugen mit „onenote:“. Ein Web-Link
+   (…/_layouts/…Doc.aspx?sourcedoc=…&wd=target(…)) mit „onenote:“ davor kann die OneNote-App nicht öffnen. */
+function onAppTauglich(app) { return /^onenote:/i.test(String(app || '')) && !/\/_layouts\/|[?&](wd=target|sourcedoc=)/i.test(String(app)); }
 function zweiLinksOeffnen(app, web) {
-  if (app && /^onenote:/i.test(app) && (istWindows() || !linkOk(web))) { window.location.href = app; return; }
+  if (onAppTauglich(app) && (istWindows() || !linkOk(web))) { window.location.href = app; return; }
   linkOeffnen(linkOk(web) ? web : app);
 }
 function leitdocOeffnen(mid) { var m = dokumentTraeger(mid, false); if (m) { zweiLinksOeffnen(m.leitdocApp, m.leitdoc); } }
 function onAusText(text) {
   var t = String(text || ''), m = t.match(ON_URL);
   if (!m) { return null; }
-  var roh = m[0].replace(/[.,;]+$/, ''), app = '', web = '';
+  var roh = onUrlPutzen(m[0]), app = '', web = '';
   var one = /^onenote:/i.test(roh) || istOneNoteLink(roh);
-  if (/^onenote:/i.test(roh)) { app = roh; web = roh.replace(/^onenote:/i, ''); } else { web = roh; app = one ? 'onenote:' + roh : ''; }
-  /* eine zweite Form im selben Text (OneNote kopiert oft beide) */
+  if (/^onenote:/i.test(roh)) { app = roh; web = roh.replace(/^onenote:/i, ''); } else { web = roh; app = one && onAppTauglich('onenote:' + roh) ? 'onenote:' + roh : ''; }
+  /* eine zweite Form im selben Text (OneNote kopiert oft beide) — ein tauglicher Desktop-Link hat Vorrang */
   var alle = t.match(new RegExp(ON_URL.source, 'gi')) || [];
-  alle.forEach(function (x) { x = x.replace(/[.,;]+$/, ''); if (/^onenote:/i.test(x) && !app) { app = x; } if (!/^onenote:/i.test(x) && /^https:/i.test(x)) { web = x; } });
+  alle.forEach(function (x) { x = onUrlPutzen(x); if (/^onenote:/i.test(x) && onAppTauglich(x) && !onAppTauglich(app)) { app = x; } if (!/^onenote:/i.test(x) && /^https:/i.test(x)) { web = x; } });
+  if (app && !onAppTauglich(app)) { app = ''; }
   if (!/^https:\/\//i.test(web)) { return null; }
   var dec = function (x) { try { return decodeURIComponent(String(x).replace(/\+/g, ' ')).trim(); } catch (e) { return String(x).replace(/\+/g, ' ').trim(); } };
   var titel = '', abschnitt = '', quelle = app || web;
@@ -6988,8 +6999,14 @@ function onEinfuegen(e) {
   if (!e || !e.clipboardData || mp.fenster) { return; }
   var z = e.target, tag = z && z.tagName ? String(z.tagName).toUpperCase() : '';
   if (tag === 'INPUT' || tag === 'TEXTAREA' || (z && z.isContentEditable)) { return; }
-  var txt = '';
+  var txt = '', html = '';
   try { txt = e.clipboardData.getData('text/plain') || ''; } catch (x) { txt = ''; }
+  /* 0.39.1: „Link zu Seite kopieren“ legt den Desktop-Link (onenote:) nur in den formatierten Teil */
+  try { html = e.clipboardData.getData('text/html') || ''; } catch (x) { html = ''; }
+  var hrefs = (String(html).match(/href\s*=\s*["']onenote:[^"']+["']/gi) || []).map(function (h) {
+    return h.replace(/^href\s*=\s*["']/i, '').replace(/["']$/, '').replace(/&amp;/g, '&');
+  });
+  if (hrefs.length) { txt = txt + '\n' + hrefs.join('\n'); }
   if (!ON_URL.test(txt)) { return; }
   if (mp.lade === 'arbeit' && afSichtbar()) { if (e.preventDefault) { e.preventDefault(); } afFangen(txt); return; }
   if (!linkZielMappe()) { return; }

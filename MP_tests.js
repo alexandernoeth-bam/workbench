@@ -3052,7 +3052,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const d = S0.onAusText(app);
     pruefe(d && d.titel === 'Konzept Musterkanzlei 2.0' && d.abschnitt === 'Testdaten' && d.app === app && d.web === web && d.onenote, 'Link: Titel und Abschnitt erkannt, beide Formen');
     const wd = S0.onAusText('https://firma.sharepoint.com/sites/QS/_layouts/OneNote.aspx?id=%2Fsites%2FQS&wd=target%28Meetings.one%7C1A2B%2FMeeting%2028.11.%20Datenschutz%7C3C4D%2F%29');
-    pruefe(wd && wd.abschnitt === 'Meetings' && wd.titel === 'Meeting 28.11. Datenschutz' && /^onenote:https:/.test(wd.app), 'Web-Link mit wd=target(…): Abschnitt und Titel, onenote:-Form ergänzt');
+    pruefe(wd && wd.abschnitt === 'Meetings' && wd.titel === 'Meeting 28.11. Datenschutz' && wd.app === '', 'Web-Link mit wd=target(…): Abschnitt und Titel, keine onenote:-Form (seit 0.39.1, die App kann sie nicht öffnen)');
     const both = S0.onAusText('Konzept\n' + app + '\n' + web);
     pruefe(both.app === app && both.web === web, 'OneNote kopiert beide Formen: beide übernommen');
     pruefe(!S0.onAusText('kein Link hier'), 'ohne Link: nichts');
@@ -3263,7 +3263,43 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     h = S.heuteHtml();
     pruefe(/<small class="kal" title="BMA365 Bamberg Baskets Saisonplan 26\/27 \(BBL &amp; EuroCup\)">/.test(h), 'Kalendername als „kal“ mit vollem Namen im Tooltip');
     pruefe(/\.tz small\.kal\{max-width:25%;overflow:hidden;text-overflow:ellipsis/.test(QUELLE), 'Kalendername höchstens ¼ der Zeile, mit „…“');
-    pruefe(/<title>Mappen 0\.39\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.39\.0'/.test(SKRIPT), 'Fassung 0.39.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n66. OneNote: kein „onenote:“ vor einem Web-Link (0.39.1)');
+  {
+    /* Fehlerart: einem Web-Link (…/_layouts/Doc.aspx?sourcedoc=…&wd=target(…)) wird „onenote:“ vorangestellt —
+       die OneNote-App meldet „Speicherort nicht öffnen“; der echte Desktop-Link aus dem formatierten Teil der
+       Zwischenablage geht verloren. */
+    const b = bestand();
+    const sb = mitBestand(b), S = sb.S;
+    const web = 'https://firma-my.sharepoint.com/personal/a_b/_layouts/Doc.aspx?sourcedoc={04CF53FF-4C5C}&wd=target(%E2%9C%8F%EF%B8%8F%20Arbeitsfl%C3%A4che.one%7CC435%2FMinimaler%20Testdatenbestand%20-%20Startup%7C4A24%2F)&wdpartid={8AC4}{1}&end';
+    const app = 'onenote:https://firma-my.sharepoint.com/personal/a_b/Documents/Notizb%C3%BCcher/QS/%E2%9C%8F%EF%B8%8F%20Arbeitsfl%C3%A4che.one#Minimaler%20Testdatenbestand%20-%20Startup&section-id={C435}&page-id={4A24}&end';
+    pruefe(!S.onAppTauglich('onenote:' + web) && S.onAppTauglich(app) && !S.onAppTauglich(''), 'onAppTauglich: Desktop-Link ja, onenote:+Doc.aspx nein');
+    const d1 = S.onAusText(web);
+    pruefe(d1 && d1.app === '' && d1.web === web && d1.onenote, 'nur Web-Link: keine onenote:-Form erfunden');
+    pruefe(S.onUrlPutzen('https://x.sharepoint.com/a?wd=target(A.one|B/)&end') === 'https://x.sharepoint.com/a?wd=target(A.one|B/)&end' && S.onUrlPutzen('https://x.sharepoint.com/a).') === 'https://x.sharepoint.com/a', 'Klammern: wd=target(…) bleibt ganz, überzählige „)“ am Ende fällt weg');
+    const d2 = S.onAusText(web + '\n' + app);
+    pruefe(d2 && d2.app === app && d2.titel === 'Minimaler Testdatenbestand - Startup', 'beide Links: der Desktop-Link wird genommen, Titel daraus');
+    const d3 = S.onAusText('onenote:' + web + '\n' + app);
+    pruefe(d3 && d3.app === app, 'untaugliche onenote:-Form wird durch die taugliche ersetzt');
+    /* Öffnen: gespeicherte untaugliche Form wird übergangen (Bestand bleibt unverändert) */
+    let geoeffnet = '';
+    S.window.open = (u) => { geoeffnet = u; };
+    S.location.href = '';
+    S.zweiLinksOeffnen('onenote:' + web, web);
+    pruefe(geoeffnet === web && S.location.href === '', 'altes Dokument mit onenote:+Doc.aspx öffnet den Web-Link');
+    /* Einfügen: der Desktop-Link steckt nur im HTML-Teil */
+    S.mappeOeffnen('p-pv');
+    if (S.linkZielMappe()) {
+      const html = '<a href="' + app.replace(/&/g, '&amp;') + '">Minimaler Testdatenbestand - Startup</a> (<a href="' + web.replace(/&/g, '&amp;') + '">Webansicht</a>)';
+      S.onEinfuegen({ clipboardData: { getData: t => (t === 'text/html' ? html : web) }, target: { tagName: 'BODY' }, preventDefault() {} });
+      pruefe(S.mp.on && S.mp.on.app === app && S.mp.on.web === web, 'Strg+V: Desktop-Link aus dem formatierten Teil (&amp; aufgelöst)');
+      S.fensterZu();
+    } else {
+      pruefe(/getData\('text\/html'\)/.test(SKRIPT) && /&amp;\/g, '&'/.test(SKRIPT), 'Strg+V liest auch den formatierten Teil');
+    }
+    pruefe(/<title>Mappen 0\.39\.1<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.39\.1'/.test(SKRIPT), 'Fassung 0.39.1 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
