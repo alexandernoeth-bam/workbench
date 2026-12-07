@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.39.1</title>
+<title>Mappen 0.40.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -540,6 +540,43 @@ section.heute.zziel,section.todo.zziel{outline:4px solid #fff59d;outline-offset:
 .tz .tdsym{flex:0 0 18px;width:18px;height:18px;color:var(--tinte)}
 .tz small.bis{color:var(--tinte);font-weight:400}
 .tz small.kal{max-width:25%;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+/* 0.40.0: mehrere Notizen je Mappe */
+.nzneu{margin:0 0 12px}
+.nzkopf{display:flex;align-items:center;gap:10px;margin:4px 0 10px}
+.nzraster{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px 14px}
+.nzk{position:relative}
+.nzblatt{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;width:100%;height:150px;text-align:left;cursor:pointer;background:#fff;border:1px solid #d6cdbb;box-shadow:0 2px 4px rgba(0,0,0,.18);padding:8px 9px 0;overflow:hidden;
+  background-image:linear-gradient(#e3eaf3 1px,transparent 1px);background-size:100% 13px;background-position:0 24px;font:inherit;color:inherit}
+.nzbt{display:block;font:700 10.5px Georgia,serif;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nzbh{display:block;font:9.5px "Segoe Print","Bradley Hand","Noteworthy",Georgia,serif;color:#1f3a5f;line-height:13px}
+.nzbh i{color:var(--leise)}
+.nzunt{display:flex;align-items:center;gap:4px;margin-top:5px}
+.nzunt b.st::before{content:"★ ";color:#c48a00}
+.nzunt b{flex:1;font-weight:400;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nzunt small{font-size:11px;color:var(--leise);white-space:nowrap}
+.nzgriff{color:#b0a490;cursor:grab;font-size:15px;touch-action:none;user-select:none;width:12px;display:inline-block}
+.nzwkz{position:absolute;top:6px;right:6px;display:flex;gap:3px;opacity:0;transition:opacity .15s}
+.nzk:hover .nzwkz,.nzk:focus-within .nzwkz{opacity:1}
+@media (hover:none){.nzwkz{opacity:1}}
+.nzk-b{border:1px solid #cbbfa8;border-radius:4px;min-width:22px;height:21px;display:inline-flex;align-items:center;justify-content:center;font-size:11.5px;background:#fff;cursor:pointer;padding:0 3px;color:var(--tinte)}
+.nzk-b.stern.an{color:#c48a00;border-color:#e0c26a}
+.nzk-b.rot{color:#b71c1c}
+.nzk.zieht .nzblatt{transform:rotate(-3deg);box-shadow:0 10px 18px rgba(0,0,0,.35);border-color:#1f565f}
+.nzk.ziel .nzblatt,.nzz.ziel{outline:2px dashed #1f565f;outline-offset:3px}
+.nzz{display:flex;align-items:center;gap:8px;border-bottom:1px solid #eee6d6;padding:6px 0}
+.nzz.zieht{opacity:.5}
+.nzic{width:18px;height:22px;background:#fff59d;border:1px solid #c9b54a;border-radius:2px;font:700 8px "Segoe UI",sans-serif;color:#6d5d10;display:flex;align-items:flex-end;justify-content:center;padding-bottom:1px;box-sizing:border-box;flex:0 0 auto}
+.nzt{flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;cursor:pointer;font:inherit;color:inherit}
+.nzt b{font-weight:400;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nzt span{font-size:11.5px;color:var(--leise);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nzleiste{display:flex;align-items:center;gap:6px;border-bottom:2px solid var(--tinte);padding-bottom:6px;margin-bottom:8px}
+.nzzur{background:none;border:0;padding:0;font:600 13px "Segoe UI",sans-serif;color:#1f565f;text-decoration:underline;cursor:pointer}
+.nzbl{padding:1px 9px;margin:0}.nzbl.aus{visibility:hidden}
+.nzpos{font-size:12.5px;color:var(--leise)}
+.nztitelz{display:flex;align-items:center;gap:10px}
+.nztitel{margin:2px 0;flex:1;font:700 20px Georgia,serif}
+.nzwkz2{display:flex;gap:4px}
+.verweis.nzstern{margin-top:6px}
 .tz small.frist{color:var(--tinte);font-weight:400}.tz small.frist.ue{color:var(--rot);font-weight:700}
 .tz.tdgeplant{color:var(--leise)}.tz.tdgeplant .tdsym{color:var(--leise)}
 .dlfrage{display:flex;align-items:center;gap:8px;margin:8px 12px 2px;border:1.5px dashed #1f565f;border-radius:4px;padding:6px 10px;font:13.5px "Segoe UI",sans-serif;color:#1f3a5f}
@@ -814,7 +851,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.39.1';
+var APP_VERSION = '0.40.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -2576,7 +2613,15 @@ function seiteVerweisHtml(p, m) {
   var erste = t ? seiteLesbar(t.split('\n')[0]).slice(0, 80) : 'Noch leer';
   var unter = t ? (t.split('\n').length + ' Zeilen · auch in CLIE (Memo Pad)') : 'Dieselbe Seite wie in CLIE (Memo Pad)';
   if (alt) { unter += ' · ' + alt + (alt === 1 ? ' Zettel' : ' Zettel'); }
-  return '<button type="button" class="verweis" onclick="reiterWahl(\'notizen\')"><span class="ord"></span><span><b>' + esc(erste) + '</b><small>' + esc(unter) + '</small></span><span class="pf">Notizen ›</span></button>';
+  /* 0.40.0: mehrere Notizen — Anzahl, und Schlüsselnotizen ★ einzeln darunter */
+  var weitere = seitenWeitere(m);
+  if (weitere.length) { unter += ' · ' + (weitere.length + 1) + ' Notizen'; }
+  var stern = (m && m.ersteSchluessel ? [seiteErste(p)] : []).concat(weitere.filter(function (s) { return s.schluessel; }));
+  return '<button type="button" class="verweis" onclick="reiterWahl(\'notizen\')"><span class="ord"></span><span><b>' + esc(erste) + '</b><small>' + esc(unter) + '</small></span><span class="pf">Notizen ›</span></button>'
+    + stern.map(function (s) {
+      var z = String(s.text || '').split('\n').map(seiteLesbar).filter(function (x) { return x.trim(); })[0] || 'noch leer';
+      return '<button type="button" class="verweis nzstern" onclick="seiteOeffnen(\'' + esc(s.id) + '\')"><span class="ord"></span><span><b>★ ' + esc(seiteTitel(s)) + '</b><small>' + esc(z.slice(0, 80)) + '</small></span><span class="pf">öffnen ›</span></button>';
+    }).join('');
 }
 /* Eine Zeile ohne Markdown-Zeichen — für Vorschauen (Deckblatt) */
 function seiteLesbar(t) {
@@ -2665,6 +2710,19 @@ function mdHtml(text, art, id, ab) {
 function mdHaken(art, id, nr) {
   /* während genau dieser Text im Editor offen ist: dort ändern (0.34.0: Abhaken nur beim Lesen) */
   if (schreibtGerade(art, id)) { return; }
+  /* 0.40.0: Notizen einer Mappe (auch neben dem Aufgaben-Dialog) */
+  if (art === 'seite' || art === 'afseite') {
+    if (schreibtGerade('seite', id)) { return; }
+    var xs = seiteSuchen(id);
+    if (!xs) { return; }
+    var zs = seiteTextVon(xs).split('\n'), vs = (nr >= 0 && nr < zs.length) ? zs[nr].match(/^(\s*)\[([ xX-]?)\]/) : null;
+    if (!vs) { return; }
+    zs[nr] = vs[1] + (/[xX-]/.test(vs[2]) ? '[]' : '[x]') + zs[nr].slice(vs[0].length);
+    seiteTextSetzen(xs, zs.join('\n'));
+    zeichne();
+    if (art === 'afseite' && vwZustand() && mp.fenster) { aufgabeNeuZeichnen(); }
+    return;
+  }
   var satz = art === 'projekt' ? finde('projekte', id) : finde('gedanken', id);
   var feldName = art === 'projekt' ? 'flaeche' : 'text';
   if (!satz) { return; }
@@ -2678,22 +2736,282 @@ function mdHaken(art, id, nr) {
   /* 0.32.0: abgehakt in der Notiz neben dem Aufgaben-Dialog */
   if (art === 'afnotiz' && vwZustand() && mp.fenster) { aufgabeNeuZeichnen(); }
 }
+/* 0.40.0: Übersicht aller Notizen der Mappe — oder eine offene Notiz */
 function seiteHtml(p) {
-  var m = mappeLesen(p), offen = !istArchiviert(p);
-  var h = '<div class="lbl" style="margin-top:0">Notizen · ' + esc(p.name) + '</div>' + schreibFeldHtml('projekt', p.id, seiteText(p), offen, '');
-  if (offen) {
-    h += '<div class="knopfreihe">'
-      + '<button type="button" class="knopf" onclick="kopierenFenster(\'projekt\',\'' + esc(p.id) + '\')">Kopieren …</button>'
-      + '<button type="button" class="knopf" onclick="gdocFenster(\'' + esc(p.id) + '\')">+ Notiz als Google Doc</button></div>';
-  }
-  h += notizenHtml(m, p.id);
-  return h + '<p class="hinweis">Das ist dieselbe Seite wie die Projektseite in CLIE (Memo Pad).' + spiegelVerweisHtml('projekt', p.id) + '</p>';
+  var sid = nzOffen(p);
+  return sid ? nzSeiteHtml(p, sid) : nzUebersichtHtml(p);
 }
 function seiteAnhaengen(p, text) {
   if (!p || !text) { return; }
   var alt = seiteText(p).replace(/\s+$/, '');
   p.flaeche = (alt ? alt + '\n\n' : '') + kurzDatum(isoDatum()) + ': ' + text;
   merken('projekte', p);
+}
+/* ---------- Mehrere Notizen je Mappe (0.40.0) ----------
+   Die erste Notiz ist die bisherige Seite (Projekt-Feld „flaeche“ — dieselbe wie in CLIE). Weitere Notizen
+   liegen nur in Mappen, im Mappen-Satz unter „seiten“: [{id, titel, text, angelegt, geaendert, schluessel}].
+   Titel und ★ der ersten stehen ebenfalls im Mappen-Satz (ersteTitel, ersteSchluessel). */
+var ERSTE_SEITE = 'erste-';
+var NZZ = null;
+function seitenWeitere(m) { return m && Array.isArray(m.seiten) ? m.seiten.filter(function (s) { return s && s.id; }) : []; }
+function seiteErste(p) {
+  var m = mappeLesen(p);
+  return { id: ERSTE_SEITE + p.id, erste: true, titel: String(m.ersteTitel || '').trim() || 'Notizen', text: seiteText(p), geaendert: 0, schluessel: !!m.ersteSchluessel };
+}
+function seitenVon(p) { return [seiteErste(p)].concat(seitenWeitere(mappeLesen(p))); }
+function seiteSuchen(sid) {
+  sid = String(sid || '');
+  if (sid.indexOf(ERSTE_SEITE) === 0) {
+    var p0 = finde('projekte', sid.slice(ERSTE_SEITE.length));
+    return p0 ? { p: p0, m: mappeLesen(p0), s: seiteErste(p0), erste: true } : null;
+  }
+  var gef = null;
+  liste('mappen').some(function (m) {
+    var s = seitenWeitere(m).filter(function (x) { return x.id === sid; })[0];
+    if (!s) { return false; }
+    var p = finde('projekte', m.projektId);
+    if (p) { gef = { p: p, m: m, s: s, erste: false }; }
+    return true;
+  });
+  return gef;
+}
+function seiteTitel(s) { return String((s && s.titel) || '').trim() || '(ohne Titel)'; }
+function seiteTextVon(x) { return x.erste ? seiteText(x.p) : String(x.s.text || ''); }
+function seiteTextSetzen(x, text) {
+  if (x.erste) { x.p.flaeche = text; merken('projekte', x.p); return; }
+  x.s.text = text; x.s.geaendert = jetzt(); merken('mappen', x.m);
+}
+function seiteDatum(s) { return s.erste ? 'auch in CLIE' : (Number(s.geaendert) ? kurzDatum(isoDatum(new Date(Number(s.geaendert)))) : ''); }
+/* Aufgaben, die auf eine Notiz zeigen */
+function seiteAufgaben(sid) {
+  return liste('aufgaben').filter(function (a) { return a && a.id && verweiseVon(a).some(function (v) { return v.art === 'seite' && v.id === sid; }); });
+}
+/* Verweise in Aufgaben umhängen (neu = {art, id}) oder entfernen (neu = null) */
+function verweiseUmhaengen(art, id, neu) {
+  liste('aufgaben').forEach(function (a) {
+    if (!a || !Array.isArray(a.verweise)) { return; }
+    var ge = false, l = [];
+    a.verweise.forEach(function (v) {
+      if (v && v.art === art && v.id === id) { ge = true; if (neu) { l.push({ art: neu.art, id: neu.id }); } } else { l.push(v); }
+    });
+    if (ge) { a.verweise = l; merken('aufgaben', a); }
+  });
+}
+/* Welche Notiz offen ist (sonst: Übersicht). Schreibt man gerade in einer, ist es die. */
+function nzOffen(p) {
+  if (SCHREIBT && SCHREIBT.art === 'projekt' && SCHREIBT.id === p.id) { return ERSTE_SEITE + p.id; }
+  if (SCHREIBT && SCHREIBT.art === 'seite') { var xs = seiteSuchen(SCHREIBT.id); if (xs && xs.p.id === p.id) { return SCHREIBT.id; } }
+  /* nur eine Notiz: die gleich aufschlagen (wie bisher) */
+  if (!seitenWeitere(mappeLesen(p)).length) { return ERSTE_SEITE + p.id; }
+  if (!mp.nz || mp.nz.mid !== p.id || !mp.nz.sid) { return ''; }
+  var x = seiteSuchen(mp.nz.sid);
+  return x && x.p.id === p.id ? mp.nz.sid : '';
+}
+function nzAuf(pid, sid) { mp.nz = { mid: pid, sid: sid }; zeichne(); }
+function nzZu() { mp.nz = null; zeichne(); }
+function seiteOeffnen(sid) {
+  var x = seiteSuchen(sid);
+  if (!x) { return; }
+  mappeOeffnen(x.p.id, 'notizen');
+  nzAuf(x.p.id, sid);
+}
+function nzAnsicht() { return pultLesen().nzAnsicht === 'liste' ? 'liste' : 'vorschau'; }
+function nzAnsichtWahl(a) { var v = pultLesen(); v.nzAnsicht = a === 'liste' ? 'liste' : 'vorschau'; pultSchreiben(v); zeichne(); }
+function nzWkzHtml(p, s) {
+  var sid = esc(s.id), k = function (was, zeichen, titel, extra) { return '<button type="button" class="nzk-b' + (extra || '') + '" onclick="event.stopPropagation();' + was + '(\'' + sid + '\')" title="' + titel + '" aria-label="' + titel + '">' + zeichen + '</button>'; };
+  return k('nzStern', '★', s.schluessel ? 'Schlüsselnotiz — zurücknehmen' : 'als Schlüsselnotiz markieren', ' stern' + (s.schluessel ? ' an' : ''))
+    + k('nzUmbenennenFenster', '✎', 'umbenennen')
+    + (s.erste ? '' : k('nzVerschiebenFenster', '↗', 'verschieben nach …') + k('nzLoeschFrage', '🗑', 'löschen …', ' rot'));
+}
+function nzGriffHtml(p, s, offen) {
+  return offen && !s.erste ? '<span class="nzgriff" onpointerdown="nzGreifen(event,\'' + esc(p.id) + '\',\'' + esc(s.id) + '\')" title="ziehen zum Umsortieren">⠿</span>' : '<span class="nzgriff leer"></span>';
+}
+function nzKarteHtml(p, s, offen) {
+  var zeilen = String(s.text || '').split('\n').map(seiteLesbar).filter(function (z) { return z.trim(); }).slice(0, 9);
+  return '<div class="nzk" data-nz="' + esc(s.id) + '"' + (s.erste ? ' data-erste="1"' : '') + '>'
+    + '<button type="button" class="nzblatt" onclick="nzAuf(\'' + esc(p.id) + '\',\'' + esc(s.id) + '\')"><span class="nzbt">' + esc(seiteTitel(s)) + '</span>'
+    + '<span class="nzbh">' + (zeilen.length ? zeilen.map(esc).join('<br>') : '<i>noch leer</i>') + '</span></button>'
+    + (offen ? '<div class="nzwkz">' + nzWkzHtml(p, s) + '</div>' : '')
+    + '<div class="nzunt">' + nzGriffHtml(p, s, offen) + '<b' + (s.schluessel ? ' class="st"' : '') + '>' + esc(seiteTitel(s)) + '</b><small>' + esc(seiteDatum(s)) + '</small></div></div>';
+}
+function nzZeileHtml(p, s, offen) {
+  var erste = String(s.text || '').split('\n').map(seiteLesbar).filter(function (z) { return z.trim(); })[0] || 'noch leer';
+  return '<div class="nzz" data-nz="' + esc(s.id) + '"' + (s.erste ? ' data-erste="1"' : '') + '>' + nzGriffHtml(p, s, offen) + '<span class="nzic">MD</span>'
+    + '<button type="button" class="nzt" onclick="nzAuf(\'' + esc(p.id) + '\',\'' + esc(s.id) + '\')"><b>' + esc(seiteTitel(s)) + '</b><span>' + esc(seiteDatum(s)) + ' · ' + esc(erste.slice(0, 70)) + '</span></button>'
+    + (offen ? nzWkzHtml(p, s) : (s.schluessel ? '<span class="nzk-b stern an">★</span>' : '')) + '</div>';
+}
+function nzUebersichtHtml(p) {
+  var m = mappeLesen(p), offen = !istArchiviert(p), l = seitenVon(p), ans = nzAnsicht();
+  var h = '<div class="lbl" style="margin-top:0">Notizen · ' + esc(p.name) + '</div>';
+  if (offen) { h += '<button type="button" class="knopf voll nzneu" onclick="nzNeuFenster(\'' + esc(p.id) + '\')">+ Notiz</button>'; }
+  h += '<div class="nzkopf"><span class="lbl" style="margin:0">Notizen · ' + l.length + '</span><span class="umsch">'
+    + '<button type="button"' + (ans === 'liste' ? ' class="an"' : '') + ' onclick="nzAnsichtWahl(\'liste\')">Liste</button>'
+    + '<button type="button"' + (ans === 'liste' ? '' : ' class="an"') + ' onclick="nzAnsichtWahl(\'vorschau\')">Vorschau</button></span></div>';
+  h += ans === 'liste'
+    ? '<div class="nzliste">' + l.map(function (s) { return nzZeileHtml(p, s, offen); }).join('') + '</div>'
+    : '<div class="nzraster">' + l.map(function (s) { return nzKarteHtml(p, s, offen); }).join('') + '</div>';
+  h += notizenHtml(m, p.id);
+  return h + '<p class="hinweis">Die erste Notiz ist dieselbe Seite wie die Projektseite in CLIE (Memo Pad); weitere Notizen gibt es nur in Mappen.' + spiegelVerweisHtml('projekt', p.id) + '</p>';
+}
+function nzSeiteHtml(p, sid) {
+  var x = seiteSuchen(sid), offen = !istArchiviert(p), l = seitenVon(p);
+  var i = l.map(function (s) { return s.id; }).indexOf(sid), vor = l[i - 1], nach = l[i + 1];
+  var bl = function (s, z) { return s ? '<button type="button" class="knopf nzbl" onclick="nzAuf(\'' + esc(p.id) + '\',\'' + esc(s.id) + '\')">' + z + '</button>' : '<span class="knopf nzbl aus">' + z + '</span>'; };
+  var auf = seiteAufgaben(sid);
+  var h = (l.length > 1
+    ? '<div class="nzleiste"><button type="button" class="nzzur" onclick="nzZu()">‹ Alle Notizen</button><span class="luecke"></span>'
+      + bl(vor, '‹') + '<span class="nzpos">' + (i + 1) + ' / ' + l.length + '</span>' + bl(nach, '›') + '</div>'
+    : '<div class="nzleiste"><span class="lbl" style="margin:0">Notizen · ' + esc(p.name) + '</span><span class="luecke"></span>'
+      + (offen ? '<button type="button" class="knopf nzbl" onclick="nzNeuFenster(\'' + esc(p.id) + '\')">+ Notiz</button>' : '') + '</div>')
+    + '<div class="nztitelz"><h3 class="nztitel">' + esc(seiteTitel(x.s)) + '</h3>' + (offen ? '<span class="nzwkz2">' + nzWkzHtml(p, x.s) + '</span>' : '') + '</div>'
+    + '<div class="meta">' + (x.erste ? 'auch in CLIE (Memo Pad)' + spiegelVerweisHtml('projekt', p.id)
+      : (Number(x.s.geaendert) ? 'zuletzt geändert ' + esc(wannText(Number(x.s.geaendert))) : 'nur in Mappen') + spiegelVerweisHtml('seite', sid))
+    + (auf.length ? ' · 📎 an ' + (auf.length === 1 ? 'Aufgabe „' + esc(auf[0].titel || '') + '“' : auf.length + ' Aufgaben') : '') + '</div>';
+  h += schreibFeldHtml(x.erste ? 'projekt' : 'seite', x.erste ? p.id : sid, seiteTextVon(x), offen, '');
+  if (offen && x.erste) {
+    h += '<div class="knopfreihe">'
+      + '<button type="button" class="knopf" onclick="kopierenFenster(\'projekt\',\'' + esc(p.id) + '\')">Kopieren …</button>'
+      + '<button type="button" class="knopf" onclick="gdocFenster(\'' + esc(p.id) + '\')">+ Notiz als Google Doc</button></div>';
+  }
+  if (x.erste && l.length === 1) {
+    h += notizenHtml(mappeLesen(p), p.id) + '<p class="hinweis">Das ist dieselbe Seite wie die Projektseite in CLIE (Memo Pad).' + spiegelVerweisHtml('projekt', p.id) + '</p>';
+  }
+  return h;
+}
+function nzNeuFenster(pid) {
+  var p = finde('projekte', pid);
+  if (!p || istArchiviert(p)) { return; }
+  fensterAuf('<h3>Neue Notiz</h3><label for="fNzTitel">Titel</label><input id="fNzTitel" type="text" maxlength="200" placeholder="z. B. Fragen an den Elektriker">'
+    + '<p class="hinweis">Die Notiz liegt in „' + esc(p.name) + '“ — nur in Mappen, nicht in CLIE.</p>' + knopfreihe('nzNeuOk(\'' + esc(pid) + '\')'));
+}
+function nzNeuOk(pid) {
+  var p = finde('projekte', pid), e = document.getElementById('fNzTitel');
+  if (!p) { fensterZu(); return; }
+  if (SCHREIBT) { schreibenEnde(true); }
+  var m = mappeZumAendern(p);
+  if (!Array.isArray(m.seiten)) { m.seiten = []; }
+  var titel = String(e && typeof e.value === 'string' ? e.value : '').trim().slice(0, 200) || ('Notiz ' + (seitenWeitere(m).length + 2));
+  var s = { id: 'sn-' + neueKennung(), titel: titel, text: '', angelegt: jetzt(), geaendert: jetzt() };
+  m.seiten.push(s);
+  merken('mappen', m);
+  fensterZu();
+  mp.nz = { mid: pid, sid: s.id };
+  schreibenAn('seite', s.id);
+}
+function nzUmbenennenFenster(sid) {
+  var x = seiteSuchen(sid);
+  if (!x) { return; }
+  fensterAuf('<h3>Notiz umbenennen</h3><label for="fNzTitel">Titel</label><input id="fNzTitel" type="text" maxlength="200" value="' + esc(x.erste ? (mappeLesen(x.p).ersteTitel || '') : (x.s.titel || '')) + '" placeholder="' + (x.erste ? 'Notizen' : 'Titel') + '">'
+    + (x.erste ? '<p class="hinweis">Der Titel gilt nur in Mappen; in CLIE bleibt es die Projektseite.</p>' : '') + knopfreihe('nzUmbenennenOk(\'' + esc(sid) + '\')'));
+}
+function nzUmbenennenOk(sid) {
+  var x = seiteSuchen(sid), e = document.getElementById('fNzTitel');
+  if (!x) { fensterZu(); return; }
+  var t = String(e && typeof e.value === 'string' ? e.value : '').trim().slice(0, 200);
+  if (x.erste) { var m = mappeZumAendern(x.p); m.ersteTitel = t; merken('mappen', m); }
+  else { x.s.titel = t; x.s.geaendert = jetzt(); merken('mappen', x.m); }
+  fensterZu();
+  zeichne();
+}
+function nzStern(sid) {
+  var x = seiteSuchen(sid);
+  if (!x) { return; }
+  if (x.erste) { var m = mappeZumAendern(x.p); m.ersteSchluessel = !m.ersteSchluessel; merken('mappen', m); }
+  else { x.s.schluessel = !x.s.schluessel; merken('mappen', x.m); }
+  zeichne();
+}
+function nzLoeschFrage(sid) {
+  var x = seiteSuchen(sid);
+  if (!x || x.erste) { return; }
+  var n = seiteAufgaben(sid).length;
+  fensterAuf('<h3>Notiz löschen?</h3><p class="hinweis">„' + esc(seiteTitel(x.s)) + '“ wird gelöscht.'
+    + (n ? ' ' + (n === 1 ? '1 Aufgabe verweist' : n + ' Aufgaben verweisen') + ' darauf, der Verweis fällt weg.' : '') + '</p>'
+    + '<div class="knopfreihe"><button type="button" class="knopf rot" onclick="nzLoeschen(\'' + esc(sid) + '\')">Löschen</button><button type="button" class="knopf" onclick="fensterZu()">Abbrechen</button></div>');
+}
+/* aus dem Mappen-Satz nehmen (Löschen und Verschieben) */
+function nzHerausnehmen(x) {
+  if (SCHREIBT && SCHREIBT.art === 'seite' && SCHREIBT.id === x.s.id) { SCHREIBT = null; }
+  var i = x.m.seiten.indexOf(x.s);
+  if (i >= 0) { x.m.seiten.splice(i, 1); }
+  merken('mappen', x.m);
+  if (mp.nz && mp.nz.sid === x.s.id) { mp.nz.sid = ''; }
+}
+function nzLoeschen(sid) {
+  var x = seiteSuchen(sid);
+  if (!x || x.erste) { fensterZu(); return; }
+  nzHerausnehmen(x);
+  verweiseUmhaengen('seite', sid, null);
+  fensterZu();
+  melde('„' + seiteTitel(x.s) + '“ gelöscht.');
+  zeichne();
+}
+function nzVerschiebenFenster(sid) {
+  var x = seiteSuchen(sid);
+  if (!x || x.erste) { return; }
+  var l = aktiveMappen().filter(function (q) { return q.id !== x.p.id; }).sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || ''), 'de'); });
+  fensterAuf('<h3>Notiz verschieben</h3><p class="hinweis">„' + esc(seiteTitel(x.s)) + '“ geht nach …</p><div class="wahlliste">'
+    + '<button type="button" onclick="nzVerschieben(\'' + esc(sid) + '\',\'\')"><span>📝 Notizblock (freie Notiz, auch in CLIE)</span><span>›</span></button>'
+    + l.map(function (q) { return '<button type="button" onclick="nzVerschieben(\'' + esc(sid) + '\',\'' + esc(q.id) + '\')"><span>📁 ' + esc(q.name) + '</span><span>›</span></button>'; }).join('')
+    + '</div><div class="knopfreihe"><button type="button" class="knopf" onclick="fensterZu()">Abbrechen</button></div>');
+}
+function nzVerschieben(sid, pid) {
+  var x = seiteSuchen(sid);
+  if (!x || x.erste) { fensterZu(); return; }
+  if (pid) {
+    var q = finde('projekte', pid);
+    if (!q || q.id === x.p.id) { fensterZu(); return; }
+    nzHerausnehmen(x);
+    var mz = mappeZumAendern(q);
+    if (!Array.isArray(mz.seiten)) { mz.seiten = []; }
+    mz.seiten.push(x.s);
+    merken('mappen', mz);
+    melde('„' + seiteTitel(x.s) + '“ liegt jetzt in „' + q.name + '“.');
+  } else {
+    nzHerausnehmen(x);
+    var g = { id: neueKennung(), titel: String(x.s.titel || '').trim(), text: String(x.s.text || ''), kontext: istBeruflich(x.p) ? 'beruflich' : 'privat', ordnung: naechsteOrdnung() };
+    bereichSchreiben(g, projektBereich(x.p) || '');
+    merken('gedanken', g);
+    verweiseUmhaengen('seite', sid, { art: 'notiz', id: g.id });
+    melde('„' + seiteTitel(x.s) + '“ liegt jetzt im Notizblock.');
+  }
+  fensterZu();
+  zeichne();
+}
+/* Reihenfolge per Ziehen am ⠿ (Zeiger-Ereignisse, damit es auch auf dem iPad geht). Die erste bleibt vorn. */
+function nzGreifen(ev, pid, sid) {
+  if (!ev || (ev.button && ev.button !== 0)) { return; }
+  if (ev.preventDefault) { ev.preventDefault(); }
+  NZZ = { pid: pid, sid: sid, ziel: '' };
+  document.addEventListener('pointermove', nzZiehen);
+  document.addEventListener('pointerup', nzLoslassen);
+  var e = document.querySelector ? document.querySelector('[data-nz="' + sid + '"]') : null;
+  if (e && e.classList) { e.classList.add('zieht'); }
+}
+function nzZiehen(ev) {
+  if (!NZZ || !ev) { return; }
+  var unter = document.elementFromPoint ? document.elementFromPoint(ev.clientX, ev.clientY) : null;
+  var k = unter && unter.closest ? unter.closest('[data-nz]') : null;
+  var alt = document.querySelectorAll ? document.querySelectorAll('[data-nz].ziel') : [];
+  for (var i = 0; i < alt.length; i++) { alt[i].classList.remove('ziel'); }
+  NZZ.ziel = '';
+  if (k && k.getAttribute('data-nz') !== NZZ.sid && !k.getAttribute('data-erste')) { k.classList.add('ziel'); NZZ.ziel = k.getAttribute('data-nz'); }
+}
+function nzLoslassen() {
+  if (document.removeEventListener) { document.removeEventListener('pointermove', nzZiehen); document.removeEventListener('pointerup', nzLoslassen); }
+  var z = NZZ;
+  NZZ = null;
+  if (z && z.ziel) { nzUmordnen(z.pid, z.sid, z.ziel); } else { zeichne(); }
+}
+/* sid nimmt den Platz von zielId ein */
+function nzUmordnen(pid, sid, zielId) {
+  var p = finde('projekte', pid), m = p ? mappeVon(p) : null;
+  if (!m || !Array.isArray(m.seiten)) { zeichne(); return; }
+  var ids = m.seiten.map(function (s) { return s && s.id; }), i = ids.indexOf(sid), j = ids.indexOf(zielId);
+  if (i < 0 || j < 0 || i === j) { zeichne(); return; }
+  var s = m.seiten.splice(i, 1)[0];
+  m.seiten.splice(j, 0, s);
+  merken('mappen', m);
+  zeichne();
 }
 /* ---------- Notiz als Google Doc (0.12.0) ----------
    Legt ein leeres Google Doc an (Recht drive.file reicht: Mappen darf eigene Dateien anlegen), trägt es
@@ -3243,15 +3561,20 @@ function notizMappeFenster(id) {
   if (!g) { return; }
   if (!notizDarfWeg(g)) { fensterAuf('<h3>In CLIE verschieben</h3><p class="hinweis">„' + esc(notizTitel(g)) + '“ hat Kästchen-Zeilen, die in CLIE eingeplant sein können. Den Text bitte in CLIE übertragen.</p><div class="knopfreihe"><button type="button" class="knopf" onclick="fensterZu()">OK</button></div>'); return; }
   var l = aktiveMappen().slice().sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || ''), 'de'); });
-  fensterAuf('<h3>In welche Mappe?</h3><p class="hinweis">Der Text kommt ans Ende der Notizen der Mappe; aus dem Notizblock (und aus CLIE als freie Notiz) verschwindet er.</p><div class="wahlliste">'
+  fensterAuf('<h3>In welche Mappe?</h3><p class="hinweis">Die Notiz wird eine eigene Notiz in der Mappe; aus dem Notizblock (und aus CLIE als freie Notiz) verschwindet sie.</p><div class="wahlliste">'
     + l.map(function (p) { return '<button type="button" onclick="notizInMappe(\'' + esc(id) + '\',\'' + esc(p.id) + '\')"><span>' + esc(p.name) + '</span><span>›</span></button>'; }).join('')
     + '</div><div class="knopfreihe"><button type="button" class="knopf" onclick="fensterZu()">Abbrechen</button></div>');
 }
 function notizInMappe(id, pid) {
   var g = finde('gedanken', id), p = finde('projekte', pid);
   if (!g || !p || !notizDarfWeg(g)) { fensterZu(); return; }
-  var text = String(g.text || '').replace(/\s+$/, '');
-  seiteAnhaengen(p, notizTitel(g) + (text ? '\n' + text : ''));
+  /* 0.40.0: eine eigene Notiz in der Mappe statt angehängt an die erste; Verweise aus Aufgaben ziehen mit */
+  var m = mappeZumAendern(p);
+  if (!Array.isArray(m.seiten)) { m.seiten = []; }
+  var s = { id: 'sn-' + neueKennung(), titel: notizTitel(g), text: String(g.text || '').replace(/\s+$/, ''), angelegt: jetzt(), geaendert: jetzt() };
+  m.seiten.push(s);
+  merken('mappen', m);
+  verweiseUmhaengen('notiz', id, { art: 'seite', id: s.id });
   entfernen('gedanken', id);
   if (mp.blockId === id) { mp.blockId = ''; }
   fensterZu();
@@ -3304,6 +3627,15 @@ function spiegelQuellen() {
   liste('projekte').forEach(function (p) {
     if (!p || !p.id || !String(p.flaeche || '').trim()) { return; }
     q['projekt|' + p.id] = { art: 'projekt', id: p.id, name: String(p.name || 'Projekt') + ' — Notizen', ordnerName: 'Projekte', md: spiegelMarkdown(p.name, p.flaeche, true) };
+  });
+  /* 0.40.0: weitere Notizen der Mappen — je eine Datei */
+  liste('mappen').forEach(function (m) {
+    var p = seitenWeitere(m).length ? finde('projekte', m.projektId) : null;
+    if (!p) { return; }
+    seitenWeitere(m).forEach(function (s) {
+      if (!String(s.text || '').trim() && !String(s.titel || '').trim()) { return; }
+      q['seite|' + s.id] = { art: 'seite', id: s.id, name: String(p.name || 'Projekt') + ' — ' + seiteTitel(s), ordnerName: 'Projekte', md: spiegelMarkdown(seiteTitel(s), s.text, true) };
+    });
   });
   return q;
 }
@@ -3390,7 +3722,11 @@ var ED_LISTE = /^(\s*)(\[[ xX-]?\] |[-•*] |(\d{1,3})([.)]) )/;
 var SCHREIBT = null;
 var ED_UHR = null;
 function schreibtGerade(art, id) { return !!(SCHREIBT && SCHREIBT.art === art && SCHREIBT.id === id); }
-function schreibSatz() { return !SCHREIBT ? null : (SCHREIBT.art === 'projekt' ? finde('projekte', SCHREIBT.id) : finde('gedanken', SCHREIBT.id)); }
+function schreibSatz() {
+  if (!SCHREIBT) { return null; }
+  if (SCHREIBT.art === 'seite') { var x = seiteSuchen(SCHREIBT.id); return x && !x.erste ? x.s : null; }
+  return SCHREIBT.art === 'projekt' ? finde('projekte', SCHREIBT.id) : finde('gedanken', SCHREIBT.id);
+}
 function edLeisteHtml() {
   var k = function (was, zeichen, titel) { return '<button type="button" onpointerdown="event.preventDefault()" onclick="edKnopf(\'' + was + '\')" title="' + titel + '" data-was="' + was + '">' + zeichen + '</button>'; };
   return '<div class="edleiste" id="edLeiste">' + k('h', 'H', 'Überschrift') + k('kasten', '☐', 'Kästchen') + k('punkt', '•', 'Aufzählung') + k('zahl', '1.', 'Nummerierung')
@@ -3420,7 +3756,8 @@ function schreibFeldHtml(art, id, text, offen, kopf) {
 function schreibenAn(art, id, nr, neu) {
   if (SCHREIBT && !schreibtGerade(art, id)) { schreibenEnde(true); }
   if (!schreibtGerade(art, id)) {
-    var satz = art === 'projekt' ? finde('projekte', id) : finde('gedanken', id);
+    var xs = art === 'seite' ? seiteSuchen(id) : null;
+    var satz = art === 'seite' ? (xs && !xs.erste ? xs.s : null) : (art === 'projekt' ? finde('projekte', id) : finde('gedanken', id));
     if (!satz) { return; }
     SCHREIBT = { art: art, id: id, neu: !!neu };
     if (art === 'notiz') { mp.blockId = id; }
@@ -3452,7 +3789,8 @@ function edSpeichern() {
     /* den Bereich nur anfassen, wenn er geändert wurde — ein Bereich, den Mappen nicht kennt, bleibt */
     if (typeof bereich === 'string' && bereich !== notizBereich(satz)) { bereichSchreiben(satz, bereich); neu = true; }
   }
-  if (neu) { merken(SCHREIBT.art === 'projekt' ? 'projekte' : 'gedanken', satz); }
+  if (neu && SCHREIBT.art === 'seite') { var xs = seiteSuchen(SCHREIBT.id); satz.geaendert = jetzt(); if (xs) { merken('mappen', xs.m); } }
+  else if (neu) { merken(SCHREIBT.art === 'projekt' ? 'projekte' : 'gedanken', satz); }
   var st = document.getElementById('edStand');
   if (st) { st.textContent = '✓ gespeichert'; }
   return neu;
@@ -4418,10 +4756,11 @@ function mappeOeffnen(id, reiter) {
     bearbeitetVermerken(mid, isoDatum());
   }
   mp.reiter = reiter || 'deckblatt';
+  mp.nz = null;
   zeichne();
   if (typeof window.scrollTo === 'function') { try { window.scrollTo(0, 0); } catch (e) { /* egal */ } }
 }
-function reiterWahl(r) { mp.reiter = r; zeichne(); }
+function reiterWahl(r) { if (r === 'notizen') { mp.nz = null; } mp.reiter = r; zeichne(); }
 
 function ordnerRahmen(inner, deck, reiter, farbe) {
   var tabs = reiter.map(function (r, i) {
@@ -6194,14 +6533,20 @@ function aufgabeFensterHtml() {
 /* ---- 0.32.0: Aufgaben mit freien Notizen und Mappen verknüpfen (a.verweise = [{art:'notiz'|'mappe', id}]) ---- */
 var VERWEISE_MAX = 10;
 function verweiseVon(a) {
-  return (a && Array.isArray(a.verweise) ? a.verweise : []).filter(function (v) { return v && (v.art === 'notiz' || v.art === 'mappe') && v.id; });
+  return (a && Array.isArray(a.verweise) ? a.verweise : []).filter(function (v) { return v && VERWEIS_ARTEN.indexOf(v.art) >= 0 && v.id; });
 }
-function verweisZiel(v) { return v.art === 'notiz' ? finde('gedanken', v.id) : finde('projekte', v.id); }
+/* 0.40.0: 'seite' = eine Notiz in einer Mappe */
+var VERWEIS_ARTEN = ['notiz', 'mappe', 'seite'];
+function verweisZiel(v) {
+  if (v.art === 'seite') { var x = seiteSuchen(v.id); return x ? x.s : null; }
+  return v.art === 'notiz' ? finde('gedanken', v.id) : finde('projekte', v.id);
+}
 function verweisName(v) {
+  if (v.art === 'seite') { var x = seiteSuchen(v.id); return x ? seiteTitel(x.s) + ' · ' + String(x.p.name || 'Mappe') : 'Notiz gelöscht'; }
   var z = verweisZiel(v);
   return z ? (v.art === 'notiz' ? notizTitel(z) : String(z.name || 'Mappe')) : (v.art === 'notiz' ? 'Notiz gelöscht' : 'Mappe gelöscht');
 }
-function verweisZeichen(v) { return v.art === 'notiz' ? '📝' : '📁'; }
+function verweisZeichen(v) { return v.art === 'notiz' ? '📝' : (v.art === 'seite' ? '📄' : '📁'); }
 /* 📎 an der Aufgabe in Today und To-Do, wenn es eine erreichbare Verknüpfung gibt */
 function verweisClipHtml(a) {
   var l = verweiseVon(a).filter(function (v) { return verweisZiel(v); });
@@ -6227,6 +6572,9 @@ function verweisKandidaten(f) {
   var l = f.vwahl === 'notiz'
     ? liste('gedanken').filter(function (g) { return istFreieNotiz(g) && !notizArchiviert(g); }).sort(function (a, b) { return (Number(b.geaendert) || 0) - (Number(a.geaendert) || 0); })
       .map(function (g) { return { art: 'notiz', id: g.id, name: notizTitel(g), such: notizTitel(g) + '\n' + String(g.text || '') }; })
+      .concat([].concat.apply([], liste('projekte').filter(function (p) { return p && p.id && !istArchiviert(p); }).map(function (p) {
+        return seitenVon(p).map(function (s) { return { art: 'seite', id: s.id, name: seiteTitel(s) + ' · ' + String(p.name || ''), such: seiteTitel(s) + ' ' + String(p.name || '') + '\n' + String(s.text || '') }; });
+      })))
     : liste('projekte').filter(function (p) { return p && p.id && !istArchiviert(p); }).sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || ''), 'de'); })
       .map(function (p) { return { art: 'mappe', id: p.id, name: String(p.name || 'Mappe'), such: String(p.name || '') }; });
   return l.filter(function (x) { return schon.indexOf(x.art + '|' + x.id) < 0 && (!q || x.such.toLowerCase().indexOf(q) >= 0); }).slice(0, 30);
@@ -6234,7 +6582,7 @@ function verweisKandidaten(f) {
 function verweisListeHtml(f) {
   var l = verweisKandidaten(f);
   return l.length ? l.map(function (x) {
-    return '<button type="button" onclick="aufgabeVerweisDazu(\'' + x.art + '\',\'' + esc(x.id) + '\')">' + (x.art === 'notiz' ? '📝 ' : '📁 ') + esc(x.name) + '</button>';
+    return '<button type="button" onclick="aufgabeVerweisDazu(\'' + x.art + '\',\'' + esc(x.id) + '\')">' + verweisZeichen(x) + ' ' + esc(x.name) + '</button>';
   }).join('') : '<p class="hinweis2">Nichts gefunden.</p>';
 }
 /* 0.38.1: dieselbe Verknüpfung im Aufgaben- und im Routinen-Dialog — mp.vw sagt, welcher offen ist */
@@ -6258,7 +6606,7 @@ function aufgabeVerweisDazu(art, id) {
   var f = vwLesen();
   if (!f || f.verweise.length >= VERWEISE_MAX) { return; }
   if (!f.verweise.some(function (v) { return v.art === art && v.id === id; })) { f.verweise.push({ art: art, id: String(id) }); }
-  if (art === 'notiz') { f.vsicht = f.verweise.length - 1; }
+  if (art === 'notiz' || art === 'seite') { f.vsicht = f.verweise.length - 1; }
   f.vwahl = ''; f.vsuche = '';
   vwZeichnen();
 }
@@ -6278,8 +6626,9 @@ function aufgabeVerweisZeigen(i) {
 }
 /* Die Notiz neben dem Dialog: Kästchen abhakbar; Mappe/Notizblock öffnen speichert die Aufgabe vorher */
 function verweisNotizIndex(f) {
-  if (f.verweise[f.vsicht] && f.verweise[f.vsicht].art === 'notiz' && verweisZiel(f.verweise[f.vsicht])) { return f.vsicht; }
-  for (var i = 0; i < f.verweise.length; i++) { if (f.verweise[i].art === 'notiz' && verweisZiel(f.verweise[i])) { return i; } }
+  var lesbar = function (v) { return v && (v.art === 'notiz' || v.art === 'seite') && verweisZiel(v); };
+  if (lesbar(f.verweise[f.vsicht])) { return f.vsicht; }
+  for (var i = 0; i < f.verweise.length; i++) { if (lesbar(f.verweise[i])) { return i; } }
   return -1;
 }
 function verweisSeiteHtml(f) {
@@ -6289,6 +6638,12 @@ function verweisSeiteHtml(f) {
     if (!verweisZiel(v)) { return ''; }
     return '<button type="button"' + (k === i ? ' class="an"' : '') + ' onclick="aufgabeVerweisZeigen(' + k + ')">' + verweisZeichen(v) + ' ' + esc(verweisName(v)) + (v.art === 'mappe' ? ' ↗' : '') + '</button>';
   }).join('') + '</div>' : '';
+  if (f.verweise[i].art === 'seite') {
+    var xs = seiteSuchen(f.verweise[i].id), ts = seiteTextVon(xs);
+    return '<div class="vseite">' + reiter + '<div class="vkopf"><h4>' + esc(seiteTitel(xs.s)) + '</h4><button type="button" class="knopf" onclick="aufgabeZurSeite(\'' + esc(xs.s.id) + '\')">In der Mappe öffnen ↗</button></div>'
+      + '<div class="vmeta">Mappe „' + esc(xs.p.name || '') + '“' + (xs.erste ? ' · auch in CLIE' : '') + '</div>'
+      + '<div class="vtext md">' + (ts.trim() ? mdHtml(ts, 'afseite', xs.s.id) : '<p class="hinweis2">Die Notiz ist noch leer.</p>') + '</div></div>';
+  }
   return '<div class="vseite">' + reiter + '<div class="vkopf"><h4>' + esc(notizTitel(g)) + '</h4><button type="button" class="knopf" onclick="aufgabeZurNotiz(\'' + esc(g.id) + '\')">Im Notizblock öffnen ↗</button></div>'
     + '<div class="vmeta">Notizblock' + (notizArchiviert(g) ? ' · 🗄 im Archiv' : '') + (g.geaendert ? ' · zuletzt geändert ' + esc(wannText(Number(g.geaendert))) : '') + '</div>'
     + '<div class="vtext md">' + (String(g.text || '').trim() ? mdHtml(String(g.text || ''), 'afnotiz', g.id) : '<p class="hinweis2">Die Notiz ist noch leer.</p>') + '</div></div>';
@@ -6298,6 +6653,12 @@ function aufgabeZurMappe(pid) {
   if (!a) { return; }
   vwSchliessen();
   if (finde('projekte', pid)) { mappeOeffnen(pid); } else { zeichne(); }
+}
+function aufgabeZurSeite(sid) {
+  var a = vwUebernehmen();
+  if (!a) { return; }
+  vwSchliessen();
+  seiteOeffnen(sid);
 }
 function aufgabeZurNotiz(gid) {
   var a = vwUebernehmen();
@@ -6340,7 +6701,7 @@ function aufgabeUebernehmen() {
   a.beschreibung = String(f.notiz || '');
   var on = linkAusText(String(f.onenote || '')).trim();
   if (on) { a.onenote = on.slice(0, 2000); } else { delete a.onenote; }
-  var vw = (f.verweise || []).filter(function (v) { return v && (v.art === 'notiz' || v.art === 'mappe') && v.id; }).slice(0, VERWEISE_MAX);
+  var vw = (f.verweise || []).filter(function (v) { return v && VERWEIS_ARTEN.indexOf(v.art) >= 0 && v.id; }).slice(0, VERWEISE_MAX);
   if (vw.length) { a.verweise = vw.map(function (v) { return { art: v.art, id: String(v.id) }; }); } else { delete a.verweise; }
   bereichSchreiben(a, f.bereich || '');
   if (!a.bereich) { a.kontext = p ? (istBeruflich(p) ? 'beruflich' : 'privat') : (a.kontext === 'beruflich' ? 'beruflich' : 'privat'); }
@@ -6492,7 +6853,7 @@ function routineUebernehmen() {
   a.projektId = p ? p.id : null;
   bereichSchreiben(a, f.bereich || '');
   if (f.pausiert) { a.pausiert = true; } else { delete a.pausiert; }
-  var vw = (f.verweise || []).filter(function (v) { return v && (v.art === 'notiz' || v.art === 'mappe') && v.id; }).slice(0, VERWEISE_MAX);
+  var vw = (f.verweise || []).filter(function (v) { return v && VERWEIS_ARTEN.indexOf(v.art) >= 0 && v.id; }).slice(0, VERWEISE_MAX);
   if (vw.length) { a.verweise = vw.map(function (v) { return { art: v.art, id: String(v.id) }; }); } else { delete a.verweise; }
   merken('aufgaben', a);
   return a;

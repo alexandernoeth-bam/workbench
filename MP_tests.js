@@ -1642,7 +1642,8 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.S.notizMappeFenster(neu.id);
     pruefe(/In welche Mappe\?/.test(fenster(sb)) && /notizInMappe\('[^']+','p-pv'\)/.test(fenster(sb)), 'In Mappe legen: Auswahl der Mappen');
     sb.S.notizInMappe(neu.id, 'p-pv');
-    pruefe(/^Angebote vergleichen\n\n\d\d\.\d\d\.: Ideen Garten 2027\nHochbeet$/.test(sb.S.finde('projekte', 'p-pv').flaeche) && !sb.S.finde('gedanken', neu.id), 'Titel und Text ans Ende der Projektseite, Notiz aus dem Block');
+    const sn = (sb.S.mappeVon(sb.S.finde('projekte', 'p-pv')).seiten || []).filter(x => x.titel === 'Ideen Garten 2027')[0];
+    pruefe(sb.S.finde('projekte', 'p-pv').flaeche === 'Angebote vergleichen' && sn && sn.text === 'Hochbeet' && !sb.S.finde('gedanken', neu.id), 'seit 0.40.0: eigene Notiz in der Mappe (erste Seite unberührt), Notiz aus dem Block');
     sb.S.notizMappeFenster('g3');
     pruefe(/In CLIE verschieben/.test(fenster(sb)), 'mit Kästchen-Zeilen nicht verschieben');
     /* Google Doc für eine Notiz */
@@ -3299,7 +3300,77 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     } else {
       pruefe(/getData\('text\/html'\)/.test(SKRIPT) && /&amp;\/g, '&'/.test(SKRIPT), 'Strg+V liest auch den formatierten Teil');
     }
-    pruefe(/<title>Mappen 0\.39\.1<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.39\.1'/.test(SKRIPT), 'Fassung 0.39.1 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n67. Mehrere Notizen je Mappe: Vorschau, Liste, Umbenennen, ★, Löschen, Verschieben, Reihenfolge (0.40.0)');
+  {
+    /* Fehlerart: Notizen einer Mappe gehen beim Anlegen, Verschieben, Löschen oder Umsortieren verloren, Verweise aus
+       Aufgaben zeigen ins Leere, die erste (CLIE-)Seite wird angefasst oder ist löschbar. */
+    const b = bestand();
+    b.aufgaben = (b.aufgaben || []).concat([{ id: 'tv', titel: 'Elektriker anrufen', status: 'offen', planung: 'backlog', kontext: 'privat', verweise: [] }]);
+    const sb = mitBestand(b), S = sb.S, pv = S.finde('projekte', 'p-pv');
+    pv.flaeche = 'Angebote vergleichen';
+    S.mappeOeffnen('p-pv', 'notizen');
+    let h = inhalt(sb);
+    pruefe(/Angebote vergleichen/.test(h) && /nzNeuFenster\('p-pv'\)">\+ Notiz/.test(h) && !/nzraster/.test(h), 'nur eine Notiz: gleich aufgeschlagen, mit „+ Notiz“');
+    S.nzNeuFenster('p-pv'); sb.el('fNzTitel').value = 'Fragen an den Elektriker'; S.nzNeuOk('p-pv');
+    const m = S.mappeVon(pv), s2 = m.seiten[0];
+    pruefe(s2 && s2.titel === 'Fragen an den Elektriker' && S.SCHREIBT && S.SCHREIBT.art === 'seite' && S.SCHREIBT.id === s2.id && S.OFFEN['mappen|' + m.id], 'neue Notiz angelegt, Editor offen, gemerkt');
+    S.ED.text = '[] Platz für Speicher\n[x] Photos gemacht'; S.ED.imDom = false; S.edSpeichern(); S.schreibenEnde();
+    pruefe(s2.text === '[] Platz für Speicher\n[x] Photos gemacht' && pv.flaeche === 'Angebote vergleichen', 'Text gespeichert in der Notiz, erste Seite unberührt');
+    S.mdHaken('seite', s2.id, 0);
+    pruefe(/^\[x\] Platz/.test(s2.text), 'Kästchen abhaken in der Notiz');
+    S.nzZu(); h = inhalt(sb);
+    pruefe(/class="nzraster"/.test(h) && /Fragen an den Elektriker/.test(h) && /data-erste="1"/.test(h) && /Notizen · 2/.test(h), 'ab zwei Notizen: Übersicht mit Mini-Vorschau');
+    const erste = h.match(/<div class="nzk" data-nz="erste-p-pv" data-erste="1">[\s\S]*?<div class="nzunt">/);
+    pruefe(erste && !/nzLoeschFrage|nzVerschiebenFenster/.test(erste[0]) && /nzLoeschFrage\('sn-/.test(h), 'erste Notiz: kein Löschen/Verschieben, die weiteren schon');
+    S.nzAnsichtWahl('liste'); h = inhalt(sb);
+    pruefe(/class="nzliste"/.test(h) && /class="nzz" data-nz="sn-/.test(h) && S.pultLesen().nzAnsicht === 'liste', 'Liste, Wahl gemerkt');
+    S.nzAnsichtWahl('vorschau');
+    S.nzAuf('p-pv', s2.id); h = inhalt(sb);
+    pruefe(/‹ Alle Notizen/.test(h) && /2 \/ 2/.test(h) && /Fragen an den Elektriker<\/h3>/.test(h), 'offene Notiz: zurück, blättern, Titel');
+    S.nzUmbenennenFenster('erste-p-pv'); sb.el('fNzTitel').value = 'Grundlagen'; S.nzUmbenennenOk('erste-p-pv');
+    pruefe(m.ersteTitel === 'Grundlagen' && !pv.titel && S.seiteErste(pv).titel === 'Grundlagen', 'erste umbenannt (nur in Mappen)');
+    S.nzStern(s2.id); S.reiterWahl('deckblatt'); h = inhalt(sb);
+    pruefe(s2.schluessel && new RegExp("seiteOeffnen\\('" + s2.id + "'\\)\"><span class=\"ord\"></span><span><b>★ Fragen").test(h) && /2 Notizen/.test(h), '★ Schlüsselnotiz steht im Deckblatt');
+    S.seiteOeffnen(s2.id);
+    pruefe(S.mp.reiter === 'notizen' && S.nzOffen(pv) === s2.id, 'vom Deckblatt direkt in die Notiz');
+    /* dritte Notiz, Reihenfolge */
+    S.nzNeuFenster('p-pv'); sb.el('fNzTitel').value = 'Packliste'; S.nzNeuOk('p-pv'); S.schreibenEnde();
+    const s3 = m.seiten[1];
+    S.nzUmordnen('p-pv', s3.id, s2.id);
+    pruefe(m.seiten[0] === s3 && m.seiten[1] === s2, 'Reihenfolge per Ziehen');
+    /* Verweis aus einer Aufgabe */
+    const tv = S.finde('aufgaben', 'tv'); tv.verweise = [{ art: 'seite', id: s2.id }];
+    pruefe(S.verweisName(tv.verweise[0]) === 'Fragen an den Elektriker · PV, Speicher, Wallbox' && /📎/.test(S.verweisClipHtml(tv)), 'Aufgabe verweist auf eine Mappen-Notiz, 📎');
+    pruefe(S.verweisKandidaten({ vwahl: 'notiz', vsuche: 'Packliste', verweise: [] }).some(x => x.art === 'seite' && x.id === s3.id), 'Mappen-Notizen in der Auswahl „+ Notiz“');
+    S.mp.af = { verweise: [{ art: 'seite', id: s2.id }], vsicht: 0 };
+    pruefe(/In der Mappe öffnen ↗/.test(S.verweisSeiteHtml(S.mp.af)) && /mdHaken\('afseite'/.test(S.verweisSeiteHtml(S.mp.af)), 'neben dem Aufgaben-Dialog lesbar und abhakbar');
+    S.mp.af = null;
+    S.nzLoeschFrage(s2.id);
+    pruefe(/1 Aufgabe verweist/.test(fenster(sb)), 'Löschen nennt die Aufgaben');
+    S.fensterZu();
+    /* verschieben in den Notizblock: Verweis zieht mit */
+    S.nzVerschiebenFenster(s2.id);
+    pruefe(/Notizblock \(freie Notiz/.test(fenster(sb)) && /nzVerschieben\('[^']+','p-carport'\)/.test(fenster(sb)) && !/nzVerschieben\('[^']+','p-pv'\)/.test(fenster(sb)), 'Verschieben: Notizblock und andere Mappen');
+    S.nzVerschieben(s2.id, '');
+    const g = S.liste('gedanken').filter(x => x.titel === 'Fragen an den Elektriker')[0];
+    pruefe(g && /Platz für Speicher/.test(g.text) && !S.seiteSuchen(s2.id) && tv.verweise[0].art === 'notiz' && tv.verweise[0].id === g.id, 'in den Notizblock: freie Notiz, Verweis umgehängt');
+    S.nzVerschieben(s3.id, 'p-carport');
+    const x3 = S.seiteSuchen(s3.id);
+    pruefe(x3 && x3.p.id === 'p-carport' && !m.seiten.some(z => z.id === s3.id), 'in eine andere Mappe');
+    /* aus dem Notizblock zurück in die Mappe */
+    g.text = 'Platz für Speicher klären'; /* mit Kästchen darf eine Notiz den Block nicht verlassen (CLIE-Planung) */
+    S.notizInMappe(g.id, 'p-pv');
+    const s4 = m.seiten.filter(z => z.titel === 'Fragen an den Elektriker')[0];
+    pruefe(s4 && !S.finde('gedanken', g.id) && tv.verweise[0].art === 'seite' && tv.verweise[0].id === s4.id, 'aus dem Notizblock in die Mappe: eigene Notiz, Verweis zieht mit');
+    S.nzLoeschen(s4.id);
+    pruefe(!S.seiteSuchen(s4.id) && tv.verweise.length === 0, 'gelöscht, Verweis entfernt');
+    S.nzLoeschen('erste-p-pv');
+    pruefe(pv.flaeche === 'Angebote vergleichen', 'die erste lässt sich nicht löschen');
+    pruefe(Object.keys(S.spiegelQuellen()).some(k => k === 'seite|' + s3.id), 'Spiegelung: weitere Notizen je eine Datei');
+    pruefe(/<title>Mappen 0\.40\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.40\.0'/.test(SKRIPT), 'Fassung 0.40.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
