@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.38.2</title>
+<title>Mappen 0.39.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -538,7 +538,22 @@ section.heute.zziel,section.todo.zziel{outline:4px solid #fff59d;outline-offset:
 .heute .tdpf button.an{background:var(--tinte);color:#fff}
 .heute .tdbal{background:#1f565f;color:#fff;font:600 13.5px "Segoe UI",sans-serif;padding:3px 8px;border-radius:3px;margin:12px 12px 2px}
 .tz .tdsym{flex:0 0 18px;width:18px;height:18px;color:var(--tinte)}
-.tz small.bis{color:var(--tinte);font-weight:400}.tz small.bis.ue{font-weight:700;color:var(--tinte)}
+.tz small.bis{color:var(--tinte);font-weight:400}
+.tz small.kal{max-width:25%;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+.tz small.frist{color:var(--tinte);font-weight:400}.tz small.frist.ue{color:var(--rot);font-weight:700}
+.tz.tdgeplant{color:var(--leise)}.tz.tdgeplant .tdsym{color:var(--leise)}
+.dlfrage{display:flex;align-items:center;gap:8px;margin:8px 12px 2px;border:1.5px dashed #1f565f;border-radius:4px;padding:6px 10px;font:13.5px "Segoe UI",sans-serif;color:#1f3a5f}
+.dlfrage b{font-weight:600}
+.dlfrage button{margin-left:auto;border:1.5px solid #1f565f;border-radius:14px;padding:2px 12px;background:#fff;font:600 13px "Segoe UI",sans-serif;color:#1f565f;cursor:pointer}
+.dlplan{max-height:60vh;overflow:auto}
+.dlp{border-top:1px solid #eee6d6;padding:8px 0}
+.dlpk{display:flex;gap:8px;align-items:baseline}
+.dlpk span{flex:1;font:15px "Segoe Print","Bradley Hand","Noteworthy",Georgia,serif;color:#1f3a5f}
+.dlpk small{font-size:12px;color:var(--leise);white-space:nowrap}
+.dlp .chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.dlp .chip{border:1.5px solid var(--tinte);border-radius:14px;padding:2px 10px;font:12.5px "Segoe UI",sans-serif;background:#fff;color:var(--tinte);cursor:pointer}
+.dlp .chip.an{background:var(--tinte);color:#fff}
+.fenster .dlp input[type=date]{width:auto;margin:0;padding:2px 6px;font-size:12.5px}.tz small.bis.ue{font-weight:700;color:var(--tinte)}
 .tz .tdzeit{font-style:normal;font:600 12px "Segoe UI",sans-serif;color:var(--leise);margin-right:6px}
 .heute .tdfuss{display:flex;gap:8px;margin:12px 12px 4px}
 /* 0.24.0: Dialoge wie in CLIE */
@@ -799,7 +814,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.38.2';
+var APP_VERSION = '0.39.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -3719,19 +3734,108 @@ function tdTerminWeg(quelle, id, zurueck) {
   zeichne();
 }
 function tdAlleUm() { var z = tdZustand(); z.alle = !z.alle; zeichne(); }
-/* Wie fuAm in CLIE: was ab diesem Tag in FU_VORLAUF Tagen fällig ist, heute auch Überschrittenes,
-   montags zusätzlich alle späteren (Wochenblick) */
-function deadlinesHeute(is) {
-  var bis = tagePlus(is, FU_VORLAUF), heute = isoDatum(), montag = ausIso(is).getDay() === 1;
+/* 0.39.0: Deadlines planen statt anzählen. Today zeigt nur, was fällig ist (in FU_VORLAUF Tagen, heute auch
+   Überschrittenes und Deadlines, deren Plan-Tag verstrichen ist). Alles andere ist entweder „geplant“ (die
+   verknüpfte Aufgabe hat einen Tag vor der Frist — sie erscheint dann im To-Do) oder „ohne Plan“ (eine Frage). */
+function deadlinesOffen() {
   return liste('followups').filter(function (x) {
     if (!x || !x.id || x.status === 'erledigt' || !istDatum(x.datum)) { return false; }
-    if (x.datum > bis && !montag) { return false; }
-    if (is !== heute && x.datum < is) { return false; }
     var a = x.aufgabeId ? finde('aufgaben', x.aufgabeId) : null;
     if (a && (a.status === 'erledigt' || !aufgabePasst(a))) { return false; }
     if (!a && katGewaehlt() && x.bereich !== katGewaehlt()) { return false; }
     return true;
   }).sort(function (a, b) { return a.datum < b.datum ? -1 : 1; });
+}
+/* Der Plan-Tag: Datum der verknüpften offenen Aufgabe, wenn er nicht hinter der Frist liegt */
+function deadlinePlanTag(x) {
+  var a = x && x.aufgabeId ? finde('aufgaben', x.aufgabeId) : null;
+  if (!a || a.wiederholung || a.status === 'erledigt' || !istDatum(a.planung) || a.planung > x.datum) { return ''; }
+  return a.planung;
+}
+function deadlineFaellig(x, is) {
+  var heute = isoDatum();
+  if (is !== heute && x.datum < is) { return false; }
+  if (x.datum <= tagePlus(is, FU_VORLAUF)) { return true; }
+  var pt = deadlinePlanTag(x);
+  return is === heute && !!pt && pt < heute;
+}
+function deadlinesHeute(is) { return deadlinesOffen().filter(function (x) { return deadlineFaellig(x, is); }); }
+function deadlineRoutine(x) { var a = x.aufgabeId ? finde('aufgaben', x.aufgabeId) : null; return !!(a && a.wiederholung); }
+function deadlinesOhnePlan() {
+  var h = isoDatum();
+  return deadlinesOffen().filter(function (x) { return !deadlineFaellig(x, h) && !deadlineRoutine(x) && !deadlinePlanTag(x); });
+}
+function deadlinesGeplant() {
+  var h = isoDatum();
+  return deadlinesOffen().filter(function (x) { return !deadlineFaellig(x, h) && !!deadlinePlanTag(x); })
+    .sort(function (a, b) { return deadlinePlanTag(a) < deadlinePlanTag(b) ? -1 : 1; });
+}
+function tdGeplantUm() { var z = tdZustand(); z.geplant = !z.geplant; zeichne(); }
+/* Der Dialog „Wann machst du das?“ — je Deadline ein Tag. Gewähltes liegt in mp.dp, damit Neuzeichnen nichts verliert. */
+function dlPlanFenster() {
+  mp.dp = { wahl: {} };
+  dlPlanZeichnen();
+}
+function dlPlanLesen() {
+  var f = mp.dp;
+  if (!f) { return null; }
+  deadlinesOhnePlan().forEach(function (x, i) {
+    var e = document.getElementById('fDp' + i);
+    if (e && typeof e.value === 'string') { if (istDatum(e.value)) { f.wahl[x.id] = e.value; } else if (!e.value) { delete f.wahl[x.id]; } }
+  });
+  return f;
+}
+function dlPlanZeichnen() {
+  var f = mp.dp, h = isoDatum(), l = deadlinesOhnePlan();
+  if (!f) { return; }
+  if (!l.length) { mp.dp = null; fensterZu(); zeichne(); return; }
+  var chip = function (x, d, text) {
+    return '<button type="button" class="chip' + (f.wahl[x.id] === d ? ' an' : '') + '" onclick="dlPlanWahl(\'' + esc(x.id) + '\',\'' + d + '\')">' + esc(text) + '</button>';
+  };
+  fensterAuf('<h3>Wann machst du das?</h3><p class="hinweis" style="margin:0 0 8px">Ein Tag reicht. Die Deadline steht dann an diesem Tag als Aufgabe im To-Do.</p><div class="dlplan">'
+    + l.map(function (x, i) {
+      var a = x.aufgabeId ? finde('aufgaben', x.aufgabeId) : null, morgen = tagePlus(h, 1);
+      return '<div class="dlp"><div class="dlpk"><span>' + esc(x.titel || (a ? a.titel : '') || '') + '</span><small>bis ' + esc(kurzDatum(x.datum)) + '</small></div><div class="chips">'
+        + chip(x, h, 'heute') + (morgen <= x.datum ? chip(x, morgen, 'morgen') : '')
+        + (x.datum > morgen ? chip(x, x.datum, WOCHENTAGE[ausIso(x.datum).getDay()].slice(0, 2) + ' ' + kurzDatum(x.datum)) : '')
+        + '<input id="fDp' + i + '" type="date" min="' + h + '" max="' + esc(x.datum) + '" value="' + esc(f.wahl[x.id] || '') + '" aria-label="Tag wählen"></div></div>';
+    }).join('') + '</div><div class="knopfreihe"><button type="button" class="knopf voll" onclick="dlPlanOk()">Übernehmen</button>'
+    + '<button type="button" class="knopf" onclick="mp.dp=null;fensterZu()">Später</button></div>');
+}
+function dlPlanWahl(id, d) {
+  var f = dlPlanLesen();
+  if (!f) { return; }
+  if (f.wahl[id] === d) { delete f.wahl[id]; } else { f.wahl[id] = d; }
+  dlPlanZeichnen();
+}
+function dlPlanOk() {
+  var f = dlPlanLesen();
+  if (!f) { return; }
+  var n = 0;
+  deadlinesOhnePlan().forEach(function (x) {
+    var d = f.wahl[x.id];
+    if (!istDatum(d)) { return; }
+    if (d > x.datum) { d = x.datum; }
+    var a = x.aufgabeId ? finde('aufgaben', x.aufgabeId) : null;
+    if (a && a.status !== 'erledigt' && !a.wiederholung) {
+      a.planung = d;
+      merken('aufgaben', a);
+    } else {
+      /* allein stehende Deadline: eine Aufgabe mit demselben Titel, beide verbunden */
+      a = { id: neueKennung(), titel: String(x.titel || '').slice(0, 300), beschreibung: '', kontext: x.kontext === 'beruflich' ? 'beruflich' : 'privat', projektId: null, frist: '',
+            planung: d, uhrzeit: '', art: 'haupt', wiederholung: null, status: 'offen', erledigtAm: null, zuletztErledigt: null, ablaufSchritt: null, ab: '' };
+      bereichSchreiben(a, x.bereich || '');
+      if (!a.bereich) { a.kontext = x.kontext === 'beruflich' ? 'beruflich' : 'privat'; }
+      merken('aufgaben', a);
+      x.aufgabeId = a.id;
+      merken('followups', x);
+    }
+    n++;
+  });
+  mp.dp = null;
+  fensterZu();
+  if (n) { melde(n === 1 ? 'Eine Deadline geplant.' : n + ' Deadlines geplant.'); }
+  zeichne();
 }
 /* ---------- Today (seit 0.33.0 nur Termine und Deadlines) ----------
    Kalenderblatt mit ◀ ▶ (andere Tage), „Termine“ (ganztägige zuerst, dann nach Uhrzeit) und „Deadlines“.
@@ -3741,7 +3845,7 @@ var TD_SYM_KALENDER = '<svg class="tdsym" viewBox="0 0 20 20" aria-label="ganzt�
 var TD_SYM_DEADLINE = '<svg class="tdsym" viewBox="0 0 20 20" aria-label="Deadline"><circle cx="9" cy="11" r="7.6" fill="none" stroke="currentColor" stroke-width="1.6"/>'
   + '<circle cx="9" cy="11" r="4.3" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="11" r="1.6" fill="currentColor"/>'
   + '<path d="M9 11L17.5 2.5M14 2.5h3.5V6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-var FU_VORLAUF = 3;
+var FU_VORLAUF = 2;
 function tdZustand() {
   if (!mp.td || typeof mp.td !== 'object') { mp.td = { tag: '', alle: false }; }
   return mp.td;
@@ -3780,7 +3884,7 @@ function heuteHtml() {
   }).join('') + zeit.map(function (e) {
     var x = e.x;
     return '<div class="tz' + klasse(e) + '"><span class="zeit">' + esc(x.zeit) + '</span><span class="tt" onclick="terminFenster(\'' + x.quelle + '\',\'' + esc(x.id) + '\')">' + esc(x.titel) + '</span>'
-      + '<small>' + esc(x.quelle === 'outlook' ? 'Outlook' : (x.kalName || 'Google')) + '</small>' + knopf(e) + '</div>';
+      + '<small class="kal" title="' + esc(x.quelle === 'outlook' ? 'Outlook' : (x.kalName || 'Google')) + '">' + esc(x.quelle === 'outlook' ? 'Outlook' : (x.kalName || 'Google')) + '</small>' + knopf(e) + '</div>';
   }).join('');
   var wegZeile = versteckt ? '<p class="tdausgeblendet">' + (alle ? 'alle Termine zu sehen · <button type="button" onclick="tdAlleUm()">Vergangene und Weggeklickte ausblenden</button>'
     : versteckt + ' ausgeblendet · <button type="button" onclick="tdAlleUm()">zeigen</button>') + '</p>' : '';
@@ -3791,7 +3895,20 @@ function heuteHtml() {
       + '<small class="bis' + (x.datum < isoDatum() ? ' ue' : '') + '">bis ' + esc(kurzDatum(x.datum)) + '</small></div>';
   }).join('');
   h += '<div class="tdbal">Termine</div>' + (termine || (versteckt ? '' : '<p class="hinweis2">Keine Termine an diesem Tag.</p>')) + wegZeile;
-  h += '<div class="tdbal">Deadlines</div>' + (dls || '<p class="hinweis2">Keine Deadlines.</p>');
+  var ohne = heute ? deadlinesOhnePlan() : [], gepl = heute ? deadlinesGeplant() : [];
+  var frage = ohne.length ? '<div class="dlfrage"><span><b>' + (ohne.length === 1 ? '1 Deadline' : ohne.length + ' Deadlines') + '</b> ohne Plan</span><button type="button" onclick="dlPlanFenster()">planen …</button></div>' : '';
+  var geplant = '';
+  if (gepl.length) {
+    geplant = '<p class="tdausgeblendet">' + gepl.length + ' geplant · <button type="button" onclick="tdGeplantUm()">' + (tdZustand().geplant ? 'verbergen' : 'zeigen') + '</button></p>';
+    if (tdZustand().geplant) {
+      geplant += gepl.map(function (x) {
+        var a = finde('aufgaben', x.aufgabeId);
+        return '<div class="tz tdz2 tdgeplant">' + TD_SYM_DEADLINE + '<span class="tt" onclick="aufgabeFenster(\'\',\'' + esc(a.id) + '\')">' + esc(x.titel || a.titel || '') + '</span>'
+          + '<small>am ' + esc(kurzDatum(deadlinePlanTag(x))) + ' · bis ' + esc(kurzDatum(x.datum)) + '</small></div>';
+      }).join('');
+    }
+  }
+  h += '<div class="tdbal">Deadlines</div>' + (dls || (frage || geplant ? '' : '<p class="hinweis2">Keine Deadlines.</p>')) + frage + geplant;
   var ue = heute ? ueberfaelligeAufgaben().length : 0;
   if (ue) { h += '<p class="hinweis2 ue">' + ue + (ue === 1 ? ' überfällige Aufgabe steht' : ' überfällige Aufgaben stehen') + ' im To-Do</p>'; }
   if (!hatKalRecht()) {
@@ -3951,6 +4068,9 @@ function todoZeileHtml(a, mitDatum, tag, zeit) {
   var ok = rt ? istErledigtAn(a, t) : a.status === 'erledigt';
   var rechts = (show.datum && mitDatum !== false && d ? '<small' + (!ok && d < h ? ' class="ue"' : '') + '>' + esc(kurzDatum(d)) + '</small>' : '')
     + (show.kat && aufgabeKategorie(a) ? '<small>' + esc(bereichName(aufgabeKategorie(a))) + '</small>' : '') + aufgabeMarke(a);
+  /* 0.39.0: hinter der Aufgabe steht eine echte Frist */
+  var fr = !rt && !ok ? deadlineVon(a.id) : null;
+  if (fr) { rechts = '<small class="frist' + (fr.datum < h ? ' ue' : '') + '">◎ bis ' + esc(kurzDatum(fr.datum)) + '</small>' + rechts; }
   return '<div class="tz' + (ok ? ' ok' : '') + (mp.todoWahl === a.id ? ' an' : '') + '">'
     + '<button type="button" class="bx" onclick="aufgabeHaken(\'' + esc(a.id) + '\'' + (rt ? ',\'' + esc(t) + '\'' : '') + ')" aria-label="' + (ok ? 'wieder offen' : 'erledigt') + '"></button>'
     + '<span class="tt" onclick="todoTippen(\'' + esc(a.id) + '\')">' + esc(String(a.titel || '').trim() || '(ohne Titel)') + '</span>' + verweisClipHtml(a) + (zeit ? '<small class="tzeit">' + esc(zeit) + '</small>' : '') + rechts + '</div>';

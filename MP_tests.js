@@ -1105,7 +1105,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.S.aufgabeHaken('r1', h0);
     pruefe(r1.erledigtTage.indexOf(h0) < 0, '… und wieder zurück');
     /* Aufgabe öffnen und bearbeiten */
-    pruefe(/aufgabeFenster\('','h1'\)|aufgabeFenster\(''/.test(heute) || /aufgabeFenster/.test(heute), 'Aufgaben in Heute lassen sich öffnen');
+    pruefe(/aufgabeFenster/.test(heute) || /dlPlanFenster\(\)/.test(heute), 'Deadlines in Today: öffnen oder (seit 0.39.0) planen');
     sb.S.aufgabeFenster('', 'a1');
     const f = fenster(sb);
     pruefe(['fTitel', 'fBereich', 'fPrivat', 'fProjekt', 'fDatum', 'fZeit', 'fNotiz', 'fDeadline', 'fOneNote'].every(id => f.indexOf('id="' + id + '"') >= 0), 'Fenster mit allen Feldern wie in CLIE');
@@ -3211,7 +3211,59 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(geist.parentNode === null && !S.mp.fenster, '✕ an einem Geist-Zettel: Bild verschwindet, keine Fehlermeldung');
     delete S.document.querySelector;
     pruefe(/if \(z\.frei\) \{[\s\S]{0,400}removeChild\(z\.el\)[\s\S]{0,80}\}\s*if \(!zs\)/.test(SKRIPT), 'Abnehmen steht vor allen Ausgängen');
-    pruefe(/<title>Mappen 0\.38\.2<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.38\.2'/.test(SKRIPT), 'Fassung 0.38.2 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n65. Deadlines planen statt anzählen; langer Kalendername (0.39.0)');
+  {
+    /* Fehlerart: Today zählt alle künftigen Deadlines auf (montags ohne Grenze), geplante Deadlines stehen trotzdem da,
+       ungeplante fallen durchs Raster, Planen verliert die Wahl oder legt keine Aufgabe an; ein langer Kalendername
+       drückt den Termin-Titel auf einen Buchstaben pro Zeile. */
+    const h0 = isoHeute(), T = n => plus(h0, n);
+    const b = bestand();
+    const aufg = (id, titel, planung) => ({ id, titel, status: 'offen', planung: planung || 'backlog', kontext: 'privat', uhrzeit: '' });
+    b.aufgaben = (b.aufgaben || []).concat([aufg('ta', 'Lebkuchen bestellen'), aufg('tc', 'Diensthandy zurück', T(5)), aufg('td', 'Photos Elektriker', T(-2))]);
+    b.followups = [
+      { id: 'fu-a', aufgabeId: 'ta', titel: 'Lebkuchen bestellen', datum: T(10), status: 'offen', kontext: 'privat' },
+      { id: 'fu-b', titel: 'Anmeldung HM', datum: T(60), status: 'offen', kontext: 'privat' },
+      { id: 'fu-c', aufgabeId: 'tc', titel: 'Diensthandy zurück', datum: T(9), status: 'offen', kontext: 'privat' },
+      { id: 'fu-d', aufgabeId: 'td', titel: 'Photos Elektriker', datum: T(8), status: 'offen', kontext: 'privat' },
+      { id: 'fu-e', titel: 'Formular', datum: T(1), status: 'offen', kontext: 'privat' },
+      { id: 'fu-f', titel: 'Steuer', datum: T(25), status: 'offen', kontext: 'privat' }];
+    const sb = mitBestand(b), S = sb.S;
+    S.mp.filter = 'alle';
+    pruefe(S.deadlinesHeute(h0).map(x => x.id).join() === 'fu-e,fu-d', 'Today: nur fällig in ≤ 2 Tagen und Plan-Tag verstrichen (kein Wochenblick)');
+    pruefe(S.deadlinesOhnePlan().map(x => x.id).join() === 'fu-a,fu-f,fu-b', 'ohne Plan: auch weit entfernte, nicht nur 2 oder 4 Wochen');
+    pruefe(S.deadlinesGeplant().map(x => x.id).join() === 'fu-c', 'geplant: verknüpfte Aufgabe mit Tag vor der Frist');
+    let h = S.heuteHtml();
+    pruefe(/<b>3 Deadlines<\/b> ohne Plan/.test(h) && /dlPlanFenster\(\)/.test(h) && !/Lebkuchen/.test(h) && !/Steuer/.test(h), 'Today fragt „3 Deadlines ohne Plan · planen …“ statt sie aufzuzählen');
+    pruefe(/1 geplant · <button[^>]*tdGeplantUm\(\)[^>]*>zeigen/.test(h) && !/Diensthandy/.test(h), '„1 geplant · zeigen“, die geplante selbst still');
+    S.tdGeplantUm(); h = S.heuteHtml();
+    pruefe(/Diensthandy zurück<\/span><small>am \d\d\.\d\d\. · bis \d\d\.\d\d\.<\/small>/.test(h), '„zeigen“: Plan-Tag und Frist');
+    S.tdGeplantUm();
+    S.dlPlanFenster();
+    let f = fenster(sb);
+    pruefe(/Wann machst du das\?/.test(f) && /id="fDp0"/.test(f) && /id="fDp2"/.test(f) && !/id="fDp3"/.test(f), 'Planen-Dialog: eine Zeile je ungeplanter Deadline');
+    S.dlPlanWahl('fu-a', T(1));
+    pruefe(/class="chip an"[^>]*>morgen</.test(fenster(sb)), 'Tag gewählt: Chip markiert');
+    sb.el('fDp2').value = T(20);
+    S.dlPlanWahl('fu-a', T(1)); S.dlPlanWahl('fu-a', T(1));
+    pruefe(S.mp.dp.wahl['fu-b'] === T(20) && S.mp.dp.wahl['fu-a'] === T(1), 'Neuzeichnen verliert kein eingetipptes Datum');
+    S.dlPlanOk();
+    const ta = S.finde('aufgaben', 'ta'), fb = S.finde('followups', 'fu-b'), nb = fb && fb.aufgabeId ? S.finde('aufgaben', fb.aufgabeId) : null;
+    pruefe(ta.planung === T(1) && S.OFFEN['aufgaben|ta'], 'verknüpfte Aufgabe bekommt den Tag');
+    pruefe(nb && nb.titel === 'Anmeldung HM' && nb.planung === T(20) && !nb.wiederholung && S.OFFEN['followups|fu-b'], 'allein stehende Deadline: neue Aufgabe mit Tag, verbunden');
+    pruefe(S.deadlinesOhnePlan().map(x => x.id).join() === 'fu-f' && /<b>1 Deadline<\/b> ohne Plan/.test(S.heuteHtml()) && !S.mp.fenster, 'danach: nur noch 1 ohne Plan, Dialog zu');
+    pruefe(/class="frist">◎ bis \d\d\.\d\d\.</.test(S.todoZeileHtml(ta, false, h0)), 'To-Do: „◎ bis …“ an der Aufgabe mit Frist');
+    S.dlPlanFenster(); sb.el('fDp0').value = T(40); S.dlPlanOk();
+    pruefe(S.finde('aufgaben', S.finde('followups', 'fu-f').aufgabeId).planung === T(25), 'Tag hinter der Frist: auf den Frist-Tag gesetzt');
+    /* langer Kalendername */
+    S.KAL.tag = h0; S.KAL.liste = [{ quelle: 'google', id: 'g1', titel: 'Brose Bamberg – Bamberg Baskets', zeit: '20:00', ganztags: false, kalName: 'BMA365 Bamberg Baskets Saisonplan 26/27 (BBL & EuroCup)' }];
+    S.tdZustand().alle = true;
+    h = S.heuteHtml();
+    pruefe(/<small class="kal" title="BMA365 Bamberg Baskets Saisonplan 26\/27 \(BBL &amp; EuroCup\)">/.test(h), 'Kalendername als „kal“ mit vollem Namen im Tooltip');
+    pruefe(/\.tz small\.kal\{max-width:25%;overflow:hidden;text-overflow:ellipsis/.test(QUELLE), 'Kalendername höchstens ¼ der Zeile, mit „…“');
+    pruefe(/<title>Mappen 0\.39\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.39\.0'/.test(SKRIPT), 'Fassung 0.39.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
