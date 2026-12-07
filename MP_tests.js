@@ -3175,7 +3175,43 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.aufgabeFenster('', '', h0);
     pruefe(S.mp.vw === 'af' && /Neue Aufgabe/.test(fenster(sb)) && !/class="afzwei"/.test(fenster(sb)), 'danach neue Aufgabe: eigener Zustand, keine Verwechslung');
     S.fensterZu();
-    pruefe(/<title>Mappen 0\.38\.1<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.38\.1'/.test(SKRIPT), 'Fassung 0.38.1 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n64. Zettel aus der Mappe gezogen: kein Geist nach dem Ablegen (0.38.2)');
+  {
+    /* Fehlerart: ein beim Ziehen an body gehängtes Element wird auf einem Ausgang (Today/To-Do, Akte) nicht wieder
+       abgenommen — der Datensatz ist weg (Aufgabe angelegt), das Bild bleibt stehen und ✕ greift ins Leere. */
+    const b = bestand();
+    b.zettel = (b.zettel || []).concat([{ id: 'zt-g', text: 'Fliesen bestellen\nBad oben', farbe: '#fff59d', mappe: 'p-pv', an: 'f-2', ax: 10, ay: 10, px: 20, py: 20 },
+                                        { id: 'zt-h', text: 'Angebot Maler', farbe: '#fff59d', mappe: 'p-pv', px: 40, py: 40 }]);
+    const sb = mitBestand(b), S = sb.S;
+    S.document.removeEventListener = () => {};
+    const koerper = { removeChild(c) { c.parentNode = null; } };
+    const bild = () => { const e = { style: {}, classList: { add() {}, remove() {} }, getBoundingClientRect: () => ({ left: 0, top: 0, width: 150, height: 118 }) }; e.parentNode = koerper; return e; };
+    let el = bild();
+    S.ZIEHEN = { id: 'zt-g', el: el, frei: true, ablage: 'todo', ziel: '' };
+    S.zettelLoslassen({ clientX: 10, clientY: 10 });
+    pruefe(el.parentNode === null, 'aus der Mappe ins To-Do: das gezogene Bild wird abgenommen');
+    pruefe(/vom Haftzettel/.test(fenster(sb)) && S.mp.af && S.mp.af.zettel === 'zt-g', 'Dialog „Neue Aufgabe vom Haftzettel“');
+    S.aufgabeOk();
+    pruefe(!S.finde('zettel', 'zt-g') && S.STEINE.some(x => x.s === 'zettel' && x.id === 'zt-g') && !/data-zettel="zt-g"/.test(inhalt(sb)), 'nach OK: Zettel weg (auch aus der Mappe), Grabstein für den Abgleich');
+    el = bild();
+    S.ZIEHEN = { id: 'zt-h', el: el, frei: true, ablage: '', ziel: 'p-pv' };
+    S.zettelLoslassen({ clientX: 10, clientY: 10 });
+    pruefe(el.parentNode === null && /als Aufgabe/.test(fenster(sb)), 'aus der Mappe auf ein Akten-Schild: Bild abgenommen, Akte-Dialog');
+    S.fensterZu();
+    el = bild();
+    S.ZIEHEN = { id: 'zt-weg', el: el, frei: true, ablage: '', ziel: '' };
+    S.zettelLoslassen(null);
+    pruefe(el.parentNode === null, 'Zettel gibt es nicht mehr: Bild trotzdem abgenommen');
+    const geist = bild();
+    S.document.querySelector = q => (q === '[data-zettel="zt-g"]' ? geist : null);
+    S.zettelWegFrage('zt-g');
+    pruefe(geist.parentNode === null && !S.mp.fenster, '✕ an einem Geist-Zettel: Bild verschwindet, keine Fehlermeldung');
+    delete S.document.querySelector;
+    pruefe(/if \(z\.frei\) \{[\s\S]{0,400}removeChild\(z\.el\)[\s\S]{0,80}\}\s*if \(!zs\)/.test(SKRIPT), 'Abnehmen steht vor allen Ausgängen');
+    pruefe(/<title>Mappen 0\.38\.2<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.38\.2'/.test(SKRIPT), 'Fassung 0.38.2 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');

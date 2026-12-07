@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.38.1</title>
+<title>Mappen 0.38.2</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -799,7 +799,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.38.1';
+var APP_VERSION = '0.38.2';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -2365,7 +2365,13 @@ function zettelText(id, text) {
 }
 function zettelWegFrage(id) {
   var z = finde('zettel', id);
-  if (!z) { return; }
+  if (!z) {
+    /* 0.38.2: Zettel ist schon weg (z. B. Aufgabe geworden), das Bild steht noch — dann nur das Bild abnehmen */
+    var geist = document.querySelector ? document.querySelector('[data-zettel="' + id + '"]') : null;
+    if (geist && geist.parentNode) { geist.parentNode.removeChild(geist); }
+    zeichne();
+    return;
+  }
   if (!String(z.text || '').trim()) { zettelWeg(id); return; }
   fensterAuf('<h3>Zettel wegwerfen?</h3><p>„' + esc(String(z.text).slice(0, 120)) + '“</p><div class="knopfreihe">'
     + '<button type="button" class="knopf voll" style="background:var(--rot);border-color:var(--rot)" onclick="zettelWeg(\'' + esc(id) + '\')">Wegwerfen</button>'
@@ -2442,17 +2448,18 @@ function zettelLoslassen(ev) {
   if (!ZIEHEN) { return; }
   var z = ZIEHEN, zs = finde('zettel', z.id);
   ZIEHEN = null;
+  /* 0.38.2: der aus der Mappe gezogene Zettel hängt an body — vor JEDEM Ausgang wieder abnehmen
+     (Akte, Today/To-Do, Deckel), sonst bleibt er als Geist stehen, obwohl er schon Aufgabe ist */
+  if (z.frei) {
+    if (z.platz) { z.platz.classList.remove('zziel'); }
+    var dz = (zs && !z.ziel && !z.ablage && ev) ? deckelZielUnter(ev.clientX, ev.clientY, z.el) : null;
+    if (dz && !(dz.art === 'leiste' && !zs.mappe)) { zettelAblegen(zs, dz, z.el); }
+    if (z.el.parentNode) { z.el.parentNode.removeChild(z.el); }
+  }
   if (!zs) { zeichne(); return; }
   if (z.ziel) { zettelInAkte(z.id, z.ziel); return; }
   if (z.ablage) { ablageMarke(z.ablage, false); zeichne(); zettelAufgabeFenster(z.id, z.ablage); return; }
-  if (z.frei) {
-    if (z.platz) { z.platz.classList.remove('zziel'); }
-    var dz = ev ? deckelZielUnter(ev.clientX, ev.clientY, z.el) : null;
-    if (dz && !(dz.art === 'leiste' && !zs.mappe)) { zettelAblegen(zs, dz, z.el); }
-    if (z.el.parentNode) { z.el.parentNode.removeChild(z.el); }
-    zeichne();
-    return;
-  }
+  if (z.frei) { zeichne(); return; }
   zs.x = Math.round(parseFloat(z.el.style.left) || 0);
   zs.y = Math.round(parseFloat(z.el.style.top) || 0);
   merken('zettel', zs);
