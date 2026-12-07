@@ -3456,7 +3456,68 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(!S.mappeSatz(pl.id) && !S.mappeSatz('mp-p-pv').planId && S.finde('projekte', 'p-pv'), 'Plan weg, Mappe bleibt ohne Plan');
     S.sonderLoeschen(zm.id);
     pruefe(!S.mappeSatz(zm.id) && S.finde('ziele', 'z-78') && S.zielMappeVon(S.finde('ziele', 'z-78')) === 'mp-ziele' && S.finde('ziele', zneu.id), 'Ziel-Mappe weg, Ziele bleiben und stehen wieder bei Private Ziele');
-    pruefe(/<title>Mappen 0\.41\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.41\.0'/.test(SKRIPT), 'Fassung 0.41.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n70. Aufgaben und Notizen in Plan- und Ziel-Mappen (0.42.0)');
+  {
+    /* Fehlerart: Funktionen, die nur Projekte als Mappe kennen — Aufgaben/Notizen einer Plan- oder Ziel-Mappe
+       verschwinden, landen am falschen Ort oder bringen Fehler (undefiniertes Projekt). */
+    const sb = mitBestand(bestand()), S = sb.S;
+    S.mp.filter = 'alle';
+    S.mappeOeffnen('mp-plan');
+    let h = inhalt(sb);
+    pruefe(/reiterWahl\('aufgaben'\)/.test(h) && /reiterWahl\('notizen'\)/.test(h) && /reiterWahl\('dokumente'\)/.test(h), '12-Monats-Plan: Reiter Aufgaben und Notizen');
+    pruefe(/Noch keine Notizen/.test(h), 'Deckblatt: Notizen-Verweis');
+    /* Aufgabe */
+    S.reiterWahl('aufgaben');
+    pruefe(/aufgabeFenster\('mp-plan',''\)">\+ Aufgabe/.test(inhalt(sb)), 'Reiter Aufgaben mit „+ Aufgabe“');
+    S.aufgabeFenster('mp-plan', '');
+    pruefe(/<optgroup label="Plan &amp; Ziele">/.test(fenster(sb)) && /value="mp-plan" selected/.test(fenster(sb)), 'Dialog: Plan vorgewählt (Gruppe Plan & Ziele)');
+    sb.el('fTitel').value = 'Review Q1 vorbereiten'; S.aufgabeOk();
+    const a = S.liste('aufgaben').filter(x => x.titel === 'Review Q1 vorbereiten')[0];
+    pruefe(a && a.mappeId === 'mp-plan' && !a.projektId, 'Aufgabe gehört zur Plan-Mappe (mappeId), kein Projekt');
+    pruefe(S.aufgabenVon('mp-plan').some(x => x.id === a.id) && /Review Q1 vorbereiten/.test(inhalt(sb)), 'steht im Reiter Aufgaben');
+    pruefe(/mappeOeffnen\('mp-plan','aufgaben'\)/.test(S.aufgabeMarke(a)), 'Marke am To-Do führt zur Plan-Mappe');
+    S.aufgabeFenster('', a.id);
+    pruefe(/value="mp-plan" selected/.test(fenster(sb)), 'beim Öffnen wieder vorgewählt');
+    sb.el('fProjekt').value = 'p-pv'; S.aufgabeOk();
+    pruefe(a.projektId === 'p-pv' && !('mappeId' in a), 'umgehängt in ein Projekt: mappeId weg');
+    S.aufgabeFenster('', a.id); sb.el('fProjekt').value = 'mp-ziele'; S.aufgabeOk();
+    pruefe(a.mappeId === 'mp-ziele' && a.projektId === null, 'und in die Privaten Ziele');
+    /* Notizen */
+    S.mappeOeffnen('mp-ziele', 'notizen');
+    h = inhalt(sb);
+    pruefe(/nzNeuFenster\('mp-ziele'\)/.test(h) && /Noch keine Notizen/.test(h) && !/data-erste/.test(h), 'Ziel-Mappe: Notizen ohne erste (CLIE-)Seite');
+    S.nzNeuFenster('mp-ziele'); sb.el('fNzTitel').value = 'Leitbild'; S.nzNeuOk('mp-ziele');
+    S.ED.text = '[] Werte aufschreiben'; S.ED.imDom = false; S.edSpeichern(); S.schreibenEnde();
+    const zm = S.mappeSatz('mp-ziele'), sl = zm && zm.seiten && zm.seiten[0];
+    pruefe(sl && sl.titel === 'Leitbild' && sl.text === '[] Werte aufschreiben' && S.OFFEN['mappen|mp-ziele'], 'Notiz in der Ziel-Mappe gespeichert');
+    h = inhalt(sb);
+    pruefe(/‹ Alle Notizen/.test(h) && /Leitbild<\/h3>/.test(h) && /nzLoeschFrage\('sn-/.test(h), 'auch eine einzelne Notiz: zurück, löschbar');
+    S.mdHaken('seite', sl.id, 0);
+    pruefe(/^\[x\]/.test(sl.text), 'abhaken');
+    pruefe(S.verweisKandidaten({ vwahl: 'notiz', vsuche: 'Leitbild', verweise: [] }).some(x => x.art === 'seite' && x.id === sl.id), 'aus Aufgaben verknüpfbar');
+    pruefe(S.verweisName({ art: 'seite', id: sl.id }) === 'Leitbild · Private Ziele', 'Verweis-Name mit Mappe');
+    pruefe(Object.keys(S.spiegelQuellen()).indexOf('seite|' + sl.id) >= 0, 'Spiegelung');
+    S.nzVerschiebenFenster(sl.id);
+    pruefe(/nzVerschieben\('[^']+','mp-plan'\)/.test(fenster(sb)) && /nzVerschieben\('[^']+','p-pv'\)/.test(fenster(sb)) && !/nzVerschieben\('[^']+','mp-ziele'\)/.test(fenster(sb)), 'Verschieben auch in Plan-Mappen und Projekte');
+    S.nzVerschieben(sl.id, 'mp-plan');
+    pruefe(S.seiteSuchen(sl.id).p.id === 'mp-plan' && S.seitenVon(S.sonderTraeger('mp-plan')).length === 1, 'in den Plan verschoben');
+    S.mappeOeffnen('mp-plan');
+    pruefe(/1 Notiz/.test(inhalt(sb)), 'Plan-Deckblatt zählt die Notiz');
+    /* Löschen einer weiteren Ziel-Mappe: Aufgaben lose, Notizen weg */
+    S.sonderNeuFenster('ziele'); sb.el('fName').value = 'Familie'; S.sonderNeuOk('ziele');
+    const fm = S.weitereZielMappen()[0];
+    S.nzNeuFenster(fm.id); sb.el('fNzTitel').value = 'Urlaub'; S.nzNeuOk(fm.id); S.schreibenEnde();
+    const su = S.mappeSatz(fm.id).seiten[0];
+    S.aufgabeFenster('', a.id); sb.el('fProjekt').value = fm.id; sb.el('fTitel').value = 'Review Q1 vorbereiten'; S.aufgabeOk();
+    a.verweise = [{ art: 'seite', id: su.id }];
+    S.sonderLoeschFrage(fm.id);
+    pruefe(/1 Aufgabe bleibt als lose Aufgabe/.test(fenster(sb)) && /1 Notiz wird mitgelöscht/.test(fenster(sb)), 'Löschen nennt Aufgaben und Notizen');
+    S.sonderLoeschen(fm.id);
+    pruefe(S.finde('aufgaben', a.id) && !('mappeId' in a) && !a.verweise.length, 'Aufgabe bleibt lose, Verweis auf die Notiz weg');
+    pruefe(/<title>Mappen 0\.42\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.42\.0'/.test(SKRIPT), 'Fassung 0.42.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
