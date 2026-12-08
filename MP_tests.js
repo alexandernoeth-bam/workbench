@@ -3517,7 +3517,49 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/1 Aufgabe bleibt als lose Aufgabe/.test(fenster(sb)) && /1 Notiz wird mitgelöscht/.test(fenster(sb)), 'Löschen nennt Aufgaben und Notizen');
     S.sonderLoeschen(fm.id);
     pruefe(S.finde('aufgaben', a.id) && !('mappeId' in a) && !a.verweise.length, 'Aufgabe bleibt lose, Verweis auf die Notiz weg');
-    pruefe(/<title>Mappen 0\.42\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.42\.0'/.test(SKRIPT), 'Fassung 0.42.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n71. Notizen auf dem Aktendeckel — Projekte, Pläne, Ziel-Mappen (0.43.0)');
+  {
+    /* Fehlerart: eine angeheftete Notiz wird wie eine Ablage-Datei behandelt (Drive-Abfrage, „nicht gefunden“),
+       bleibt nach Löschen/Verschieben auf dem Deckel liegen oder sprengt die Grenze von DECKEL_MAX. */
+    const b = bestand();
+    b.mappen = (b.mappen || []).filter(m => m.id !== 'mp-p-pv' && m.id !== 'mp-plan').concat([
+      { id: 'mp-p-pv', art: 'projekt', projektId: 'p-pv', dokumente: [], seiten: [{ id: 'sn-d1', titel: 'Fragen Elektriker', text: '[] Speicher\n[] Leitung' }] },
+      { id: 'mp-plan', art: 'plan', name: '12-Monats-Plan', jahr: '26/27', dokumente: [], seiten: [{ id: 'sn-d2', titel: 'Jahresziele', text: 'Haus\nGesundheit' }] }]);
+    const sb = mitBestand(b), S = sb.S;
+    S.innerWidth = 1600; S.innerHeight = 1000;
+    S.mappeOeffnen('p-pv', 'notizen');
+    pruefe(/nzDeckelUm\('sn-d1'\)/.test(inhalt(sb)) && /nzDeckelUm\('erste-p-pv'\)/.test(inhalt(sb)), '📎 an jeder Notiz (auch der ersten)');
+    S.nzDeckelUm('sn-d1');
+    const mpv = S.mappeSatz('mp-p-pv');
+    pruefe(mpv.angeheftet.some(a => a.id === 'sn-d1' && a.notiz) && S.OFFEN['mappen|mp-p-pv'], 'angeheftet, gemerkt');
+    S.reiterWahl('deckblatt');
+    let h = inhalt(sb);
+    pruefe(/class="foto nzdeckel"[^>]*onclick="seiteOeffnen\('sn-d1'\)"/.test(h) && /Fragen Elektriker/.test(h) && /1 angeheftet/.test(h), 'Projektmappe: Notiz-Blatt auf dem Deckel');
+    pruefe(S.deckelStuecke(mpv) === null || S.deckelStuecke(mpv).every(f => f.id !== 'sn-d1'), 'keine Drive-Abfrage für die Notiz');
+    S.nzDeckelUm('erste-p-pv');
+    pruefe(/seiteOeffnen\('erste-p-pv'\)/.test(inhalt(sb)) && /Notiz · auch in CLIE/.test(inhalt(sb)), 'auch die erste Notiz');
+    S.nzDeckelUm('sn-d1');
+    pruefe(!S.mappeSatz('mp-p-pv').angeheftet.some(a => a.id === 'sn-d1'), 'zweiter Klick nimmt ab');
+    /* Plan-Mappe */
+    S.mappeOeffnen('mp-plan');
+    S.nzDeckelUm('sn-d2');
+    h = inhalt(sb);
+    pruefe(/seiteOeffnen\('sn-d2'\)/.test(h) && /Jahresziele/.test(h), 'Plan-Mappe: Notiz-Blatt auf dem Deckel');
+    /* Verschieben und Löschen nehmen vom Deckel */
+    S.nzVerschieben('sn-d2', 'p-pv');
+    pruefe(!S.mappeSatz('mp-plan').angeheftet.some(a => a.id === 'sn-d2'), 'verschoben: vom alten Deckel genommen');
+    S.nzDeckelUm('sn-d2');
+    S.nzLoeschen('sn-d2');
+    pruefe(!S.mappeSatz('mp-p-pv').angeheftet.some(a => a.id === 'sn-d2'), 'gelöscht: vom Deckel genommen');
+    /* Grenze */
+    const m6 = S.mappeSatz('mp-p-pv');
+    m6.angeheftet = [1, 2, 3, 4, 5, 6].map(i => ({ id: 'x' + i, name: 'x', dok: true }));
+    S.nzDeckelUm('sn-d1');
+    pruefe(m6.angeheftet.length === 6 && !m6.angeheftet.some(a => a.id === 'sn-d1'), 'Grenze: höchstens ' + S.DECKEL_MAX);
+    pruefe(/<title>Mappen 0\.43\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.43\.0'/.test(SKRIPT), 'Fassung 0.43.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
