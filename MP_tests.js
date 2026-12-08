@@ -3053,7 +3053,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const d = S0.onAusText(app);
     pruefe(d && d.titel === 'Konzept Musterkanzlei 2.0' && d.abschnitt === 'Testdaten' && d.app === app && d.web === web && d.onenote, 'Link: Titel und Abschnitt erkannt, beide Formen');
     const wd = S0.onAusText('https://firma.sharepoint.com/sites/QS/_layouts/OneNote.aspx?id=%2Fsites%2FQS&wd=target%28Meetings.one%7C1A2B%2FMeeting%2028.11.%20Datenschutz%7C3C4D%2F%29');
-    pruefe(wd && wd.abschnitt === 'Meetings' && wd.titel === 'Meeting 28.11. Datenschutz' && wd.app === '', 'Web-Link mit wd=target(…): Abschnitt und Titel, keine onenote:-Form (seit 0.39.1, die App kann sie nicht öffnen)');
+    pruefe(wd && wd.abschnitt === 'Meetings' && wd.titel === 'Meeting 28.11. Datenschutz' && /^onenote:https:/.test(wd.app), 'Web-Link mit wd=target(…): Abschnitt und Titel, onenote:-Form ergänzt (seit 0.43.1 wieder — am PC öffnet sie die App)');
     const both = S0.onAusText('Konzept\n' + app + '\n' + web);
     pruefe(both.app === app && both.web === web, 'OneNote kopiert beide Formen: beide übernommen');
     pruefe(!S0.onAusText('kein Link hier'), 'ohne Link: nichts');
@@ -3278,7 +3278,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const app = 'onenote:https://firma-my.sharepoint.com/personal/a_b/Documents/Notizb%C3%BCcher/QS/%E2%9C%8F%EF%B8%8F%20Arbeitsfl%C3%A4che.one#Minimaler%20Testdatenbestand%20-%20Startup&section-id={C435}&page-id={4A24}&end';
     pruefe(!S.onAppTauglich('onenote:' + web) && S.onAppTauglich(app) && !S.onAppTauglich(''), 'onAppTauglich: Desktop-Link ja, onenote:+Doc.aspx nein');
     const d1 = S.onAusText(web);
-    pruefe(d1 && d1.app === '' && d1.web === web && d1.onenote, 'nur Web-Link: keine onenote:-Form erfunden');
+    pruefe(d1 && d1.app === 'onenote:' + web && d1.web === web && d1.onenote, 'nur Web-Link: onenote:-Form davor (seit 0.43.1 wieder)');
     pruefe(S.onUrlPutzen('https://x.sharepoint.com/a?wd=target(A.one|B/)&end') === 'https://x.sharepoint.com/a?wd=target(A.one|B/)&end' && S.onUrlPutzen('https://x.sharepoint.com/a).') === 'https://x.sharepoint.com/a', 'Klammern: wd=target(…) bleibt ganz, überzählige „)“ am Ende fällt weg');
     const d2 = S.onAusText(web + '\n' + app);
     pruefe(d2 && d2.app === app && d2.titel === 'Minimaler Testdatenbestand - Startup', 'beide Links: der Desktop-Link wird genommen, Titel daraus');
@@ -3559,7 +3559,38 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     m6.angeheftet = [1, 2, 3, 4, 5, 6].map(i => ({ id: 'x' + i, name: 'x', dok: true }));
     S.nzDeckelUm('sn-d1');
     pruefe(m6.angeheftet.length === 6 && !m6.angeheftet.some(a => a.id === 'sn-d1'), 'Grenze: höchstens ' + S.DECKEL_MAX);
-    pruefe(/<title>Mappen 0\.43\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.43\.0'/.test(SKRIPT), 'Fassung 0.43.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n72. OneNote am Windows-PC: immer die App, nie ein neuer Browser-Tab (0.43.1)');
+  {
+    /* Fehlerart: ein OneNote-Link geht am PC im Browser auf (jeder Klick ein neuer Tab), weil die onenote:-Form
+       fehlt oder als „untauglich“ verworfen wird. */
+    const sb = mitBestand(bestand()), S = sb.S;
+    const web = 'https://firma-my.sharepoint.com/personal/a_b/_layouts/Doc.aspx?sourcedoc={04CF}&wd=target(Abschnitt.one%7CC435%2FSeite%7C4A24%2F)&wdpartid={8AC4}{1}&end';
+    const desk = 'onenote:https://firma-my.sharepoint.com/personal/a_b/Documents/QS/Abschnitt.one#Seite&section-id={C435}&page-id={4A24}&end';
+    let geoeffnet = '';
+    S.window.open = (u) => { geoeffnet = u; };
+    S.navigator = { platform: 'Win32', userAgent: 'Mozilla/5.0 (Windows NT 10.0)' };
+    pruefe(S.istWindows(), 'Testumgebung: Windows');
+    S.location.href = ''; geoeffnet = '';
+    S.zweiLinksOeffnen('onenote:' + web, web);
+    pruefe(S.location.href === 'onenote:' + web && !geoeffnet, 'gespeichert vor 0.39.1 (onenote:+Web-Link): App');
+    S.location.href = ''; geoeffnet = '';
+    S.zweiLinksOeffnen('', web);
+    pruefe(S.location.href === 'onenote:' + web && !geoeffnet, 'gespeichert 0.39.1–0.43.0 (ohne App-Link): App, onenote: wird ergänzt');
+    S.location.href = ''; geoeffnet = '';
+    S.zweiLinksOeffnen(desk, web);
+    pruefe(S.location.href === desk, 'echter Desktop-Link: App');
+    S.location.href = ''; geoeffnet = '';
+    S.zweiLinksOeffnen('', 'https://example.com/datei.pdf');
+    pruefe(S.location.href === '' && geoeffnet === 'https://example.com/datei.pdf', 'kein OneNote-Link: Browser wie bisher');
+    S.navigator = { platform: 'iPad', userAgent: 'Mozilla/5.0 (iPad)' };
+    S.location.href = ''; geoeffnet = '';
+    S.zweiLinksOeffnen('onenote:' + web, web);
+    pruefe(geoeffnet === web && S.location.href === '', 'iPad/Pixel: Web-Link wie bisher');
+    pruefe(S.onAusText(web + '\n' + desk).app === desk, 'beim Einfangen hat der echte Desktop-Link Vorrang');
+    pruefe(/<title>Mappen 0\.43\.1<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.43\.1'/.test(SKRIPT), 'Fassung 0.43.1 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');

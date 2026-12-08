@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.43.0</title>
+<title>Mappen 0.43.1</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -856,7 +856,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.43.0';
+var APP_VERSION = '0.43.1';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -7450,11 +7450,13 @@ function onUrlPutzen(x) {
 var ON_ZEICHEN = '<span class="onz" aria-label="OneNote">N</span>';
 function istOneNoteLink(l) { var x = String(l || '').toLowerCase(); return /^onenote:/.test(x) || /\.one(#|%23|\||%7c|$)/.test(x) || /onenote\.aspx|wd=target/.test(x); }
 function istWindows() { try { return /Win/i.test(String(navigator.platform || '')) || /Windows/i.test(String(navigator.userAgent || '')); } catch (e) { return false; } }
-/* 0.39.1: Nur Desktop-Links (…/Abschnitt.one#Seite&section-id=…) taugen mit „onenote:“. Ein Web-Link
-   (…/_layouts/…Doc.aspx?sourcedoc=…&wd=target(…)) mit „onenote:“ davor kann die OneNote-App nicht öffnen. */
+/* Ein „echter“ Desktop-Link (…/Abschnitt.one#Seite&section-id=…) — wird beim Einfangen bevorzugt.
+   0.43.1: Am Windows-PC geht aber auch ein Web-Link (…/Doc.aspx?…&wd=target(…)) mit „onenote:“ davor in die
+   OneNote-App — die Sperre aus 0.39.1 schickte solche Links in den Browser (jedes Mal ein neuer Tab). */
 function onAppTauglich(app) { return /^onenote:/i.test(String(app || '')) && !/\/_layouts\/|[?&](wd=target|sourcedoc=)/i.test(String(app)); }
 function zweiLinksOeffnen(app, web) {
-  if (onAppTauglich(app) && (istWindows() || !linkOk(web))) { window.location.href = app; return; }
+  var a = /^onenote:/i.test(String(app || '')) ? app : (linkOk(web) && istOneNoteLink(web) ? 'onenote:' + web : '');
+  if (a && (istWindows() || !linkOk(web))) { window.location.href = a; return; }
   linkOeffnen(linkOk(web) ? web : app);
 }
 function leitdocOeffnen(mid) { var m = dokumentTraeger(mid, false); if (m) { zweiLinksOeffnen(m.leitdocApp, m.leitdoc); } }
@@ -7463,11 +7465,10 @@ function onAusText(text) {
   if (!m) { return null; }
   var roh = onUrlPutzen(m[0]), app = '', web = '';
   var one = /^onenote:/i.test(roh) || istOneNoteLink(roh);
-  if (/^onenote:/i.test(roh)) { app = roh; web = roh.replace(/^onenote:/i, ''); } else { web = roh; app = one && onAppTauglich('onenote:' + roh) ? 'onenote:' + roh : ''; }
+  if (/^onenote:/i.test(roh)) { app = roh; web = roh.replace(/^onenote:/i, ''); } else { web = roh; app = one ? 'onenote:' + roh : ''; }
   /* eine zweite Form im selben Text (OneNote kopiert oft beide) — ein tauglicher Desktop-Link hat Vorrang */
   var alle = t.match(new RegExp(ON_URL.source, 'gi')) || [];
   alle.forEach(function (x) { x = onUrlPutzen(x); if (/^onenote:/i.test(x) && onAppTauglich(x) && !onAppTauglich(app)) { app = x; } if (!/^onenote:/i.test(x) && /^https:/i.test(x)) { web = x; } });
-  if (app && !onAppTauglich(app)) { app = ''; }
   if (!/^https:\/\//i.test(web)) { return null; }
   var dec = function (x) { try { return decodeURIComponent(String(x).replace(/\+/g, ' ')).trim(); } catch (e) { return String(x).replace(/\+/g, ' ').trim(); } };
   var titel = '', abschnitt = '', quelle = app || web;
