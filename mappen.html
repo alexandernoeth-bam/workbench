@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.44.0</title>
+<title>Mappen 0.45.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -832,6 +832,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 .lpzeile .lpt{flex:1;min-width:0;cursor:pointer}.lpzeile .lpt small{display:block;color:var(--leise);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lpzeile > small{flex:0 0 auto;font:600 11.5px "Segoe UI",sans-serif;color:#8a4f00;padding-top:2px}
 .lpzeile.ab > small{color:var(--gruen)}.lpzeile.ab .lpt b{font-weight:400;color:var(--leise)}
+.lpdots{display:flex;gap:3px;margin-top:3px}.lpdots i{width:8px;height:8px;border-radius:50%;border:1.5px solid #b9ad96}.lpdots i.ok{background:#8a7f72;border-color:#8a7f72}.lpdots i.j{background:#ffd54f;border-color:#d9b84a}
 .lppf{display:flex;gap:2px;flex:0 0 auto}.lppf button{border:1px solid var(--linie);background:#fff;border-radius:5px;min-width:28px;height:26px;cursor:pointer}
 </style>
 </head>
@@ -885,7 +886,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.44.0';
+var APP_VERSION = '0.45.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -3394,7 +3395,8 @@ function naechsteOrdnung() {
                       aufgaben?: [AUFGABE], notizen?: "Markdown" } ],
      "ergaenzen": [ { mappe: "Name einer bestehenden Mappe", zielzustand?, ende?, meilensteine?, aufgaben?, notizen? } ],
      "notizen":   [ { titel, bereich?, beruflich?, text } ],
-     "aufgaben":  [ AUFGABE ]  (ohne Mappe, oder mit "mappe": Name) }
+     "aufgaben":  [ AUFGABE ]  (ohne Mappe, oder mit "mappe": Name),
+     "lehrplaene": [ LEHRPLAN ] (0.45.0, siehe impLpUebernehmen) }
    AUFGABE = { titel, notiz?, datum?, uhrzeit?, frist?, bereich?, wiederholung?: { takt: "woche", tage: [1..7 | "Mo"…], intervall? } | { takt: "monat", tag } }
    Es kommt nur etwas dazu — nichts wird überschrieben oder gelöscht. Vorher zeigt eine Vorschau jeden Posten
    zum Abwählen; was es schon gibt (gleicher Name/Titel), wird nicht doppelt angelegt.
@@ -3418,7 +3420,7 @@ function importLesen(text) {
   var p;
   try { p = JSON.parse(t.slice(a, b + 1)); } catch (e) { throw new Error('Das Paket ist kein gültiges JSON: ' + e.message); }
   if (!p || typeof p !== 'object' || Number(p.mappen) !== 1) { throw new Error('Das ist kein Mappen-Paket (es fehlt "mappen": 1).'); }
-  ['projekte', 'ergaenzen', 'notizen', 'aufgaben'].forEach(function (k) { if (p[k] !== undefined && !Array.isArray(p[k])) { throw new Error('„' + k + '“ muss eine Liste sein.'); } });
+  ['projekte', 'ergaenzen', 'notizen', 'aufgaben', 'lehrplaene'].forEach(function (k) { if (p[k] !== undefined && !Array.isArray(p[k])) { throw new Error('„' + k + '“ muss eine Liste sein.'); } });
   return p;
 }
 function impText(x, n) { return String(x === undefined || x === null ? '' : x).replace(/\r\n?/g, '\n').slice(0, n || 200); }
@@ -3489,6 +3491,14 @@ function importPosten(p) {
     if (impAufgabeDa(x.titel, pp ? pp.id : '')) { hinweise.push('Die Aufgabe „' + impText(x.titel) + '“ ist schon offen — übersprungen.'); return; }
     posten.push({ art: 'aufgabe', x: x, p: pp, an: true });
   });
+  /* 0.45.0: Lehrpläne */
+  (p.lehrplaene || []).forEach(function (x, i) {
+    if (!x || !impText(x.plan).trim()) { hinweise.push('Lehrplan Nr. ' + (i + 1) + ' ohne Plan-Namen — übersprungen.'); return; }
+    var lp = impLpPosten(x);
+    if (lp.neu && !lp.faecher) { hinweise.push('Der Lehrplan für „' + impText(x.plan) + '“ hat keine Fächer — übersprungen.'); return; }
+    if (!lp.neu && !lp.dazu.faecher.length && !lp.dazu.lektionen.length) { hinweise.push('Der Lehrplan in „' + lp.m.name + '“ hat schon alle Fächer und Lektionen — nichts zu ergänzen.'); return; }
+    posten.push({ art: 'lehrplan', x: x, lp: lp, an: true });
+  });
   return { posten: posten, hinweise: hinweise };
 }
 function importPruefen() {
@@ -3522,6 +3532,9 @@ function importZeile(q, i) {
     var nb = impBereich(x.bereich);
     var zl = impText(x.text, 100000).split('\n').length;
     info.push((nb ? bereichName(nb) : 'ohne Bereich') + ' · ' + zl + (zl === 1 ? ' Zeile' : ' Zeilen'));
+  } else if (q.art === 'lehrplan') {
+    var lz = impLpZeile(q);
+    t = lz.t; tag = lz.tag; info = lz.info;
   } else {
     t = impText(x.titel); tag = '<span class="imptag neu">' + (q.p ? 'Aufgabe in „' + esc(q.p.name) + '“' : 'To-Do') + '</span>';
     var ai = impAufgabeInfo(x); if (ai) { info.push(ai); }
@@ -3538,7 +3551,7 @@ function importZeile(q, i) {
 }
 function importVorschau() {
   if (!IMP) { return; }
-  var gr = [['projekt', 'Neue Mappen'], ['ergaenzen', 'Ergänzen'], ['notiz', 'Notizblock'], ['aufgabe', 'Aufgaben']], h = '<h3>Von Claude übernehmen</h3>';
+  var gr = [['projekt', 'Neue Mappen'], ['ergaenzen', 'Ergänzen'], ['lehrplan', 'Lehrpläne'], ['notiz', 'Notizblock'], ['aufgabe', 'Aufgaben']], h = '<h3>Von Claude übernehmen</h3>';
   if (IMP.schon) { h += '<p class="hinweis">Dieses Paket wurde am ' + esc(kurzDatum(IMP.schon)) + ' schon übernommen — was es schon gibt, wird nicht doppelt angelegt.</p>'; }
   gr.forEach(function (g) {
     var z = IMP.posten.map(function (q, i) { return q.art === g[0] ? importZeile(q, i) : ''; }).join('');
@@ -3606,6 +3619,8 @@ function importUebernehmen() {
       merken('gedanken', g);
     } else if (q.art === 'aufgabe') {
       impAufgabeAnlegen(x, q.p);
+    } else if (q.art === 'lehrplan') {
+      impLpUebernehmen(x);
     }
     zahl++;
   });
@@ -4671,7 +4686,7 @@ function heuteNachKategorien(l) {
   var folge = bereiche().map(function (b) { return b.id; }).filter(function (k) { return nach[k]; });
   Object.keys(nach).forEach(function (k) { if (k && folge.indexOf(k) < 0) { folge.push(k); } });
   if (nach['']) { folge.push(''); }
-  /* 0.44.0: oben die eine Zeile aus dem Lehrplan */
+  /* 0.44.0: oben die eine Zeile aus dem Lehrplan (0.45.0: je Lehrplan eine) */
   var lpz = lpHeuteZeileHtml(h);
   if (!folge.length) { return lpz || '<p class="hinweis2">Für heute ist nichts geplant.</p>'; }
   return lpz + folge.map(function (k) {
@@ -6292,7 +6307,7 @@ function dateiStern(mid, fid) {
 var SONDER_REITER = [['deckblatt', 'Deckblatt'], ['aufgaben', 'Aufgaben'], ['notizen', 'Notizen'], ['dokumente', 'Dokumente']];
 function sonderBlattHtml(id) {
   var m = sonderMappe(id), fb = sonderFarbe(m), t = sonderTraeger(id), reiter = sonderReiter(id);
-  if (mp.reiter === 'lehrplan' && id === PLAN_ID) { return lehrplanBlattHtml(id); }
+  if (mp.reiter === 'lehrplan' && lpIstPlan(id)) { return lehrplanBlattHtml(id); }
   var inner = mp.reiter === 'aufgaben' ? aufgabenHtml(t) : (mp.reiter === 'notizen' ? seiteHtml(t) : dokumenteHtml(m, m.name));
   return istQuer() ? ordnerDoppel(deckelHtml(m, m.name), inner, reiter, mp.reiter, fb) : ordnerRahmen(inner, false, reiter, fb);
 }
@@ -6317,7 +6332,7 @@ function planHtml(id) {
   var h = '<div class="kopf2"><h2>' + esc(m.name) + '</h2><span class="stempel">LÄUFT</span></div><div class="meta">' + esc(m.jahr || '') + ' · Reviews als Meilensteine</div>'
     + '<div class="lbl">Zielzustand</div>' + (String(m.zielzustand || '').trim() ? '<div class="ziel">' + esc(m.zielzustand) + '</div>' : '<div class="ziel leer">Noch nicht beschrieben — „Bearbeiten …“</div>')
     + '<div class="lbl">Meilensteine</div>' + zeitstrahlHtml(m, 'mappen')
-    + (id === PLAN_ID ? '<div class="lbl">Lehrplan</div>' + lpDeckblattHtml() : '')
+    + (lpIstPlan(id) ? '<div class="lbl">Lehrplan</div>' + lpDeckblattHtml(id) : '')
     + notizenHtml(m, id)
     + '<div class="lbl">Notizen</div>' + nzDeckblattHtml(id)
     + '<div class="lbl">Mappen im Plan · ' + drin.length + '</div>'
@@ -6437,7 +6452,20 @@ var LP_SCHICHT0 = 'Tun oder „Motor aus“, keine Grauzone · im Setting nur de
 var LP_SCHICHT0_KERN = 'Koffein reduzieren · Tun oder „Motor aus“ · einfaches Setting als Startanker';
 var LP_VERGLEICH = '2027-11-01';
 var PLAN_REITER = [['lehrplan', 'Lehrplan']].concat(SONDER_REITER);
-function sonderReiter(id) { return id === PLAN_ID ? PLAN_REITER : SONDER_REITER; }
+/* 0.45.0: Lehrpläne auch in weiteren Plänen („mp-sp-…“), eingelesen über „⇩ Von Claude“. Fächer tragen dann
+   ihre Angaben selbst (name, schicht, kern, ziel); der Plan seine Schichtnamen (schichten), die Basis
+   (basis: {name, kern, text}), das Vergleichsdatum (vergleich), welche Fächer mitlaufen dürfen (paare: {nr: nr}),
+   ob er beruflich ist (beruflich) und ob er als Ganzes ruht (ruht). Im 12-Monats-Plan gelten ohne Angaben die
+   festen Werte oben (LP_FAECHER, LP_SCHICHT, LP_PAAR, Schicht 0). */
+function lpIstPlan(id) {
+  if (id === PLAN_ID) { return true; }
+  var m = /^mp-sp-/.test(String(id || '')) ? mappeSatz(id) : null;
+  return !!(m && m.art === 'plan' && lpOk(m.lehrplan));
+}
+function sonderReiter(id) { return lpIstPlan(id) ? PLAN_REITER : SONDER_REITER; }
+/* Alle Pläne mit Lehrplan: der 12-Monats-Plan zuerst */
+function lpPlaene() { return [PLAN_ID].concat(weiterePlaene().filter(function (m) { return lpOk(m.lehrplan); }).map(function (m) { return m.id; })); }
+function lpQ(pid) { return '\'' + esc(pid) + '\''; }
 
 function lpStart() {
   return { aktiv: 1, mit: 0, geuebt: [], faecher: LP_FAECHER.map(function (f) {
@@ -6447,17 +6475,41 @@ function lpStart() {
   }) };
 }
 function lpOk(lp) { return !!(lp && typeof lp === 'object' && Array.isArray(lp.faecher)); }
-/* Zum Lesen: was in der Datei steht, sonst der Anfangsstand (nicht gespeichert) */
-function lpLesen() { var m = mappeSatz(PLAN_ID); return (m && lpOk(m.lehrplan)) ? m.lehrplan : lpStart(); }
+/* Zum Lesen: was in der Datei steht; im 12-Monats-Plan sonst der Anfangsstand (nicht gespeichert); sonst null */
+function lpLesen(pid) {
+  pid = pid || PLAN_ID;
+  var m = mappeSatz(pid);
+  if (m && lpOk(m.lehrplan)) { return m.lehrplan; }
+  return pid === PLAN_ID ? lpStart() : null;
+}
 /* Zum Ändern: fn bekommt den gespeicherten Lehrplan; gibt fn false zurück, wird nichts gemerkt */
-function lpAendern(fn) {
-  var m = sonderMappeZumAendern(PLAN_ID);
-  if (!lpOk(m.lehrplan)) { m.lehrplan = lpStart(); }
+function lpAendern(pid, fn) {
+  var m = pid === PLAN_ID ? sonderMappeZumAendern(PLAN_ID) : mappeSatz(pid);
+  if (!m) { return false; }
+  if (!lpOk(m.lehrplan)) {
+    if (pid !== PLAN_ID) { return false; }
+    m.lehrplan = lpStart();
+  }
   if (fn(m.lehrplan) === false) { return false; }
   merken('mappen', m);
   return true;
 }
-function lpMeta(nr) { return LP_FAECHER.filter(function (f) { return f.nr === Number(nr); })[0] || null; }
+function lpMetaStd(nr) { return LP_FAECHER.filter(function (f) { return f.nr === Number(nr); })[0] || null; }
+/* Angaben eines Fachs: aus dem Fach selbst, im 12-Monats-Plan sonst aus LP_FAECHER */
+function lpInfo(f) {
+  var s = (f && !f.name && lpMetaStd(f.nr)) || {};
+  return { name: String((f && f.name) || s.name || ('Fach ' + (f ? f.nr : ''))), schicht: (f && typeof f.schicht === 'number') ? f.schicht : (s.schicht || 1),
+           kern: String((f && f.kern !== undefined) ? f.kern : (s.kern || '')), ziel: String((f && f.ziel !== undefined) ? f.ziel : (s.ziel || '')) };
+}
+function lpSchichtName(lp, n) { return (Array.isArray(lp.schichten) && lp.schichten[n]) ? String(lp.schichten[n]) : (LP_SCHICHT[n] || ''); }
+function lpPartner(lp, nr) { var p = (lp.paare && typeof lp.paare === 'object') ? lp.paare : LP_PAAR; return Number(p[nr]) || 0; }
+function lpBasis(pid, lp) {
+  if (lp.basis && typeof lp.basis === 'object' && (lp.basis.name || lp.basis.text)) { return { name: String(lp.basis.name || 'Basis'), kern: String(lp.basis.kern || ''), text: String(lp.basis.text || '') }; }
+  return pid === PLAN_ID ? { name: 'Nervensystem und Setting', kern: LP_SCHICHT0_KERN, text: LP_SCHICHT0 } : null;
+}
+function lpVergleich(pid, lp) { return istDatum(lp.vergleich) ? lp.vergleich : (pid === PLAN_ID ? LP_VERGLEICH : ''); }
+function lpVergleichText(d) { return istDatum(d) ? MONATE[ausIso(d).getMonth()] + ' ' + d.slice(0, 4) : ''; }
+function lpTitel(pid, lp) { return pid === PLAN_ID ? 'Mein Lehrplan ' + (sonderMappe(PLAN_ID).jahr || '26/27') : String(lp.titel || sonderMappe(pid).name || 'Lehrplan'); }
 function lpFach(lp, nr) { return lp.faecher.filter(function (f) { return f && f.nr === Number(nr); })[0] || null; }
 function lpLektionen(f) { return f && Array.isArray(f.l) ? f.l.filter(function (x) { return x && x.id; }) : []; }
 function lpOffen(f) { return lpLektionen(f).filter(function (x) { return !x.abgegeben; })[0] || null; }
@@ -6471,7 +6523,7 @@ function lpLektionSuchen(lp, id) {
   lp.faecher.forEach(function (f) { lpLektionen(f).forEach(function (x, i) { if (!r && x.id === id) { r = { f: f, l: x, i: i }; } }); });
   return r;
 }
-/* Die eine Lektion, deren Übung im To-Do steht */
+/* Die eine Lektion eines Lehrplans, deren Übung im To-Do steht */
 function lpAktiv(lp) {
   var f = lpFach(lp, lp.aktiv), l = f && !f.fertig ? lpOffen(f) : null;
   return l ? { f: f, l: l, i: lpLektionen(f).indexOf(l) } : null;
@@ -6480,130 +6532,145 @@ function lpKuerzel(f, i) { return 'F' + f.nr + ' L' + (i + 1); }
 
 /* ---------- Reiter „Lehrplan“ ---------- */
 function lehrplanBlattHtml(id) {
-  var m = sonderMappe(id), fb = sonderFarbe(m), inner = lehrplanHtml();
+  var m = sonderMappe(id), fb = sonderFarbe(m), inner = lehrplanHtml(id);
   return istQuer() ? ordnerDoppel(deckelHtml(m, m.name), inner, PLAN_REITER, 'lehrplan', fb) : ordnerRahmen(inner, false, PLAN_REITER, fb);
 }
-function lehrplanHtml() {
-  var lp = lpLesen(), a = lpAktiv(lp), mit = lpFach(lp, lp.mit);
-  var h = '<div class="kopf2"><h2>Mein Lehrplan ' + esc(sonderMappe(PLAN_ID).jahr || '26/27') + '</h2></div>'
-    + '<div class="meta">Version 2.0 · eine Lektion aktiv · Vergleich Ende November 2027</div>'
-    + lpKarteHtml(lp)
-    + '<div class="lbl">Aktive Lektion</div>' + (a ? lpLektionHtml(lp, a.f) : lpOhneAktivHtml(lp));
-  if (mit && !mit.fertig && lp.mit !== lp.aktiv) { h += '<div class="lbl">Läuft mit</div>' + lpLektionHtml(lp, mit); }
-  h += '<div class="lps0"><b>Schicht 0 — immer gültig</b>' + esc(LP_SCHICHT0) + '</div>'
-    + '<div class="lbl">Vorher · Leitsatz</div>' + lpLeitHtml(lp);
+function lehrplanHtml(pid) {
+  pid = pid || PLAN_ID;
+  var lp = lpLesen(pid);
+  if (!lp) { return '<p class="hinweis">Dieser Plan hat keinen Lehrplan.</p>'; }
+  var a = lpAktiv(lp), mit = lpFach(lp, lp.mit), b = lpBasis(pid, lp), vg = lpVergleich(pid, lp);
+  var h = '<div class="kopf2"><h2>' + esc(lpTitel(pid, lp)) + '</h2>' + (lp.ruht ? '<span class="stempel ruht">RUHT</span>' : '') + '</div>'
+    + '<div class="meta">' + (pid === PLAN_ID ? 'Version 2.0 · ' : '') + 'eine Lektion aktiv' + (vg ? ' · Vergleich ab ' + esc(lpVergleichText(vg)) : '') + '</div>'
+    + lpKarteHtml(pid, lp)
+    + '<div class="lbl">Aktive Lektion</div>' + (a ? lpLektionHtml(pid, lp, a.f) : lpOhneAktivHtml(lp));
+  if (mit && !mit.fertig && lp.mit !== lp.aktiv) { h += '<div class="lbl">Läuft mit</div>' + lpLektionHtml(pid, lp, mit); }
+  if (b && b.text) { h += '<div class="lps0"><b>Schicht 0 — immer gültig</b>' + esc(b.text) + '</div>'; }
+  h += '<div class="lbl">Vorher · Leitsatz</div>' + lpLeitHtml(pid, lp)
+    + '<div class="knopfreihe"><button type="button" class="knopf" onclick="lpPlanRuhenUm(' + lpQ(pid) + ')">' + (lp.ruht ? 'Lehrplan fortsetzen' : 'Ganzen Lehrplan ruhen lassen') + '</button></div>';
   return h;
 }
-function lpKarteHtml(lp) {
+function lpKarteHtml(pid, lp) {
   var zeile = function (schicht, fach, kern, status, klasse, ruf) {
     return '<tr class="' + klasse + '"' + (ruf ? ' onclick="' + ruf + '"' : '') + '><td class="lps">' + schicht + '</td><td><span class="lpf">' + fach + '</span><small class="lpk">' + kern + '</small></td><td class="lpst">' + status + '</td></tr>';
   };
+  var b = lpBasis(pid, lp);
   var h = '<table class="lpkarte"><thead><tr><th>Schicht</th><th>Fach · Kernanker</th><th>Status</th></tr></thead><tbody>'
-    + zeile('0 · Basis', 'Nervensystem und Setting', esc(LP_SCHICHT0_KERN), 'dauerhaft', 'lpbasis', '');
-  LP_FAECHER.forEach(function (meta) {
-    var f = lpFach(lp, meta.nr), st = lpStatus(lp, f), l = lpLektionen(f), o = lpOffen(f);
+    + (b ? zeile('0 · ' + esc(lpSchichtName(lp, 0) || 'Basis'), esc(b.name), esc(b.kern), 'dauerhaft', 'lpbasis', '') : '');
+  lp.faecher.filter(function (f) { return f && f.nr; }).forEach(function (f) {
+    var inf = lpInfo(f), st = lpStatus(lp, f), l = lpLektionen(f), o = lpOffen(f);
     var stand = st === 'aktiv' || st === 'mit' ? (o ? ' · L' + (l.indexOf(o) + 1) : '') : (st === 'ruht' && l.some(function (x) { return x.abgegeben; }) ? ' · ' + l.filter(function (x) { return x.abgegeben; }).length + '/' + l.length : '');
-    h += zeile(meta.schicht + ' · ' + LP_SCHICHT[meta.schicht], esc(meta.name), esc(meta.kern), esc(LP_STATUS[st] + stand), 'lp' + st, 'lpFachFenster(' + meta.nr + ')');
+    var dots = (st === 'aktiv' || st === 'mit') && l.length ? '<span class="lpdots">' + l.map(function (x) { return '<i class="' + (x.abgegeben ? 'ok' : (x === o ? 'j' : '')) + '"></i>'; }).join('') + '</span>' : '';
+    var sn = lpSchichtName(lp, inf.schicht);
+    h += zeile(inf.schicht + (sn ? ' · ' + esc(sn) : ''), esc(inf.name), esc(inf.kern) + dots, esc(LP_STATUS[st] + stand), 'lp' + st, 'lpFachFenster(' + lpQ(pid) + ',' + f.nr + ')');
   });
   return h + '</tbody></table>';
 }
-function lpLektionHtml(lp, f) {
-  var meta = lpMeta(f.nr), l = lpLektionen(f), o = lpOffen(f);
-  var kopf = '<div class="lpkopf">Fach ' + f.nr + ' · ' + esc(meta.name) + (o ? ' · Lektion ' + (l.indexOf(o) + 1) + ' von ' + l.length : '') + '</div>';
-  var vorher = String(f.vorher || '').trim() ? '' : '<button type="button" class="lpvor" onclick="lpVorherFenster(' + f.nr + ')">Lektion 0 · Vorher-Bild schreiben …</button>';
+function lpLektionHtml(pid, lp, f) {
+  var inf = lpInfo(f), l = lpLektionen(f), o = lpOffen(f), q = lpQ(pid);
+  var kopf = '<div class="lpkopf">Fach ' + f.nr + ' · ' + esc(inf.name) + (o ? ' · Lektion ' + (l.indexOf(o) + 1) + ' von ' + l.length : '') + '</div>';
+  var vorher = String(f.vorher || '').trim() ? '' : '<button type="button" class="lpvor" onclick="lpVorherFenster(' + q + ',' + f.nr + ')">Lektion 0 · Vorher-Bild schreiben …</button>';
   if (!o) {
-    return '<div class="lpaktiv">' + kopf + vorher + '<p class="hinweis">Alle Lektionen abgegeben. Jetzt fehlt nur noch dein Leitsatz.</p>'
-      + '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="lpAbgebenFenster(' + f.nr + ')">Leitsatz schreiben …</button>'
-      + '<button type="button" class="knopf" onclick="lpFachFenster(' + f.nr + ')">Lektionen …</button></div></div>';
+    return '<div class="lpaktiv">' + kopf + vorher + '<p class="hinweis">' + (l.length ? 'Alle Lektionen abgegeben. Jetzt fehlt nur noch dein Leitsatz.' : 'Noch keine Lektion — unter „Lektionen …“ anlegen.') + '</p>'
+      + '<div class="knopfreihe">' + (l.length ? '<button type="button" class="knopf voll" onclick="lpAbgebenFenster(' + q + ',' + f.nr + ')">Leitsatz schreiben …</button>' : '')
+      + '<button type="button" class="knopf" onclick="lpFachFenster(' + q + ',' + f.nr + ')">Lektionen …</button></div></div>';
   }
   var nz = Array.isArray(o.notizen) ? o.notizen.filter(function (n) { return n && n.id; }) : [];
   return '<div class="lpaktiv">' + kopf + '<h3>' + esc(o.titel) + '</h3>' + vorher
     + '<div class="lpfeld"><b>Übung</b>' + esc(o.uebung) + '</div><div class="lpfeld"><b>Abgabe</b>' + esc(o.abgabe) + '</div>'
     + (nz.length ? '<div class="lpfeld"><b>Gesammelt</b>' + nz.map(function (n) {
       return '<div class="lpnz"><small>' + esc(istDatum(n.datum) ? WT_KURZ[ausIso(n.datum).getDay()] + ' ' + kurzDatum(n.datum) : '') + '</small><span>' + esc(n.text) + '</span>'
-        + '<button type="button" onclick="lpNotizWeg(\'' + esc(o.id) + '\',\'' + esc(n.id) + '\')" aria-label="Notiz entfernen">✕</button></div>';
+        + '<button type="button" onclick="lpNotizWeg(' + q + ',\'' + esc(o.id) + '\',\'' + esc(n.id) + '\')" aria-label="Notiz entfernen">✕</button></div>';
     }).join('') + '</div>' : '')
-    + '<div class="knopfreihe"><button type="button" class="knopf" onclick="lpNotizFenster(\'' + esc(o.id) + '\')">+ Notiz</button>'
-    + '<button type="button" class="knopf voll" onclick="lpAbgebenFenster(' + f.nr + ')">Abgeben …</button>'
-    + '<button type="button" class="knopf" onclick="lpFachFenster(' + f.nr + ')">Lektionen …</button></div></div>';
+    + '<div class="knopfreihe"><button type="button" class="knopf" onclick="lpNotizFenster(' + q + ',\'' + esc(o.id) + '\')">+ Notiz</button>'
+    + '<button type="button" class="knopf voll" onclick="lpAbgebenFenster(' + q + ',' + f.nr + ')">Abgeben …</button>'
+    + '<button type="button" class="knopf" onclick="lpFachFenster(' + q + ',' + f.nr + ')">Lektionen …</button></div></div>';
 }
 function lpOhneAktivHtml(lp) {
   var rest = lp.faecher.filter(function (f) { return !f.fertig; });
-  return '<p class="hinweis">' + (rest.length ? 'Gerade ist kein Fach aktiv. In der Karte ein Fach antippen und „Aktiv setzen“.' : 'Alle acht Fächer haben ihren Leitsatz. Ende November 2027 kommt der Vergleich.') + '</p>';
+  return '<p class="hinweis">' + (rest.length ? 'Gerade ist kein Fach aktiv. In der Karte ein Fach antippen und „Aktiv setzen“.' : 'Alle Fächer haben ihren Leitsatz. Jetzt kommt der Vergleich.') + '</p>';
 }
-function lpLeitHtml(lp) {
-  var vergleich = isoDatum() >= LP_VERGLEICH;
+function lpLeitHtml(pid, lp) {
+  var vg = lpVergleich(pid, lp), vergleich = !!vg && isoDatum() >= vg;
   var l = lp.faecher.filter(function (f) { return String(f.vorher || '').trim() || String(f.leitsatz || '').trim() || lp.aktiv === f.nr || lp.mit === f.nr; });
   if (!l.length) { return '<p class="hinweis">Das Vorher-Bild schreibst du, wenn ein Fach aktiv wird (Lektion 0).</p>'; }
   return '<table class="lpleit"><thead><tr><th>Fach</th><th>Vorher</th><th>Leitsatz</th>' + (vergleich ? '<th>Heute</th>' : '') + '</tr></thead><tbody>'
     + l.map(function (f) {
       var leer = function (t, ersatz) { return String(t || '').trim() ? esc(t) : '<i>' + ersatz + '</i>'; };
       var n = lpLektionen(f).length;
-      return '<tr onclick="lpVorherFenster(' + f.nr + ')"><td>' + esc(lpMeta(f.nr).name) + '</td><td>' + leer(f.vorher, 'bei Aktivierung') + '</td><td>' + leer(f.leitsatz, 'nach Lektion ' + n) + '</td>'
-        + (vergleich ? '<td>' + leer(f.heute, 'Ende November') + '</td>' : '') + '</tr>';
+      return '<tr onclick="lpVorherFenster(' + lpQ(pid) + ',' + f.nr + ')"><td>' + esc(lpInfo(f).name) + '</td><td>' + leer(f.vorher, 'bei Aktivierung') + '</td><td>' + leer(f.leitsatz, 'nach Lektion ' + n) + '</td>'
+        + (vergleich ? '<td>' + leer(f.heute, 'zum Vergleich') + '</td>' : '') + '</tr>';
     }).join('') + '</tbody></table>';
 }
-/* Im Deckblatt des 12-Monats-Plans: ein Verweis auf die aktive Lektion */
-function lpDeckblattHtml() {
-  var lp = lpLesen(), a = lpAktiv(lp);
+/* Im Deckblatt eines Plans mit Lehrplan: ein Verweis auf die aktive Lektion */
+function lpDeckblattHtml(pid) {
+  pid = pid || PLAN_ID;
+  var lp = lpLesen(pid), a = lp ? lpAktiv(lp) : null;
+  if (!lp) { return ''; }
   return '<button type="button" class="verweis" onclick="reiterWahl(\'lehrplan\')"><span class="ord"></span><span><b>'
-    + (a ? 'Fach ' + a.f.nr + ' · ' + esc(lpMeta(a.f.nr).name) + ' · Lektion ' + (a.i + 1) : 'Lehrplan') + '</b><small>'
-    + esc(a ? a.l.titel : 'Gerade ist keine Lektion aktiv') + '</small></span><span class="pf">Lehrplan ›</span></button>';
+    + (a ? 'Fach ' + a.f.nr + ' · ' + esc(lpInfo(a.f).name) + ' · Lektion ' + (a.i + 1) : 'Lehrplan') + '</b><small>'
+    + esc(lp.ruht ? 'Der Lehrplan ruht' : (a ? a.l.titel : 'Gerade ist keine Lektion aktiv')) + '</small></span><span class="pf">Lehrplan ›</span></button>';
+}
+function lpPlanRuhenUm(pid) {
+  lpAendern(pid, function (lp) { if (lp.ruht) { delete lp.ruht; } else { lp.ruht = true; } });
+  melde(lpLesen(pid).ruht ? 'Der Lehrplan ruht — seine Zeile im To-Do ist weg.' : 'Der Lehrplan läuft wieder.');
+  zeichne();
 }
 
 /* ---------- Ein Fach: Lektionen, Status, Vorher-Bild ---------- */
-function lpFachFenster(nr) {
-  var lp = lpLesen(), f = lpFach(lp, nr), meta = lpMeta(nr);
-  if (!f || !meta) { fensterZu(); return; }
-  var st = lpStatus(lp, f), l = lpLektionen(f), o = lpOffen(f);
+function lpFachFenster(pid, nr) {
+  var lp = lpLesen(pid), f = lp ? lpFach(lp, nr) : null;
+  if (!f) { fensterZu(); return; }
+  var inf = lpInfo(f), q = lpQ(pid), st = lpStatus(lp, f), l = lpLektionen(f), o = lpOffen(f);
   var offen = l.filter(function (x) { return !x.abgegeben; });
   var zeilen = l.map(function (x, i) {
     var k = offen.indexOf(x), zust = x.abgegeben ? '✓ ' + kurzDatum(x.abgegeben) : (x === o && (st === 'aktiv' || st === 'mit') ? '● aktiv' : '');
     var pf = x.abgegeben ? '' : '<span class="lppf">'
-      + (k > 0 ? '<button type="button" onclick="lpSchieben(\'' + esc(x.id) + '\',-1)" aria-label="nach oben">↑</button>' : '')
-      + (k >= 0 && k < offen.length - 1 ? '<button type="button" onclick="lpSchieben(\'' + esc(x.id) + '\',1)" aria-label="nach unten">↓</button>' : '')
-      + '<button type="button" onclick="lpLektionFenster(' + f.nr + ',\'' + esc(x.id) + '\')" aria-label="ändern">✎</button></span>';
-    return '<div class="lpzeile' + (x.abgegeben ? ' ab' : '') + '"><span class="lpnr">' + (i + 1) + '</span><span class="lpt" onclick="lpLektionFenster(' + f.nr + ',\'' + esc(x.id) + '\')"><b>' + esc(x.titel) + '</b><small>' + esc(x.uebung) + '</small></span><small>' + esc(zust) + '</small>' + pf + '</div>';
+      + (k > 0 ? '<button type="button" onclick="lpSchieben(' + q + ',\'' + esc(x.id) + '\',-1)" aria-label="nach oben">↑</button>' : '')
+      + (k >= 0 && k < offen.length - 1 ? '<button type="button" onclick="lpSchieben(' + q + ',\'' + esc(x.id) + '\',1)" aria-label="nach unten">↓</button>' : '')
+      + '<button type="button" onclick="lpLektionFenster(' + q + ',' + f.nr + ',\'' + esc(x.id) + '\')" aria-label="ändern">✎</button></span>';
+    return '<div class="lpzeile' + (x.abgegeben ? ' ab' : '') + '"><span class="lpnr">' + (i + 1) + '</span><span class="lpt" onclick="lpLektionFenster(' + q + ',' + f.nr + ',\'' + esc(x.id) + '\')"><b>' + esc(x.titel) + '</b><small>' + esc(x.uebung) + '</small></span><small>' + esc(zust) + '</small>' + pf + '</div>';
   }).join('');
   var knoepfe = '';
   if (!f.fertig) {
-    knoepfe += '<button type="button" class="knopf" onclick="lpLektionFenster(' + f.nr + ',\'\')">+ Lektion</button>';
-    if (st !== 'aktiv') { knoepfe += '<button type="button" class="knopf voll" onclick="lpAktivieren(' + f.nr + ')">Aktiv setzen</button>'; }
-    if (LP_PAAR[lp.aktiv] === f.nr && st !== 'aktiv') {
-      knoepfe += '<button type="button" class="knopf" onclick="lpMitlaufen(' + f.nr + ')">' + (st === 'mit' ? 'Nicht mehr mitlaufen' : 'Mitlaufen lassen') + '</button>';
+    knoepfe += '<button type="button" class="knopf" onclick="lpLektionFenster(' + q + ',' + f.nr + ',\'\')">+ Lektion</button>';
+    if (st !== 'aktiv') { knoepfe += '<button type="button" class="knopf voll" onclick="lpAktivieren(' + q + ',' + f.nr + ')">Aktiv setzen</button>'; }
+    if (lpPartner(lp, lp.aktiv) === f.nr && st !== 'aktiv') {
+      knoepfe += '<button type="button" class="knopf" onclick="lpMitlaufen(' + q + ',' + f.nr + ')">' + (st === 'mit' ? 'Nicht mehr mitlaufen' : 'Mitlaufen lassen') + '</button>';
     }
-    if (st === 'aktiv' || st === 'mit') { knoepfe += '<button type="button" class="knopf" onclick="lpRuhen(' + f.nr + ')">Ruhen lassen</button>'; }
+    if (st === 'aktiv' || st === 'mit') { knoepfe += '<button type="button" class="knopf" onclick="lpRuhen(' + q + ',' + f.nr + ')">Ruhen lassen</button>'; }
   }
-  fensterAuf('<h3>Fach ' + f.nr + ' · ' + esc(meta.name) + '</h3><p class="hinweis" style="margin:0 0 8px">Schicht ' + meta.schicht + ' · ' + LP_SCHICHT[meta.schicht] + ' · ' + esc(LP_STATUS[st]) + '</p>'
-    + '<div class="lpfeld"><b>Lernziel</b>' + esc(meta.ziel) + '</div>'
+  var sn = lpSchichtName(lp, inf.schicht);
+  fensterAuf('<h3>Fach ' + f.nr + ' · ' + esc(inf.name) + '</h3><p class="hinweis" style="margin:0 0 8px">Schicht ' + inf.schicht + (sn ? ' · ' + esc(sn) : '') + ' · ' + esc(LP_STATUS[st]) + '</p>'
+    + (inf.ziel ? '<div class="lpfeld"><b>Lernziel</b>' + esc(inf.ziel) + '</div>' : '')
     + '<div class="lplist">' + (zeilen || '<p class="hinweis">Keine Lektionen.</p>') + '</div>'
     + (f.fertig ? '<p class="hinweis">Leitsatz steht — das Fach ist abgeschlossen.</p>' : '<p class="hinweis">Abgegebene Lektionen bleiben, wie sie sind. Neue Lektionen kommen ans Ende.</p>')
-    + '<div class="knopfreihe">' + knoepfe + '<button type="button" class="knopf" onclick="lpVorherFenster(' + f.nr + ')">Vorher · Leitsatz …</button>'
+    + '<div class="knopfreihe">' + knoepfe + '<button type="button" class="knopf" onclick="lpVorherFenster(' + q + ',' + f.nr + ')">Vorher · Leitsatz …</button>'
     + '<span class="luecke"></span><button type="button" class="knopf" onclick="fensterZu()">Schließen</button></div>');
 }
-function lpLektionFenster(nr, id) {
-  var lp = lpLesen(), f = lpFach(lp, nr), x = id ? (lpLektionSuchen(lp, id) || {}).l : null;
+function lpLektionFenster(pid, nr, id) {
+  var lp = lpLesen(pid), f = lp ? lpFach(lp, nr) : null, x = (f && id) ? (lpLektionSuchen(lp, id) || {}).l : null, q = lpQ(pid);
   if (!f || (id && !x)) { fensterZu(); return; }
   if (x && x.abgegeben) {
     fensterAuf('<h3>' + esc(x.titel) + '</h3><p class="hinweis" style="margin:0 0 8px">Abgegeben am ' + esc(langDatum(x.abgegeben)) + '</p>'
       + '<div class="lpfeld"><b>Übung</b>' + esc(x.uebung) + '</div><div class="lpfeld"><b>Abgabe</b>' + esc(x.abgabe) + '</div>'
       + (String(x.beleg || '').trim() ? '<div class="lpfeld"><b>Abgegeben</b>' + esc(x.beleg) + '</div>' : '')
-      + '<div class="knopfreihe"><button type="button" class="knopf" onclick="lpFachFenster(' + f.nr + ')">‹ Zum Fach</button></div>');
+      + '<div class="knopfreihe"><button type="button" class="knopf" onclick="lpFachFenster(' + q + ',' + f.nr + ')">‹ Zum Fach</button></div>');
     return;
   }
-  if (!x && f.fertig) { lpFachFenster(nr); return; }
+  if (!x && f.fertig) { lpFachFenster(pid, nr); return; }
   fensterAuf('<h3>' + (x ? 'Lektion ändern' : 'Neue Lektion') + ' · Fach ' + f.nr + '</h3>'
     + '<label for="fLpTitel">Titel</label><input id="fLpTitel" type="text" maxlength="120" value="' + esc(x ? x.titel : '') + '">'
     + '<label for="fLpUebung">Übung</label><textarea id="fLpUebung" class="kurz" rows="3" maxlength="600">' + esc(x ? x.uebung : '') + '</textarea>'
     + '<label for="fLpAbgabe">Abgabe</label><textarea id="fLpAbgabe" class="kurz" rows="2" maxlength="400">' + esc(x ? x.abgabe : '') + '</textarea>'
-    + '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="lpLektionOk(' + f.nr + ',\'' + esc(id || '') + '\')">OK</button>'
-    + '<button type="button" class="knopf" onclick="lpFachFenster(' + f.nr + ')">Abbrechen</button><span class="luecke"></span>'
-    + (x ? '<button type="button" class="knopf" style="color:var(--rot)" onclick="lpLektionLoeschFrage(' + f.nr + ',\'' + esc(x.id) + '\')">Löschen</button>' : '') + '</div>');
+    + '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="lpLektionOk(' + q + ',' + f.nr + ',\'' + esc(id || '') + '\')">OK</button>'
+    + '<button type="button" class="knopf" onclick="lpFachFenster(' + q + ',' + f.nr + ')">Abbrechen</button><span class="luecke"></span>'
+    + (x ? '<button type="button" class="knopf" style="color:var(--rot)" onclick="lpLektionLoeschFrage(' + q + ',' + f.nr + ',\'' + esc(x.id) + '\')">Löschen</button>' : '') + '</div>');
 }
-function lpLektionOk(nr, id) {
+function lpLektionOk(pid, nr, id) {
   var titel = feld('fLpTitel').replace(/\s+/g, ' ').trim(), ueb = feld('fLpUebung').trim(), abg = feld('fLpAbgabe').trim();
   if (!titel) { melde('Bitte einen Titel eintragen.', 'warn'); return; }
-  var ok = lpAendern(function (lp) {
+  var ok = lpAendern(pid, function (lp) {
     var f = lpFach(lp, nr);
     if (!f || f.fertig) { return false; }
     if (!Array.isArray(f.l)) { f.l = []; }
@@ -6615,88 +6682,89 @@ function lpLektionOk(nr, id) {
     x.abgabe = abg.slice(0, 400);
   });
   if (!ok) { melde('Diese Lektion lässt sich nicht mehr ändern.', 'warn'); }
-  lpFachFenster(nr);
+  lpFachFenster(pid, nr);
   zeichne();
 }
-function lpLektionLoeschFrage(nr, id) {
-  var r = lpLektionSuchen(lpLesen(), id);
-  if (!r || r.l.abgegeben) { lpFachFenster(nr); return; }
+function lpLektionLoeschFrage(pid, nr, id) {
+  var lp = lpLesen(pid), r = lp ? lpLektionSuchen(lp, id) : null, q = lpQ(pid);
+  if (!r || r.l.abgegeben) { lpFachFenster(pid, nr); return; }
   fensterAuf('<h3>Lektion löschen?</h3><p>„' + esc(r.l.titel) + '“ und ' + ((r.l.notizen || []).length ? 'die gesammelten Notizen werden' : 'sie wird') + ' entfernt.</p>'
-    + '<div class="knopfreihe"><button type="button" class="knopf voll" style="background:var(--rot);border-color:var(--rot)" onclick="lpLektionLoeschen(' + nr + ',\'' + esc(id) + '\')">Löschen</button>'
-    + '<button type="button" class="knopf" onclick="lpLektionFenster(' + nr + ',\'' + esc(id) + '\')">Abbrechen</button></div>');
+    + '<div class="knopfreihe"><button type="button" class="knopf voll" style="background:var(--rot);border-color:var(--rot)" onclick="lpLektionLoeschen(' + q + ',' + nr + ',\'' + esc(id) + '\')">Löschen</button>'
+    + '<button type="button" class="knopf" onclick="lpLektionFenster(' + q + ',' + nr + ',\'' + esc(id) + '\')">Abbrechen</button></div>');
 }
-function lpLektionLoeschen(nr, id) {
-  lpAendern(function (lp) {
+function lpLektionLoeschen(pid, nr, id) {
+  lpAendern(pid, function (lp) {
     var f = lpFach(lp, nr), x = f ? lpLektionen(f).filter(function (y) { return y.id === id; })[0] : null;
     if (!x || x.abgegeben) { return false; }
     f.l = f.l.filter(function (y) { return y !== x; });
   });
   melde('Lektion gelöscht.');
-  lpFachFenster(nr);
+  lpFachFenster(pid, nr);
   zeichne();
 }
 /* Nur unter den offenen Lektionen — Abgegebenes bleibt an seinem Platz */
-function lpSchieben(id, d) {
+function lpSchieben(pid, id, d) {
   var nr = 0;
-  lpAendern(function (lp) {
+  lpAendern(pid, function (lp) {
     var r = lpLektionSuchen(lp, id);
     if (!r || r.l.abgegeben) { return false; }
     nr = r.f.nr;
-    var l = lpLektionen(r.f), offen = l.filter(function (x) { return !x.abgegeben; }), k = offen.indexOf(r.l), z = offen[k + d];
+    var offen = lpLektionen(r.f).filter(function (x) { return !x.abgegeben; }), k = offen.indexOf(r.l), z = offen[k + d];
     if (!z) { return false; }
     var a = r.f.l.indexOf(r.l), b = r.f.l.indexOf(z);
     r.f.l[a] = z;
     r.f.l[b] = r.l;
   });
-  if (nr) { lpFachFenster(nr); }
+  if (nr) { lpFachFenster(pid, nr); }
   zeichne();
 }
-function lpAktivieren(nr) {
-  var ok = lpAendern(function (lp) {
+function lpAktivieren(pid, nr) {
+  var ok = lpAendern(pid, function (lp) {
     var f = lpFach(lp, nr);
     if (!f || f.fertig) { return false; }
     var alt = lp.aktiv, af = lpFach(lp, alt);
     lp.aktiv = f.nr;
-    if (lp.mit === f.nr) { lp.mit = (LP_PAAR[f.nr] === alt && af && !af.fertig) ? alt : 0; } else if (lp.mit && LP_PAAR[f.nr] !== lp.mit) { lp.mit = 0; }
+    if (lp.mit === f.nr) { lp.mit = (lpPartner(lp, f.nr) === alt && af && !af.fertig) ? alt : 0; } else if (lp.mit && lpPartner(lp, f.nr) !== lp.mit) { lp.mit = 0; }
   });
   if (!ok) { return; }
-  var f = lpFach(lpLesen(), nr);
-  if (f && !String(f.vorher || '').trim()) { lpVorherFenster(nr); } else { fensterZu(); }
+  var f = lpFach(lpLesen(pid), nr);
+  if (f && !String(f.vorher || '').trim()) { lpVorherFenster(pid, nr); } else { fensterZu(); }
   melde('Fach ' + nr + ' ist jetzt aktiv.');
   zeichne();
 }
-function lpMitlaufen(nr) {
-  lpAendern(function (lp) {
+function lpMitlaufen(pid, nr) {
+  lpAendern(pid, function (lp) {
     var f = lpFach(lp, nr);
-    if (!f || f.fertig || LP_PAAR[lp.aktiv] !== f.nr) { return false; }
+    if (!f || f.fertig || lpPartner(lp, lp.aktiv) !== f.nr) { return false; }
     lp.mit = lp.mit === f.nr ? 0 : f.nr;
   });
-  lpFachFenster(nr);
+  lpFachFenster(pid, nr);
   zeichne();
 }
-function lpRuhen(nr) {
-  lpAendern(function (lp) {
+function lpRuhen(pid, nr) {
+  lpAendern(pid, function (lp) {
     if (lp.aktiv === Number(nr)) { lp.aktiv = lp.mit || 0; lp.mit = 0; } else if (lp.mit === Number(nr)) { lp.mit = 0; } else { return false; }
   });
-  lpFachFenster(nr);
+  lpFachFenster(pid, nr);
   zeichne();
 }
-function lpVorherFenster(nr) {
-  var lp = lpLesen(), f = lpFach(lp, nr), meta = lpMeta(nr);
-  if (!f || !meta) { fensterZu(); return; }
-  var vergleich = isoDatum() >= LP_VERGLEICH;
-  fensterAuf('<h3>Fach ' + f.nr + ' · ' + esc(meta.name) + '</h3>'
+function lpVorherFenster(pid, nr) {
+  var lp = lpLesen(pid), f = lp ? lpFach(lp, nr) : null;
+  if (!f) { fensterZu(); return; }
+  var vg = lpVergleich(pid, lp), vergleich = !!vg && isoDatum() >= vg;
+  fensterAuf('<h3>Fach ' + f.nr + ' · ' + esc(lpInfo(f).name) + '</h3>'
     + '<label for="fLpVorher">Vorher-Bild (Lektion 0): wie ich heute in diesem Bereich denke und handle — ehrlich, an einem Beispiel</label>'
     + '<textarea id="fLpVorher" rows="4" maxlength="1500">' + esc(f.vorher || '') + '</textarea>'
     + (f.fertig || String(f.leitsatz || '').trim() ? '<label for="fLpLeitsatz">Leitsatz</label><textarea id="fLpLeitsatz" class="kurz" rows="2" maxlength="400">' + esc(f.leitsatz || '') + '</textarea>' : '')
-    + (vergleich ? '<label for="fLpHeute">Heute (Vergleich Ende November 2027)</label><textarea id="fLpHeute" class="kurz" rows="3" maxlength="1500">' + esc(f.heute || '') + '</textarea>' : '')
-    + knopfreihe('lpVorherOk(' + f.nr + ')'));
+    + (vergleich ? '<label for="fLpHeute">Heute (Vergleich)</label><textarea id="fLpHeute" class="kurz" rows="3" maxlength="1500">' + esc(f.heute || '') + '</textarea>' : '')
+    + knopfreihe('lpVorherOk(' + lpQ(pid) + ',' + f.nr + ')'));
 }
-function lpVorherOk(nr) {
-  var f0 = lpFach(lpLesen(), nr), hatLeit = !!f0 && (!!f0.fertig || !!String(f0.leitsatz || '').trim()), hatHeute = isoDatum() >= LP_VERGLEICH;
-  var v = feld('fLpVorher').trim();
-  var ls = feld('fLpLeitsatz').trim(), he = feld('fLpHeute').trim();
-  lpAendern(function (lp) {
+function lpVorherOk(pid, nr) {
+  /* Welche Felder im Fenster standen, steht in den Daten (wie beim Öffnen) */
+  var lp0 = lpLesen(pid), f0 = lp0 ? lpFach(lp0, nr) : null, vg = lp0 ? lpVergleich(pid, lp0) : '';
+  var hatLeit = !!f0 && (!!f0.fertig || !!String(f0.leitsatz || '').trim()), hatHeute = !!vg && isoDatum() >= vg;
+  var v = feld('fLpVorher').trim(), ls = feld('fLpLeitsatz').trim(), he = feld('fLpHeute').trim();
+  lpAendern(pid, function (lp) {
     var f = lpFach(lp, nr);
     if (!f) { return false; }
     f.vorher = v.slice(0, 1500);
@@ -6708,16 +6776,16 @@ function lpVorherOk(nr) {
 }
 
 /* ---------- Gesammelte Notizen zur offenen Lektion ---------- */
-function lpNotizFenster(id) {
-  var r = lpLektionSuchen(lpLesen(), id);
+function lpNotizFenster(pid, id) {
+  var lp = lpLesen(pid), r = lp ? lpLektionSuchen(lp, id) : null;
   if (!r || r.l.abgegeben) { fensterZu(); return; }
   fensterAuf('<h3>Notiz · ' + esc(r.l.titel) + '</h3><label for="fLpNotiz">Was du heute bemerkt oder geübt hast</label>'
-    + '<textarea id="fLpNotiz" rows="3" maxlength="600"></textarea>' + knopfreihe('lpNotizOk(\'' + esc(id) + '\')'));
+    + '<textarea id="fLpNotiz" rows="3" maxlength="600"></textarea>' + knopfreihe('lpNotizOk(' + lpQ(pid) + ',\'' + esc(id) + '\')'));
 }
-function lpNotizOk(id) {
+function lpNotizOk(pid, id) {
   var t = feld('fLpNotiz').trim();
   if (!t) { fensterZu(); return; }
-  lpAendern(function (lp) {
+  lpAendern(pid, function (lp) {
     var r = lpLektionSuchen(lp, id);
     if (!r || r.l.abgegeben) { return false; }
     if (!Array.isArray(r.l.notizen)) { r.l.notizen = []; }
@@ -6726,8 +6794,8 @@ function lpNotizOk(id) {
   fensterZu();
   zeichne();
 }
-function lpNotizWeg(id, nid) {
-  lpAendern(function (lp) {
+function lpNotizWeg(pid, id, nid) {
+  lpAendern(pid, function (lp) {
     var r = lpLektionSuchen(lp, id);
     if (!r || r.l.abgegeben || !Array.isArray(r.l.notizen)) { return false; }
     r.l.notizen = r.l.notizen.filter(function (n) { return n && n.id !== nid; });
@@ -6737,8 +6805,8 @@ function lpNotizWeg(id, nid) {
 }
 
 /* ---------- Abgeben: schließt die Lektion; bei der letzten mit Leitsatz und Wahl des nächsten Fachs ---------- */
-function lpAbgebenFenster(nr) {
-  var lp = lpLesen(), f = lpFach(lp, nr);
+function lpAbgebenFenster(pid, nr) {
+  var lp = lpLesen(pid), f = lp ? lpFach(lp, nr) : null, q = lpQ(pid);
   if (!f || f.fertig) { fensterZu(); return; }
   var l = lpLektionen(f), o = lpOffen(f), letzte = !o || l.indexOf(o) === l.length - 1;
   var nz = o && Array.isArray(o.notizen) ? o.notizen.filter(function (n) { return n && n.id; }) : [];
@@ -6753,30 +6821,30 @@ function lpAbgebenFenster(nr) {
     if (lp.aktiv === f.nr && rest.length) {
       /* vorgewählt: das mitlaufende Fach, sonst das nächste in der Reihe */
       var vor = rest.some(function (x) { return x.nr === lp.mit; }) ? lp.mit : rest.filter(function (x) { return x.nr > f.nr; }).concat(rest)[0].nr;
-      h += '<label for="fLpNaechst">Als nächstes aktiv</label><select id="fLpNaechst" onchange="lpNaechstVorher()"><option value="">– erst einmal keins –</option>' + rest.map(function (x) {
-        return '<option value="' + x.nr + '"' + (x.nr === vor ? ' selected' : '') + '>Fach ' + x.nr + ' · ' + esc(lpMeta(x.nr).name) + '</option>';
+      h += '<label for="fLpNaechst">Als nächstes aktiv</label><select id="fLpNaechst" onchange="lpNaechstVorher(' + q + ')"><option value="">– erst einmal keins –</option>' + rest.map(function (x) {
+        return '<option value="' + x.nr + '"' + (x.nr === vor ? ' selected' : '') + '>Fach ' + x.nr + ' · ' + esc(lpInfo(x).name) + '</option>';
       }).join('') + '</select><div id="fLpVorherWo"></div>';
     }
   }
-  h += '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="lpAbgebenOk(' + f.nr + ')">' + (letzte ? 'Abgeben — Fach abschließen' : 'Abgeben — weiter zu Lektion ' + (l.indexOf(o) + 2)) + '</button>'
+  h += '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="lpAbgebenOk(' + q + ',' + f.nr + ')">' + (letzte ? 'Abgeben — Fach abschließen' : 'Abgeben — weiter zu Lektion ' + (l.indexOf(o) + 2)) + '</button>'
     + '<button type="button" class="knopf" onclick="fensterZu()">Abbrechen</button></div>';
   fensterAuf(h);
-  lpNaechstVorher();
+  lpNaechstVorher(pid);
 }
 /* Beim nächsten Fach gleich das Vorher-Bild — falls es noch keins hat */
-function lpNaechstVorher() {
-  var wo = document.getElementById('fLpVorherWo'), n = Number(feld('fLpNaechst')) || 0, f = n ? lpFach(lpLesen(), n) : null;
+function lpNaechstVorher(pid) {
+  var wo = document.getElementById('fLpVorherWo'), n = Number(feld('fLpNaechst')) || 0, lp = lpLesen(pid), f = n && lp ? lpFach(lp, n) : null;
   if (!wo) { return; }
   wo.innerHTML = f && !String(f.vorher || '').trim() ? '<label for="fLpVorher">Vorher-Bild für Fach ' + n + ' (Lektion 0)</label><textarea id="fLpVorher" class="kurz" rows="3" maxlength="1500"></textarea>' : '';
 }
-function lpAbgebenOk(nr) {
+function lpAbgebenOk(pid, nr) {
   /* Ob nach dem Leitsatz gefragt wurde, steht in den Daten (wie im Fenster): bei der letzten offenen Lektion */
-  var f0 = lpFach(lpLesen(), nr), l0 = lpLektionen(f0), o0 = lpOffen(f0), hatLeit = !!f0 && (!o0 || l0.indexOf(o0) === l0.length - 1);
+  var lp0 = lpLesen(pid), f0 = lp0 ? lpFach(lp0, nr) : null, l0 = lpLektionen(f0), o0 = lpOffen(f0), hatLeit = !!f0 && (!o0 || l0.indexOf(o0) === l0.length - 1);
   var beleg = feld('fLpBeleg').trim(), ls = feld('fLpLeitsatz').trim();
   var naechst = Number(feld('fLpNaechst')) || 0, vorher = feld('fLpVorher').trim();
   if (hatLeit && !ls) { melde('Bitte deinen Leitsatz eintragen — er schließt das Fach ab.', 'warn'); return; }
   var meldung = '';
-  lpAendern(function (lp) {
+  lpAendern(pid, function (lp) {
     var f = lpFach(lp, nr);
     if (!f || f.fertig) { return false; }
     var o = lpOffen(f), heute = isoDatum();
@@ -6789,7 +6857,7 @@ function lpAbgebenOk(nr) {
     if (lp.aktiv === f.nr) {
       var n = naechst ? lpFach(lp, naechst) : null;
       lp.aktiv = n && !n.fertig ? n.nr : 0;
-      if (lp.mit && LP_PAAR[lp.aktiv] !== lp.mit) { lp.mit = 0; }
+      if (lp.mit && lpPartner(lp, lp.aktiv) !== lp.mit) { lp.mit = 0; }
       if (lp.mit === lp.aktiv) { lp.mit = 0; }
       if (n && vorher && !String(n.vorher || '').trim()) { n.vorher = vorher.slice(0, 1500); }
       if (n) { meldung += ' Jetzt aktiv: Fach ' + n.nr + '.'; }
@@ -6800,27 +6868,138 @@ function lpAbgebenOk(nr) {
   zeichne();
 }
 
-/* ---------- To-Do „Heute“: die eine Zeile ---------- */
+/* ---------- To-Do „Heute“: je Lehrplan genau eine Zeile (0.45.0) ---------- */
 function lpGeuebt(lp, d) { return Array.isArray(lp.geuebt) && lp.geuebt.indexOf(d) >= 0; }
 function lpHeuteZeileHtml(d) {
-  var lp = lpLesen(), a = lpAktiv(lp);
-  if (!a || katGewaehlt() || (mp.filter === 'beruf' && a.f.nr !== 8)) { return ''; }
-  var ok = lpGeuebt(lp, d), t0 = String(a.l.uebung || '').trim(), m0 = t0.match(/^[^:–.?!(]*/), ueb = (m0 ? m0[0] : t0).trim();
+  if (katGewaehlt()) { return ''; }
+  return lpPlaene().map(function (pid) { return lpZeileHtml(pid, d); }).join('');
+}
+function lpZeileHtml(pid, d) {
+  var lp = lpLesen(pid), a = lp && !lp.ruht ? lpAktiv(lp) : null;
+  if (!a) { return ''; }
+  /* 12-Monats-Plan: beruflich nur mit Fach 8; weitere Pläne nach ihrer Angabe */
+  var beruf = pid === PLAN_ID ? a.f.nr === 8 : !!lp.beruflich;
+  if (mp.filter === 'beruf' && !beruf) { return ''; }
+  if (mp.filter === 'privat' && beruf && pid !== PLAN_ID) { return ''; }
+  var ok = lpGeuebt(lp, d), t0 = String(a.l.uebung || '').trim(), m0 = t0.match(/^[\s\S]*?(?=[:.?!]\s|\s[–(]|$)/), ueb = (m0 ? m0[0] : t0).trim();
   /* nur der Anfang der Übung — der Rest steht im Lehrplan */
   if (ueb.length > 56) { ueb = ueb.slice(0, 54).replace(/\s+\S*$/, ''); }
   if (ueb.length < t0.length) { ueb += ' …'; }
-  return '<div class="tz lpzt' + (ok ? ' ok' : '') + '"><button type="button" class="bx" onclick="lpGeuebtUm(\'' + esc(d) + '\')" aria-label="' + (ok ? 'nicht geübt' : 'heute geübt') + '"></button>'
-    + '<span class="tt" onclick="mappeOeffnen(\'' + PLAN_ID + '\',\'lehrplan\')">' + esc(a.l.titel) + ': ' + esc(ueb) + '</span>'
-    + '<small class="p" style="--f:' + sonderFarbe(sonderMappe(PLAN_ID)) + '" onclick="mappeOeffnen(\'' + PLAN_ID + '\',\'lehrplan\')">Lehrplan · ' + esc(lpKuerzel(a.f, a.i)) + '</small></div>';
+  var name = pid === PLAN_ID ? 'Lehrplan' : rueckenKuerzen(sonderMappe(pid).name || 'Lehrplan', 1), q = lpQ(pid);
+  return '<div class="tz lpzt' + (ok ? ' ok' : '') + '"><button type="button" class="bx" onclick="lpGeuebtUm(' + q + ',\'' + esc(d) + '\')" aria-label="' + (ok ? 'nicht geübt' : 'heute geübt') + '"></button>'
+    + '<span class="tt" onclick="mappeOeffnen(' + q + ',\'lehrplan\')">' + esc(a.l.titel) + ': ' + esc(ueb) + '</span>'
+    + '<small class="p" style="--f:' + sonderFarbe(sonderMappe(pid)) + '" onclick="mappeOeffnen(' + q + ',\'lehrplan\')">' + esc(name) + ' · ' + esc(lpKuerzel(a.f, a.i)) + '</small></div>';
 }
-function lpGeuebtUm(d) {
+function lpGeuebtUm(pid, d) {
   if (!istDatum(d)) { return; }
-  lpAendern(function (lp) {
+  lpAendern(pid, function (lp) {
     var l = Array.isArray(lp.geuebt) ? lp.geuebt.filter(istDatum) : [];
     if (l.indexOf(d) >= 0) { l = l.filter(function (x) { return x !== d; }); } else { l.push(d); }
     lp.geuebt = l.sort().slice(-400);
   });
   zeichne();
+}
+
+/* ---------- Lehrpläne einlesen (0.45.0): Teil „lehrplaene“ im Mappen-Paket ----------
+   { plan: Name des Plans (neu, wenn es ihn nicht gibt; „12-Monats-Plan“ = der feste), titel?, beruflich?, zielzustand?,
+     vergleich?: Datum, schichten?: [Name Schicht 0, 1, …], basis?: { name, kern, text }, mitlaufen?: [[Fach, Fach]],
+     aktiv?: Fach (Nummer in der Liste), faecher: [ { name, schicht, kern?, ziel?, lektionen: [ { titel, uebung, abgabe } ] } ] }
+   Nur dazu: Gibt es schon einen Lehrplan, kommen nur fehlende Fächer (gleicher Name) und fehlende Lektionen (gleicher Titel,
+   nicht in abgeschlossene Fächer) hinzu; Plan-Angaben bleiben, wie sie sind. */
+function impLpPlan(name) {
+  var n = impName(name);
+  if (!n) { return null; }
+  if (n === impName(sonderMappe(PLAN_ID).name) || n === '12-monats-plan') { return sonderMappe(PLAN_ID); }
+  return weiterePlaene().filter(function (m) { return impName(m.name) === n; })[0] || null;
+}
+function impLpFaecher(x) {
+  return (Array.isArray(x.faecher) ? x.faecher : []).filter(function (f) { return f && impText(f.name).trim(); }).map(function (f) {
+    return { name: impText(f.name, 80).replace(/\s+/g, ' ').trim(), schicht: Math.max(0, Math.min(9, Math.round(Number(f.schicht)) || 1)), kern: impText(f.kern, 200).trim(), ziel: impText(f.ziel, 1000).trim(),
+             lektionen: (Array.isArray(f.lektionen) ? f.lektionen : []).filter(function (l) { return l && impText(l.titel).trim(); }).map(function (l) {
+               return { titel: impText(l.titel, 120).replace(/\s+/g, ' ').trim(), uebung: impText(l.uebung, 600).trim(), abgabe: impText(l.abgabe, 400).trim() };
+             }) };
+  });
+}
+function impLpLektion(l) { return { id: 'lp-' + neueKennung(), titel: l.titel, uebung: l.uebung, abgabe: l.abgabe, abgegeben: '', beleg: '', notizen: [] }; }
+function impLpFach(f, nr) { return { nr: nr, name: f.name, schicht: f.schicht, kern: f.kern, ziel: f.ziel, vorher: '', leitsatz: '', heute: '', fertig: '', l: f.lektionen.map(impLpLektion) }; }
+/* Ganz neuer Lehrplan aus dem Paket */
+function impLpNeu(x) {
+  var fa = impLpFaecher(x), paare = {};
+  (Array.isArray(x.mitlaufen) ? x.mitlaufen : []).forEach(function (p) {
+    var a = Array.isArray(p) ? Math.round(Number(p[0])) : 0, b = Array.isArray(p) ? Math.round(Number(p[1])) : 0;
+    if (a >= 1 && b >= 1 && a <= fa.length && b <= fa.length && a !== b) { paare[a] = b; paare[b] = a; }
+  });
+  var akt = Math.round(Number(x.aktiv)) || 1;
+  var lp = { aktiv: fa.length ? Math.max(1, Math.min(fa.length, akt)) : 0, mit: 0, geuebt: [], paare: paare, faecher: fa.map(function (f, i) { return impLpFach(f, i + 1); }) };
+  if (impText(x.titel).trim()) { lp.titel = impText(x.titel, 120).trim(); }
+  if (x.beruflich) { lp.beruflich = true; }
+  if (impDatum(x.vergleich)) { lp.vergleich = x.vergleich; }
+  if (Array.isArray(x.schichten)) { lp.schichten = x.schichten.slice(0, 10).map(function (s) { return impText(s, 40).trim(); }); }
+  if (x.basis && typeof x.basis === 'object' && (impText(x.basis.name).trim() || impText(x.basis.text, 600).trim())) {
+    lp.basis = { name: impText(x.basis.name, 80).trim() || 'Basis', kern: impText(x.basis.kern, 200).trim(), text: impText(x.basis.text, 600).trim() };
+  }
+  return lp;
+}
+/* Was beim Ergänzen dazukäme: { faecher: [neue Fächer], lektionen: [{ nr, l }] } */
+function impLpDazu(lp, x) {
+  var neu = { faecher: [], lektionen: [] };
+  impLpFaecher(x).forEach(function (f) {
+    var da = lp.faecher.filter(function (y) { return y && impName(lpInfo(y).name) === impName(f.name); })[0];
+    if (!da) { neu.faecher.push(f); return; }
+    if (da.fertig) { return; }
+    f.lektionen.forEach(function (l) {
+      if (!lpLektionen(da).some(function (y) { return impName(y.titel) === impName(l.titel); })) { neu.lektionen.push({ nr: da.nr, fach: lpInfo(da).name, l: l }); }
+    });
+  });
+  return neu;
+}
+function impLpPosten(x) {
+  var m = impLpPlan(x.plan), lp = m ? lpLesen(m.id) : null;
+  var fa = impLpFaecher(x), nl = fa.reduce(function (n, f) { return n + f.lektionen.length; }, 0);
+  if (!lp) { return { neu: true, m: m, faecher: fa.length, lektionen: nl }; }
+  var d = impLpDazu(lp, x);
+  return { neu: false, m: m, dazu: d };
+}
+function impLpZeile(q) {
+  var x = q.x, info = [], t = impText(x.plan).trim(), tag;
+  if (q.lp.neu) {
+    tag = '<span class="imptag neu">' + (q.lp.m ? 'Lehrplan in „' + esc(q.lp.m.name) + '“' : 'neuer Plan') + '</span>';
+    info.push(q.lp.faecher + (q.lp.faecher === 1 ? ' Fach' : ' Fächer'), q.lp.lektionen + (q.lp.lektionen === 1 ? ' Lektion' : ' Lektionen'));
+    if (x.basis && impText(x.basis.name).trim()) { info.push('Basis „' + impText(x.basis.name, 80).trim() + '“'); }
+    if (impDatum(x.vergleich)) { info.push('Vergleich ab ' + lpVergleichText(x.vergleich)); }
+  } else {
+    t = q.lp.m.name;
+    tag = '<span class="imptag dazu">Lehrplan ergänzen</span>';
+    if (q.lp.dazu.faecher.length) { info.push(q.lp.dazu.faecher.length + (q.lp.dazu.faecher.length === 1 ? ' neues Fach' : ' neue Fächer') + ': ' + q.lp.dazu.faecher.map(function (f) { return f.name; }).join(', ')); }
+    if (q.lp.dazu.lektionen.length) { info.push(q.lp.dazu.lektionen.length + (q.lp.dazu.lektionen.length === 1 ? ' neue Lektion' : ' neue Lektionen') + ' (' + q.lp.dazu.lektionen.map(function (y) { return '„' + y.l.titel + '“'; }).join(', ') + ')'); }
+  }
+  return { t: t, tag: tag, info: info };
+}
+function impLpUebernehmen(x) {
+  var m = impLpPlan(x.plan), lp = m ? lpLesen(m.id) : null;
+  if (!m) {
+    m = { id: 'mp-sp-' + neueKennung(), art: 'plan', name: impText(x.plan, 120).replace(/\s+/g, ' ').trim(), jahr: '', dokumente: [], meilensteine: [] };
+    if (impText(x.zielzustand, 4000).trim()) { m.zielzustand = impText(x.zielzustand, 4000).trim(); }
+    m.lehrplan = impLpNeu(x);
+    merken('mappen', m);
+    return m.id;
+  }
+  if (!lp) {
+    var mm = mappeSatz(m.id);
+    if (!mm) { return ''; }
+    mm.lehrplan = impLpNeu(x);
+    if (impText(x.zielzustand, 4000).trim() && !String(mm.zielzustand || '').trim()) { mm.zielzustand = impText(x.zielzustand, 4000).trim(); }
+    merken('mappen', mm);
+    return mm.id;
+  }
+  lpAendern(m.id, function (l) {
+    var d = impLpDazu(l, x);
+    if (!d.faecher.length && !d.lektionen.length) { return false; }
+    d.lektionen.forEach(function (y) { var f = lpFach(l, y.nr); if (f) { if (!Array.isArray(f.l)) { f.l = []; } f.l.push(impLpLektion(y.l)); } });
+    var max = l.faecher.reduce(function (n, f) { return Math.max(n, Number(f.nr) || 0); }, 0);
+    d.faecher.forEach(function (f) { max++; l.faecher.push(impLpFach(f, max)); });
+  });
+  return m.id;
 }
 
 /* ============================================================

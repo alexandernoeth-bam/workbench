@@ -3603,7 +3603,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const sb = mitBestand(b), S = sb.S, heute = isoHeute();
     pruefe(S.LP_FAECHER.length === 8 && S.LP_FAECHER.reduce((n, f) => n + f.l.length, 0) === 37, '8 Fächer mit 37 Lektionen');
     pruefe(S.LP_FAECHER.every(f => f.l.every(x => x[0] && x[1] && x[2])), 'jede Lektion hat Titel, Übung und Abgabe');
-    const nurLesen = S.lpLesen();
+    const nurLesen = S.lpLesen('mp-plan');
     pruefe(nurLesen.aktiv === 1 && !S.mappeSatz('mp-plan').lehrplan && !S.OFFEN['mappen|mp-plan'], 'Anfangsstand nur gelesen, nicht gespeichert');
     S.mappeOeffnen('mp-plan');
     let h = inhalt(sb);
@@ -3622,72 +3622,153 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     /* To-Do: genau eine Zeile */
     let td = S.heuteNachKategorien([]);
     pruefe((td.match(/class="tz lpzt/g) || []).length === 1 && /Lehrplan · F1 L1/.test(td) && /Bemerken und benennen: /.test(td), 'To-Do Heute: genau eine Zeile aus der aktiven Lektion');
-    S.lpGeuebtUm(heute);
+    S.lpGeuebtUm('mp-plan', heute);
     pruefe(S.mappeSatz('mp-plan').lehrplan.geuebt.indexOf(heute) >= 0 && /tz lpzt ok/.test(S.heuteNachKategorien([])), 'abhaken = heute geübt');
     const pm = S.mappeSatz('mp-plan');
     pruefe(pm.zielzustand === 'bleibt' && pm.seiten.length === 1 && S.OFFEN['mappen|mp-plan'], 'andere Felder der Plan-Mappe bleiben, gemerkt');
-    S.lpGeuebtUm(heute);
-    pruefe(S.lpLesen().geuebt.indexOf(heute) < 0, 'zweiter Haken nimmt zurück');
+    S.lpGeuebtUm('mp-plan', heute);
+    pruefe(S.lpLesen('mp-plan').geuebt.indexOf(heute) < 0, 'zweiter Haken nimmt zurück');
     /* Notiz, Abgeben, nächste Lektion */
-    S.lpNotizFenster('lp1-1'); sb.el('fLpNotiz').value = 'Steuer-Ordner: Druck, Ablage'; S.lpNotizOk('lp1-1');
-    pruefe(S.lpLesen().faecher[0].l[0].notizen.length === 1, 'Notiz gesammelt');
-    S.lpAbgebenFenster(1);
+    S.lpNotizFenster('mp-plan', 'lp1-1'); sb.el('fLpNotiz').value = 'Steuer-Ordner: Druck, Ablage'; S.lpNotizOk('mp-plan', 'lp1-1');
+    pruefe(S.lpLesen('mp-plan').faecher[0].l[0].notizen.length === 1, 'Notiz gesammelt');
+    S.lpAbgebenFenster('mp-plan', 1);
     pruefe(/Steuer-Ordner/.test(fenster(sb)) && /weiter zu Lektion 2/.test(fenster(sb)) && !/fLpLeitsatz/.test(fenster(sb)), 'Abgeben: Notizen vorbelegt, kein Leitsatz bei Lektion 1');
-    S.lpAbgebenOk(1);
-    let lp = S.lpLesen();
+    S.lpAbgebenOk('mp-plan', 1);
+    let lp = S.lpLesen('mp-plan');
     pruefe(lp.faecher[0].l[0].abgegeben === heute && /Steuer-Ordner/.test(lp.faecher[0].l[0].beleg) && S.lpAktiv(lp).l.id === 'lp1-2', 'Lektion 1 abgegeben, Lektion 2 aktiv');
     pruefe(/Lehrplan · F1 L2/.test(S.heuteNachKategorien([])), 'To-Do zeigt danach die nächste Übung');
     /* Abgegebenes bleibt */
-    S.lpLektionFenster(1, 'lp1-1');
+    S.lpLektionFenster('mp-plan', 1, 'lp1-1');
     pruefe(!/fLpTitel/.test(fenster(sb)) && /Abgegeben am/.test(fenster(sb)), 'abgegebene Lektion nur lesbar');
-    S.lpLektionLoeschen(1, 'lp1-1'); S.lpSchieben('lp1-1', 1);
-    pruefe(S.lpLesen().faecher[0].l[0].id === 'lp1-1', 'abgegebene Lektion nicht lösch- oder verschiebbar');
+    S.lpLektionLoeschen('mp-plan', 1, 'lp1-1'); S.lpSchieben('mp-plan', 'lp1-1', 1);
+    pruefe(S.lpLesen('mp-plan').faecher[0].l[0].id === 'lp1-1', 'abgegebene Lektion nicht lösch- oder verschiebbar');
     /* Eigene Lektionen */
-    S.lpLektionFenster(1, ''); sb.el('fLpTitel').value = 'Körpersignale'; sb.el('fLpUebung').value = 'Abends kurz spüren.'; sb.el('fLpAbgabe').value = 'Drei Beobachtungen.';
-    S.lpLektionOk(1, '');
-    lp = S.lpLesen();
+    S.lpLektionFenster('mp-plan', 1, ''); sb.el('fLpTitel').value = 'Körpersignale'; sb.el('fLpUebung').value = 'Abends kurz spüren.'; sb.el('fLpAbgabe').value = 'Drei Beobachtungen.';
+    S.lpLektionOk('mp-plan', 1, '');
+    lp = S.lpLesen('mp-plan');
     const neu = lp.faecher[0].l[5];
     pruefe(lp.faecher[0].l.length === 6 && neu && neu.titel === 'Körpersignale' && /^lp-/.test(neu.id), 'Lektion hinzugefügt, ans Ende');
-    S.lpSchieben(neu.id, -1);
-    pruefe(S.lpLesen().faecher[0].l[4].id === neu.id, 'nach oben verschoben');
-    S.lpSchieben('lp1-2', -1);
-    pruefe(S.lpLesen().faecher[0].l[1].id === 'lp1-2', 'nicht über Abgegebenes hinweg');
-    S.lpLektionFenster(1, neu.id); sb.el('fLpTitel').value = 'Körpersignale lesen'; S.lpLektionOk(1, neu.id);
-    pruefe(S.lpLesen().faecher[0].l[4].titel === 'Körpersignale lesen', 'Lektion geändert');
-    S.lpLektionLoeschen(1, neu.id);
-    pruefe(S.lpLesen().faecher[0].l.length === 5 && !S.lpLektionSuchen(S.lpLesen(), neu.id), 'Lektion gelöscht');
-    S.lpFachFenster(1);
+    S.lpSchieben('mp-plan', neu.id, -1);
+    pruefe(S.lpLesen('mp-plan').faecher[0].l[4].id === neu.id, 'nach oben verschoben');
+    S.lpSchieben('mp-plan', 'lp1-2', -1);
+    pruefe(S.lpLesen('mp-plan').faecher[0].l[1].id === 'lp1-2', 'nicht über Abgegebenes hinweg');
+    S.lpLektionFenster('mp-plan', 1, neu.id); sb.el('fLpTitel').value = 'Körpersignale lesen'; S.lpLektionOk('mp-plan', 1, neu.id);
+    pruefe(S.lpLesen('mp-plan').faecher[0].l[4].titel === 'Körpersignale lesen', 'Lektion geändert');
+    S.lpLektionLoeschen('mp-plan', 1, neu.id);
+    pruefe(S.lpLesen('mp-plan').faecher[0].l.length === 5 && !S.lpLektionSuchen(S.lpLesen('mp-plan'), neu.id), 'Lektion gelöscht');
+    S.lpFachFenster('mp-plan', 1);
     pruefe(/\+ Lektion/.test(fenster(sb)) && /✓ /.test(fenster(sb)) && /● aktiv/.test(fenster(sb)), 'Fach-Fenster: + Lektion, abgegeben ✓, aktiv ●');
     /* Fach abschließen: Leitsatz Pflicht, nächstes Fach mit Vorher-Bild */
-    ['lp1-2', 'lp1-3', 'lp1-4'].forEach(() => { S.lpAbgebenFenster(1); S.lpAbgebenOk(1); });
-    S.lpAbgebenFenster(1);
+    ['lp1-2', 'lp1-3', 'lp1-4'].forEach(() => { S.lpAbgebenFenster('mp-plan', 1); S.lpAbgebenOk('mp-plan', 1); });
+    S.lpAbgebenFenster('mp-plan', 1);
     pruefe(/fLpLeitsatz/.test(fenster(sb)) && /fLpNaechst/.test(fenster(sb)) && /Fach abschließen/.test(fenster(sb)), 'letzte Lektion: Leitsatz und nächstes Fach');
-    sb.el('fLpLeitsatz').value = ''; S.lpAbgebenOk(1);
-    pruefe(!S.lpLesen().faecher[0].fertig, 'ohne Leitsatz kein Abschluss');
-    S.lpAbgebenFenster(1);
+    sb.el('fLpLeitsatz').value = ''; S.lpAbgebenOk('mp-plan', 1);
+    pruefe(!S.lpLesen('mp-plan').faecher[0].fertig, 'ohne Leitsatz kein Abschluss');
+    S.lpAbgebenFenster('mp-plan', 1);
     sb.el('fLpLeitsatz').value = 'Erst bemerken, dann entscheiden.'; sb.el('fLpNaechst').value = '2'; sb.el('fLpVorher').value = 'Ich weiche ins Sortieren aus.';
-    S.lpAbgebenOk(1);
-    lp = S.lpLesen();
+    S.lpAbgebenOk('mp-plan', 1);
+    lp = S.lpLesen('mp-plan');
     pruefe(lp.faecher[0].fertig === heute && lp.faecher[0].leitsatz === 'Erst bemerken, dann entscheiden.' && lp.aktiv === 2 && lp.faecher[1].vorher === 'Ich weiche ins Sortieren aus.', 'Fach 1 abgeschlossen, Fach 2 aktiv mit Vorher-Bild');
-    S.lpLektionFenster(1, ''); S.lpLektionOk(1, '');
-    pruefe(S.lpLesen().faecher[0].l.length === 5, 'abgeschlossenes Fach bekommt keine neuen Lektionen');
+    S.lpLektionFenster('mp-plan', 1, ''); S.lpLektionOk('mp-plan', 1, '');
+    pruefe(S.lpLesen('mp-plan').faecher[0].l.length === 5, 'abgeschlossenes Fach bekommt keine neuen Lektionen');
     /* Mitlaufen nur fürs verwandte Fach */
-    S.lpMitlaufen(6);
-    pruefe(S.lpLesen().mit === 0, 'Fach 6 darf nicht mitlaufen');
-    S.lpMitlaufen(3);
-    lp = S.lpLesen();
+    S.lpMitlaufen('mp-plan', 6);
+    pruefe(S.lpLesen('mp-plan').mit === 0, 'Fach 6 darf nicht mitlaufen');
+    S.lpMitlaufen('mp-plan', 3);
+    lp = S.lpLesen('mp-plan');
     pruefe(lp.mit === 3 && (S.heuteNachKategorien([]).match(/class="tz lpzt/g) || []).length === 1, 'Fach 3 läuft mit — im To-Do trotzdem nur eine Zeile');
     S.mappeOeffnen('mp-plan', 'lehrplan');
     h = inhalt(sb);
     pruefe(/<tr class="lpmit"/.test(h) && /<tr class="lpfertig"/.test(h) && /Läuft mit/.test(h) && /Erst bemerken, dann entscheiden\./.test(h), 'Karte: läuft mit, Leitsatz steht; Tabelle Vorher · Leitsatz');
-    S.lpAktivieren(6);
-    lp = S.lpLesen();
+    S.lpAktivieren('mp-plan', 6);
+    lp = S.lpLesen('mp-plan');
     pruefe(lp.aktiv === 6 && lp.mit === 0 && /fLpVorher/.test(fenster(sb)), 'anderes Fach aktiv: Mitläufer ruht, Vorher-Bild wird erfragt');
     /* Filter */
     S.mp.filter = 'beruf';
     pruefe(S.lpHeuteZeileHtml(heute) === '', 'im Filter Beruf keine Lehrplan-Zeile (außer Fach 8)');
     S.mp.filter = 'alle';
-    pruefe(/<title>Mappen 0\.44\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.44\.0'/.test(SKRIPT), 'Fassung 0.44.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n74. Weitere Lehrpläne aus dem Mappen-Paket, je Lehrplan eine To-Do-Zeile (0.45.0)');
+  {
+    /* Fehlerart: ein eingelesener Lehrplan überschreibt Vorhandenes (Abgegebenes, Fächer, Plan-Angaben), wird beim
+       zweiten Einlesen doppelt angelegt, vermischt sich mit dem 12-Monats-Plan, oder ein ruhender Lehrplan
+       schreibt trotzdem ins To-Do. */
+    const b = bestand();
+    b.mappen = [{ id: 'mp-plan', art: 'plan', name: '12-Monats-Plan', jahr: '26/27', dokumente: [], meilensteine: [] }];
+    const sb = mitBestand(b), S = sb.S, heute = isoHeute();
+    const paket = { mappen: 1, lehrplaene: [{ plan: 'Ruhig führen', beruflich: true, vergleich: '2027-06-01', schichten: ['Basis', 'Zuhören', 'Klären'],
+      basis: { name: 'Haltung', kern: 'Pause vor jeder Antwort', text: 'Pause vor jeder Antwort · nicht sofort lösen.' }, mitlaufen: [[2, 3]],
+      faecher: [
+        { name: 'Fragen statt Antworten', schicht: 1, kern: 'Offene Fragen · zusammenfassen', ziel: 'Ich frage, bevor ich löse.', lektionen: [
+          { titel: 'Offene Fragen', uebung: 'In jedem 1:1 drei offene Fragen stellen.', abgabe: 'Zehn Fragen, die etwas geöffnet haben.' },
+          { titel: 'Zusammenfassen', uebung: 'Einmal je Gespräch zusammenfassen: dann erst antworten.', abgabe: 'Fünf Gespräche mit einem Satz zur Wirkung.' }] },
+        { name: 'Erwartungen aussprechen', schicht: 2, lektionen: [{ titel: 'Was bis wann', uebung: 'Jede Bitte mit Termin.', abgabe: 'Fünf Bitten.' }] },
+        { name: 'Rückmeldung geben', schicht: 2, lektionen: [{ titel: 'Beobachtung', uebung: 'Nur beschreiben.', abgabe: 'Drei Rückmeldungen.' }] },
+        { name: '', lektionen: [] }] },
+      { plan: '12-Monats-Plan', faecher: [{ name: 'Beobachter werden', schicht: 1, lektionen: [{ titel: 'Bemerken und benennen', uebung: 'x', abgabe: 'y' }, { titel: 'Wochenrückblick', uebung: 'Sonntags kurz.', abgabe: 'Vier Rückblicke.' }] }] }] };
+    const text = '```mappen\n' + JSON.stringify(paket) + '\n```';
+    S.importFenster(text); sb.el('fImport').value = text; S.importPruefen();
+    let f = fenster(sb);
+    pruefe(/Lehrpläne/.test(f) && /Ruhig führen/.test(f) && /neuer Plan/.test(f) && /3 Fächer · 4 Lektionen/.test(f) && /Basis „Haltung“/.test(f), 'Vorschau: neuer Plan mit Fächern und Lektionen');
+    pruefe(/Lehrplan ergänzen/.test(f) && /1 neue Lektion \(„Wochenrückblick“\)/.test(f), 'Vorschau: 12-Monats-Plan nur um die fehlende Lektion ergänzen');
+    S.importUebernehmen();
+    const rf = S.weiterePlaene().filter(m => m.name === 'Ruhig führen')[0];
+    pruefe(rf && /^mp-sp-/.test(rf.id) && rf.lehrplan && rf.lehrplan.faecher.length === 3 && rf.lehrplan.aktiv === 1 && rf.lehrplan.paare[2] === 3, 'neuer Plan mit Lehrplan angelegt, Fach 1 aktiv, 2 und 3 dürfen mitlaufen');
+    const haupt = S.lpLesen('mp-plan');
+    pruefe(haupt.faecher.length === 8 && haupt.faecher[0].l.length === 6 && haupt.faecher[0].l[5].titel === 'Wochenrückblick' && haupt.faecher[0].l[0].uebung !== 'x', '12-Monats-Plan: nur die neue Lektion dazu, Vorhandenes unverändert');
+    pruefe(S.lpIstPlan(rf.id) && S.lpPlaene().join() === 'mp-plan,' + rf.id, 'Plan erkannt, 12-Monats-Plan zuerst');
+    /* Seite */
+    S.mappeOeffnen(rf.id, 'lehrplan');
+    let h = inhalt(sb);
+    pruefe(/Ruhig führen<\/h2>/.test(h) && /0 · Basis/.test(h) && /Haltung/.test(h) && /1 · Zuhören/.test(h) && /2 · Klären/.test(h) && /Vergleich ab Juni 2027/.test(h), 'Seite: eigene Schichtnamen, Basis, Vergleich');
+    pruefe(/Pause vor jeder Antwort · nicht sofort lösen/.test(h) && /lpFachFenster\('mp-sp-/.test(h) && !/Beobachter werden/.test(h), 'eigene Fächer, nichts aus dem 12-Monats-Plan');
+    S.reiterWahl('deckblatt');
+    pruefe(/Lehrplan ›/.test(inhalt(sb)) && /Fragen statt Antworten · Lektion 1/.test(inhalt(sb)), 'Deckblatt verweist auf die aktive Lektion');
+    /* To-Do: je Lehrplan eine Zeile */
+    let td = S.heuteNachKategorien([]);
+    pruefe((td.match(/class="tz lpzt/g) || []).length === 2 && /Lehrplan · F1 L1/.test(td) && /Ruhig führen · F1 L1|Ruhig · F1 L1|· F1 L1<\/small>/.test(td), 'To-Do: eine Zeile je Lehrplan');
+    S.lpGeuebtUm(rf.id, heute);
+    pruefe(S.lpLesen(rf.id).geuebt.indexOf(heute) >= 0 && S.lpLesen('mp-plan').geuebt.indexOf(heute) < 0, 'abhaken nur im eigenen Lehrplan');
+    S.mp.filter = 'beruf';
+    td = S.heuteNachKategorien([]);
+    pruefe((td.match(/class="tz lpzt/g) || []).length === 1 && new RegExp(rf.id).test(td), 'Filter Beruf: nur der berufliche Lehrplan');
+    S.mp.filter = 'alle';
+    /* Abgeben, Mitlaufen im eigenen Plan */
+    S.lpAbgebenFenster(rf.id, 1); S.lpAbgebenOk(rf.id, 1);
+    pruefe(S.lpAktiv(S.lpLesen(rf.id)).l.titel === 'Zusammenfassen' && S.lpAktiv(S.lpLesen('mp-plan')).l.id === 'lp1-1', 'Abgeben wirkt nur im eigenen Plan');
+    pruefe(/Zusammenfassen: Einmal je Gespräch zusammenfassen …</.test(S.lpHeuteZeileHtml(heute)), 'To-Do-Zeile: Übung bis zum ersten „: “ — ein Doppelpunkt wie in „1:1“ schneidet nicht ab');
+    S.lpAktivieren(rf.id, 2); S.lpMitlaufen(rf.id, 3);
+    pruefe(S.lpLesen(rf.id).aktiv === 2 && S.lpLesen(rf.id).mit === 3, 'Mitlaufen nach den Paaren des Plans');
+    S.lpMitlaufen('mp-plan', 3);
+    pruefe(S.lpLesen('mp-plan').mit === 0, 'im 12-Monats-Plan gilt weiter dessen Regel');
+    /* Ganzen Lehrplan ruhen lassen */
+    S.lpPlanRuhenUm(rf.id);
+    pruefe(S.lpLesen(rf.id).ruht && (S.heuteNachKategorien([]).match(/class="tz lpzt/g) || []).length === 1, 'ruhender Lehrplan: keine Zeile im To-Do');
+    S.lpPlanRuhenUm(rf.id);
+    pruefe(!S.lpLesen(rf.id).ruht, 'fortsetzen');
+    /* Zweites Einlesen: nichts doppelt */
+    S.importFenster(text); sb.el('fImport').value = text; S.importPruefen();
+    f = fenster(sb);
+    pruefe(/schon alle Fächer und Lektionen/.test(f) && !/class="impz/.test(f), 'zweites Einlesen: nichts doppelt');
+    S.fensterZu();
+    /* Ergänzen eines bestehenden Plans: neues Fach ans Ende, Plan-Angaben bleiben */
+    const p2 = { mappen: 1, lehrplaene: [{ plan: 'ruhig führen', vergleich: '2028-01-01', faecher: [{ name: 'Delegieren', schicht: 3, lektionen: [{ titel: 'Abgeben lernen', uebung: 'u', abgabe: 'a' }] },
+      { name: 'Fragen statt Antworten', lektionen: [{ titel: 'Offene Fragen', uebung: 'neu', abgabe: 'neu' }] }] }] };
+    S.importFenster(); sb.el('fImport').value = JSON.stringify(p2); S.importPruefen(); S.importUebernehmen();
+    const l2 = S.lpLesen(rf.id);
+    pruefe(l2.faecher.length === 4 && l2.faecher[3].nr === 4 && l2.faecher[3].name === 'Delegieren' && l2.vergleich === '2027-06-01' && l2.faecher[0].l[0].abgegeben === heute && l2.faecher[0].l[0].uebung !== 'neu', 'Ergänzen: neues Fach dazu, Abgegebenes und Plan-Angaben bleiben');
+    /* Bestehender Plan ohne Lehrplan bekommt einen */
+    S.sonderNeuFenster('plan'); sb.el('fName').value = 'Gelassen'; S.sonderNeuOk('plan');
+    const gp = S.weiterePlaene().filter(m => m.name === 'Gelassen')[0];
+    pruefe(!S.lpIstPlan(gp.id) && !/reiterWahl\('lehrplan'\)/.test(inhalt(sb)), 'Plan ohne Lehrplan: kein Reiter');
+    S.importFenster(); sb.el('fImport').value = JSON.stringify({ mappen: 1, lehrplaene: [{ plan: 'Gelassen', faecher: [{ name: 'Atmen', schicht: 1, lektionen: [{ titel: 'Drei Atemzüge', uebung: 'u', abgabe: 'a' }] }] }] });
+    S.importPruefen();
+    pruefe(/Lehrplan in „Gelassen“/.test(fenster(sb)), 'Vorschau: Lehrplan in den vorhandenen Plan');
+    S.importUebernehmen();
+    pruefe(S.lpIstPlan(gp.id) && S.weiterePlaene().filter(m => m.name === 'Gelassen').length === 1 && (S.heuteNachKategorien([]).match(/class="tz lpzt/g) || []).length === 3, 'vorhandener Plan bekommt den Lehrplan, dritte To-Do-Zeile');
+    pruefe(/<title>Mappen 0\.45\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.45\.0'/.test(SKRIPT), 'Fassung 0.45.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
