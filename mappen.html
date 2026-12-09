@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.43.1</title>
+<title>Mappen 0.44.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -804,6 +804,35 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 .spread .rechts .papier > .inhalt-kopf:first-child{margin-top:0}
 .spread .bund{position:relative;flex:0 0 26px;background-image:linear-gradient(90deg,rgba(0,0,0,.22),rgba(255,255,255,.14),rgba(0,0,0,.22))}
 .spread .bund i{position:absolute;left:-9px;width:44px;height:18px;border:4px solid #bdbdbd;border-radius:10px;box-shadow:1px 1px 2px rgba(0,0,0,.3)}
+.lpkarte,.lpleit{width:100%;border-collapse:collapse;font:13.5px/1.35 "Segoe UI",sans-serif;margin:6px 0 4px}
+.lpkarte th,.lpleit th{text-align:left;font:600 11px "Segoe UI",sans-serif;letter-spacing:.6px;text-transform:uppercase;color:var(--leise);border-bottom:1.5px solid var(--tinte);padding:4px 6px}
+.lpkarte td,.lpleit td{border-bottom:1px solid var(--linie);padding:6px;vertical-align:top}
+.lpkarte tr[onclick],.lpleit tr{cursor:pointer}
+.lpkarte .lps{white-space:nowrap;color:var(--leise);font-size:12px;width:1%}.lpkarte .lpf{font-weight:600;display:block}.lpkarte .lpk{display:block;font-size:12.5px;color:var(--leise)}
+.lpkarte .lpst{white-space:nowrap;font-size:12.5px;width:1%}
+.lpkarte tr.lpruht td,.lpkarte tr.lpruht .lpk{color:#ada699}.lpkarte tr.lpruht .lpf{font-weight:400}
+.lpkarte tr.lpaktiv td{background:#fff3c9}.lpkarte tr.lpaktiv .lpst{font-weight:700;color:#8a4f00}
+.lpkarte tr.lpmit td{background:#fbf3dc}.lpkarte tr.lpfertig .lpst{color:var(--gruen);font-weight:600}
+.lpkarte tr.lpbasis td{background:#eef1ea}
+.lpleit i{color:var(--leise)}
+.lpaktiv{border:1.5px solid #c9a24a;background:#fffaf0;border-radius:8px;padding:12px 14px;margin:4px 0}
+.lpaktiv h3{font:600 20px/1.25 Georgia,serif;margin:2px 0 8px}
+.lpkopf{font:600 11.5px "Segoe UI",sans-serif;letter-spacing:.7px;text-transform:uppercase;color:#8a4f00}
+.lpfeld{margin:6px 0;font:14.5px/1.45 Georgia,serif;white-space:pre-line}
+.lpfeld b{display:block;font:600 11px "Segoe UI",sans-serif;letter-spacing:.6px;text-transform:uppercase;color:var(--leise)}
+.lpnz{display:flex;gap:8px;align-items:baseline;font:14px/1.4 "Segoe Print","Bradley Hand",Georgia,serif;color:#1f3a5f}
+.lpnz small{flex:0 0 auto;font:600 11.5px "Segoe UI",sans-serif;color:var(--leise)}.lpnz span{flex:1}
+.lpnz button{border:0;background:none;color:var(--leise);cursor:pointer}
+.lpvor{display:block;border:1px dashed #c9a24a;background:#fff;border-radius:6px;padding:5px 10px;margin:4px 0 6px;font:13px "Segoe UI",sans-serif;color:#8a4f00;cursor:pointer}
+.lps0{border-left:3px solid #7f9a6a;background:#f2f5ee;padding:8px 12px;margin:14px 0 4px;font:13.5px/1.45 "Segoe UI",sans-serif}
+.lps0 b{display:block;font-size:12px;letter-spacing:.5px;text-transform:uppercase;color:#4d6440;margin-bottom:2px}
+.lplist{margin:8px 0;max-height:46vh;overflow:auto}
+.lpzeile{display:flex;gap:8px;align-items:flex-start;padding:6px 2px;border-bottom:1px dashed var(--linie)}
+.lpzeile .lpnr{flex:0 0 18px;font:600 13px "Segoe UI",sans-serif;color:var(--leise)}
+.lpzeile .lpt{flex:1;min-width:0;cursor:pointer}.lpzeile .lpt small{display:block;color:var(--leise);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lpzeile > small{flex:0 0 auto;font:600 11.5px "Segoe UI",sans-serif;color:#8a4f00;padding-top:2px}
+.lpzeile.ab > small{color:var(--gruen)}.lpzeile.ab .lpt b{font-weight:400;color:var(--leise)}
+.lppf{display:flex;gap:2px;flex:0 0 auto}.lppf button{border:1px solid var(--linie);background:#fff;border-radius:5px;min-width:28px;height:26px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -856,7 +885,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.43.1';
+var APP_VERSION = '0.44.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -4642,8 +4671,10 @@ function heuteNachKategorien(l) {
   var folge = bereiche().map(function (b) { return b.id; }).filter(function (k) { return nach[k]; });
   Object.keys(nach).forEach(function (k) { if (k && folge.indexOf(k) < 0) { folge.push(k); } });
   if (nach['']) { folge.push(''); }
-  if (!folge.length) { return '<p class="hinweis2">Für heute ist nichts geplant.</p>'; }
-  return folge.map(function (k) {
+  /* 0.44.0: oben die eine Zeile aus dem Lehrplan */
+  var lpz = lpHeuteZeileHtml(h);
+  if (!folge.length) { return lpz || '<p class="hinweis2">Für heute ist nichts geplant.</p>'; }
+  return lpz + folge.map(function (k) {
     var g = nach[k], mitZeit = g.a.filter(function (a) { return aufgabeZeitAn(a, h); }), ohne = g.a.filter(function (a) { return !aufgabeZeitAn(a, h); });
     mitZeit.sort(function (a, b) { return String(aufgabeZeitAn(a, h)).localeCompare(String(aufgabeZeitAn(b, h))); });
     return '<div class="bal"><span><i class="kfarbe" style="background:' + farbeVon(k) + '"></i>' + esc(bereichName(k) || 'Ohne Kategorie') + '</span><small>' + (g.a.length + g.t.length) + '</small></div>'
@@ -6260,9 +6291,10 @@ function dateiStern(mid, fid) {
 /* ---------- Reiter der Plan- und Ziel-Mappen (0.42.0: auch Aufgaben und Notizen) ---------- */
 var SONDER_REITER = [['deckblatt', 'Deckblatt'], ['aufgaben', 'Aufgaben'], ['notizen', 'Notizen'], ['dokumente', 'Dokumente']];
 function sonderBlattHtml(id) {
-  var m = sonderMappe(id), fb = sonderFarbe(m), t = sonderTraeger(id);
+  var m = sonderMappe(id), fb = sonderFarbe(m), t = sonderTraeger(id), reiter = sonderReiter(id);
+  if (mp.reiter === 'lehrplan' && id === PLAN_ID) { return lehrplanBlattHtml(id); }
   var inner = mp.reiter === 'aufgaben' ? aufgabenHtml(t) : (mp.reiter === 'notizen' ? seiteHtml(t) : dokumenteHtml(m, m.name));
-  return istQuer() ? ordnerDoppel(deckelHtml(m, m.name), inner, SONDER_REITER, mp.reiter, fb) : ordnerRahmen(inner, false, SONDER_REITER, fb);
+  return istQuer() ? ordnerDoppel(deckelHtml(m, m.name), inner, reiter, mp.reiter, fb) : ordnerRahmen(inner, false, reiter, fb);
 }
 /* Im Deckblatt: Zahl der Notizen und Schlüsselnotizen ★ */
 function nzDeckblattHtml(id) {
@@ -6278,13 +6310,14 @@ function nzDeckblattHtml(id) {
 function planHtml(id) {
   id = id || PLAN_ID;
   var m = sonderMappe(id), fb = sonderFarbe(m);
-  var reiter = SONDER_REITER;
+  var reiter = sonderReiter(id);
   if (!reiter.some(function (r) { return r[0] === mp.reiter; })) { mp.reiter = 'deckblatt'; }
   if (mp.reiter !== 'deckblatt') { return sonderBlattHtml(id); }
   var drin = liste('projekte').filter(function (p) { var x = mappeVon(p); return x && planVon(x) === id && !istArchiviert(p); });
   var h = '<div class="kopf2"><h2>' + esc(m.name) + '</h2><span class="stempel">LÄUFT</span></div><div class="meta">' + esc(m.jahr || '') + ' · Reviews als Meilensteine</div>'
     + '<div class="lbl">Zielzustand</div>' + (String(m.zielzustand || '').trim() ? '<div class="ziel">' + esc(m.zielzustand) + '</div>' : '<div class="ziel leer">Noch nicht beschrieben — „Bearbeiten …“</div>')
     + '<div class="lbl">Meilensteine</div>' + zeitstrahlHtml(m, 'mappen')
+    + (id === PLAN_ID ? '<div class="lbl">Lehrplan</div>' + lpDeckblattHtml() : '')
     + notizenHtml(m, id)
     + '<div class="lbl">Notizen</div>' + nzDeckblattHtml(id)
     + '<div class="lbl">Mappen im Plan · ' + drin.length + '</div>'
@@ -6325,6 +6358,469 @@ function zieleHtml(id) {
     + '<button type="button" class="knopf" onclick="mappeBearbeiten(\'' + esc(id) + '\')">Bearbeiten …</button></div>';
   if (istQuer()) { return ordnerDoppel(deckelHtml(m, m.name), h, reiter, 'deckblatt', fb); }
   return ordnerRahmen(h, true, reiter, fb);
+}
+
+/* ---------- Lehrplan (0.44.0) ----------
+   Im 12-Monats-Plan der Reiter „Lehrplan“: Übersichtskarte, genau eine aktive Lektion (in Schicht 2 und 3 darf das
+   verwandte Fach mitlaufen), Schicht 0 als Kasten, Vorher-Bild und Leitsatz je Fach. Gespeichert in der Mappe
+   'mp-plan' als m.lehrplan = { aktiv: Nr., mit: Nr. oder 0, geuebt: ['JJJJ-MM-TT', …],
+     faecher: [{ nr, vorher, leitsatz, heute, fertig, l: [{ id, titel, uebung, abgabe, abgegeben, beleg, notizen: [{ id, datum, text }] }] }] }.
+   Name, Schicht, Kernanker und Lernziel der acht Fächer stehen fest in LP_FAECHER; die Lektionen werden beim ersten
+   Ändern daraus übernommen und gehören danach der Datei (hinzufügen, ändern, verschieben, löschen — Abgegebenes nicht).
+   Im To-Do steht unter „Heute“ genau eine Zeile: die Übung der aktiven Lektion; abhaken = heute geübt. Nur in Mappen. */
+var LP_FAECHER = [
+  { nr: 1, name: "Beobachter werden", schicht: 1, kern: "Modi erkennen (Kritiker, Planer, Beschützer) · Gesunder Erwachsener führt",
+    ziel: "Ich erkenne frühzeitig, welcher innere Modus gerade das Steuer übernimmt, unterscheide zwischen bloßer Unlust und echter Überlastung und führe mich aus der Haltung des Gesunden Erwachsenen sachlich weiter.",
+    l: [
+    ["Bemerken und benennen", "Mehrmals am Tag kurz innehalten und still benennen, was gerade da ist: „Ich bemerke gerade …“ (Druck, Unruhe, Leere, Drang zu planen).", "Zehn notierte Alltagssituationen mit Auslöser, Körpergefühl und Impuls."],
+    ["Modi erkennen", "Abends kurz prüfen: Welcher Modus war heute am Steuer – der fordernde Kritiker, der Planer/Verwalter oder der distanzierte Beschützer?", "Meine persönliche Modus-Karte mit drei bis fünf typischen Auslöser-Reaktions-Ketten."],
+    ["Die Pause und der Gesunde Erwachsene", "Zwischen Auslöser und Reflex eine bewusste Pause setzen und aus Sicht des Gesunden Erwachsenen fragen: „Ist das echte Erschöpfung (Pause nötig) oder ein Ausweichreflex (kleiner Schritt im Setting)?“", "Fünf Situationen, in denen ich die Pause genutzt und stimmig gehandelt (oder bewusst pausiert) habe."],
+    ["Sache und inneren Druck trennen", "Bei einer schwierigen Aufgabe zwei Spalten anlegen: links die nüchterne Sache, rechts die Forderungen des inneren Kritikers – und dem Kritiker sachlich Grenzen setzen.", "Eine echte, lange gemiedene Sache, die ich auf diese Weise im einfachen Setting bearbeitet und abgeschlossen habe."],
+    ["Gefühl als Information", "Das eigene Gefühl ernst nehmen („Was signalisiert mir die Spannung über die Aufgabe?“), aber den Gesunden Erwachsenen entscheiden lassen.", "Eine Situation, der ich früher ausgewichen wäre, plus mein persönlicher Leitsatz für Fach 1."]] },
+  { nr: 2, name: "Unklares anpacken", schicht: 2, kern: "Ehrliche Triage · Drei-Fragen-Start · 15-Minuten-Schritte · bewusst stoppen",
+    ziel: "Ich lichte meinen Aufgabenberg durch ehrliche Triage und gehe unklare, bewertete oder konfliktreiche Aufgaben im einfachen Setting mit einem festen, kleinteiligen Vorgehen an – ohne in Verwaltung auszuweichen.",
+    l: [
+    ["Ehrliche Triage", "Alle aktuell offenen privaten und beruflichen Altlasten einmalig sichten und hart trennen: Was hat echte Konsequenzen, was wird gestrichen, was kommt ohne Datum auf eine Parkliste?", "Eine radikal geschrumpfte Liste der wirklich relevanten offenen Aufgaben – jeweils mit Art der Blockade (unklar, bewertet, Konflikt)."],
+    ["Das Drei-Fragen-Vorgehen im Setting", "Im einfachen äußeren Setting eine gemiedene Aufgabe mit den drei Fragen starten. Es zählt der erste reale Schritt, danach bewusstes Stoppen.", "Fünf Aufgaben, die ich ohne neues Planungssystem auf diese Weise begonnen habe."],
+    ["Unklarheit auf 15 Minuten schrumpfen", "Wenn an der Startlinie Leere entsteht, die Aufgabe so lange verkleinern, bis ein einzelner, in 15 Minuten abschließbarer Schritt entsteht – und genau diesen abschließen.", "Eine große unklare Sache, heruntergebrochen auf den ersten Schritt, erledigt und bewusst stehen gelassen."],
+    ["Bewertet werden aushalten", "Ein Zwischenergebnis bewusst zeigen, bevor es perfekt ist, und sachlich um Rückmeldung bitten.", "Drei unfertige Zwischenstände, die ich frühzeitig geteilt habe."],
+    ["Konflikt ansprechen", "Ein schwieriges Thema sachlich benennen – mit der Pause aus Fach 1 vor dem Gespräch.", "Ein geführtes Gespräch, das ich früher vermieden hätte, plus mein Leitsatz für Fach 2."]] },
+  { nr: 3, name: "Entscheiden", schicht: 2, kern: "Umkehrbare sofort · große mit drei Kriterien und Frist · nicht nachrecherchieren",
+    ziel: "Ich treffe Entscheidungen zügig und endgültig auf Grundlage dessen, was ich heute weiß, und stehe ruhig dazu.",
+    l: [
+    ["Offene Entscheidungen sammeln", "Jede offene Entscheidung, die im Kopf kreist, einmalig notieren und nach „umkehrbar“ oder „nicht umkehrbar“ einordnen.", "Meine vollständige, knappe Liste offener Entscheidungen mit klarer Zuordnung."],
+    ["Kleine sofort", "Mindestens eine umkehrbare Alltagsentscheidung pro Tag sofort treffen und danach nicht mehr anfassen.", "Zehn kleine Entscheidungen, zügig getroffen und nicht revidiert."],
+    ["Große mit Frist und Kriterien", "Für eine große Entscheidung genau drei Kriterien und ein Entscheidungsdatum festlegen. An diesem Tag wird entschieden – mit dem Wissen, das dann vorliegt.", "Eine große Entscheidung, die auf diesem Weg endgültig gefallen ist (z. B. Carport oder Auto)."],
+    ["Dazu stehen", "Nach einer getroffenen Entscheidung konsequent nicht mehr nachrecherchieren. Auftauchende Zweifel kurz als Gedanken notieren, aber nicht danach handeln.", "Eine Entscheidung, bei der Zweifel kamen und ich ruhig dabei geblieben bin, plus mein Leitsatz für Fach 3."]] },
+  { nr: 4, name: "Pflegen", schicht: 3, kern: "Zonen · feste Plätze · fünf Minuten danach · weniger behalten",
+    ziel: "Meine Räume, meine Dinge und mein Körper bleiben in einem guten, ruhigen Zustand, weil ich sie beiläufig pflege. Große Aufräum- oder Rettungsaktionen werden die Ausnahme.",
+    l: [
+    ["Meine Zonen festlegen", "Meine persönlichen Zonen bewusst ansehen: Arbeitszimmer, mein Bereich im Schlafzimmer, später die Werkstatt.", "Für jede Zone ein Foto vom Ist-Zustand und ein klarer Satz zum gewünschten Zielzustand."],
+    ["Jedes Ding ein Platz", "In einer Zone beginnen (z. B. Schreibtisch) und den Dingen schrittweise einen eindeutigen Platz zuweisen.", "Eine Zone, in der jedes relevante Ding einen festen Platz hat."],
+    ["Fünf Minuten danach", "Dinge nach dem Benutzen direkt zurücklegen. Am Ende der Nutzung fünf Minuten für diese Zone – dann ist Schluss.", "Zwei Wochen Abendfotos derselben Zone im ruhigen Zielzustand."],
+    ["Weniger behalten", "Regelmäßig ein ungenutztes Ding aus meinen eigenen Bereichen weggeben, verkaufen oder entsorgen (Dinge mit Bindung meiner Frau bleiben unangetastet).", "Eine Zone, aus der alles Unbenutzte konsequent entfernt ist."],
+    ["Pflege hält", "Die gewählte Zone ohne große Sonderaktion allein durch die kleinen Handgriffe aus Lektion 3 im Zielzustand halten.", "Eine Zone, die vier Wochen am Stück im Zielzustand blieb, plus mein Leitsatz für Fach 4."]] },
+  { nr: 5, name: "Maß halten", schicht: 3, kern: "Greifen bemerken · vom Teller · Alternativen · Maß auswärts",
+    ziel: "Ich genieße bewusst und mit Maß, ohne starre Verbote. Was ich esse und trinke, wähle ich aktiv, statt aus Stress oder Gewohnheit nebenbei zu greifen.",
+    l: [
+    ["Greifen bemerken", "Jedes Mal, wenn ich nebenbei zu Süßem, Chips oder Brot greife, kurz festhalten, welche Situation oder Spannung gerade vorausging.", "Eine Woche kurze Notizen und die zwei bis drei häufigsten Auslöser-Situationen."],
+    ["Bewusst genießen", "Ein bewusster Genuss ist ausdrücklich erlaubt – aber am Tisch, vom Teller, in Ruhe und ohne Nebenbei.", "Zehn bewusste Genüsse mit jeweils einem Satz dazu, wie sie wirklich geschmeckt und gewirkt haben."],
+    ["Eine Alternative für Greifmomente", "Für meine häufigste Stress- oder Abend-Situation aus Lektion 1 eine konkrete, stimmige Alternative festlegen (z. B. Wasser, Apfel, kurz an die frische Luft).", "Zehn Greifmomente, in denen ich bewusst die Alternative gewählt habe."],
+    ["Mit Maß auswärts", "Bei Einladungen, Reisen und Festen vorher ruhig festlegen, was ich wirklich genießen möchte, und ohne schlechtes Gewissen dabei bleiben.", "Drei Anlässe mit bewusstem Genuss im richtigen Maß plus mein Leitsatz für Fach 5."]] },
+  { nr: 6, name: "Auftreten", schicht: 4, kern: "Langsamer sprechen · erst die Aussage · Garderobe · Haltung unter Druck",
+    ziel: "Ich trete ruhig, klar und gepflegt auf – selbstbewusst, aber ohne Selbstdarstellung, in Sprache, Haltung und Kleidung.",
+    l: [
+    ["Mich sehen, wie andere mich sehen", "Im Alltag bewusst auf meine Körperhaltung, mein Sprechtempo und meine Kleidung achten.", "Ein ungestelltes Alltagsfoto von mir und drei nüchterne Sätze, was ich schärfen will."],
+    ["Langsamer sprechen", "In Gesprächen bewusst Tempo herausnehmen und vor der Antwort eine kurze Pause lassen.", "Fünf Gespräche, in denen mir das gelungen ist, mit einem Satz zur Wirkung."],
+    ["Erst die Aussage", "In Besprechungen und Mails konsequent zuerst die Aussage oder Bitte nennen, erst danach die Begründung.", "Fünf reale Beiträge oder Mails, die genau so aufgebaut waren."],
+    ["Kleidung als bewusste Wahl", "Morgens bewusst wählen, was ich anziehe. Stücke, die nicht passen oder mir nicht mehr entsprechen, werden aussortiert.", "Eine gelichtete Garderobe und eine kurze Liste, was meinen sportlichen Gentleman-Stil sinnvoll ergänzt."],
+    ["Haltung unter Druck", "In einer angespannten Situation ruhig bleiben, langsam sprechen und sachlich beim Kern bleiben.", "Eine reale Drucksituation, in der ich so aufgetreten bin, plus mein Leitsatz für Fach 6."]] },
+  { nr: 7, name: "Dritte Ebene", schicht: 4, kern: "Gestalten statt Konsum · bewusste Einheiten · gemeinsam · Abend mit Absicht",
+    ziel: "Meine Tage enthalten neben Arbeit und Genuss eine bewusst gestaltete dritte Ebene. Kein Tag zerfließt mehr im immer gleichen Einheitsbrei.",
+    l: [
+    ["Wohin meine freie Zeit geht", "Zwei Wochen lang abends kurz notieren, wie die freie Zeit verbracht wurde: gestaltet, echt erholt oder passiv konsumiert.", "Zwei Wochen knappe Notizen und das ehrliche Bild, das sich daraus ergibt."],
+    ["Bewusst gestalten", "An aktiven Tagen eine überschaubare Einheit (ca. 20 Minuten) bewusst gestalten: lesen, Musik wirklich hören, mit Absicht kochen, Holz, Schreiben.", "Zehn gestaltete Einheiten mit jeweils einem Satz, was dabei entstanden oder hängen geblieben ist."],
+    ["Gemeinsam statt nebeneinander", "Einmal pro Woche bewusst etwas mit meiner Frau vorschlagen und gestalten – auch einfach zu Hause.", "Vier gemeinsame Abende oder Unternehmungen und was sie von normalen Tagen unterschieden hat."],
+    ["Ein Abend mit Absicht", "Vor Beginn des Abends bewusst festlegen, wofür er heute steht (Gestalten, Gemeinschaft oder echtes „Motor aus“), und ihn genau so verbringen.", "Mein persönliches Bild vom guten Abend, belegt durch drei echte Abende, plus mein Leitsatz für Fach 7."]] },
+  { nr: 8, name: "Wirken und weitergeben", schicht: 4, kern: "Kernwissen sichtbar · im Arbeitsalltag lernen · Brücke bauen · Wissensrunde",
+    ziel: "Ich bringe meine 25-jährige QS-Erfahrung sichtbar als Mentor und Brückenbauer in den Übergang zur Cloud ein und lerne das Neue offen im realen Arbeitsalltag – statt allein im stillen Kämmerlein.",
+    l: [
+    ["Mein Wissen sichtbar machen", "Im Arbeitsalltag festhalten, welche meiner Erfahrungen aus 25 Jahren QS auch in der Cloud-Welt echten Wert stiften.", "Eine fokussierte Liste meines weitergebbaren Kernwissens (mindestens 15–20 Punkte)."],
+    ["Im realen Kontakt lernen", "Statt isolierter Theorie-Einheiten gezielt innerhalb der regulären Arbeitszeit bei Cloud-Themen (Musterkanzlei 2.0, Testdatenmanagement) mitlaufen, konkrete Fragen stellen und jeweils eine praxisnahe Erkenntnis festhalten.", "Fünf reale Lernkontakte oder Mitlauf-Termine plus eine kompakte Seite in eigenen Worten: Was ändert sich konkret für QS in der Cloud?"],
+    ["Einzeln weitergeben", "Einer Kollegin oder einem Kollegen im Alltag gezielt eine Erfahrung, Frage oder Struktur anbieten, die konkret weiterhilft.", "Fünf solche Gespräche mit jeweils einem Satz zur Wirkung."],
+    ["Brücke bauen", "Im Konzept für Online-QS oder im Testdatenmanagement klar herausarbeiten, was aus der On-Premise-Welt hinübergehört und was bewusst zurückbleiben darf.", "Ein konkreter Konzeptbaustein, frühzeitig geteilt und mit realer Rückmeldung versehen."],
+    ["Vor der Gruppe wirken", "Eine kompakte Wissens- oder Austauschrunde vorbereiten und ruhig moderieren – mit der Pause aus Fach 1 und dem klaren Auftreten aus Fach 6.", "Eine durchgeführte Wissensrunde plus mein Leitsatz für Fach 8."]] }];
+var LP_SCHICHT = ['Basis', 'Sehen', 'Handeln', 'Alltag', 'Wirken'];
+var LP_PAAR = { 2: 3, 3: 2, 4: 5, 5: 4 };
+var LP_STATUS = { aktiv: 'aktiv', mit: 'läuft mit', ruht: 'ruht', fertig: 'Leitsatz steht' };
+var LP_SCHICHT0 = 'Tun oder „Motor aus“, keine Grauzone · im Setting nur der nächste kleine Schritt, dann bewusst stoppen · Koffein schrittweise weniger.';
+var LP_SCHICHT0_KERN = 'Koffein reduzieren · Tun oder „Motor aus“ · einfaches Setting als Startanker';
+var LP_VERGLEICH = '2027-11-01';
+var PLAN_REITER = [['lehrplan', 'Lehrplan']].concat(SONDER_REITER);
+function sonderReiter(id) { return id === PLAN_ID ? PLAN_REITER : SONDER_REITER; }
+
+function lpStart() {
+  return { aktiv: 1, mit: 0, geuebt: [], faecher: LP_FAECHER.map(function (f) {
+    return { nr: f.nr, vorher: '', leitsatz: '', heute: '', fertig: '', l: f.l.map(function (x, i) {
+      return { id: 'lp' + f.nr + '-' + (i + 1), titel: x[0], uebung: x[1], abgabe: x[2], abgegeben: '', beleg: '', notizen: [] };
+    }) };
+  }) };
+}
+function lpOk(lp) { return !!(lp && typeof lp === 'object' && Array.isArray(lp.faecher)); }
+/* Zum Lesen: was in der Datei steht, sonst der Anfangsstand (nicht gespeichert) */
+function lpLesen() { var m = mappeSatz(PLAN_ID); return (m && lpOk(m.lehrplan)) ? m.lehrplan : lpStart(); }
+/* Zum Ändern: fn bekommt den gespeicherten Lehrplan; gibt fn false zurück, wird nichts gemerkt */
+function lpAendern(fn) {
+  var m = sonderMappeZumAendern(PLAN_ID);
+  if (!lpOk(m.lehrplan)) { m.lehrplan = lpStart(); }
+  if (fn(m.lehrplan) === false) { return false; }
+  merken('mappen', m);
+  return true;
+}
+function lpMeta(nr) { return LP_FAECHER.filter(function (f) { return f.nr === Number(nr); })[0] || null; }
+function lpFach(lp, nr) { return lp.faecher.filter(function (f) { return f && f.nr === Number(nr); })[0] || null; }
+function lpLektionen(f) { return f && Array.isArray(f.l) ? f.l.filter(function (x) { return x && x.id; }) : []; }
+function lpOffen(f) { return lpLektionen(f).filter(function (x) { return !x.abgegeben; })[0] || null; }
+function lpStatus(lp, f) {
+  if (!f) { return 'ruht'; }
+  if (f.fertig) { return 'fertig'; }
+  return lp.aktiv === f.nr ? 'aktiv' : (lp.mit === f.nr ? 'mit' : 'ruht');
+}
+function lpLektionSuchen(lp, id) {
+  var r = null;
+  lp.faecher.forEach(function (f) { lpLektionen(f).forEach(function (x, i) { if (!r && x.id === id) { r = { f: f, l: x, i: i }; } }); });
+  return r;
+}
+/* Die eine Lektion, deren Übung im To-Do steht */
+function lpAktiv(lp) {
+  var f = lpFach(lp, lp.aktiv), l = f && !f.fertig ? lpOffen(f) : null;
+  return l ? { f: f, l: l, i: lpLektionen(f).indexOf(l) } : null;
+}
+function lpKuerzel(f, i) { return 'F' + f.nr + ' L' + (i + 1); }
+
+/* ---------- Reiter „Lehrplan“ ---------- */
+function lehrplanBlattHtml(id) {
+  var m = sonderMappe(id), fb = sonderFarbe(m), inner = lehrplanHtml();
+  return istQuer() ? ordnerDoppel(deckelHtml(m, m.name), inner, PLAN_REITER, 'lehrplan', fb) : ordnerRahmen(inner, false, PLAN_REITER, fb);
+}
+function lehrplanHtml() {
+  var lp = lpLesen(), a = lpAktiv(lp), mit = lpFach(lp, lp.mit);
+  var h = '<div class="kopf2"><h2>Mein Lehrplan ' + esc(sonderMappe(PLAN_ID).jahr || '26/27') + '</h2></div>'
+    + '<div class="meta">Version 2.0 · eine Lektion aktiv · Vergleich Ende November 2027</div>'
+    + lpKarteHtml(lp)
+    + '<div class="lbl">Aktive Lektion</div>' + (a ? lpLektionHtml(lp, a.f) : lpOhneAktivHtml(lp));
+  if (mit && !mit.fertig && lp.mit !== lp.aktiv) { h += '<div class="lbl">Läuft mit</div>' + lpLektionHtml(lp, mit); }
+  h += '<div class="lps0"><b>Schicht 0 — immer gültig</b>' + esc(LP_SCHICHT0) + '</div>'
+    + '<div class="lbl">Vorher · Leitsatz</div>' + lpLeitHtml(lp);
+  return h;
+}
+function lpKarteHtml(lp) {
+  var zeile = function (schicht, fach, kern, status, klasse, ruf) {
+    return '<tr class="' + klasse + '"' + (ruf ? ' onclick="' + ruf + '"' : '') + '><td class="lps">' + schicht + '</td><td><span class="lpf">' + fach + '</span><small class="lpk">' + kern + '</small></td><td class="lpst">' + status + '</td></tr>';
+  };
+  var h = '<table class="lpkarte"><thead><tr><th>Schicht</th><th>Fach · Kernanker</th><th>Status</th></tr></thead><tbody>'
+    + zeile('0 · Basis', 'Nervensystem und Setting', esc(LP_SCHICHT0_KERN), 'dauerhaft', 'lpbasis', '');
+  LP_FAECHER.forEach(function (meta) {
+    var f = lpFach(lp, meta.nr), st = lpStatus(lp, f), l = lpLektionen(f), o = lpOffen(f);
+    var stand = st === 'aktiv' || st === 'mit' ? (o ? ' · L' + (l.indexOf(o) + 1) : '') : (st === 'ruht' && l.some(function (x) { return x.abgegeben; }) ? ' · ' + l.filter(function (x) { return x.abgegeben; }).length + '/' + l.length : '');
+    h += zeile(meta.schicht + ' · ' + LP_SCHICHT[meta.schicht], esc(meta.name), esc(meta.kern), esc(LP_STATUS[st] + stand), 'lp' + st, 'lpFachFenster(' + meta.nr + ')');
+  });
+  return h + '</tbody></table>';
+}
+function lpLektionHtml(lp, f) {
+  var meta = lpMeta(f.nr), l = lpLektionen(f), o = lpOffen(f);
+  var kopf = '<div class="lpkopf">Fach ' + f.nr + ' · ' + esc(meta.name) + (o ? ' · Lektion ' + (l.indexOf(o) + 1) + ' von ' + l.length : '') + '</div>';
+  var vorher = String(f.vorher || '').trim() ? '' : '<button type="button" class="lpvor" onclick="lpVorherFenster(' + f.nr + ')">Lektion 0 · Vorher-Bild schreiben …</button>';
+  if (!o) {
+    return '<div class="lpaktiv">' + kopf + vorher + '<p class="hinweis">Alle Lektionen abgegeben. Jetzt fehlt nur noch dein Leitsatz.</p>'
+      + '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="lpAbgebenFenster(' + f.nr + ')">Leitsatz schreiben …</button>'
+      + '<button type="button" class="knopf" onclick="lpFachFenster(' + f.nr + ')">Lektionen …</button></div></div>';
+  }
+  var nz = Array.isArray(o.notizen) ? o.notizen.filter(function (n) { return n && n.id; }) : [];
+  return '<div class="lpaktiv">' + kopf + '<h3>' + esc(o.titel) + '</h3>' + vorher
+    + '<div class="lpfeld"><b>Übung</b>' + esc(o.uebung) + '</div><div class="lpfeld"><b>Abgabe</b>' + esc(o.abgabe) + '</div>'
+    + (nz.length ? '<div class="lpfeld"><b>Gesammelt</b>' + nz.map(function (n) {
+      return '<div class="lpnz"><small>' + esc(istDatum(n.datum) ? WT_KURZ[ausIso(n.datum).getDay()] + ' ' + kurzDatum(n.datum) : '') + '</small><span>' + esc(n.text) + '</span>'
+        + '<button type="button" onclick="lpNotizWeg(\'' + esc(o.id) + '\',\'' + esc(n.id) + '\')" aria-label="Notiz entfernen">✕</button></div>';
+    }).join('') + '</div>' : '')
+    + '<div class="knopfreihe"><button type="button" class="knopf" onclick="lpNotizFenster(\'' + esc(o.id) + '\')">+ Notiz</button>'
+    + '<button type="button" class="knopf voll" onclick="lpAbgebenFenster(' + f.nr + ')">Abgeben …</button>'
+    + '<button type="button" class="knopf" onclick="lpFachFenster(' + f.nr + ')">Lektionen …</button></div></div>';
+}
+function lpOhneAktivHtml(lp) {
+  var rest = lp.faecher.filter(function (f) { return !f.fertig; });
+  return '<p class="hinweis">' + (rest.length ? 'Gerade ist kein Fach aktiv. In der Karte ein Fach antippen und „Aktiv setzen“.' : 'Alle acht Fächer haben ihren Leitsatz. Ende November 2027 kommt der Vergleich.') + '</p>';
+}
+function lpLeitHtml(lp) {
+  var vergleich = isoDatum() >= LP_VERGLEICH;
+  var l = lp.faecher.filter(function (f) { return String(f.vorher || '').trim() || String(f.leitsatz || '').trim() || lp.aktiv === f.nr || lp.mit === f.nr; });
+  if (!l.length) { return '<p class="hinweis">Das Vorher-Bild schreibst du, wenn ein Fach aktiv wird (Lektion 0).</p>'; }
+  return '<table class="lpleit"><thead><tr><th>Fach</th><th>Vorher</th><th>Leitsatz</th>' + (vergleich ? '<th>Heute</th>' : '') + '</tr></thead><tbody>'
+    + l.map(function (f) {
+      var leer = function (t, ersatz) { return String(t || '').trim() ? esc(t) : '<i>' + ersatz + '</i>'; };
+      var n = lpLektionen(f).length;
+      return '<tr onclick="lpVorherFenster(' + f.nr + ')"><td>' + esc(lpMeta(f.nr).name) + '</td><td>' + leer(f.vorher, 'bei Aktivierung') + '</td><td>' + leer(f.leitsatz, 'nach Lektion ' + n) + '</td>'
+        + (vergleich ? '<td>' + leer(f.heute, 'Ende November') + '</td>' : '') + '</tr>';
+    }).join('') + '</tbody></table>';
+}
+/* Im Deckblatt des 12-Monats-Plans: ein Verweis auf die aktive Lektion */
+function lpDeckblattHtml() {
+  var lp = lpLesen(), a = lpAktiv(lp);
+  return '<button type="button" class="verweis" onclick="reiterWahl(\'lehrplan\')"><span class="ord"></span><span><b>'
+    + (a ? 'Fach ' + a.f.nr + ' · ' + esc(lpMeta(a.f.nr).name) + ' · Lektion ' + (a.i + 1) : 'Lehrplan') + '</b><small>'
+    + esc(a ? a.l.titel : 'Gerade ist keine Lektion aktiv') + '</small></span><span class="pf">Lehrplan ›</span></button>';
+}
+
+/* ---------- Ein Fach: Lektionen, Status, Vorher-Bild ---------- */
+function lpFachFenster(nr) {
+  var lp = lpLesen(), f = lpFach(lp, nr), meta = lpMeta(nr);
+  if (!f || !meta) { fensterZu(); return; }
+  var st = lpStatus(lp, f), l = lpLektionen(f), o = lpOffen(f);
+  var offen = l.filter(function (x) { return !x.abgegeben; });
+  var zeilen = l.map(function (x, i) {
+    var k = offen.indexOf(x), zust = x.abgegeben ? '✓ ' + kurzDatum(x.abgegeben) : (x === o && (st === 'aktiv' || st === 'mit') ? '● aktiv' : '');
+    var pf = x.abgegeben ? '' : '<span class="lppf">'
+      + (k > 0 ? '<button type="button" onclick="lpSchieben(\'' + esc(x.id) + '\',-1)" aria-label="nach oben">↑</button>' : '')
+      + (k >= 0 && k < offen.length - 1 ? '<button type="button" onclick="lpSchieben(\'' + esc(x.id) + '\',1)" aria-label="nach unten">↓</button>' : '')
+      + '<button type="button" onclick="lpLektionFenster(' + f.nr + ',\'' + esc(x.id) + '\')" aria-label="ändern">✎</button></span>';
+    return '<div class="lpzeile' + (x.abgegeben ? ' ab' : '') + '"><span class="lpnr">' + (i + 1) + '</span><span class="lpt" onclick="lpLektionFenster(' + f.nr + ',\'' + esc(x.id) + '\')"><b>' + esc(x.titel) + '</b><small>' + esc(x.uebung) + '</small></span><small>' + esc(zust) + '</small>' + pf + '</div>';
+  }).join('');
+  var knoepfe = '';
+  if (!f.fertig) {
+    knoepfe += '<button type="button" class="knopf" onclick="lpLektionFenster(' + f.nr + ',\'\')">+ Lektion</button>';
+    if (st !== 'aktiv') { knoepfe += '<button type="button" class="knopf voll" onclick="lpAktivieren(' + f.nr + ')">Aktiv setzen</button>'; }
+    if (LP_PAAR[lp.aktiv] === f.nr && st !== 'aktiv') {
+      knoepfe += '<button type="button" class="knopf" onclick="lpMitlaufen(' + f.nr + ')">' + (st === 'mit' ? 'Nicht mehr mitlaufen' : 'Mitlaufen lassen') + '</button>';
+    }
+    if (st === 'aktiv' || st === 'mit') { knoepfe += '<button type="button" class="knopf" onclick="lpRuhen(' + f.nr + ')">Ruhen lassen</button>'; }
+  }
+  fensterAuf('<h3>Fach ' + f.nr + ' · ' + esc(meta.name) + '</h3><p class="hinweis" style="margin:0 0 8px">Schicht ' + meta.schicht + ' · ' + LP_SCHICHT[meta.schicht] + ' · ' + esc(LP_STATUS[st]) + '</p>'
+    + '<div class="lpfeld"><b>Lernziel</b>' + esc(meta.ziel) + '</div>'
+    + '<div class="lplist">' + (zeilen || '<p class="hinweis">Keine Lektionen.</p>') + '</div>'
+    + (f.fertig ? '<p class="hinweis">Leitsatz steht — das Fach ist abgeschlossen.</p>' : '<p class="hinweis">Abgegebene Lektionen bleiben, wie sie sind. Neue Lektionen kommen ans Ende.</p>')
+    + '<div class="knopfreihe">' + knoepfe + '<button type="button" class="knopf" onclick="lpVorherFenster(' + f.nr + ')">Vorher · Leitsatz …</button>'
+    + '<span class="luecke"></span><button type="button" class="knopf" onclick="fensterZu()">Schließen</button></div>');
+}
+function lpLektionFenster(nr, id) {
+  var lp = lpLesen(), f = lpFach(lp, nr), x = id ? (lpLektionSuchen(lp, id) || {}).l : null;
+  if (!f || (id && !x)) { fensterZu(); return; }
+  if (x && x.abgegeben) {
+    fensterAuf('<h3>' + esc(x.titel) + '</h3><p class="hinweis" style="margin:0 0 8px">Abgegeben am ' + esc(langDatum(x.abgegeben)) + '</p>'
+      + '<div class="lpfeld"><b>Übung</b>' + esc(x.uebung) + '</div><div class="lpfeld"><b>Abgabe</b>' + esc(x.abgabe) + '</div>'
+      + (String(x.beleg || '').trim() ? '<div class="lpfeld"><b>Abgegeben</b>' + esc(x.beleg) + '</div>' : '')
+      + '<div class="knopfreihe"><button type="button" class="knopf" onclick="lpFachFenster(' + f.nr + ')">‹ Zum Fach</button></div>');
+    return;
+  }
+  if (!x && f.fertig) { lpFachFenster(nr); return; }
+  fensterAuf('<h3>' + (x ? 'Lektion ändern' : 'Neue Lektion') + ' · Fach ' + f.nr + '</h3>'
+    + '<label for="fLpTitel">Titel</label><input id="fLpTitel" type="text" maxlength="120" value="' + esc(x ? x.titel : '') + '">'
+    + '<label for="fLpUebung">Übung</label><textarea id="fLpUebung" class="kurz" rows="3" maxlength="600">' + esc(x ? x.uebung : '') + '</textarea>'
+    + '<label for="fLpAbgabe">Abgabe</label><textarea id="fLpAbgabe" class="kurz" rows="2" maxlength="400">' + esc(x ? x.abgabe : '') + '</textarea>'
+    + '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="lpLektionOk(' + f.nr + ',\'' + esc(id || '') + '\')">OK</button>'
+    + '<button type="button" class="knopf" onclick="lpFachFenster(' + f.nr + ')">Abbrechen</button><span class="luecke"></span>'
+    + (x ? '<button type="button" class="knopf" style="color:var(--rot)" onclick="lpLektionLoeschFrage(' + f.nr + ',\'' + esc(x.id) + '\')">Löschen</button>' : '') + '</div>');
+}
+function lpLektionOk(nr, id) {
+  var titel = feld('fLpTitel').replace(/\s+/g, ' ').trim(), ueb = feld('fLpUebung').trim(), abg = feld('fLpAbgabe').trim();
+  if (!titel) { melde('Bitte einen Titel eintragen.', 'warn'); return; }
+  var ok = lpAendern(function (lp) {
+    var f = lpFach(lp, nr);
+    if (!f || f.fertig) { return false; }
+    if (!Array.isArray(f.l)) { f.l = []; }
+    var x = id ? lpLektionen(f).filter(function (y) { return y.id === id; })[0] : null;
+    if (id && (!x || x.abgegeben)) { return false; }
+    if (!x) { x = { id: 'lp-' + neueKennung(), abgegeben: '', beleg: '', notizen: [] }; f.l.push(x); }
+    x.titel = titel.slice(0, 120);
+    x.uebung = ueb.slice(0, 600);
+    x.abgabe = abg.slice(0, 400);
+  });
+  if (!ok) { melde('Diese Lektion lässt sich nicht mehr ändern.', 'warn'); }
+  lpFachFenster(nr);
+  zeichne();
+}
+function lpLektionLoeschFrage(nr, id) {
+  var r = lpLektionSuchen(lpLesen(), id);
+  if (!r || r.l.abgegeben) { lpFachFenster(nr); return; }
+  fensterAuf('<h3>Lektion löschen?</h3><p>„' + esc(r.l.titel) + '“ und ' + ((r.l.notizen || []).length ? 'die gesammelten Notizen werden' : 'sie wird') + ' entfernt.</p>'
+    + '<div class="knopfreihe"><button type="button" class="knopf voll" style="background:var(--rot);border-color:var(--rot)" onclick="lpLektionLoeschen(' + nr + ',\'' + esc(id) + '\')">Löschen</button>'
+    + '<button type="button" class="knopf" onclick="lpLektionFenster(' + nr + ',\'' + esc(id) + '\')">Abbrechen</button></div>');
+}
+function lpLektionLoeschen(nr, id) {
+  lpAendern(function (lp) {
+    var f = lpFach(lp, nr), x = f ? lpLektionen(f).filter(function (y) { return y.id === id; })[0] : null;
+    if (!x || x.abgegeben) { return false; }
+    f.l = f.l.filter(function (y) { return y !== x; });
+  });
+  melde('Lektion gelöscht.');
+  lpFachFenster(nr);
+  zeichne();
+}
+/* Nur unter den offenen Lektionen — Abgegebenes bleibt an seinem Platz */
+function lpSchieben(id, d) {
+  var nr = 0;
+  lpAendern(function (lp) {
+    var r = lpLektionSuchen(lp, id);
+    if (!r || r.l.abgegeben) { return false; }
+    nr = r.f.nr;
+    var l = lpLektionen(r.f), offen = l.filter(function (x) { return !x.abgegeben; }), k = offen.indexOf(r.l), z = offen[k + d];
+    if (!z) { return false; }
+    var a = r.f.l.indexOf(r.l), b = r.f.l.indexOf(z);
+    r.f.l[a] = z;
+    r.f.l[b] = r.l;
+  });
+  if (nr) { lpFachFenster(nr); }
+  zeichne();
+}
+function lpAktivieren(nr) {
+  var ok = lpAendern(function (lp) {
+    var f = lpFach(lp, nr);
+    if (!f || f.fertig) { return false; }
+    var alt = lp.aktiv, af = lpFach(lp, alt);
+    lp.aktiv = f.nr;
+    if (lp.mit === f.nr) { lp.mit = (LP_PAAR[f.nr] === alt && af && !af.fertig) ? alt : 0; } else if (lp.mit && LP_PAAR[f.nr] !== lp.mit) { lp.mit = 0; }
+  });
+  if (!ok) { return; }
+  var f = lpFach(lpLesen(), nr);
+  if (f && !String(f.vorher || '').trim()) { lpVorherFenster(nr); } else { fensterZu(); }
+  melde('Fach ' + nr + ' ist jetzt aktiv.');
+  zeichne();
+}
+function lpMitlaufen(nr) {
+  lpAendern(function (lp) {
+    var f = lpFach(lp, nr);
+    if (!f || f.fertig || LP_PAAR[lp.aktiv] !== f.nr) { return false; }
+    lp.mit = lp.mit === f.nr ? 0 : f.nr;
+  });
+  lpFachFenster(nr);
+  zeichne();
+}
+function lpRuhen(nr) {
+  lpAendern(function (lp) {
+    if (lp.aktiv === Number(nr)) { lp.aktiv = lp.mit || 0; lp.mit = 0; } else if (lp.mit === Number(nr)) { lp.mit = 0; } else { return false; }
+  });
+  lpFachFenster(nr);
+  zeichne();
+}
+function lpVorherFenster(nr) {
+  var lp = lpLesen(), f = lpFach(lp, nr), meta = lpMeta(nr);
+  if (!f || !meta) { fensterZu(); return; }
+  var vergleich = isoDatum() >= LP_VERGLEICH;
+  fensterAuf('<h3>Fach ' + f.nr + ' · ' + esc(meta.name) + '</h3>'
+    + '<label for="fLpVorher">Vorher-Bild (Lektion 0): wie ich heute in diesem Bereich denke und handle — ehrlich, an einem Beispiel</label>'
+    + '<textarea id="fLpVorher" rows="4" maxlength="1500">' + esc(f.vorher || '') + '</textarea>'
+    + (f.fertig || String(f.leitsatz || '').trim() ? '<label for="fLpLeitsatz">Leitsatz</label><textarea id="fLpLeitsatz" class="kurz" rows="2" maxlength="400">' + esc(f.leitsatz || '') + '</textarea>' : '')
+    + (vergleich ? '<label for="fLpHeute">Heute (Vergleich Ende November 2027)</label><textarea id="fLpHeute" class="kurz" rows="3" maxlength="1500">' + esc(f.heute || '') + '</textarea>' : '')
+    + knopfreihe('lpVorherOk(' + f.nr + ')'));
+}
+function lpVorherOk(nr) {
+  var f0 = lpFach(lpLesen(), nr), hatLeit = !!f0 && (!!f0.fertig || !!String(f0.leitsatz || '').trim()), hatHeute = isoDatum() >= LP_VERGLEICH;
+  var v = feld('fLpVorher').trim();
+  var ls = feld('fLpLeitsatz').trim(), he = feld('fLpHeute').trim();
+  lpAendern(function (lp) {
+    var f = lpFach(lp, nr);
+    if (!f) { return false; }
+    f.vorher = v.slice(0, 1500);
+    if (hatLeit) { f.leitsatz = ls.slice(0, 400); }
+    if (hatHeute) { f.heute = he.slice(0, 1500); }
+  });
+  fensterZu();
+  zeichne();
+}
+
+/* ---------- Gesammelte Notizen zur offenen Lektion ---------- */
+function lpNotizFenster(id) {
+  var r = lpLektionSuchen(lpLesen(), id);
+  if (!r || r.l.abgegeben) { fensterZu(); return; }
+  fensterAuf('<h3>Notiz · ' + esc(r.l.titel) + '</h3><label for="fLpNotiz">Was du heute bemerkt oder geübt hast</label>'
+    + '<textarea id="fLpNotiz" rows="3" maxlength="600"></textarea>' + knopfreihe('lpNotizOk(\'' + esc(id) + '\')'));
+}
+function lpNotizOk(id) {
+  var t = feld('fLpNotiz').trim();
+  if (!t) { fensterZu(); return; }
+  lpAendern(function (lp) {
+    var r = lpLektionSuchen(lp, id);
+    if (!r || r.l.abgegeben) { return false; }
+    if (!Array.isArray(r.l.notizen)) { r.l.notizen = []; }
+    r.l.notizen.push({ id: 'ln-' + neueKennung(), datum: isoDatum(), text: t.slice(0, 600) });
+  });
+  fensterZu();
+  zeichne();
+}
+function lpNotizWeg(id, nid) {
+  lpAendern(function (lp) {
+    var r = lpLektionSuchen(lp, id);
+    if (!r || r.l.abgegeben || !Array.isArray(r.l.notizen)) { return false; }
+    r.l.notizen = r.l.notizen.filter(function (n) { return n && n.id !== nid; });
+  });
+  melde('Notiz entfernt.');
+  zeichne();
+}
+
+/* ---------- Abgeben: schließt die Lektion; bei der letzten mit Leitsatz und Wahl des nächsten Fachs ---------- */
+function lpAbgebenFenster(nr) {
+  var lp = lpLesen(), f = lpFach(lp, nr);
+  if (!f || f.fertig) { fensterZu(); return; }
+  var l = lpLektionen(f), o = lpOffen(f), letzte = !o || l.indexOf(o) === l.length - 1;
+  var nz = o && Array.isArray(o.notizen) ? o.notizen.filter(function (n) { return n && n.id; }) : [];
+  var h = '<h3>' + (o ? 'Lektion „' + esc(o.titel) + '“ abgeben?' : 'Fach ' + f.nr + ' abschließen') + '</h3>';
+  if (o) {
+    h += '<div class="lpfeld"><b>Abgabe</b>' + esc(o.abgabe) + '</div>'
+      + '<label for="fLpBeleg">Was du abgibst (kurz)</label><textarea id="fLpBeleg" rows="4" maxlength="1500">' + esc(nz.map(function (n) { return '– ' + n.text; }).join('\n')) + '</textarea>';
+  }
+  if (letzte) {
+    var rest = lp.faecher.filter(function (x) { return !x.fertig && x.nr !== f.nr; });
+    h += '<label for="fLpLeitsatz">Mein Leitsatz für Fach ' + f.nr + '</label><textarea id="fLpLeitsatz" class="kurz" rows="2" maxlength="400">' + esc(f.leitsatz || '') + '</textarea>';
+    if (lp.aktiv === f.nr && rest.length) {
+      /* vorgewählt: das mitlaufende Fach, sonst das nächste in der Reihe */
+      var vor = rest.some(function (x) { return x.nr === lp.mit; }) ? lp.mit : rest.filter(function (x) { return x.nr > f.nr; }).concat(rest)[0].nr;
+      h += '<label for="fLpNaechst">Als nächstes aktiv</label><select id="fLpNaechst" onchange="lpNaechstVorher()"><option value="">– erst einmal keins –</option>' + rest.map(function (x) {
+        return '<option value="' + x.nr + '"' + (x.nr === vor ? ' selected' : '') + '>Fach ' + x.nr + ' · ' + esc(lpMeta(x.nr).name) + '</option>';
+      }).join('') + '</select><div id="fLpVorherWo"></div>';
+    }
+  }
+  h += '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="lpAbgebenOk(' + f.nr + ')">' + (letzte ? 'Abgeben — Fach abschließen' : 'Abgeben — weiter zu Lektion ' + (l.indexOf(o) + 2)) + '</button>'
+    + '<button type="button" class="knopf" onclick="fensterZu()">Abbrechen</button></div>';
+  fensterAuf(h);
+  lpNaechstVorher();
+}
+/* Beim nächsten Fach gleich das Vorher-Bild — falls es noch keins hat */
+function lpNaechstVorher() {
+  var wo = document.getElementById('fLpVorherWo'), n = Number(feld('fLpNaechst')) || 0, f = n ? lpFach(lpLesen(), n) : null;
+  if (!wo) { return; }
+  wo.innerHTML = f && !String(f.vorher || '').trim() ? '<label for="fLpVorher">Vorher-Bild für Fach ' + n + ' (Lektion 0)</label><textarea id="fLpVorher" class="kurz" rows="3" maxlength="1500"></textarea>' : '';
+}
+function lpAbgebenOk(nr) {
+  /* Ob nach dem Leitsatz gefragt wurde, steht in den Daten (wie im Fenster): bei der letzten offenen Lektion */
+  var f0 = lpFach(lpLesen(), nr), l0 = lpLektionen(f0), o0 = lpOffen(f0), hatLeit = !!f0 && (!o0 || l0.indexOf(o0) === l0.length - 1);
+  var beleg = feld('fLpBeleg').trim(), ls = feld('fLpLeitsatz').trim();
+  var naechst = Number(feld('fLpNaechst')) || 0, vorher = feld('fLpVorher').trim();
+  if (hatLeit && !ls) { melde('Bitte deinen Leitsatz eintragen — er schließt das Fach ab.', 'warn'); return; }
+  var meldung = '';
+  lpAendern(function (lp) {
+    var f = lpFach(lp, nr);
+    if (!f || f.fertig) { return false; }
+    var o = lpOffen(f), heute = isoDatum();
+    if (o) { o.abgegeben = heute; o.beleg = beleg.slice(0, 1500); }
+    if (lpOffen(f)) { meldung = 'Abgegeben. Weiter mit Lektion ' + (lpLektionen(f).indexOf(lpOffen(f)) + 1) + '.'; return; }
+    f.leitsatz = ls.slice(0, 400);
+    f.fertig = heute;
+    meldung = 'Fach ' + f.nr + ' abgeschlossen.';
+    if (lp.mit === f.nr) { lp.mit = 0; }
+    if (lp.aktiv === f.nr) {
+      var n = naechst ? lpFach(lp, naechst) : null;
+      lp.aktiv = n && !n.fertig ? n.nr : 0;
+      if (lp.mit && LP_PAAR[lp.aktiv] !== lp.mit) { lp.mit = 0; }
+      if (lp.mit === lp.aktiv) { lp.mit = 0; }
+      if (n && vorher && !String(n.vorher || '').trim()) { n.vorher = vorher.slice(0, 1500); }
+      if (n) { meldung += ' Jetzt aktiv: Fach ' + n.nr + '.'; }
+    }
+  });
+  fensterZu();
+  if (meldung) { melde(meldung); }
+  zeichne();
+}
+
+/* ---------- To-Do „Heute“: die eine Zeile ---------- */
+function lpGeuebt(lp, d) { return Array.isArray(lp.geuebt) && lp.geuebt.indexOf(d) >= 0; }
+function lpHeuteZeileHtml(d) {
+  var lp = lpLesen(), a = lpAktiv(lp);
+  if (!a || katGewaehlt() || (mp.filter === 'beruf' && a.f.nr !== 8)) { return ''; }
+  var ok = lpGeuebt(lp, d), t0 = String(a.l.uebung || '').trim(), m0 = t0.match(/^[^:–.?!(]*/), ueb = (m0 ? m0[0] : t0).trim();
+  /* nur der Anfang der Übung — der Rest steht im Lehrplan */
+  if (ueb.length > 56) { ueb = ueb.slice(0, 54).replace(/\s+\S*$/, ''); }
+  if (ueb.length < t0.length) { ueb += ' …'; }
+  return '<div class="tz lpzt' + (ok ? ' ok' : '') + '"><button type="button" class="bx" onclick="lpGeuebtUm(\'' + esc(d) + '\')" aria-label="' + (ok ? 'nicht geübt' : 'heute geübt') + '"></button>'
+    + '<span class="tt" onclick="mappeOeffnen(\'' + PLAN_ID + '\',\'lehrplan\')">' + esc(a.l.titel) + ': ' + esc(ueb) + '</span>'
+    + '<small class="p" style="--f:' + sonderFarbe(sonderMappe(PLAN_ID)) + '" onclick="mappeOeffnen(\'' + PLAN_ID + '\',\'lehrplan\')">Lehrplan · ' + esc(lpKuerzel(a.f, a.i)) + '</small></div>';
+}
+function lpGeuebtUm(d) {
+  if (!istDatum(d)) { return; }
+  lpAendern(function (lp) {
+    var l = Array.isArray(lp.geuebt) ? lp.geuebt.filter(istDatum) : [];
+    if (l.indexOf(d) >= 0) { l = l.filter(function (x) { return x !== d; }); } else { l.push(d); }
+    lp.geuebt = l.sort().slice(-400);
+  });
+  zeichne();
 }
 
 /* ============================================================

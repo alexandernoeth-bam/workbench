@@ -3590,7 +3590,104 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.zweiLinksOeffnen('onenote:' + web, web);
     pruefe(geoeffnet === web && S.location.href === '', 'iPad/Pixel: Web-Link wie bisher');
     pruefe(S.onAusText(web + '\n' + desk).app === desk, 'beim Einfangen hat der echte Desktop-Link Vorrang');
-    pruefe(/<title>Mappen 0\.43\.1<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.43\.1'/.test(SKRIPT), 'Fassung 0.43.1 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n73. Lehrplan im 12-Monats-Plan: eine aktive Lektion, eine To-Do-Zeile, eigene Lektionen (0.44.0)');
+  {
+    /* Fehlerart: mehr als eine Lektion wird aktiv oder ins To-Do geschrieben, ruhende Fächer tauchen im Alltag auf,
+       Abgegebenes lässt sich ändern/löschen/verschieben, der Lehrplan überschreibt andere Felder der Plan-Mappe,
+       oder der Reiter „Lehrplan“ verschwindet beim Wechsel auf ein anderes Trennblatt. */
+    const b = bestand();
+    b.mappen = [{ id: 'mp-plan', art: 'plan', name: '12-Monats-Plan', jahr: '26/27', dokumente: [], meilensteine: [], zielzustand: 'bleibt', seiten: [{ id: 'sn-x', titel: 'bleibt', text: 'x' }] }];
+    const sb = mitBestand(b), S = sb.S, heute = isoHeute();
+    pruefe(S.LP_FAECHER.length === 8 && S.LP_FAECHER.reduce((n, f) => n + f.l.length, 0) === 37, '8 Fächer mit 37 Lektionen');
+    pruefe(S.LP_FAECHER.every(f => f.l.every(x => x[0] && x[1] && x[2])), 'jede Lektion hat Titel, Übung und Abgabe');
+    const nurLesen = S.lpLesen();
+    pruefe(nurLesen.aktiv === 1 && !S.mappeSatz('mp-plan').lehrplan && !S.OFFEN['mappen|mp-plan'], 'Anfangsstand nur gelesen, nicht gespeichert');
+    S.mappeOeffnen('mp-plan');
+    let h = inhalt(sb);
+    pruefe(/reiterWahl\('lehrplan'\)/.test(h) && /Fach 1 · Beobachter werden · Lektion 1/.test(h), 'Deckblatt: Reiter Lehrplan und Verweis auf die aktive Lektion');
+    S.reiterWahl('lehrplan');
+    h = inhalt(sb);
+    pruefe(/class="lpkarte"/.test(h) && (h.match(/<tr class="lpaktiv"/g) || []).length === 1 && (h.match(/<tr class="lpruht"/g) || []).length === 7, 'Karte: genau ein Fach aktiv, sieben ruhen');
+    pruefe(/Bemerken und benennen/.test(h) && /Lektion 1 von 5/.test(h) && /Schicht 0/.test(h) && /Lektion 0 · Vorher-Bild/.test(h), 'aktive Lektion, Schicht 0 und Hinweis aufs Vorher-Bild');
+    S.reiterWahl('aufgaben');
+    pruefe(/reiterWahl\('lehrplan'\)/.test(inhalt(sb)), 'Reiter bleibt beim Wechsel auf Aufgaben');
+    S.innerWidth = 1600; S.innerHeight = 1000; S.reiterWahl('lehrplan');
+    pruefe(/class="spread"/.test(inhalt(sb)) && /class="lpkarte"/.test(inhalt(sb)), 'quer als Doppelseite');
+    S.innerWidth = 800; S.innerHeight = 1000;
+    S.mappeOeffnen('mp-ziele', 'lehrplan');
+    pruefe(!/class="lpkarte"/.test(inhalt(sb)) && !/reiterWahl\('lehrplan'\)/.test(inhalt(sb)), 'andere Sondermappen ohne Lehrplan');
+    /* To-Do: genau eine Zeile */
+    let td = S.heuteNachKategorien([]);
+    pruefe((td.match(/class="tz lpzt/g) || []).length === 1 && /Lehrplan · F1 L1/.test(td) && /Bemerken und benennen: /.test(td), 'To-Do Heute: genau eine Zeile aus der aktiven Lektion');
+    S.lpGeuebtUm(heute);
+    pruefe(S.mappeSatz('mp-plan').lehrplan.geuebt.indexOf(heute) >= 0 && /tz lpzt ok/.test(S.heuteNachKategorien([])), 'abhaken = heute geübt');
+    const pm = S.mappeSatz('mp-plan');
+    pruefe(pm.zielzustand === 'bleibt' && pm.seiten.length === 1 && S.OFFEN['mappen|mp-plan'], 'andere Felder der Plan-Mappe bleiben, gemerkt');
+    S.lpGeuebtUm(heute);
+    pruefe(S.lpLesen().geuebt.indexOf(heute) < 0, 'zweiter Haken nimmt zurück');
+    /* Notiz, Abgeben, nächste Lektion */
+    S.lpNotizFenster('lp1-1'); sb.el('fLpNotiz').value = 'Steuer-Ordner: Druck, Ablage'; S.lpNotizOk('lp1-1');
+    pruefe(S.lpLesen().faecher[0].l[0].notizen.length === 1, 'Notiz gesammelt');
+    S.lpAbgebenFenster(1);
+    pruefe(/Steuer-Ordner/.test(fenster(sb)) && /weiter zu Lektion 2/.test(fenster(sb)) && !/fLpLeitsatz/.test(fenster(sb)), 'Abgeben: Notizen vorbelegt, kein Leitsatz bei Lektion 1');
+    S.lpAbgebenOk(1);
+    let lp = S.lpLesen();
+    pruefe(lp.faecher[0].l[0].abgegeben === heute && /Steuer-Ordner/.test(lp.faecher[0].l[0].beleg) && S.lpAktiv(lp).l.id === 'lp1-2', 'Lektion 1 abgegeben, Lektion 2 aktiv');
+    pruefe(/Lehrplan · F1 L2/.test(S.heuteNachKategorien([])), 'To-Do zeigt danach die nächste Übung');
+    /* Abgegebenes bleibt */
+    S.lpLektionFenster(1, 'lp1-1');
+    pruefe(!/fLpTitel/.test(fenster(sb)) && /Abgegeben am/.test(fenster(sb)), 'abgegebene Lektion nur lesbar');
+    S.lpLektionLoeschen(1, 'lp1-1'); S.lpSchieben('lp1-1', 1);
+    pruefe(S.lpLesen().faecher[0].l[0].id === 'lp1-1', 'abgegebene Lektion nicht lösch- oder verschiebbar');
+    /* Eigene Lektionen */
+    S.lpLektionFenster(1, ''); sb.el('fLpTitel').value = 'Körpersignale'; sb.el('fLpUebung').value = 'Abends kurz spüren.'; sb.el('fLpAbgabe').value = 'Drei Beobachtungen.';
+    S.lpLektionOk(1, '');
+    lp = S.lpLesen();
+    const neu = lp.faecher[0].l[5];
+    pruefe(lp.faecher[0].l.length === 6 && neu && neu.titel === 'Körpersignale' && /^lp-/.test(neu.id), 'Lektion hinzugefügt, ans Ende');
+    S.lpSchieben(neu.id, -1);
+    pruefe(S.lpLesen().faecher[0].l[4].id === neu.id, 'nach oben verschoben');
+    S.lpSchieben('lp1-2', -1);
+    pruefe(S.lpLesen().faecher[0].l[1].id === 'lp1-2', 'nicht über Abgegebenes hinweg');
+    S.lpLektionFenster(1, neu.id); sb.el('fLpTitel').value = 'Körpersignale lesen'; S.lpLektionOk(1, neu.id);
+    pruefe(S.lpLesen().faecher[0].l[4].titel === 'Körpersignale lesen', 'Lektion geändert');
+    S.lpLektionLoeschen(1, neu.id);
+    pruefe(S.lpLesen().faecher[0].l.length === 5 && !S.lpLektionSuchen(S.lpLesen(), neu.id), 'Lektion gelöscht');
+    S.lpFachFenster(1);
+    pruefe(/\+ Lektion/.test(fenster(sb)) && /✓ /.test(fenster(sb)) && /● aktiv/.test(fenster(sb)), 'Fach-Fenster: + Lektion, abgegeben ✓, aktiv ●');
+    /* Fach abschließen: Leitsatz Pflicht, nächstes Fach mit Vorher-Bild */
+    ['lp1-2', 'lp1-3', 'lp1-4'].forEach(() => { S.lpAbgebenFenster(1); S.lpAbgebenOk(1); });
+    S.lpAbgebenFenster(1);
+    pruefe(/fLpLeitsatz/.test(fenster(sb)) && /fLpNaechst/.test(fenster(sb)) && /Fach abschließen/.test(fenster(sb)), 'letzte Lektion: Leitsatz und nächstes Fach');
+    sb.el('fLpLeitsatz').value = ''; S.lpAbgebenOk(1);
+    pruefe(!S.lpLesen().faecher[0].fertig, 'ohne Leitsatz kein Abschluss');
+    S.lpAbgebenFenster(1);
+    sb.el('fLpLeitsatz').value = 'Erst bemerken, dann entscheiden.'; sb.el('fLpNaechst').value = '2'; sb.el('fLpVorher').value = 'Ich weiche ins Sortieren aus.';
+    S.lpAbgebenOk(1);
+    lp = S.lpLesen();
+    pruefe(lp.faecher[0].fertig === heute && lp.faecher[0].leitsatz === 'Erst bemerken, dann entscheiden.' && lp.aktiv === 2 && lp.faecher[1].vorher === 'Ich weiche ins Sortieren aus.', 'Fach 1 abgeschlossen, Fach 2 aktiv mit Vorher-Bild');
+    S.lpLektionFenster(1, ''); S.lpLektionOk(1, '');
+    pruefe(S.lpLesen().faecher[0].l.length === 5, 'abgeschlossenes Fach bekommt keine neuen Lektionen');
+    /* Mitlaufen nur fürs verwandte Fach */
+    S.lpMitlaufen(6);
+    pruefe(S.lpLesen().mit === 0, 'Fach 6 darf nicht mitlaufen');
+    S.lpMitlaufen(3);
+    lp = S.lpLesen();
+    pruefe(lp.mit === 3 && (S.heuteNachKategorien([]).match(/class="tz lpzt/g) || []).length === 1, 'Fach 3 läuft mit — im To-Do trotzdem nur eine Zeile');
+    S.mappeOeffnen('mp-plan', 'lehrplan');
+    h = inhalt(sb);
+    pruefe(/<tr class="lpmit"/.test(h) && /<tr class="lpfertig"/.test(h) && /Läuft mit/.test(h) && /Erst bemerken, dann entscheiden\./.test(h), 'Karte: läuft mit, Leitsatz steht; Tabelle Vorher · Leitsatz');
+    S.lpAktivieren(6);
+    lp = S.lpLesen();
+    pruefe(lp.aktiv === 6 && lp.mit === 0 && /fLpVorher/.test(fenster(sb)), 'anderes Fach aktiv: Mitläufer ruht, Vorher-Bild wird erfragt');
+    /* Filter */
+    S.mp.filter = 'beruf';
+    pruefe(S.lpHeuteZeileHtml(heute) === '', 'im Filter Beruf keine Lehrplan-Zeile (außer Fach 8)');
+    S.mp.filter = 'alle';
+    pruefe(/<title>Mappen 0\.44\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.44\.0'/.test(SKRIPT), 'Fassung 0.44.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
