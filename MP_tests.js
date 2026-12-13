@@ -3768,7 +3768,87 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/Lehrplan in „Gelassen“/.test(fenster(sb)), 'Vorschau: Lehrplan in den vorhandenen Plan');
     S.importUebernehmen();
     pruefe(S.lpIstPlan(gp.id) && S.weiterePlaene().filter(m => m.name === 'Gelassen').length === 1 && (S.heuteNachKategorien([]).match(/class="tz lpzt/g) || []).length === 3, 'vorhandener Plan bekommt den Lehrplan, dritte To-Do-Zeile');
-    pruefe(/<title>Mappen 0\.45\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.45\.0'/.test(SKRIPT), 'Fassung 0.45.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n75. Mappe Lebensweise: Gewohnheiten aus CLIE, Etappen, Proben, Pause-Hinweis, Setup (0.46.0)');
+  {
+    /* Fehlerart: die Mappe zeigt andere Gewohnheiten als CLIE oder schreibt sie in eine eigene Sammlung; CLIE-Felder
+       (tage, zustand, kategorie …) gehen beim Bearbeiten verloren; die Zahl zählt doppelte Tage oder nur die letzten Wochen;
+       der Hinweis kommt schon nach ein, zwei Tagen; Abhaken erlaubt ältere Tage; die Lebensweise taucht als löschbarer
+       weiterer Plan, im Filter Beruf oder im To-Do auf; mehr als acht Gewohnheiten in Übung. */
+    const b = bestand();
+    const heute = isoHeute();
+    const plus = (t, n) => { const d = new Date(t + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+    const alt = []; for (let i = 5; i <= 40; i++) { alt.push(plus(heute, -i)); }
+    b.kurs = (b.kurs || []).concat([
+      { id: 'gw-a', typ: 'gewohnheit', titel: 'Abend mit Absicht', beschreibung: 'Vor 19 Uhr entscheiden', zustand: 'ueben', tage: [plus(heute, -400)].concat(alt).concat([alt[0]]), angelegt: plus(heute, -400), rang: 1, kontext: 'privat', bereich: 'kb-freizeit', geaendert: 1 },
+      { id: 'gw-s', typ: 'gewohnheit', titel: 'Vom Teller essen', beschreibung: '', zustand: 'sitzt', tage: alt.slice(0, 10), angelegt: plus(heute, -90), rang: 2, kontext: 'privat', geaendert: 1 }]);
+    const sb = mitBestand(b), S = sb.S;
+    pruefe(S.registerBlaetter()[0].e.some(e => e.id === 'mp-sp-lebensweise' && e.name === 'Lebensweise' && /1 in Übung/.test(e.info)), 'Register Plan & Ziele: Lebensweise mit Zahl in Übung');
+    pruefe(!S.weiterePlaene().some(m => m.id === 'mp-sp-lebensweise') && !S.istWeitereSonder('mp-sp-lebensweise') && S.istSonderId('mp-sp-lebensweise'), 'feste Mappe, kein weiterer (löschbarer) Plan');
+    pruefe(!S.mappeSatz('mp-sp-lebensweise'), 'ohne Änderung kein Satz in „mappen“');
+    S.mappeOeffnen('mp-sp-lebensweise');
+    let h = inhalt(sb);
+    pruefe(/Lebensweise<\/h2>/.test(h) && /reiterWahl\('gewohnheiten'\)/.test(h) && /reiterWahl\('vision'\)/.test(h) && /reiterWahl\('notizen'\)/.test(h) && !/reiterWahl\('aufgaben'\)/.test(h), 'Reiter Gewohnheiten · Vision · Notizen, keine Aufgaben');
+    const ga = S.gwSuchen('gw-a');
+    pruefe(S.gwZahl(ga) === 37 && /class="gwzahl">37<small>Tage gelebt/.test(h), 'Zahl: alle gelebten Tage (auch vor über einem Jahr), doppelte nur einmal');
+    pruefe(S.gwPause(ga) === 4 && /4 Tage Pause — ein Hinweis/.test(h), 'mehr als drei Tage Pause: Hinweis');
+    pruefe(/Vom Teller essen · 10 Tage/.test(h) && /Verinnerlicht/.test(h), 'Verinnerlicht mit Zahl');
+    pruefe(/Noch kein Bild vom Ziel/.test(h), 'Wohin: Hinweis, solange die Vision fehlt');
+    /* Abhaken heute und gestern, Älteres nicht */
+    S.gwTagUm('gw-a', heute); S.gwTagUm('gw-a', plus(heute, -1)); S.gwTagUm('gw-a', plus(heute, -3));
+    pruefe(S.gwHat(ga, heute) && S.gwHat(ga, plus(heute, -1)) && !S.gwHat(ga, plus(heute, -3)) && S.OFFEN['kurs|gw-a'], 'heute und gestern abhakbar, älter nicht — gemerkt im Bereich „kurs“');
+    pruefe(S.gwPause(ga) === 0 && !/Tage Pause/.test(inhalt(sb)), 'nach dem Haken kein Hinweis mehr');
+    pruefe(ga.bereich === 'kb-freizeit' && ga.zustand === 'ueben' && ga.rang === 1, 'CLIE-Felder bleiben');
+    /* Neu mit allen Feldern */
+    S.gwFenster('');
+    let f = fenster(sb);
+    pruefe(['fGwTitel', 'fGwWas', 'fGwWie', 'fGwSetup', 'fGwHalten', 'fGwErkennen', 'fGwEtappe', 'fGwProbe'].every(x => f.indexOf('id="' + x + '"') >= 0) && /Minimales Setup/.test(f), 'Fenster: Was, Wie, Minimales Setup, Halten, Erkennen, Etappe, Probe');
+    sb.el('fGwTitel').value = 'Morgens laufen'; sb.el('fGwWie').value = 'Vor dem Handy'; sb.el('fGwSetup').value = '  Schuhe   an der Tür '; sb.el('fGwWas').value = 'Leicht'; sb.el('fGwHalten').value = 'jeden Tag'; sb.el('fGwErkennen').value = 'Puls';
+    sb.el('fGwEtappe').value = 'Etappe 2 · Bewegung'; sb.el('fGwProbe').value = '';
+    S.gwOk('');
+    const gl = S.gwAlle().filter(g => g.titel === 'Morgens laufen')[0];
+    pruefe(gl && /^gw-/.test(gl.id) && gl.typ === 'gewohnheit' && gl.zustand === 'ueben' && Array.isArray(gl.tage) && gl.beschreibung === 'Vor dem Handy' && gl.setup === 'Schuhe an der Tür'
+      && gl.was === 'Leicht' && gl.halten === 'jeden Tag' && gl.erkennen === 'Puls' && gl.etappe === 'Etappe 2 · Bewegung' && !('probeTage' in gl), 'angelegt wie in CLIE, mit den neuen Feldern');
+    /* Etappen und Probe */
+    S.gwFenster('gw-a'); sb.el('fGwEtappe').value = 'Etappe 1 · Abende'; sb.el('fGwProbe').value = ''; sb.el('fGwZustand').value = 'ueben'; S.gwOk('gw-a');
+    S.gwFenster('', true);
+    pruefe(/Neue Probe/.test(fenster(sb)) && /id="fGwProbe"[^>]*value="3"/.test(fenster(sb)), 'Probe: drei Tage vorbelegt');
+    sb.el('fGwTitel').value = 'Drei Tage ohne Fernsehen'; sb.el('fGwEtappe').value = 'Etappe 1 · Abende'; S.gwOk('');
+    const gp = S.gwAlle().filter(g => g.titel === 'Drei Tage ohne Fernsehen')[0];
+    pruefe(gp.probeTage === 3 && gp.probeAb === heute && S.gwProbe(gp).tag === 1 && !S.gwProbe(gp).vorbei, 'Probe läuft ab heute, Tag 1 von 3');
+    h = inhalt(sb);
+    pruefe(h.indexOf('Etappe 1 · Abende') < h.indexOf('Abend mit Absicht') && h.indexOf('Abend mit Absicht') < h.indexOf('Etappe 2 · Bewegung') && h.indexOf('Etappe 2 · Bewegung') < h.indexOf('Morgens laufen')
+      && /Probe · Tag 1 von 3/.test(h), 'nach Etappen gruppiert, Probe mit Tag x von n');
+    pruefe(/Setup: Schuhe an der Tür/.test(h) && /Wie: Vor dem Handy/.test(h), 'Karte: Wie und Setup');
+    gp.probeAb = plus(heute, -5); gp.tage = [plus(heute, -5), plus(heute, -4)];
+    h = inhalt(sb); S.zeichne(); h = inhalt(sb);
+    pruefe(S.gwProbe(gp).vorbei && /Probe vorbei: 2 von 3 Tagen/.test(h) && /gwProbeWeiter\('/.test(h), 'nach der Probe: Ergebnis und „Als Gewohnheit weiter“');
+    S.gwProbeWeiter(gp.id);
+    pruefe(!('probeTage' in gp) && !('probeAb' in gp) && S.gwZahl(gp) === 2, 'weiter als Gewohnheit, die gelebten Tage bleiben');
+    /* Obergrenze acht */
+    for (let i = 0; i < 6; i++) { S.gwFenster(''); sb.el('fGwTitel').value = 'G' + i; S.gwOk(''); }
+    S.gwFenster(''); sb.el('fGwTitel').value = 'Neunte'; S.gwOk('');
+    pruefe(S.gwAlle('ueben').length === 8 && !S.gwAlle().some(g => g.titel === 'Neunte'), 'höchstens acht in Übung — die neunte wird nicht angelegt');
+    /* Vision */
+    S.lwVisionFenster(); sb.el('fLwVision').value = 'Ich starte ruhig in den Tag.'; sb.el('fLwWie').value = 'Ich lege Dinge gleich zurück.'; S.lwVisionOk();
+    const lm = S.mappeSatz('mp-sp-lebensweise');
+    pruefe(lm && lm.vision === 'Ich starte ruhig in den Tag.' && lm.visionWie === 'Ich lege Dinge gleich zurück.' && S.OFFEN['mappen|mp-sp-lebensweise'], 'Vision gespeichert, die Mappe ist jetzt ein Satz');
+    S.reiterWahl('gewohnheiten');
+    pruefe(/Ich starte ruhig in den Tag\./.test(inhalt(sb)), 'Wohin zeigt die Vision');
+    S.reiterWahl('vision');
+    pruefe(/Wie ich mich dort verhalte/.test(inhalt(sb)) && /Ich lege Dinge gleich zurück\./.test(inhalt(sb)), 'Reiter Vision: Bild und Verhalten');
+    S.reiterWahl('notizen');
+    pruefe(/nzNeuFenster|\+ Notiz/.test(inhalt(sb)), 'Reiter Notizen als Notizbuch');
+    /* nicht im To-Do, nicht unter Beruf, löschen */
+    pruefe(!/Abend mit Absicht|Morgens laufen/.test(S.heuteNachKategorien([])), 'keine Zeile im To-Do');
+    S.mp.filter = 'beruf';
+    pruefe(!S.registerBlaetter()[0].e.some(e => e.id === 'mp-sp-lebensweise'), 'im Filter Beruf nicht im Register');
+    S.mp.filter = 'alle';
+    S.gwLoeschFrage('gw-s'); S.gwLoeschen('gw-s');
+    pruefe(!S.gwSuchen('gw-s') && S.STEINE.some(g => g.s === 'kurs' && g.id === 'gw-s'), 'Löschen mit Grabstein — auch in CLIE weg');
+    pruefe(/<title>Mappen 0\.46\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.46\.0'/.test(SKRIPT), 'Fassung 0.46.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');

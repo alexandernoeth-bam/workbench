@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.155.0</title>
+<title>CLIE 0.157.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -149,9 +149,12 @@ button:focus-visible{outline:2px dotted var(--px);outline-offset:1px}
 .im-bz{display:flex;align-items:baseline;gap:8px;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-bottom:1px dotted var(--px-zart);padding:8px 0}
 .im-bz .n{flex:0 0 66px;font-variant-numeric:tabular-nums;font-size:16.5px}
 .im-bz .t{flex:1 1 auto;min-width:0}
-.im-bz small{display:block;font-size:15.5px;color:var(--px-mitte);overflow-wrap:anywhere}
-.im-balken{display:inline-block;height:8px;background:var(--px);border-radius:2px;vertical-align:middle;margin-left:6px}
-html.schema-wb .im-balken{background:#19525A}
+.im-bz small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15.5px;color:var(--px-mitte);overflow-wrap:anywhere;line-height:1.3}
+.im-bz b{font-weight:600}
+.im-plus{display:block;font:inherit;font-size:16px;text-decoration:underline;background:none;border:0;color:inherit;padding:6px 0 4px}
+.im-chip{display:inline-block;margin-top:4px;font-size:15.5px;border:1px solid var(--px);border-radius:3px;padding:0 5px;line-height:1.4}
+.im-wtitel{font-size:21px;font-weight:700;margin:6px 0 2px;line-height:1.25}
+.im-wbesch{font-size:16.5px;line-height:1.35;border-left:3px solid var(--px);padding-left:8px;margin:6px 0;white-space:pre-line}
 #imText{min-height:14em}
 #imWirk{min-height:4.5em}
 /* Vorhaben im Memo Pad (seit 0.154.0) */
@@ -688,6 +691,8 @@ span.hs-thumb{display:block}
 .gw-punkte{display:flex;gap:1px;flex:0 0 auto;font-size:15.5px;letter-spacing:0}
 .gw-p{width:14px;text-align:center;color:var(--px)}
 .gw-p.gestern{border-bottom:2px solid var(--px-mitte);padding:0;min-height:0}
+.gw-zahl{flex:0 0 auto;min-width:30px;text-align:right;font-weight:700}
+.gw-hinweis{margin:4px 0 0}
 /* SOS (seit 0.72) */
 .sos-unter{font-size:16px;margin:2px 0 4px}
 .sos-titel{font-size:22px;font-weight:600;margin:4px 0 10px}
@@ -1387,7 +1392,7 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.155.0';
+var APP_VERSION = '0.157.0';
 var DATEINAME   = 'workbench.json';
 var IDB_NAME    = 'clie-speicher';
 var IDB_STORE   = 'handles';
@@ -16142,7 +16147,11 @@ function rtVerlegen(von) {
    im Bereich „kurs“ der workbench.json, mit „typ“: gewohnheit. */
 
 var GW_MAX = 8;   /* seit 0.108.0: acht statt fünf, für das Programm */
-var GW_TAGE_MAX = 70;
+/* Seit 0.157.0 bleiben die Tage über Jahre erhalten (vorher 70): Mappen zählt daraus „Tage gelebt“
+   und zeigt den Verlauf. Rund zehn Jahre, damit die Datei nicht endlos wächst. */
+var GW_TAGE_MAX = 3660;
+/* Seit 0.157.0: mehr als so viele Tage am Stück ohne Haken sind ein Hinweis — ein, zwei Tage gehören zum Leben */
+var GW_PAUSE_HINWEIS = 3;
 var RT_SICHT_KEY = 'clie-rt-sicht';
 /* Manifest und Umprogrammierung sind seit 0.129.0 draußen — Roots ist wieder
    das, was der Name sagt: Routinen und Gewohnheiten. */
@@ -16269,6 +16278,24 @@ function gwTitel(g) {
   return String((g && (g.titel || g.dann)) || '').trim();
 }
 
+/* 0.157.0: wie oft insgesamt gelebt — dieselbe Zahl wie in Mappen */
+function gwZahl(g) {
+  return (g && Array.isArray(g.tage)) ? g.tage.filter(function (t, i, l) { return /^\d{4}-\d{2}-\d{2}$/.test(String(t)) && l.indexOf(t) === i; }).length : 0;
+}
+
+/* 0.157.0: Tage ohne Haken seit dem letzten (bzw. seit dem Anlegen), heute nicht mitgezählt.
+   Ist heute abgehakt, ist die Pause 0. */
+function gwPause(g) {
+  var heute = isoDatum();
+  if (!g || gwGeschafft(g, heute)) { return 0; }
+  var l = (Array.isArray(g.tage) ? g.tage : []).filter(function (t) { return /^\d{4}-\d{2}-\d{2}$/.test(String(t)) && t < heute; }).sort();
+  var ab = l.length ? l[l.length - 1] : (/^\d{4}-\d{2}-\d{2}$/.test(String(g.angelegt || '')) ? tagePlus(g.angelegt, -1) : '');
+  if (!ab || ab >= heute) { return 0; }
+  var n = 0, t = tagePlus(ab, 1);
+  while (t < heute && n < 4000) { n++; t = tagePlus(t, 1); }
+  return n;
+}
+
 function gwZeileHtml(g, mitHaken) {
   var heute = isoDatum();
   /* In der Liste steht nur die Regel; die Beschreibung erscheint erst beim Antippen (0.108.2) */
@@ -16276,8 +16303,9 @@ function gwZeileHtml(g, mitHaken) {
   return '<div class="gw-zeile' + (gewaehlt ? ' gewaehlt' : '') + '">'
     + (mitHaken ? clKastenHtml(gwGeschafft(g, heute), 'gwTagUm(\'' + esc(g.id) + '\',\'' + heute + '\')') : '')
     + '<button type="button" class="tx gw-tx" onclick="gwTippen(\'' + esc(g.id) + '\')">' + esc(gwTitel(g))
-    + (gewaehlt && g.beschreibung ? '<small>' + esc(g.beschreibung) + '</small>' : '') + '</button>'
-    + (mitHaken ? gwPunkteHtml(g) : '') + '</div>';
+    + (gewaehlt && g.beschreibung ? '<small>' + esc(g.beschreibung) + '</small>' : '')
+    + (gewaehlt && String(g.setup || '').trim() ? '<small>Setup: ' + esc(g.setup) + '</small>' : '') + '</button>'
+    + (mitHaken ? gwPunkteHtml(g) : '') + '<span class="gw-zahl">' + gwZahl(g) + '</span></div>';
 }
 
 function gwListeHtml() {
@@ -16291,8 +16319,12 @@ function gwListeHtml() {
   var l = gwAlle('ueben');
   var h = '<div class="gw-kopf"><span>Heute · ' + esc(clWt(heute) + ' ' + clKurzDatum(heute)) + '</span><span>7 Tage</span></div>';
   if (!l.length) { return h + '<p class="leise">Noch keine Regel — „Neu“ tippen. Ein Titel, darunter in einem Satz, was er im Alltag heißt.</p>'; }
-  return h + l.map(function (g) { return gwZeileHtml(g, true); }).join('')
-    + '<p class="leise">Abends in einem Rutsch abhaken. Keine Erinnerung, kein Tagesplan, kein To Do. Gestern lässt sich am Punkt nachtragen. Höchstens ' + GW_MAX + '.</p>';
+  /* 0.157.0: mehr als drei Tage Pause — ein Hinweis, kein Urteil */
+  var hinweise = l.filter(function (g) { return gwPause(g) > GW_PAUSE_HINWEIS; }).map(function (g) {
+    return '<p class="leise gw-hinweis">' + esc(gwTitel(g)) + ': ' + gwPause(g) + ' Tage Pause</p>';
+  }).join('');
+  return h + l.map(function (g) { return gwZeileHtml(g, true); }).join('') + hinweise
+    + '<p class="leise">Zahl rechts = Tage insgesamt gelebt. Abends in einem Rutsch abhaken. Keine Erinnerung, kein Tagesplan, kein To Do. Gestern lässt sich am Punkt nachtragen. Höchstens ' + GW_MAX + '.</p>';
 }
 
 function gwFussHtml() {
@@ -16313,7 +16345,7 @@ function gwDetailsGewaehlt() {
 
 function gwNeu() {
   if (gwUebenZahl() >= GW_MAX) { melde('Höchstens ' + GW_MAX + ' Gewohnheiten gleichzeitig — erst eine verinnerlichen.', 'warn'); return; }
-  cl.gw.fenster = { modus: 'neu', id: '', titel: '', beschreibung: '', bereich: clNeuBereich(), zustand: 'ueben',
+  cl.gw.fenster = { modus: 'neu', id: '', titel: '', beschreibung: '', setup: '', bereich: clNeuBereich(), zustand: 'ueben',
                     programm: '' };
   cl.aufklapp = 'gewohnheit';
   aufklappNeu();
@@ -16323,7 +16355,7 @@ function gwDetails(id) {
   var g = gwFinden(id);
   if (!g) { return; }
   cl.gw.wahl = id;
-  cl.gw.fenster = { modus: 'details', id: g.id, titel: gwTitel(g), beschreibung: String(g.beschreibung || ''),
+  cl.gw.fenster = { modus: 'details', id: g.id, titel: gwTitel(g), beschreibung: String(g.beschreibung || ''), setup: String(g.setup || ''),
                     bereich: clKategorieVon(g), zustand: g.zustand === 'sitzt' ? 'sitzt' : 'ueben',
                     programm: String(g.programm || '') };
   cl.aufklapp = 'gewohnheit';
@@ -16335,8 +16367,10 @@ function gwFensterLesen() {
   if (!f) { return null; }
   var t = document.getElementById('gwTitel');
   var b = document.getElementById('gwBesch');
+  var su = document.getElementById('gwSetup');
   if (t && typeof t.value === 'string') { f.titel = t.value; }
   if (b && typeof b.value === 'string') { f.beschreibung = b.value; }
+  if (su && typeof su.value === 'string') { f.setup = su.value; }
   katPrivatLesen('gw', f);
   return f;
 }
@@ -16360,6 +16394,7 @@ function gwFensterHtml() {
   return '<div class="fenster"><div class="titel">' + (f.modus === 'neu' ? 'Neue Gewohnheit' : 'Gewohnheit') + '</div><div class="rumpf">'
     + '<label for="gwTitel">Regel:</label><input id="gwTitel" class="eingabe" type="text" maxlength="80" autocomplete="off" placeholder="Erst das Wichtige, dann das Laute" value="' + esc(f.titel) + '">'
     + '<label for="gwBesch">Beschreibung:</label><textarea id="gwBesch" class="eingabe" rows="2" maxlength="200" placeholder="Was das im Alltag heißt">' + esc(f.beschreibung) + '</textarea>'
+    + '<label for="gwSetup">Minimales Setup:</label><input id="gwSetup" class="eingabe" type="text" maxlength="120" autocomplete="off" placeholder="meist: nichts" value="' + esc(f.setup || '') + '">'
     + katPrivatHtml('gw', f.bereich || '', false, true)
     + (f.modus === 'neu' ? '' : '<label>Zustand:</label><div class="wahlreihe">'
       + '<button type="button"' + (f.zustand === 'ueben' ? ' class="an"' : '') + ' onclick="gwWahl(\'ueben\')">Übe ich</button>'
@@ -16388,6 +16423,9 @@ function gwSpeichern() {
   }
   g.titel = titel.slice(0, 80);
   g.beschreibung = beschreibung.slice(0, 200);
+  /* 0.157.0: was mindestens bereitstehen muss — meist nichts; verhindert „erst noch …“ */
+  var setup = String(f.setup || '').replace(/\s+/g, ' ').trim();
+  if (setup) { g.setup = setup.slice(0, 120); } else { delete g.setup; }
   delete g.wenn;
   delete g.dann;
   g.programm = String(f.programm || '');
@@ -30140,12 +30178,16 @@ function tdDpAlle() {
 }
 
 /* ============================================================
-   Impact (seit 0.155.0)
+   Impact (seit 0.155.0, Wirkungen seit 0.156.0)
 
-   Logbuch und Veränderungstagebuch: was ich getan habe — und, wenn es
-   eines gibt, was ich damit bewirkt habe (Wirkung). Je Eintrag Text
-   (Pflicht), Wirkung und Lebensbereich (Kategorien aus CLIE), Datum.
-   Eigene Sammlung „impact“: Einträge { art:'eintrag' } und genau ein
+   Logbuch und Veränderungstagebuch. Je Lebensbereich (Kategorien aus
+   CLIE) beschreibe ich, wie ich dort wirksam sein will — als eine oder
+   mehrere Wirkungen { art:'wirkung', titel, beschreibung, bereich,
+   erledigt }. Logbuch-Einträge { art:'eintrag', datum, text } lassen
+   sich optional einer Wirkung zuordnen (wirkungId); der Bereich des
+   Eintrags folgt dann der Wirkung. Das frühere Freitextfeld „wirkung“
+   (0.155.0) bleibt in den Daten und wird weiter angezeigt.
+   Eigene Sammlung „impact“: Einträge, Wirkungen und genau ein
    PIN-Prüfwert { id:'impact-pin', art:'pin' }. Keine Verbindung zu
    den übrigen Daten; CLIE zeigt die Einträge nirgends sonst.
    Die PIN ist ein Sichtschutz, keine Verschlüsselung. Gesperrt wird
@@ -30158,13 +30200,22 @@ var IM_VERSUCHE = 5;
 var IM_WARTEN = 30 * 1000;
 var IM_ENTWURF_KEY = 'clie-impact-entwurf';
 
-cl.im = { offen: false, pin: '', pin1: '', fehl: 0, bis: 0, letzte: Date.now(), sicht: 'tagebuch', fenster: null,
-          suche: '', sucheAn: false, nurBereich: null, loeschen: false };
+cl.im = { offen: false, pin: '', pin1: '', fehl: 0, bis: 0, letzte: Date.now(), sicht: 'wirk', fenster: null, wfenster: null,
+          wirkung: '', suche: '', sucheAn: false, abgelegt: false, loeschen: false };
 
 function imSaetze() { return Array.isArray(DB.impact) ? DB.impact : []; }
 
 function imEintraege() {
   return imSaetze().filter(function (x) { return x && x.art === 'eintrag' && x.id && pmIstDatum(x.datum); });
+}
+
+function imWirkungen() {
+  return imSaetze().filter(function (x) { return x && x.art === 'wirkung' && x.id && String(x.titel || '').trim(); });
+}
+
+function imWirkung(id) {
+  if (!id) { return null; }
+  return imWirkungen().filter(function (x) { return x.id === id; })[0] || null;
 }
 
 function imPinSatz() { return imSaetze().filter(function (x) { return x && x.id === 'impact-pin' && x.art === 'pin'; })[0] || null; }
@@ -30188,6 +30239,7 @@ function imPruefwert(pin, salz) {
 function imSperren() {
   if (!cl.im) { return; }
   if (cl.im.offen && cl.im.fenster) { imEntwurfLesen(); }
+  if (cl.im.offen && cl.im.wfenster) { imWEntwurfLesen(); }
   cl.im.offen = false;
   cl.im.pin = '';
   if (cl.app === 'impact') {
@@ -30273,19 +30325,22 @@ function imPinHtml() {
 function imHtml() {
   if (!cl.im.offen) { return imPinHtml(); }
   if (cl.im.fenster) { return imSchreibenHtml(); }
-  var h = '<div class="pm-tabs vh-tabs">' + [['tagebuch', 'Tagebuch'], ['wirk', 'Wirksamkeit']].map(function (t) {
+  if (cl.im.wfenster) { return imWFensterHtml(); }
+  var w = imWirkung(cl.im.wirkung);
+  if (w) { return imWDetailHtml(w); }
+  var h = '<div class="pm-tabs vh-tabs">' + [['wirk', 'Wirkungen'], ['tagebuch', 'Logbuch']].map(function (t) {
     return '<button type="button"' + (cl.im.sicht === t[0] ? ' class="an"' : '') + ' onclick="imSicht(\'' + t[0] + '\')">' + t[1] + '</button>';
   }).join('') + '</div>';
   return h + (cl.im.sicht === 'wirk' ? imWirkHtml() : imTagebuchHtml());
 }
 
-function imSicht(s) { cl.im.sicht = s === 'wirk' ? 'wirk' : 'tagebuch'; zeichne(); }
+function imSicht(s) { cl.im.sicht = s === 'tagebuch' ? 'tagebuch' : 'wirk'; cl.im.wirkung = ''; zeichne(); }
 
 function imPasst(e) {
-  if (cl.im.nurBereich !== null && (e.bereich || '') !== cl.im.nurBereich) { return false; }
   if (!clPasst(e)) { return false; }
   var q = String(cl.im.suche || '').trim().toLowerCase();
-  return !q || (String(e.text || '') + ' ' + String(e.wirkung || '')).toLowerCase().indexOf(q) >= 0;
+  var w = imWirkung(e.wirkungId);
+  return !q || (String(e.text || '') + ' ' + String(e.wirkung || '') + ' ' + (w ? w.titel : '')).toLowerCase().indexOf(q) >= 0;
 }
 
 function imReihe(a, b) {
@@ -30293,23 +30348,25 @@ function imReihe(a, b) {
   return x < y ? 1 : (x > y ? -1 : 0);
 }
 
+/* Ein Logbuch-Eintrag; die zugeordnete Wirkung klein darunter (außer in ihrer eigenen Ansicht) */
+function imEintragHtml(e, ohneWirkung) {
+  var w = imWirkung(e.wirkungId);
+  var bereich = (!w && e.bereich && kgName(e.bereich)) ? ' · ' + esc(kgName(e.bereich)) : '';
+  return '<button type="button" class="im-e" onclick="imBearbeiten(\'' + esc(e.id) + '\')">'
+    + '<span class="im-k">' + esc(clWt(e.datum) + ' ' + clKurzDatum(e.datum)) + bereich + '</span>'
+    + '<span class="im-t">' + esc(e.text || '') + '</span>'
+    + (String(e.wirkung || '').trim() ? '<span class="im-w">' + esc(e.wirkung) + '</span>' : '')
+    + (w && ohneWirkung !== true ? '<span class="im-chip">' + esc(w.titel) + '</span>' : '') + '</button>';
+}
+
 function imTagebuchHtml() {
   var h = '';
   if (cl.im.sucheAn) {
     h += '<input id="imSuche" class="eingabe" type="search" placeholder="Suchen …" value="' + esc(cl.im.suche) + '" oninput="imSuchen(this.value)">';
   }
-  if (cl.im.nurBereich !== null) {
-    h += '<p class="leise">Nur ' + esc(cl.im.nurBereich ? (kgName(cl.im.nurBereich) || 'ein Bereich') : 'ohne Bereich')
-      + ' · <button type="button" class="vh-mehr" onclick="imNurBereich(null)">alle zeigen</button></p>';
-  }
   var l = imEintraege().filter(imPasst).sort(imReihe);
   if (!l.length) { return h + '<p class="leise">' + (imEintraege().length ? 'Nichts gefunden.' : 'Noch kein Eintrag — „Schreiben“ tippen.') + '</p>'; }
-  return h + l.map(function (e) {
-    return '<button type="button" class="im-e" onclick="imBearbeiten(\'' + esc(e.id) + '\')">'
-      + '<span class="im-k">' + esc(clWt(e.datum) + ' ' + clKurzDatum(e.datum)) + (e.bereich && kgName(e.bereich) ? ' · ' + esc(kgName(e.bereich)) : '') + '</span>'
-      + '<span class="im-t">' + esc(e.text || '') + '</span>'
-      + (String(e.wirkung || '').trim() ? '<span class="im-w">' + esc(e.wirkung) + '</span>' : '') + '</button>';
-  }).join('');
+  return h + l.map(function (e) { return imEintragHtml(e, false); }).join('');
 }
 
 function imSuchen(v) {
@@ -30324,35 +30381,158 @@ function imSuchen(v) {
 
 function imSucheUm() { cl.im.sucheAn = !cl.im.sucheAn; if (!cl.im.sucheAn) { cl.im.suche = ''; } zeichne(); }
 
-function imNurBereich(b) { cl.im.nurBereich = b; cl.im.sicht = 'tagebuch'; zeichne(); }
-
-/* Wirksamkeit: je Bereich die Einträge mit Wirkung — 4 Wochen | dieses Jahr, dazu die letzte */
-function imWirkHtml() {
+/* Einträge einer Wirkung: neueste zuerst, dazu 4 Wochen | dieses Jahr */
+function imZaehlen(id) {
   var heute = isoDatum();
   var vor4 = tagePlus(heute, -28);
   var jahr = heute.slice(0, 4);
-  var wirk = imEintraege().filter(function (e) { return String(e.wirkung || '').trim() && clPasst(e); });
-  var bereiche = kgAlle().map(function (b) { return { id: b.id, name: b.name }; }).concat([{ id: '', name: 'ohne Bereich' }]);
-  var zeilen = bereiche.map(function (b) {
-    var l = wirk.filter(function (e) { return (e.bereich || '') === b.id; }).sort(imReihe);
-    return { b: b, n4: l.filter(function (e) { return e.datum >= vor4; }).length, nj: l.filter(function (e) { return e.datum.slice(0, 4) === jahr; }).length, letzte: l[0] || null };
-  }).filter(function (z) { return z.letzte; });
-  if (!zeilen.length) { return '<p class="leise">Noch keine Wirkung notiert — beim Schreiben das Feld „Wirkung“ füllen.</p>'; }
-  var max = Math.max.apply(null, zeilen.map(function (z) { return z.n4; }).concat([1]));
-  return '<p class="leise">Wirkungen · letzte 4 Wochen | dieses Jahr</p>' + zeilen.map(function (z) {
-    var e = z.letzte;
-    var still = Math.round((ausIso(heute) - ausIso(e.datum)) / 86400000);
-    return '<button type="button" class="im-bz" onclick="imNurBereich(\'' + esc(z.b.id) + '\')"><span class="n">' + z.n4 + ' | ' + z.nj + '</span>'
-      + '<span class="t">' + esc(z.b.name) + (z.n4 ? '<span class="im-balken" style="width:' + Math.max(6, Math.round(70 * z.n4 / max)) + 'px"></span>' : '')
-      + '<small>zuletzt ' + esc(clWt(e.datum) + ' ' + clKurzDatum(e.datum)) + (z.n4 ? ': ' + esc(String(e.wirkung).slice(0, 80)) + (String(e.wirkung).length > 80 ? ' …' : '') : (still >= 14 ? ' — seit ' + Math.floor(still / 7) + ' Wochen still' : '')) + '</small></span></button>';
+  var l = imEintraege().filter(function (e) { return e.wirkungId === id; }).sort(imReihe);
+  return { liste: l, n4: l.filter(function (e) { return e.datum >= vor4; }).length, nj: l.filter(function (e) { return e.datum.slice(0, 4) === jahr; }).length };
+}
+
+function imWZeileHtml(w) {
+  var z = imZaehlen(w.id);
+  var unten = String(w.beschreibung || '').trim();
+  if (!unten) {
+    unten = z.liste.length ? 'zuletzt ' + clWt(z.liste[0].datum) + ' ' + clKurzDatum(z.liste[0].datum) : 'noch kein Eintrag';
+  }
+  return '<button type="button" class="im-bz" onclick="imWOeffnen(\'' + esc(w.id) + '\')"><span class="n">' + z.n4 + ' | ' + z.nj + '</span>'
+    + '<span class="t"><b>' + esc(w.titel) + '</b><small>' + esc(unten) + '</small></span></button>';
+}
+
+/* Wirkungen: je Lebensbereich die Wirkungen, darunter „+ Wirkung“ — auch für Bereiche ohne */
+function imWirkHtml() {
+  var alle = imWirkungen().filter(function (w) { return clPasst(w); });
+  var aktiv = alle.filter(function (w) { return !w.erledigt; });
+  var bekannt = {};
+  var gruppen = kgAlle().filter(function (b) { return clPasst({ bereich: b.id }); }).map(function (b) { bekannt[b.id] = true; return { id: b.id, name: b.name }; });
+  var ohne = aktiv.filter(function (w) { return !bekannt[w.bereich || '']; });
+  if (ohne.length || !gruppen.length) { gruppen.push({ id: '', name: 'ohne Bereich', ohne: true }); }
+  var h = aktiv.length ? '<p class="leise">Einträge · letzte 4 Wochen | dieses Jahr</p>' : '<p class="leise">Beschreibe je Bereich, wie du dort wirksam sein willst — „+ Wirkung“ tippen.</p>';
+  h += gruppen.map(function (g) {
+    var l = g.ohne ? ohne : aktiv.filter(function (w) { return (w.bereich || '') === g.id; });
+    return '<div class="pm-bal"><span>' + esc(g.name) + '</span></div>'
+      + l.map(imWZeileHtml).join('')
+      + '<button type="button" class="im-plus" onclick="imWNeu(\'' + esc(g.id) + '\')">+ Wirkung</button>';
   }).join('');
+  var ab = alle.filter(function (w) { return w.erledigt; });
+  if (ab.length) {
+    h += '<button type="button" class="vh-mehr" onclick="imAbgelegtUm()">' + (cl.im.abgelegt ? 'Abgelegte verbergen' : 'Abgelegte Wirkungen (' + ab.length + ') zeigen') + '</button>';
+    if (cl.im.abgelegt) { h += '<div class="pm-bal ohne"><span>Abgelegt</span></div>' + ab.map(imWZeileHtml).join(''); }
+  }
+  return h;
+}
+
+function imAbgelegtUm() { cl.im.abgelegt = !cl.im.abgelegt; zeichne(); }
+
+function imWOeffnen(id) { if (imWirkung(id)) { cl.im.wirkung = id; zeichne(); } }
+
+function imWZurueck() { cl.im.wirkung = ''; zeichne(); }
+
+/* Eine Wirkung: Beschreibung oben, darunter ihre Logbuch-Einträge */
+function imWDetailHtml(w) {
+  var z = imZaehlen(w.id);
+  var bn = w.bereich && kgName(w.bereich) ? kgName(w.bereich) : '';
+  return '<button type="button" class="vh-mehr" onclick="imWZurueck()">‹ Wirkungen' + (bn ? ' · ' + esc(bn) : '') + '</button>'
+    + '<div class="im-wtitel">' + esc(w.titel) + (w.erledigt ? ' (abgelegt)' : '') + '</div>'
+    + (String(w.beschreibung || '').trim() ? '<div class="im-wbesch">' + esc(w.beschreibung) + '</div>' : '')
+    + '<p class="leise">' + z.n4 + (z.n4 === 1 ? ' Eintrag' : ' Einträge') + ' in 4 Wochen · ' + z.nj + ' dieses Jahr</p>'
+    + '<div class="pm-bal"><span>Logbuch</span><small>' + z.liste.length + '</small></div>'
+    + (z.liste.length ? z.liste.map(function (e) { return imEintragHtml(e, true); }).join('') : '<p class="leise">Noch kein Eintrag zu dieser Wirkung — „Schreiben“ tippen.</p>');
+}
+
+/* ---- Wirkung anlegen und bearbeiten ---- */
+
+function imWNeu(bereich) {
+  cl.im.wfenster = { id: '', titel: '', beschreibung: '', bereich: bereich || '', erledigt: false };
+  cl.im.loeschen = false;
+  zeichne();
+  var t = document.getElementById('imWTitel');
+  if (t && t.focus) { t.focus(); }
+}
+
+function imWBearbeiten(id) {
+  var w = imWirkung(id);
+  if (!w) { return; }
+  cl.im.wfenster = { id: w.id, titel: w.titel, beschreibung: w.beschreibung || '', bereich: w.bereich || '', erledigt: !!w.erledigt };
+  cl.im.loeschen = false;
+  zeichne();
+}
+
+function imWFensterHtml() {
+  var f = cl.im.wfenster;
+  var n = f.id ? imZaehlen(f.id).liste.length : 0;
+  return '<label for="imWTitel">' + (f.id ? 'Wirkung' : 'Neue Wirkung') + ':</label>'
+    + '<input id="imWTitel" class="eingabe" type="text" maxlength="120" value="' + esc(f.titel) + '">'
+    + '<label for="imWBesch">Wie will ich hier wirksam sein?</label>'
+    + '<textarea id="imWBesch" class="eingabe" rows="6">' + esc(f.beschreibung) + '</textarea>'
+    + katPrivatHtml('imW', f.bereich || '', false, true)
+    + (f.id ? '<label class="haken"><input id="imWAb" type="checkbox"' + (f.erledigt ? ' checked' : '') + '> abgelegt — gilt nicht mehr</label>' : '')
+    + (cl.im.loeschen ? '<p class="leise">Diese Wirkung löschen?' + (n ? ' Ihre ' + n + (n === 1 ? ' Eintrag bleibt' : ' Einträge bleiben') + ' im Logbuch, nur ohne Zuordnung.' : '')
+      + ' <button type="button" class="knopf" onclick="imWLoeschen()">Ja, löschen</button></p>' : '');
+}
+
+function imWEntwurfLesen() {
+  var f = cl.im.wfenster;
+  if (!f) { return null; }
+  var wert = function (id) { var e = document.getElementById(id); return (e && typeof e.value === 'string') ? e.value : null; };
+  var x = wert('imWTitel'); if (x !== null) { f.titel = x; }
+  x = wert('imWBesch'); if (x !== null) { f.beschreibung = x; }
+  katPrivatLesen('imW', f);
+  var ab = document.getElementById('imWAb');
+  if (ab && typeof ab.checked === 'boolean') { f.erledigt = ab.checked; }
+  return f;
+}
+
+function imWSpeichern() {
+  var f = imWEntwurfLesen();
+  if (!f) { return; }
+  var titel = String(f.titel || '').trim();
+  if (!titel) { melde('Bitte der Wirkung einen kurzen Titel geben.', 'warn'); return; }
+  if (!Array.isArray(DB.impact)) { DB.impact = []; }
+  var w = f.id ? imWirkung(f.id) : null;
+  if (!w) { w = { id: 'iw-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), art: 'wirkung' }; DB.impact.push(w); }
+  w.titel = titel.slice(0, 120);
+  var bs = String(f.beschreibung || '').trim();
+  if (bs) { w.beschreibung = bs.slice(0, 5000); } else { delete w.beschreibung; }
+  katPrivatSchreiben(w, { bereich: f.bereich || '' });
+  if (f.erledigt) { w.erledigt = true; } else { delete w.erledigt; }
+  w.geaendert = jetzt();
+  /* Die zugeordneten Einträge ziehen mit, wenn der Bereich wechselt */
+  imEintraege().forEach(function (e) {
+    if (e.wirkungId === w.id && (e.bereich || '') !== (w.bereich || '')) { katPrivatSchreiben(e, { bereich: w.bereich || '' }); e.geaendert = jetzt(); }
+  });
+  spaeterSichern();
+  cl.im.wfenster = null;
+  cl.im.loeschen = false;
+  melde(f.id ? 'Geändert.' : 'Wirkung angelegt.', 'gut');
+  zeichne();
+}
+
+function imWAbbrechen() { cl.im.wfenster = null; cl.im.loeschen = false; zeichne(); }
+
+function imWLoeschenFrage() { imWEntwurfLesen(); cl.im.loeschen = true; zeichne(); }
+
+function imWLoeschen() {
+  var f = cl.im.wfenster;
+  if (f && f.id) {
+    imEintraege().forEach(function (e) { if (e.wirkungId === f.id) { delete e.wirkungId; e.geaendert = jetzt(); } });
+    DB.impact = imSaetze().filter(function (x) { return !(x && x.id === f.id); });
+    grabsteinSetzen('impact', f.id);
+    spaeterSichern();
+    melde('Gelöscht.', null);
+  }
+  cl.im.wfenster = null;
+  cl.im.wirkung = '';
+  cl.im.loeschen = false;
+  zeichne();
 }
 
 /* ---- Schreiben ---- */
 
 function imNeu() {
   var j = new Date();
-  cl.im.fenster = { id: '', datum: isoDatum(), zeit: zwei(j.getHours()) + ':' + zwei(j.getMinutes()), text: '', wirkung: '', bereich: cl.im.nurBereich || clNeuBereich() || '' };
+  cl.im.fenster = { id: '', datum: isoDatum(), zeit: zwei(j.getHours()) + ':' + zwei(j.getMinutes()), text: '', wirkung: '', wirkungId: imWirkung(cl.im.wirkung) ? cl.im.wirkung : '' };
   cl.im.loeschen = false;
   zeichne();
   var t = document.getElementById('imText');
@@ -30362,9 +30542,25 @@ function imNeu() {
 function imBearbeiten(id) {
   var e = imEintraege().filter(function (x) { return x.id === id; })[0];
   if (!e) { return; }
-  cl.im.fenster = { id: e.id, datum: e.datum, zeit: e.zeit || '', text: e.text || '', wirkung: e.wirkung || '', bereich: e.bereich || '' };
+  cl.im.fenster = { id: e.id, datum: e.datum, zeit: e.zeit || '', text: e.text || '', wirkung: e.wirkung || '', wirkungId: e.wirkungId || '' };
   cl.im.loeschen = false;
   zeichne();
+}
+
+/* Auswahl „Gehört zur Wirkung“: nach Bereich gruppiert; Abgelegte nur, wenn schon zugeordnet */
+function imZuordnungHtml(gewaehlt) {
+  var l = imWirkungen().filter(function (w) { return !w.erledigt || w.id === gewaehlt; });
+  var bekannt = {};
+  var gruppen = kgAlle().map(function (b) { bekannt[b.id] = true; return { id: b.id, name: b.name }; });
+  gruppen.push({ id: '', name: 'ohne Bereich', ohne: true });
+  return '<label for="imZu">Gehört zur Wirkung (optional):</label><select id="imZu" class="eingabe"><option value="">– keine –</option>'
+    + gruppen.map(function (g) {
+      var ws = l.filter(function (w) { return g.ohne ? !bekannt[w.bereich || ''] : (w.bereich || '') === g.id; });
+      if (!ws.length) { return ''; }
+      return '<optgroup label="' + esc(g.name) + '">' + ws.map(function (w) {
+        return '<option value="' + esc(w.id) + '"' + (w.id === gewaehlt ? ' selected' : '') + '>' + esc(w.titel) + '</option>';
+      }).join('') + '</optgroup>';
+    }).join('') + '</select>';
 }
 
 function imSchreibenHtml() {
@@ -30373,9 +30569,8 @@ function imSchreibenHtml() {
     + '<input id="imDatum" class="eingabe" type="date" value="' + esc(f.datum) + '">'
     + '<label for="imText">Was ist passiert, was habe ich getan?</label>'
     + '<textarea id="imText" class="eingabe" rows="10">' + esc(f.text) + '</textarea>'
-    + '<label for="imWirk">Wirkung — was hat sich dadurch verändert? (optional)</label>'
-    + '<textarea id="imWirk" class="eingabe" rows="3">' + esc(f.wirkung) + '</textarea>'
-    + katPrivatHtml('im', f.bereich || '', false, true)
+    + (String(f.wirkung || '').trim() ? '<p class="leise">Früher notierte Wirkung:</p><span class="im-w">' + esc(f.wirkung) + '</span>' : '')
+    + imZuordnungHtml(f.wirkungId || '')
     + (cl.im.loeschen ? '<p class="leise">Diesen Eintrag wirklich löschen? <button type="button" class="knopf" onclick="imLoeschen()">Ja, löschen</button></p>' : '');
 }
 
@@ -30384,9 +30579,8 @@ function imEntwurfLesen() {
   if (!f) { return null; }
   var wert = function (id) { var e = document.getElementById(id); return (e && typeof e.value === 'string') ? e.value : null; };
   var x = wert('imText'); if (x !== null) { f.text = x; }
-  x = wert('imWirk'); if (x !== null) { f.wirkung = x; }
+  x = wert('imZu'); if (x !== null) { f.wirkungId = x; }
   x = wert('imDatum'); if (x !== null && pmIstDatum(x)) { f.datum = x; }
-  katPrivatLesen('im', f);
   try { window.localStorage.setItem(IM_ENTWURF_KEY, JSON.stringify(f)); } catch (e) { /* nur im Speicher */ }
   return f;
 }
@@ -30413,9 +30607,9 @@ function imSpeichern() {
   if (!e) { e = { id: 'im-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), art: 'eintrag', zeit: f.zeit || '' }; DB.impact.push(e); }
   e.datum = pmIstDatum(f.datum) ? f.datum : isoDatum();
   e.text = text.slice(0, 20000);
-  var w = String(f.wirkung || '').trim();
-  if (w) { e.wirkung = w.slice(0, 5000); } else { delete e.wirkung; }
-  katPrivatSchreiben(e, { bereich: f.bereich || '' });
+  /* Das alte Freitextfeld „wirkung“ bleibt unangetastet; der Bereich folgt der Wirkung */
+  var w = imWirkung(f.wirkungId);
+  if (w) { e.wirkungId = w.id; katPrivatSchreiben(e, { bereich: w.bereich || '' }); } else { delete e.wirkungId; }
   e.geaendert = jetzt();
   spaeterSichern();
   cl.im.fenster = null;
@@ -30453,6 +30647,16 @@ function imFussHtml() {
     return '<button type="button" class="knopf voll" onclick="imSpeichern()">OK</button>'
       + '<button type="button" class="knopf" onclick="imAbbrechen()">Abbrechen</button>'
       + (cl.im.fenster.id ? '<button type="button" class="knopf" onclick="imLoeschenFrage()">Löschen…</button>' : '');
+  }
+  if (cl.im.wfenster) {
+    return '<button type="button" class="knopf voll" onclick="imWSpeichern()">OK</button>'
+      + '<button type="button" class="knopf" onclick="imWAbbrechen()">Abbrechen</button>'
+      + (cl.im.wfenster.id ? '<button type="button" class="knopf" onclick="imWLoeschenFrage()">Löschen…</button>' : '');
+  }
+  if (imWirkung(cl.im.wirkung)) {
+    return '<button type="button" class="knopf voll" onclick="imNeu()">Schreiben</button>'
+      + '<button type="button" class="knopf" onclick="imWBearbeiten(cl.im.wirkung)">Bearbeiten…</button>'
+      + '<button type="button" class="knopf" onclick="imWZurueck()">Fertig</button>';
   }
   return '<button type="button" class="knopf voll" onclick="imNeu()">Schreiben</button>'
     + (cl.im.sicht === 'tagebuch' ? '<button type="button" class="knopf' + (cl.im.sucheAn ? ' an' : '') + '" onclick="imSucheUm()">Suchen</button>' : '')

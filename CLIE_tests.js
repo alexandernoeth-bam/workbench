@@ -13401,6 +13401,55 @@ function impactTest() {
   S.oeffne('uebersicht');
 }
 
+function gwZahlTest() {
+  console.log('\n0.157.0 Gewohnheiten — volle Historie, Zahl, Hinweis bei Pause, Minimales Setup');
+  if (!CL) { return; }
+  /* Fehlerarten: die Tage werden nach 70 Tagen abgeschnitten (Mappen zählt dann falsch);
+     die Zahl rechts fehlt oder zählt doppelte Tage; der Hinweis kommt schon nach ein,
+     zwei Tagen oder gar nicht; das Feld „Minimales Setup“ geht beim Speichern verloren
+     oder fremde Felder aus Mappen (was, halten, erkennen, etappe) verschwinden. */
+  const S = pmFrisch();
+  const heute = S.isoDatum();
+  S.DB.kurs = (S.DB.kurs || []).filter(x => x.typ !== 'gewohnheit');
+  const alt = S.tagePlus(heute, -400), t = [];
+  for (let i = 5; i <= 40; i++) { t.push(S.tagePlus(heute, -i)); }
+  const g = { id: 'gw-z1', typ: 'gewohnheit', titel: 'Abend mit Absicht', beschreibung: 'Vor 19 Uhr entscheiden', zustand: 'ueben', tage: [alt].concat(t).concat([t[0]]), angelegt: alt, rang: 1, kontext: 'privat',
+              was: 'ruhige Abende', halten: 'jeden Abend', erkennen: 'kein Fernseher', etappe: 'Etappe 1' };
+  S.DB.kurs.push(g);
+  S.gwAufraeumen(g);
+  pruefe(g.tage.indexOf(alt) >= 0 && S.GW_TAGE_MAX >= 3650, 'Tage bleiben über Jahre erhalten (400 Tage alt noch da)');
+  pruefe(S.gwZahl(g) === 37, 'Zahl: alle gelebten Tage, doppelte nur einmal');
+  pruefe(S.gwPause(g) === 4, 'Pause: vier Tage seit dem letzten Haken (heute nicht mitgezählt)');
+  S.localStorage.setItem('clie-rt-sicht', 'gewohnheiten');
+  S.rtSichtSetzen('gewohnheiten');
+  S.oeffne('routinen');
+  let h = inhalt();
+  pruefe(/class="gw-zahl">37</.test(h), 'rechts die Zahl der gelebten Tage');
+  pruefe(/Abend mit Absicht: 4 Tage Pause/.test(h), 'mehr als drei Tage Pause: Hinweis');
+  g.tage.push(S.tagePlus(heute, -2));
+  h = inhalt(); S.inhaltZeichnen(); h = inhalt();
+  pruefe(S.gwPause(g) === 1 && !/Tage Pause/.test(h), 'ein Tag Pause: kein Hinweis');
+  S.gwTagUm(g.id, heute);
+  pruefe(S.gwPause(g) === 0, 'heute abgehakt: keine Pause');
+  const neu = { id: 'gw-z2', typ: 'gewohnheit', titel: 'Laufen', beschreibung: '', zustand: 'ueben', tage: [], angelegt: S.tagePlus(heute, -3), rang: 2, kontext: 'privat' };
+  S.DB.kurs.push(neu);
+  pruefe(S.gwPause(neu) === 3, 'ohne Haken: Pause ab dem Anlegen — drei Tage, noch kein Hinweis');
+  /* Minimales Setup */
+  S.gwDetails(g.id);
+  let fh = S.document.getElementById('aufklapp').innerHTML;
+  pruefe(/id="gwSetup"/.test(fh) && /Minimales Setup/.test(fh), 'Details: Feld „Minimales Setup“');
+  S.document.getElementById('gwSetup').value = '  nichts —  einfach   anfangen ';
+  S.gwSpeichern();
+  pruefe(g.setup === 'nichts — einfach anfangen' && g.was === 'ruhige Abende' && g.halten === 'jeden Abend' && g.erkennen === 'kein Fernseher' && g.etappe === 'Etappe 1',
+    'Setup gespeichert, Felder aus Mappen bleiben erhalten');
+  S.cl.gw.wahl = g.id; S.inhaltZeichnen();
+  pruefe(/<small>Setup: nichts — einfach anfangen<\/small>/.test(inhalt()), 'angetippt: Setup unter der Beschreibung');
+  S.gwDetails(g.id); S.document.getElementById('gwSetup').value = ''; S.gwSpeichern();
+  pruefe(!('setup' in g), 'leeres Setup: Feld entfällt');
+  pruefe(/<title>CLIE 0\.157\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.157\.0'/.test(SKRIPT), 'Fassung 0.157.0 im Titel und in APP_VERSION');
+  S.oeffne('uebersicht');
+}
+
 function impactWirkungenTest() {
   console.log('\n0.156.0 Impact — Wirkungen je Lebensbereich, Einträge optional zugeordnet');
   if (!CL) { return; }
@@ -13502,7 +13551,6 @@ function impactWirkungenTest() {
   pruefe(!S.cl.im.offen && !/Halb/.test(inhalt()) && S.cl.im.wfenster && S.cl.im.wfenster.titel === 'Halb', 'Sperren mit offenem Wirkungsfenster: nichts zu sehen, Eingabe bleibt');
   S.cl.im.wfenster = null;
   pruefe(!/function imNurBereich\(/.test(SKRIPT) && !/id="imWirk"/.test(SKRIPT), 'alte Bereichsansicht und Freitextfeld ausgebaut');
-  pruefe(/<title>CLIE 0\.156\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.156\.0'/.test(SKRIPT), 'Fassung 0.156.0 im Titel und in APP_VERSION');
   S.cl.im.offen = false;
   S.oeffne('uebersicht');
 }
@@ -13826,6 +13874,7 @@ function huellenTest() {
   try { vorhabenNotizenTest(); } catch (e) { fail('0.154.1 Notizen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { impactTest(); } catch (e) { fail('0.155.0 Impact warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { impactWirkungenTest(); } catch (e) { fail('0.156.0 Impact-Wirkungen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { gwZahlTest(); } catch (e) { fail('0.157.0 Gewohnheiten warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
 
   /* ============================================================
      ERGEBNIS
