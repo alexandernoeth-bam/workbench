@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.47.0</title>
+<title>Mappen 0.48.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -853,6 +853,31 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 .gwhin{display:inline-block;margin:7px 0 0 32px;font-size:12.5px;color:#8a4f00;background:#fff3c9;padding:2px 9px;border-radius:10px}
 .gwprobeende{margin:8px 0 0 32px;font-size:13px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .lwsitzt{display:flex;gap:8px;flex-wrap:wrap}.lwsitzt button{font-size:13px;background:#eef1ea;border:0;border-radius:12px;padding:4px 11px;cursor:pointer}
+.aus.abib,.aus.abild{width:min(820px,94vw)}
+.tisch .ausschub .aus.abib,.tisch .ausschub .aus.abild{left:var(--pad);width:min(calc(var(--akb) + 200px),900px)}
+.hoch .ausschub .aus.abib,.hoch .ausschub .aus.abild{width:auto}
+.aus.abib .ainnen{background:#4b3626}
+.aus.abib .lleer{color:#efe5d2}
+.rgkopf{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.rgsuche{flex:0 1 240px;border:1px solid #c9bfae;border-radius:6px;padding:5px 9px;font:14px "Segoe UI",sans-serif;background:#fffef8}
+.rgquellen{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-left:auto}
+.rgquellen span{font:12.5px "Segoe UI",sans-serif;background:#efe8dc;border-radius:12px;padding:3px 4px 3px 10px;display:inline-flex;gap:4px;align-items:center}
+.rgquellen span button{border:0;background:none;color:#8a7f72;cursor:pointer;font-size:12px;padding:0 4px}
+.rgbrett{border-bottom:12px solid #8a6542;margin-bottom:14px;padding:4px 6px 0;position:relative;box-shadow:0 6px 6px -6px rgba(0,0,0,.5)}
+.rgname{display:block;font:600 11px "Segoe UI",sans-serif;letter-spacing:.7px;text-transform:uppercase;color:#e9dcc7;margin:0 0 6px}
+.rgbuecher{display:flex;flex-wrap:wrap;align-items:flex-end;gap:3px 3px}
+.rgbuch{writing-mode:vertical-rl;transform:rotate(180deg);color:#fff;font:600 12px/1.1 Georgia,serif;border:0;border-radius:2px 2px 0 0;padding:8px 2px;cursor:pointer;overflow:hidden;box-shadow:inset -3px 0 0 rgba(0,0,0,.18),inset 3px 0 0 rgba(255,255,255,.08);margin-bottom:0}
+.rgbuch span{display:block;max-height:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rgbuch:hover{filter:brightness(1.15)}
+.rgalben{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:16px}
+.rgalbum{background:#fff;border:0;border-radius:4px;box-shadow:0 3px 8px rgba(0,0,0,.18);padding:8px 8px 10px;text-align:left;cursor:pointer;color:var(--tinte)}
+.rgfoto{height:120px;border-radius:2px;background:#e9e4da;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.rgfoto img{width:100%;height:100%;object-fit:cover}
+.rgalbum b{display:block;font:600 14px Georgia,serif;margin-top:7px}.rgalbum small{color:var(--leise);font-size:12px}
+.rgpfad{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:13px;color:var(--leise)}.rgpfad span{flex:1}.rgpfad b{color:var(--tinte)}
+.rgraster{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px}
+.rgraster button{height:100px;border:0;padding:0;border-radius:2px;background:#e9e4da;overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.rgraster img{width:100%;height:100%;object-fit:cover}
 </style>
 </head>
 <body>
@@ -905,7 +930,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.47.0';
+var APP_VERSION = '0.48.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -1980,6 +2005,8 @@ function schrankHtml(blaetter) {
   h += '<div class="strenn"></div>'
     + (plan ? ladeFrontHtml('plan', 'Plan & Ziele', plan.farbe, String(plan.e.length), false, true) : '')
     + ladeFrontHtml('ablage', 'Ablage', '#5c5146', doks + (doks === 1 ? ' Ordner' : ' Ordner'), false, true)
+    + (rgSichtbar() ? ladeFrontHtml('bibliothek', 'Bibliothek', RG_ART.bibliothek.farbe, rgLadeInfo('bibliothek'), false, true)
+      + ladeFrontHtml('bilder', 'Bilder', RG_ART.bilder.farbe, rgLadeInfo('bilder'), false, true) : '')
     + ladeFrontHtml('notiz', 'Notizblock', '#3a3330', nb.length + (nb.length && nb[0].geaendert ? ' · ' + wannText(Number(nb[0].geaendert)) : ''), false, true);
   if (afSichtbar()) {
     var af = afSatz(false), nAf = af ? afBlaetter(af).length : 0, nAuf = af ? afAufraeumen(af).length : 0;
@@ -2012,6 +2039,10 @@ function schubladeHtml(blaetter) {
     innen = (doks.length ? '<div class="lbrett" style="--sp:' + Math.max(1, Math.ceil(doks.length / 2)) + '">' + doks.map(dokRueckenHtml).join('') + '</div>' : '<p class="lleer">Noch keine Dokumentenordner — „+ Mappe“ legt einen an.</p>')
       + (j.length ? '<div class="larchiv">' + j.map(function (k) { return kartonHtml(k, false); }).join('') + '</div>' : '')
       + zuletztKarteHtml();
+  } else if ((id === 'bibliothek' || id === 'bilder') && rgSichtbar()) {
+    /* 0.48.0: Bibliothek und Bilder aus Google Drive */
+    var rs = rgSchublade(id);
+    name = rs.name; farbe = rs.farbe; info = rs.info; innen = rs.innen; breit = rs.breit;
   } else if (id === 'notiz') {
     var nb = blockNotizen();
     name = 'Notizblock'; farbe = '#3a3330'; info = nb.length + (nb.length === 1 ? ' Notiz' : ' Notizen');
@@ -7263,6 +7294,277 @@ function gwLoeschen(id) {
   entfernen('kurs', id);
   fensterZu();
   melde('Gelöscht.');
+  zeichne();
+}
+
+/* ============================================================
+   Bibliothek und Bilder (0.48.0): zwei Laden im Schrank, wie die Ablage — nur lesen aus Google Drive
+   Ein Satz in den Mappen (id mp-regale): bibliothek: [{ id, name }] und bilder: [{ id, name }] — die verbundenen
+   Drive-Ordner, auf allen Geräten gleich. „+ Ordner“ hängt weitere an, Entfernen nimmt nur den Verweis weg.
+   Bibliothek: je PDF ein Buchrücken; PDFs direkt im Ordner stehen auf einem Brett mit dessen Namen,
+   jeder Unterordner bekommt ein eigenes Brett. Bilder: je Unterordner ein Fotoalbum (Titelbild = erstes Bild),
+   Bilder direkt im Ordner bilden ein Album mit dessen Namen. Nur unter „Privat“.
+   ============================================================ */
+var RG_ID = 'mp-regale';
+var RG_MAX = 3000;              /* höchstens so viele Einträge je Ordner */
+var RG_SEITE = 60;              /* Bilder je Schritt im aufgeschlagenen Album */
+var RG_ORDNER = 'application/vnd.google-apps.folder';
+var RG_ART = { bibliothek: { name: 'Bibliothek', farbe: '#7a3b2e', vorschlag: 'Kindle' }, bilder: { name: 'Bilder', farbe: '#3c6e8f', vorschlag: 'unsere Bilder alle Samsung' } };
+var RG_BUCHFARBEN = ['#2f4858', '#7a3b2e', '#3c5a3a', '#5b4a73', '#8a6a2c', '#2b2b2b', '#6a2f45', '#40606a'];
+var rg = { cache: {}, laedt: {}, fehler: {}, suche: '', album: null, zeigen: RG_SEITE, treffer: null };
+
+function rgSichtbar() { return mp.filter !== 'beruf'; }
+function rgSatz() { return mappeSatz(RG_ID); }
+function rgQuellen(art) {
+  var t = rgSatz(), l = t && Array.isArray(t[art]) ? t[art] : [];
+  return l.filter(function (q) { return q && q.id; });
+}
+function rgAendern(fn) {
+  var t = rgSatz() || { id: RG_ID, art: 'regale', bibliothek: [], bilder: [] };
+  if (fn(t) === false) { return false; }
+  merken('mappen', t);
+  return true;
+}
+
+/* Einen Ordner vollständig auflisten (seitenweise, bis RG_MAX) */
+function rgLaden(id) {
+  if (!id || rg.laedt[id] || !hatMetaRecht()) { return Promise.resolve(false); }
+  rg.laedt[id] = true;
+  delete rg.fehler[id];
+  var alle = [];
+  var seite = function (tok) {
+    var url = 'https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent("'" + id + "' in parents and trashed=false")
+      + '&fields=' + encodeURIComponent('nextPageToken,files(id,name,mimeType,modifiedTime,createdTime,webViewLink,hasThumbnail,thumbnailLink)')
+      + '&orderBy=' + encodeURIComponent('folder,name') + '&pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true'
+      + (tok ? '&pageToken=' + encodeURIComponent(tok) : '');
+    return window.fetch(url, { headers: kopf() }).then(pruefen).then(function (a) { return a.json(); }).then(function (d) {
+      alle = alle.concat(((d && d.files) || []).filter(function (f) { return f && f.id; }));
+      if (d && d.nextPageToken && alle.length < RG_MAX) { return seite(d.nextPageToken); }
+      return true;
+    });
+  };
+  return seite('').then(function () {
+    rg.cache[id] = alle.slice(0, RG_MAX);
+    rg.laedt[id] = false;
+    zeichne();
+    return true;
+  }).catch(function (f) {
+    rg.laedt[id] = false;
+    rg.fehler[id] = /404/.test(f.message) ? 'Der Ordner wurde in Drive nicht gefunden.' : f.message;
+    zeichne();
+    return false;
+  });
+}
+function rgListe(id) { if (!rg.cache[id]) { rgLaden(id); return null; } return rg.cache[id]; }
+function rgNeuLaden() { rg.cache = {}; rg.fehler = {}; zeichne(); }
+function rgDatei(id) {
+  var f = null;
+  Object.keys(rg.cache).forEach(function (k) { (rg.cache[k] || []).forEach(function (x) { if (x.id === id) { f = x; } }); });
+  return f;
+}
+function rgOeffnen(id) { var f = rgDatei(id); if (f) { linkOeffnen(f.webViewLink || ('https://drive.google.com/file/d/' + f.id + '/view')); } }
+function rgIstOrdner(f) { return f && f.mimeType === RG_ORDNER; }
+function rgIstPdf(f) { return f && dateiArt(f)[0] === 'pdf'; }
+function rgIstBild(f) { return f && dateiArt(f)[0] === 'bild'; }
+function rgSortName(a, b) { return String(a.name || '').localeCompare(String(b.name || ''), 'de', { numeric: true, sensitivity: 'base' }); }
+/* Ein Zahlenwert aus dem Namen: Farbe und Höhe eines Buchs bleiben so immer gleich */
+function rgHash(t) { var h = 0, s = String(t || ''), i; for (i = 0; i < s.length; i++) { h = (h * 31 + s.charCodeAt(i)) % 100003; } return h; }
+function rgBuchTitel(f) { return String(f.name || '').replace(/\.pdf$/i, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+
+/* Zustand vor dem Laden: nicht verbunden, kein Recht, Fehler, lädt */
+function rgVorHtml(id) {
+  if (!tokenGueltig()) { return '<p class="lleer">Mit Google verbinden, um den Inhalt zu sehen.</p>'; }
+  if (!hatMetaRecht()) {
+    return '<p class="lleer">Um Ordner aufzulisten, braucht die App einmal das Recht, Namen und Eckdaten deiner Drive-Dateien zu lesen — nichts ändern.</p>'
+      + '<p class="lfuss"><button type="button" class="knopf" onclick="anmelden(true)">Inhalt anzeigen …</button></p>';
+  }
+  if (id && rg.fehler[id]) { return '<p class="lleer" style="color:#ffd7d2">' + esc(rg.fehler[id]) + '</p>'; }
+  return '';
+}
+function rgQuellenHtml(art) {
+  return '<div class="rgquellen">' + rgQuellen(art).map(function (q) {
+    return '<span>' + esc(q.name || 'Ordner') + '<button type="button" onclick="rgOrdnerEntfernenFrage(\'' + art + '\',\'' + esc(q.id) + '\')" aria-label="Verweis entfernen">✕</button></span>';
+  }).join('') + '<button type="button" class="knopf" onclick="rgOrdnerFenster(\'' + art + '\')">+ Ordner</button>'
+    + (rgQuellen(art).length ? '<button type="button" class="knopf" onclick="rgNeuLaden()">↻</button>' : '') + '</div>';
+}
+
+/* ---------- Bibliothek ---------- */
+/* Die Bretter: je Quelle eins mit den PDFs direkt darin, je Unterordner eins */
+function rgBretter() {
+  var l = [];
+  rgQuellen('bibliothek').forEach(function (q) {
+    var inhalt = rgListe(q.id);
+    l.push({ id: q.id, name: q.name || 'Bibliothek', buecher: inhalt ? inhalt.filter(rgIstPdf) : null });
+    (inhalt || []).filter(rgIstOrdner).sort(rgSortName).forEach(function (o) {
+      var u = rgListe(o.id);
+      l.push({ id: o.id, name: o.name, buecher: u ? u.filter(rgIstPdf) : null });
+    });
+  });
+  return l;
+}
+function rgBuecherZahl() {
+  var n = 0, fertig = true;
+  rgBretter().forEach(function (b) { if (b.buecher) { n += b.buecher.length; } else { fertig = false; } });
+  return { n: n, fertig: fertig };
+}
+function rgBuchHtml(f) {
+  var t = rgBuchTitel(f), h = rgHash(t);
+  var breite = Math.max(30, Math.min(46, 26 + Math.round(t.length / 2.5)));
+  return '<button type="button" class="rgbuch" style="background:' + RG_BUCHFARBEN[h % RG_BUCHFARBEN.length] + ';height:' + (150 + h % 32) + 'px;width:' + breite + 'px" title="' + esc(t) + '" onclick="rgOeffnen(\'' + esc(f.id) + '\')"><span>' + esc(t) + '</span></button>';
+}
+function rgRegalHtml() {
+  var s = String(rg.suche || '').toLowerCase().trim();
+  var h = '';
+  rgBretter().forEach(function (b) {
+    if (!b.buecher) { h += '<div class="rgbrett"><span class="rgname">' + esc(b.name) + '</span><p class="lleer">lädt …</p></div>'; return; }
+    var l = b.buecher.filter(function (f) { return !s || rgBuchTitel(f).toLowerCase().indexOf(s) >= 0; }).sort(rgSortName);
+    if (!l.length && (s || !b.buecher.length)) { return; }
+    h += '<div class="rgbrett"><span class="rgname">' + esc(b.name) + ' · ' + l.length + '</span><div class="rgbuecher">' + l.map(rgBuchHtml).join('') + '</div></div>';
+  });
+  return h || '<p class="lleer">' + (s ? 'Kein Buch mit „' + esc(rg.suche) + '“.' : 'Keine PDFs in diesen Ordnern.') + '</p>';
+}
+/* Suche ohne neues Zeichnen der ganzen Seite — das Eingabefeld behält den Fokus */
+function rgSuche(t) {
+  rg.suche = String(t || '');
+  var e = document.getElementById('rgRegal');
+  if (e) { e.innerHTML = rgRegalHtml(); }
+}
+
+/* ---------- Bilder ---------- */
+function rgAlben() {
+  var l = [];
+  rgQuellen('bilder').forEach(function (q) {
+    var inhalt = rgListe(q.id);
+    if (!inhalt) { l.push({ id: q.id, name: q.name, quelle: q.name, laedt: true }); return; }
+    if (inhalt.some(rgIstBild)) { l.push({ id: q.id, name: q.name || 'Bilder', quelle: q.name, zeit: '' }); }
+    inhalt.filter(rgIstOrdner).forEach(function (o) { l.push({ id: o.id, name: o.name, quelle: q.name, zeit: String(o.modifiedTime || '') }); });
+  });
+  return l.sort(function (a, b) { return (b.zeit || '').localeCompare(a.zeit || '') || rgSortName(a, b); });
+}
+function rgBilderVon(id) { var l = rgListe(id); return l ? l.filter(rgIstBild) : null; }
+function rgMonat(zeit) { var d = String(zeit || '').slice(0, 10); return istDatum(d) ? MONATE[ausIso(d).getMonth()].slice(0, 3) + ' ' + d.slice(0, 4) : ''; }
+function rgAlbumHtml(a) {
+  if (a.laedt) { return '<div class="rgalbum"><div class="rgfoto"></div><b>' + esc(a.name || 'Ordner') + '</b><small>lädt …</small></div>'; }
+  var b = rgBilderVon(a.id), erstes = b && b.length ? b[0] : null;
+  return '<button type="button" class="rgalbum" onclick="rgAlbumAuf(\'' + esc(a.id) + '\')"><div class="rgfoto">' + (erstes ? bildHtml(erstes, dateiArt(erstes)) : '') + '</div>'
+    + '<b>' + esc(a.name) + '</b><small>' + (b ? b.length + (b.length === 1 ? ' Bild' : ' Bilder') : 'lädt …') + (a.zeit ? ' · ' + esc(rgMonat(a.zeit)) : '') + '</small></button>';
+}
+function rgAlbumAuf(id) {
+  var a = rgAlben().filter(function (x) { return x.id === id; })[0];
+  rg.album = a ? { id: a.id, name: a.name, quelle: a.quelle } : null;
+  rg.zeigen = RG_SEITE;
+  zeichne();
+}
+function rgAlbumZu() { rg.album = null; zeichne(); }
+function rgMehr() { rg.zeigen += RG_SEITE; zeichne(); }
+function rgAlbumInnenHtml() {
+  var a = rg.album, b = rgBilderVon(a.id);
+  var h = '<div class="rgpfad"><button type="button" class="knopf" onclick="rgAlbumZu()">‹ Alben</button><span>' + esc(a.quelle || 'Bilder') + ' › <b>' + esc(a.name) + '</b></span>'
+    + '<button type="button" class="knopf" onclick="linkOeffnen(\'https://drive.google.com/drive/folders/' + esc(a.id) + '\')">In Drive öffnen</button></div>';
+  if (!b) { return h + (rgVorHtml(a.id) || '<p class="lleer">lädt …</p>'); }
+  if (!b.length) { return h + '<p class="lleer">In diesem Album liegen keine Bilder.</p>'; }
+  var ohneRecht = !hatLeseRecht() && b.some(function (f) { return f.hasThumbnail && !f.thumbnailLink; });
+  return h + (ohneRecht ? '<p class="lleer">Google gibt die Vorschaubilder nur mit Leserecht heraus — ändern kann die App damit nichts. <button type="button" class="knopf" onclick="anmelden(true, true)">Vorschaubilder erlauben …</button></p>' : '')
+    + '<div class="rgraster">' + b.slice(0, rg.zeigen).map(function (f) {
+      return '<button type="button" onclick="rgOeffnen(\'' + esc(f.id) + '\')" title="' + esc(f.name) + '">' + bildHtml(f, dateiArt(f)) + '</button>';
+    }).join('') + '</div>'
+    + (b.length > rg.zeigen ? '<p class="lfuss"><button type="button" class="knopf" onclick="rgMehr()">Weitere ' + Math.min(RG_SEITE, b.length - rg.zeigen) + ' von ' + (b.length - rg.zeigen) + ' zeigen</button></p>' : '');
+}
+
+/* ---------- Die Laden ---------- */
+function rgLadeInfo(art) {
+  var q = rgQuellen(art);
+  if (!q.length) { return 'noch kein Ordner'; }
+  if (art === 'bibliothek') { var z = rgBuecherZahl(); return z.fertig ? z.n + (z.n === 1 ? ' Buch' : ' Bücher') : q.length + (q.length === 1 ? ' Ordner' : ' Ordner'); }
+  var al = rgAlben().filter(function (a) { return !a.laedt; });
+  return al.length ? al.length + (al.length === 1 ? ' Album' : ' Alben') : q.length + ' Ordner';
+}
+/* Für schubladeHtml: Name, Farbe, Info und Inhalt der Lade */
+function rgSchublade(art) {
+  var d = RG_ART[art], q = rgQuellen(art), vor = rgVorHtml('');
+  var r = { name: d.name, farbe: d.farbe, info: rgLadeInfo(art), breit: art === 'bibliothek' ? ' abib' : ' abild', innen: '' };
+  if (!q.length) {
+    r.innen = '<p class="lleer">Noch kein Drive-Ordner verbunden. ' + (art === 'bibliothek' ? 'Je PDF steht dann ein Buch im Regal.' : 'Je Unterordner entsteht ein Fotoalbum.') + '</p>' + rgQuellenHtml(art);
+    return r;
+  }
+  if (vor) { r.innen = vor + rgQuellenHtml(art); return r; }
+  if (art === 'bibliothek') {
+    r.info += ' · A–Z';
+    r.innen = '<div class="rgkopf"><input id="rgSuche" class="rgsuche" type="search" placeholder="Titel suchen …" value="' + esc(rg.suche) + '" oninput="rgSuche(this.value)">' + rgQuellenHtml(art) + '</div>'
+      + '<div id="rgRegal">' + rgRegalHtml() + '</div>';
+    return r;
+  }
+  if (rg.album) { r.innen = rgAlbumInnenHtml(); return r; }
+  var al = rgAlben();
+  r.info += ' · neueste zuerst';
+  r.innen = '<div class="rgkopf">' + rgQuellenHtml(art) + '</div>'
+    + (al.length ? '<div class="rgalben">' + al.map(rgAlbumHtml).join('') + '</div>' : '<p class="lleer">Keine Bilder und keine Unterordner gefunden.</p>');
+  return r;
+}
+
+/* ---------- Ordner verbinden: Link, ID oder Name ---------- */
+function rgOrdnerFenster(art) {
+  var d = RG_ART[art];
+  if (!d) { return; }
+  rg.treffer = null;
+  fensterAuf('<h3>Ordner für „' + d.name + '“</h3><label for="fRgOrdner">Drive-Link des Ordners oder sein Name</label>'
+    + '<input id="fRgOrdner" type="text" maxlength="300" value="' + esc(rgQuellen(art).length ? '' : d.vorschlag) + '" placeholder="' + esc(d.vorschlag) + '">'
+    + '<div id="rgTreffer"></div>'
+    + '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="rgOrdnerSuchen(\'' + art + '\')">Suchen</button><button type="button" class="knopf" onclick="fensterZu()">Abbrechen</button></div>'
+    + '<p class="hinweis">Mappen liest den Ordner nur. Entfernen nimmt später nur den Verweis weg.</p>');
+}
+function rgTrefferHtml(art) {
+  var l = rg.treffer || [];
+  if (!l.length) { return '<p class="hinweis">Kein Ordner mit diesem Namen gefunden.</p>'; }
+  return '<div class="wahlliste">' + l.map(function (f) {
+    return '<button type="button" onclick="rgOrdnerWahl(\'' + art + '\',\'' + esc(f.id) + '\',\'' + esc(String(f.name || '').replace(/'/g, '’')) + '\')"><span>' + esc(f.name) + '</span><span>'
+      + esc(rgMonat(f.modifiedTime)) + '</span></button>';
+  }).join('') + '</div>';
+}
+function rgOrdnerSuchen(art) {
+  var t = feld('fRgOrdner').trim(), id = ordnerIdAus(t) || (/^[A-Za-z0-9_-]{20,}$/.test(t) ? t : '');
+  if (!t) { melde('Bitte einen Link oder Namen eintragen.', 'warn'); return Promise.resolve(false); }
+  if (!tokenGueltig() || !hatMetaRecht()) { melde('Dafür braucht Mappen die Verbindung zu Google mit dem Recht, Ordner aufzulisten.', 'warn'); anmelden(true); return Promise.resolve(false); }
+  var url = id ? 'https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?fields=' + encodeURIComponent('id,name,mimeType,modifiedTime') + '&supportsAllDrives=true'
+    : 'https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent("mimeType='" + RG_ORDNER + "' and trashed=false and name contains '" + t.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'")
+      + '&fields=' + encodeURIComponent('files(id,name,modifiedTime)') + '&pageSize=20&orderBy=' + encodeURIComponent('name') + '&supportsAllDrives=true&includeItemsFromAllDrives=true';
+  return window.fetch(url, { headers: kopf() }).then(pruefen).then(function (a) { return a.json(); }).then(function (d) {
+    if (id) {
+      if (!d || d.mimeType !== RG_ORDNER) { melde('Das ist kein Ordner.', 'warn'); return false; }
+      rgOrdnerWahl(art, d.id, d.name);
+      return true;
+    }
+    rg.treffer = ((d && d.files) || []).filter(function (f) { return f && f.id; });
+    var e = document.getElementById('rgTreffer');
+    if (e) { e.innerHTML = rgTrefferHtml(art); }
+    return true;
+  }).catch(function (f) { melde(/404/.test(f.message) ? 'Ordner nicht gefunden.' : f.message, 'warn'); return false; });
+}
+function rgOrdnerWahl(art, id, name) {
+  if (!RG_ART[art] || !id) { return; }
+  var neu = rgAendern(function (t) {
+    if (!Array.isArray(t[art])) { t[art] = []; }
+    if (t[art].some(function (q) { return q && q.id === id; })) { return false; }
+    t[art].push({ id: String(id), name: String(name || 'Ordner').slice(0, 120) });
+  });
+  fensterZu();
+  melde(neu ? '„' + (name || 'Ordner') + '“ ist verbunden.' : 'Dieser Ordner ist schon verbunden.');
+  mp.lade = art;
+  zeichne();
+}
+function rgOrdnerEntfernenFrage(art, id) {
+  var q = rgQuellen(art).filter(function (x) { return x.id === id; })[0];
+  if (!q) { return; }
+  fensterAuf('<h3>Verweis entfernen?</h3><p>„' + esc(q.name) + '“ verschwindet aus „' + RG_ART[art].name + '“. In Drive bleibt alles, wie es ist.</p>'
+    + '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="rgOrdnerEntfernen(\'' + art + '\',\'' + esc(id) + '\')">Entfernen</button><button type="button" class="knopf" onclick="fensterZu()">Abbrechen</button></div>');
+}
+function rgOrdnerEntfernen(art, id) {
+  rgAendern(function (t) {
+    if (!Array.isArray(t[art])) { return false; }
+    t[art] = t[art].filter(function (q) { return q && q.id !== id; });
+  });
+  if (rg.album && art === 'bilder') { rg.album = null; }
+  fensterZu();
   zeichne();
 }
 

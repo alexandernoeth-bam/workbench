@@ -2420,7 +2420,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const fronten = [...h.matchAll(/onclick="schubladeAuf\('([^']+)'\)"[^>]*><span class="lkarte"[^>]*><b>([^<]*)<\/b>(?:<small[^>]*>([^<]*)<\/small>)?/g)].map(x => [x[1], x[2], x[3] || '']);
     const ids = fronten.map(f => f[0]);
     const bl = S.registerBlaetter().filter(x => x.id !== 'plan');
-    pruefe(JSON.stringify(ids.slice(0, bl.length)) === JSON.stringify(bl.map(x => x.id)) && ids.filter(i => i !== 'arbeit').slice(-3).join() === 'plan,ablage,notiz', 'je Lebensbereich eine Schublade, darunter Plan & Ziele, Ablage, Notizblock (seit 0.38.0 danach die Arbeitsfläche)');
+    pruefe(JSON.stringify(ids.slice(0, bl.length)) === JSON.stringify(bl.map(x => x.id)) && ids.filter(i => i !== 'arbeit').slice(-5).join() === 'plan,ablage,bibliothek,bilder,notiz', 'je Lebensbereich eine Schublade, darunter Plan & Ziele, Ablage, Bibliothek, Bilder (0.48.0), Notizblock (seit 0.38.0 danach die Arbeitsfläche)');
     const haus = bl.filter(x => x.id === 'kb-haus')[0], fh = fronten.filter(f => f[0] === 'kb-haus')[0];
     pruefe(haus && fh && fh[1] === haus.name.replace(/&/g, '&amp;') && fh[2].indexOf(String(haus.e.length)) === 0, 'Front: Name und Zahl der Mappen');
     pruefe(!/class="ausschub"/.test(h) && !/class="register"/.test(h) && !/class="tablage"/.test(h), 'geschlossen: keine Schublade draußen, kein Register, keine Ablage-Spalte');
@@ -3883,7 +3883,84 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const t = S.mappeSatz('mp-tisch');
     pruefe(t.akten.privat[0] === 'p-carport' && t.akten.alle.join() === 'p-smax,p-pv', 'Anheften unter Privat — die alten „Alle“-Akten bleiben in den Daten');
     S.innerWidth = 800; S.innerHeight = 1000;
-    pruefe(/<title>Mappen 0\.47\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.47\.0'/.test(SKRIPT), 'Fassung 0.47.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n77. Bibliothek und Bilder: Drive-Ordner als Bücherregal und Fotoalben, erweiterbar (0.48.0)');
+  {
+    /* Fehlerart: Bücher/Alben fehlen oder kommen doppelt; Unterordner werden nicht zu eigenen Brettern bzw. Alben;
+       ein weiterer Ordner überschreibt den ersten statt dazuzukommen; derselbe Ordner wird zweimal verbunden;
+       Entfernen löscht mehr als den Verweis; die Laden erscheinen unter „Beruf“; Ordnerlisten enden nach 200
+       Einträgen (Drive liefert seitenweise); die Suche zeichnet die ganze Seite neu und verliert den Fokus. */
+    const sb = mitBestand(bestand()), S = sb.S;
+    S.innerWidth = 1600; S.innerHeight = 1000; S.zeichne();
+    let h = inhalt(sb);
+    pruefe(/schubladeAuf\('bibliothek'\)/.test(h) && /schubladeAuf\('bilder'\)/.test(h) && /noch kein Ordner/.test(h), 'zwei neue Laden, anfangs ohne Ordner');
+    S.schubladeAuf('bibliothek');
+    pruefe(/Noch kein Drive-Ordner verbunden/.test(inhalt(sb)) && /rgOrdnerFenster\('bibliothek'\)/.test(inhalt(sb)), 'leer: Hinweis und „+ Ordner“');
+    S.rgOrdnerFenster('bibliothek');
+    pruefe(/id="fRgOrdner"[^>]*value="Kindle"/.test(fenster(sb)), 'Ordnersuche mit „Kindle“ vorbelegt');
+    S.rgOrdnerFenster('bilder');
+    pruefe(/value="unsere Bilder alle Samsung"/.test(fenster(sb)), 'bei Bilder mit „unsere Bilder alle Samsung“ vorbelegt');
+    S.rgOrdnerWahl('bibliothek', 'ORD_KINDLE_1234567890', 'Kindle');
+    S.rgOrdnerWahl('bibliothek', 'ORD_SACH_1234567890', 'Sachbücher');
+    S.rgOrdnerWahl('bibliothek', 'ORD_KINDLE_1234567890', 'Kindle');
+    let t = S.mappeSatz('mp-regale');
+    pruefe(t && t.art === 'regale' && t.bibliothek.map(q => q.id).join() === 'ORD_KINDLE_1234567890,ORD_SACH_1234567890' && S.OFFEN['mappen|mp-regale'], 'zweiter Ordner kommt dazu, derselbe nicht doppelt — gemerkt für alle Geräte');
+    /* Inhalte wie von Drive */
+    const pdf = (id, n) => ({ id, name: n + '.pdf', mimeType: 'application/pdf', webViewLink: 'https://drive.google.com/file/d/' + id + '/view' });
+    const ord = (id, n, z) => ({ id, name: n, mimeType: 'application/vnd.google-apps.folder', modifiedTime: z || '2026-11-01T10:00:00Z' });
+    const bild = (id, n) => ({ id, name: n, mimeType: 'image/jpeg', hasThumbnail: true, thumbnailLink: 'https://lh3.example/' + id + '=s220' });
+    S.rg.cache['ORD_KINDLE_1234567890'] = [ord('o-isqb', 'ISTQB'), pdf('b1', 'Essentialismus'), pdf('b2', 'Atomic_Habits'), { id: 'x1', name: 'notiz.txt', mimeType: 'text/plain' }];
+    S.rg.cache['o-isqb'] = [pdf('b3', 'ISTQB Foundation'), pdf('b4', 'ISTQB Advanced')];
+    S.rg.cache['ORD_SACH_1234567890'] = [pdf('b5', 'Deep Work')];
+    S.sync.rechte = S.DRIVE_META; S.sync.token = 't'; S.sync.ablauf = Date.now() + 3600000;
+    S.zeichne();
+    pruefe(S.tokenGueltig() && S.hatMetaRecht(), 'Testaufbau: verbunden mit Leserecht für Namen');
+    h = inhalt(sb);
+    const buecher = [...h.matchAll(/class="rgbuch"[^>]*title="([^"]*)"/g)].map(x => x[1]);
+    pruefe(buecher.join('|') === 'Atomic Habits|Essentialismus|ISTQB Advanced|ISTQB Foundation|Deep Work', 'je PDF ein Buch, A–Z je Brett, ohne Nicht-PDFs');
+    pruefe(/class="rgname">Kindle · 2</.test(h) && /class="rgname">ISTQB · 2</.test(h) && /class="rgname">Sachbücher · 1</.test(h), 'Bretter: je Ordner und je Unterordner');
+    pruefe(/schubladeAuf\('bibliothek'\)[^]*?<small>5 Bücher<\/small>/.test(h), 'Lade zeigt die Zahl der Bücher');
+    pruefe(/rgOeffnen\('b1'\)/.test(h), 'Antippen öffnet das PDF');
+    let neu = 0; const altZ = S.zeichne; S.zeichne = function () { neu++; return altZ.apply(this, arguments); };
+    sb.el('rgRegal'); S.rgSuche('istqb');
+    S.zeichne = altZ;
+    const r = sb.el('rgRegal').innerHTML;
+    pruefe(neu === 0 && /ISTQB Foundation/.test(r) && !/Essentialismus/.test(r) && !/Sachbücher/.test(r), 'Suche filtert nur das Regal — ohne neues Zeichnen');
+    S.rgSuche('');
+    /* Bilder */
+    S.rgOrdnerWahl('bilder', 'ORD_BILDER_1234567890', 'unsere Bilder alle Samsung');
+    S.rg.cache['ORD_BILDER_1234567890'] = [ord('al-gr', 'Griechenland', '2026-06-20T10:00:00Z'), ord('al-tr', 'Travemünde 2026', '2026-12-06T10:00:00Z'), bild('r1', 'lose.jpg')];
+    S.rg.cache['al-tr'] = [bild('t1', 'a.jpg'), bild('t2', 'b.jpg'), { id: 'v1', name: 'film.mp4', mimeType: 'video/mp4' }];
+    S.rg.cache['al-gr'] = Array.from({ length: 130 }, (x, i) => bild('g' + i, 'g' + i + '.jpg'));
+    pruefe(S.mp.lade === 'bilder', 'nach dem Verbinden ist die Lade offen');
+    S.zeichne();
+    h = inhalt(sb);
+    const alben = [...h.matchAll(/rgAlbumAuf\('([^']+)'\)/g)].map(x => x[1]);
+    pruefe(alben.join() === 'al-tr,al-gr,ORD_BILDER_1234567890', 'je Unterordner ein Album, neueste zuerst, lose Bilder als Album des Ordners');
+    pruefe(/Travemünde 2026<\/b><small>2 Bilder · Dez 2026/.test(h) && /Griechenland<\/b><small>130 Bilder/.test(h), 'Album: Zahl der Bilder (ohne Videos) und Monat');
+    S.rgAlbumAuf('al-gr');
+    h = inhalt(sb);
+    pruefe((h.match(/rgOeffnen\('g\d+'\)/g) || []).length === 60 && /Weitere 60 von 70 zeigen/.test(h) && /‹ Alben/.test(h), 'Album aufgeschlagen: 60 Bilder, dann „weitere zeigen“');
+    S.rgMehr(); S.rgMehr();
+    pruefe((inhalt(sb).match(/rgOeffnen\('g\d+'\)/g) || []).length === 130, 'alle Bilder nach zweimal „weitere“');
+    S.rgAlbumZu();
+    pruefe(/rgAlbumAuf\('al-tr'\)/.test(inhalt(sb)), 'zurück zu den Alben');
+    /* Entfernen nimmt nur den Verweis */
+    S.rgOrdnerEntfernenFrage('bibliothek', 'ORD_SACH_1234567890');
+    pruefe(/In Drive bleibt alles/.test(fenster(sb)), 'Rückfrage: nur der Verweis');
+    S.rgOrdnerEntfernen('bibliothek', 'ORD_SACH_1234567890');
+    t = S.mappeSatz('mp-regale');
+    pruefe(t.bibliothek.length === 1 && t.bibliothek[0].id === 'ORD_KINDLE_1234567890' && t.bilder.length === 1 && !sb.drive.alleUrls.some(u => /ORD_SACH/.test(u)), 'Verweis entfernt, sonst nichts — kein Aufruf an Drive');
+    /* nur Privat */
+    S.mp.filter = 'beruf'; S.mp.lade = ''; S.zeichne();
+    pruefe(!/schubladeAuf\('bibliothek'\)/.test(inhalt(sb)) && !/schubladeAuf\('bilder'\)/.test(inhalt(sb)), 'unter Beruf keine Bibliothek und keine Bilder');
+    S.mp.filter = 'privat'; S.zeichne();
+    pruefe(/schubladeAuf\('bibliothek'\)/.test(inhalt(sb)), 'unter Privat da');
+    pruefe(/nextPageToken/.test(SKRIPT.slice(SKRIPT.indexOf('function rgLaden'), SKRIPT.indexOf('function rgListe'))) && /pageToken=/.test(SKRIPT), 'Drive-Listen seitenweise (mehr als 1000 Einträge)');
+    S.innerWidth = 800; S.innerHeight = 1000;
+    pruefe(/<title>Mappen 0\.48\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.48\.0'/.test(SKRIPT), 'Fassung 0.48.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
