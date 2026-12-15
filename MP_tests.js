@@ -98,6 +98,10 @@ function sandbox(start) {
   vm.createContext(ctx);
   vm.runInContext(SKRIPT, ctx);
   sb.S = ctx;
+  /* 0.47.0: In der App gibt es nur noch Privat oder Beruf. Die älteren Tests prüfen ihre Funktionen über beide
+     Seiten hinweg und setzen dafür intern die Gesamtsicht — die Filter-Funktionen kennen sie weiterhin.
+     Kategorie 76 prüft das neue Verhalten (Start mit dem gemerkten Filter, nur Privat | Beruf). */
+  ctx.mp.filter = 'alle';
   sb.speicher = speicher;
   if (start) { start(sb); }
   return sb;
@@ -214,7 +218,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(!p2.some(b => b.e.some(e => /SMAX/.test(e.name))) && p2.some(b => b.e.some(e => /Carport/.test(e.name))), 'Filter Privat blendet Berufliches aus');
     sb.S.filterSetzen('beruf');
     pruefe(!sb.S.registerBlaetter()[0].e.some(e => e.id === 'mp-ziele') && sb.S.registerBlaetter().some(b => b.e.some(e => /SMAX/.test(e.name))), 'Filter Beruf: keine privaten Ziele');
-    sb.S.filterSetzen('alle');
+    (sb.S.mp.filter = 'alle', sb.S.zeichne());
     /* Von Hand nach vorn */
     sb.S.vorziehenUm('p-lauf');
     const ges = sb.S.registerBlaetter().filter(b => b.name === 'Gesundheit')[0];
@@ -632,7 +636,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/class="band" style="background:var\(--kraft\)"/.test(dokteil), 'Farbband in der Farbe des Bereichs');
     sb.S.filterSetzen('beruf');
     pruefe(!/Hausunterlagen/.test(inhalt(sb)), 'Filter Beruf blendet private Dokumentenordner aus');
-    sb.S.filterSetzen('alle');
+    (sb.S.mp.filter = 'alle', sb.S.zeichne());
     /* Dokument im Dokumentenordner */
     sb.S.dokumentFenster(dm.id, '');
     sb.el('fName').value = 'Kaufvertrag Haus'; sb.el('fTyp').value = 'vertrag'; sb.el('fDatum').value = '2014-03-14'; sb.el('fLink').value = 'https://drive.google.com/file/d/kv/view';
@@ -1005,7 +1009,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.S.filterSetzen('privat');
     const hp = (inhalt(sb).match(/<section class="heute">[\s\S]*?<\/section>/) || [''])[0];
     pruefe(!/Beruflich heute/.test(hp) && !/Jour fixe/.test(hp), 'Filter Privat gilt auch für Heute');
-    sb.S.filterSetzen('alle');
+    (sb.S.mp.filter = 'alle', sb.S.zeichne());
     /* Abhaken */
     const vorher = JSON.stringify(sb.S.ROH.projekte);
     sb.S.aufgabeHaken('h1');
@@ -1085,7 +1089,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(t && t.art === 'tisch' && t.akten.alle[2] === 'p-lauf' && sb.S.OFFEN['mappen|mp-tisch'], 'angeheftet in mp-tisch — PC und iPad sehen dieselben Akten');
     sb.S.filterSetzen('beruf');
     pruefe(!sb.S.aktenIds().includes('p-lauf'), 'je Ansicht eigene Akten: „Beruf“ hat andere');
-    sb.S.filterSetzen('alle');
+    (sb.S.mp.filter = 'alle', sb.S.zeichne());
     pruefe(sb.S.aktenIds()[2] === 'p-lauf', 'und „Alle“ behält die gewählte');
     /* Heute: Termine öffnen; Routinen seit 0.33.0 im To-Do */
     sb.S.tdZustand().alle = true; sb.S.zeichne();
@@ -1230,7 +1234,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/To-Do · Haus &amp; Projekte/.test(todo) && /Montagetermin/.test(todo) && !/Lauf heute/.test(todo), 'To-Do ebenso gefiltert');
     sb.S.filterSetzen('beruf');
     pruefe(sb.S.katGewaehlt() === '' && /Arbeit heute/.test(heute()) && !/value="kb-haus"/.test(leiste()), 'Beruf: die private Kategorie gilt nicht und wird nicht angeboten');
-    sb.S.filterSetzen('alle');
+    (sb.S.mp.filter = 'alle', sb.S.zeichne());
     pruefe(sb.S.katGewaehlt() === 'kb-haus', 'zurück bei Alle gilt die Wahl wieder');
     pruefe(JSON.parse(sb.S.localStorage.getItem('mappen-pult')).kat === 'kb-haus' && !Object.keys(sb.S.OFFEN).length, 'gemerkt nur auf dem Gerät — nichts in der workbench.json');
     sb.S.katSetzen('');
@@ -1470,7 +1474,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(z.tab === 'datum' && z.datum === 'ueber' && /▼ Überfällig/.test(todo) && !/class="ueber"/.test(todo) && /Vorgestern liegengeblieben/.test(todo) && /Letzte Woche liegengeblieben/.test(todo), '„anzeigen ›“ wechselt zu Datum · Überfällig — dort ohne Hinweis');
     sb.S.filterSetzen('privat');
     pruefe(sb.S.ueberfaelligeAufgaben().length === 1 && /1 überfällige Aufgabe steht im To-Do/.test(teil('heute')), 'Filter Privat: nur die private zählt (Einzahl)');
-    sb.S.filterSetzen('alle'); sb.S.katSetzen('kb-arbeit'); sb.S.todoSetzen('todoDatum', 'woche');
+    (sb.S.mp.filter = 'alle', sb.S.zeichne()); sb.S.katSetzen('kb-arbeit'); sb.S.todoSetzen('todoDatum', 'woche');
     pruefe(/⚠ 1 überfällig/.test(teil('todo')), 'Kategorie Arbeit: nur die berufliche zählt');
     sb.S.katSetzen('');
     ['u2', 'u3'].forEach(id => { sb.S.finde('aufgaben', id).planung = h0; });
@@ -1596,7 +1600,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.S.schubladeZu();
     sb.S.filterSetzen('beruf');
     pruefe(sb.S.blockNotizen().map(g => g.id).join(',') === 'g2', 'Filter Beruf: nur berufliche');
-    sb.S.filterSetzen('alle'); sb.S.katSetzen('kb-gesundheit');
+    (sb.S.mp.filter = 'alle', sb.S.zeichne()); sb.S.katSetzen('kb-gesundheit');
     pruefe(sb.S.blockNotizen().map(g => g.id).join(',') === 'g1', 'Kategorie Gesundheit: nur diese');
     sb.S.katSetzen('');
     sb.S.blockOeffnen('');
@@ -2396,7 +2400,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const reihe = [...tab.matchAll(/onclick="mappeOeffnen\('mp-dok-([a-z])'\)"/g)].map(x => 'dk-' + x[1]).join();
     pruefe(reihe === 'dk-e,dk-a,dk-b,dk-c,dk-d,dk-f,dk-h,dk-g', 'alphabetisch nach der Aufschrift, Zahlen der Größe nach (2022 zuerst, „Allianz“ statt Versicherungen, 9 vor 10)');
     pruefe(/<div class="lbrett" style="--sp:4">/.test(tab), 'zwei Reihen: acht Ordner in vier Spalten (seit 0.25.0 in der Schublade)');
-    S.filterSetzen('alle');
+    (S.mp.filter = 'alle', S.zeichne());
     pruefe(/\.aus \.lbrett\{display:grid;grid-template-columns:repeat\(var\(--sp,3\),64px\)/.test(QUELLE), 'Raster statt Querscroll');
     pruefe(/\.aus \.lbrett \.ruecken \.schild span\{font-size:14px\}/.test(QUELLE), 'Aufschrift groß (14 px)');
   }
@@ -3107,7 +3111,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/schubladeAuf\('arbeit'\)"[^>]*><span class="lkarte" style="--f:#039a9a"><b>Arbeitsfläche<\/b><small[^>]*>0<\/small>/.test(h), 'Ansicht Beruf: Schublade „Arbeitsfläche“ in DATEV-Petrol');
     S.filterSetzen('privat'); S.zeichne();
     pruefe(!/schubladeAuf\('arbeit'\)/.test(inhalt(sb)), 'Ansicht Privat: keine Arbeitsfläche');
-    S.filterSetzen('alle'); S.schubladeAuf('arbeit');
+    (S.mp.filter = 'alle', S.zeichne()); S.schubladeAuf('arbeit');
     pruefe(/class="aus aaf"/.test(inhalt(sb)) && /Strg\+V/.test(inhalt(sb)) && /Die Arbeitsfläche ist leer/.test(inhalt(sb)), 'offen: Hinweis auf Strg+V');
     let halt = 0;
     S.onEinfuegen({ clipboardData: { getData: () => link('Vorbereitung Gespräch Freigabe') }, target: { tagName: 'BODY' }, preventDefault() { halt++; } });
@@ -3848,7 +3852,38 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.mp.filter = 'alle';
     S.gwLoeschFrage('gw-s'); S.gwLoeschen('gw-s');
     pruefe(!S.gwSuchen('gw-s') && S.STEINE.some(g => g.s === 'kurs' && g.id === 'gw-s'), 'Löschen mit Grabstein — auch in CLIE weg');
-    pruefe(/<title>Mappen 0\.46\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.46\.0'/.test(SKRIPT), 'Fassung 0.46.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n76. Filter nur noch Privat | Beruf — „Alle“ entfällt, jedes Gerät merkt sich seine Wahl (0.47.0)');
+  {
+    /* Fehlerart: der Knopf „Alle“ taucht wieder auf; die App startet ohne gemerkten Filter in einer Gesamtsicht;
+       die Wahl gilt nicht über einen Neustart; berufliche Mappen erscheinen unter Privat oder umgekehrt;
+       die früher unter „Alle“ angehefteten Akten werden beim Anheften gelöscht (Daten bleiben unangetastet). */
+    const b = bestand();
+    b.mappen = (b.mappen || []).concat([{ id: 'mp-tisch', art: 'tisch', akten: { alle: ['p-smax', 'p-pv'], privat: ['p-pv'] }, geaendert: 1 }]);
+    const sb = mitBestand(b), S = sb.S;
+    pruefe(S.filterGemerkt() === 'privat', 'ohne gemerkte Wahl: Privat');
+    pruefe(/mp\.filter = filterGemerkt\(\);/.test(SKRIPT) && /filter: 'privat'/.test(SKRIPT), 'Start: gemerkter Filter, sonst Privat');
+    S.filterSetzen('privat');
+    let l = sb.el('leiste').innerHTML;
+    pruefe(!/filterSetzen\('alle'\)/.test(l) && />Alle</.test(l) === false && /filterSetzen\('privat'\)">Privat/.test(l) && /filterSetzen\('beruf'\)">Beruf/.test(l), 'Leiste: nur Privat | Beruf');
+    let e = S.alleEintraege().map(x => x.id);
+    pruefe(e.indexOf('p-pv') >= 0 && e.indexOf('p-smax') < 0, 'Privat: keine beruflichen Mappen');
+    S.filterSetzen('beruf');
+    e = S.alleEintraege().map(x => x.id);
+    pruefe(S.mp.filter === 'beruf' && e.indexOf('p-smax') >= 0 && e.indexOf('p-pv') < 0, 'Beruf: nur berufliche Mappen');
+    pruefe(S.filterGemerkt() === 'beruf' && JSON.parse(sb.speicher[S.LS_PULT] || '{}').filter === 'beruf', 'Wahl auf dem Gerät gemerkt');
+    S.filterSetzen('alle');
+    pruefe(S.mp.filter === 'privat', '„alle“ gibt es nicht mehr — wird zu Privat');
+    S.innerWidth = 1600; S.innerHeight = 1000; S.zeichne();
+    S.akteTauschen(0);
+    pruefe(/Ansicht „Privat“/.test(fenster(sb)) && !/„Alle“/.test(fenster(sb)), 'Akte tauschen nennt nur Privat oder Beruf');
+    S.akteSetzen(0, 'p-carport');
+    const t = S.mappeSatz('mp-tisch');
+    pruefe(t.akten.privat[0] === 'p-carport' && t.akten.alle.join() === 'p-smax,p-pv', 'Anheften unter Privat — die alten „Alle“-Akten bleiben in den Daten');
+    S.innerWidth = 800; S.innerHeight = 1000;
+    pruefe(/<title>Mappen 0\.47\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.47\.0'/.test(SKRIPT), 'Fassung 0.47.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');

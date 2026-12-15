@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.46.0</title>
+<title>Mappen 0.47.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -905,7 +905,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.46.0';
+var APP_VERSION = '0.47.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -949,7 +949,7 @@ var ZUSTAENDE = [['laufend', 'läuft'], ['ruht', 'ruht']];
 var ROH = {};          /* die workbench.json, wie zuletzt geholt — mit den eigenen Änderungen darin */
 var OFFEN = {};        /* 's|id' → true: hier geändert, noch nicht hochgeladen */
 var STEINE = [];       /* hier gelöscht, noch nicht hochgeladen: { s, id, z } */
-var mp = { sicht: 'regal', id: '', reiter: 'deckblatt', jahr: '', filter: 'alle', fenster: null, neuArt: 'projekt', loeschFrage: '', todoWahl: '', blockId: '', blockSuche: '' };
+var mp = { sicht: 'regal', id: '', reiter: 'deckblatt', jahr: '', filter: 'privat', fenster: null, neuArt: 'projekt', loeschFrage: '', todoWahl: '', blockId: '', blockSuche: '' };
 var sync = { token: '', ablauf: 0, rechte: '', dateiId: '', stand: '', laeuft: false, fehler: '', zuletzt: 0, uhr: null, klient: null };
 /* Inhalt der Ablage (0.2.0): je Drive-Ordner die zuletzt geholte Liste; pfad = geöffnete Unterordner */
 var ablage = { cache: {}, laedt: {}, fehler: {}, pfad: [], fuer: '', ansicht: 'liste', bilder: {}, einzeln: {} };
@@ -1759,7 +1759,7 @@ function leisteHtml() {
   var h = '';
   if (mp.sicht === 'regal') {
     h += '<span class="logo">Mappen<small>' + APP_VERSION + '</small></span>'
-      + '<span class="filter">' + [['alle', 'Alle'], ['privat', 'Privat'], ['beruf', 'Beruf']].map(function (f) {
+      + '<span class="filter">' + [['privat', 'Privat'], ['beruf', 'Beruf']].map(function (f) {
         return '<button type="button"' + (mp.filter === f[0] ? ' class="an"' : '') + ' onclick="filterSetzen(\'' + f[0] + '\')">' + f[1] + '</button>';
       }).join('') + '</span>' + (istQuer() ? katAuswahlHtml() : '');
   } else {
@@ -1802,7 +1802,15 @@ function vollbildUm() {
   if (p && typeof p.then === 'function') { p.then(zeichne, function () { melde('Vollbild ist hier nicht möglich.', 'warn'); }); }
 }
 
-function filterSetzen(f) { mp.filter = (f === 'privat' || f === 'beruf') ? f : 'alle'; zeichne(); }
+/* 0.47.0: nur noch Privat oder Beruf — „Alle“ entfällt. Jedes Gerät merkt sich seine Wahl (Arbeits-PC: Beruf, iPad: Privat). */
+function filterSetzen(f) {
+  mp.filter = f === 'beruf' ? 'beruf' : 'privat';
+  var pv = pultLesen();
+  pv.filter = mp.filter;
+  pultSchreiben(pv);
+  zeichne();
+}
+function filterGemerkt() { return pultLesen().filter === 'beruf' ? 'beruf' : 'privat'; }
 function zumRegal() { mp.sicht = 'regal'; mp.id = ''; mp.jahr = ''; zeichne(); }
 
 /* ============================================================
@@ -2187,7 +2195,7 @@ function regalHtml() {
   var archiv = archivRegalHtml();
   var leer = !aktiveMappen().length && !doks.length;
   return '<div class="regalwand"><div class="pultteil"><div class="pult">' + pultStapelHtml(oben) + registerHtml(blaetter, oben) + '</div>'
-    + (leer && mp.filter !== 'alle' ? '<p class="leer">In dieser Auswahl liegt noch nichts.</p>' : '') + '</div>'
+    + (leer ? '<p class="leer">In dieser Auswahl liegt noch nichts.</p>' : '') + '</div>'
     + '<aside class="seite">'
     + (doks.length ? '<div class="dokteil"><div class="lbl2">Dokumentenordner</div>' + brettHtml(doks.map(dokRueckenHtml).join('')) + '</div>' : '')
     + (archiv ? '<div class="archivteil">' + archiv + '</div>' : '')
@@ -2428,7 +2436,7 @@ function aktenHtml(blaetter, m) {
 }
 function akteTauschen(i) {
   var blaetter = registerBlaetter(), jetzt0 = aktenIds(blaetter)[i];
-  fensterAuf('<h3>Akte ' + (i + 1) + ' tauschen</h3><p class="hinweis" style="margin:0 0 6px">Gilt für die Ansicht „' + ({ alle: 'Alle', privat: 'Privat', beruf: 'Beruf' }[mp.filter]) + '“.</p><div class="wahlliste">'
+  fensterAuf('<h3>Akte ' + (i + 1) + ' tauschen</h3><p class="hinweis" style="margin:0 0 6px">Gilt für die Ansicht „' + (mp.filter === 'beruf' ? 'Beruf' : 'Privat') + '“.</p><div class="wahlliste">'
     + blaetter.map(function (b) {
       return '<h4>' + esc(b.name) + '</h4>' + b.e.map(function (e) {
         return '<button type="button" onclick="akteSetzen(' + i + ',\'' + esc(e.id) + '\')"><span>' + esc(e.name) + '</span><span>' + (e.id === jetzt0 ? '● liegt hier' : '') + '</span></button>';
@@ -8697,6 +8705,7 @@ function start() {
   if (document.addEventListener) { document.addEventListener('pointerdown', wischStart, true); document.addEventListener('pointerup', wischEnde, true); }
   lokalLaden();
   ablage.ansicht = ansichtLesen();
+  mp.filter = filterGemerkt();
   tokenAusSitzung();
   zeichne();
   if (tokenGueltig()) { abgleichen(); }
