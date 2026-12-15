@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.48.1</title>
+<title>Mappen 0.49.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -879,6 +879,66 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 .rgraster{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px}
 .rgraster button{height:100px;border:0;padding:0;border-radius:2px;background:#e9e4da;overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .rgraster img{width:100%;height:100%;object-fit:cover}
+/* ---------- 0.49.0: Mappe als Buch — Umschlag, Laufzettel, Rückseiten, Eselsohren, Umblättern ---------- */
+.buch{position:relative}
+.spread .blatt.links.zu{background:transparent;box-shadow:none;align-items:center;justify-content:center}
+.buchzu{margin:auto;padding:20px;text-align:center;font-size:13px;line-height:1.5;color:rgba(255,245,230,.6)}
+.papier.umschlag .buchzu{color:rgba(60,40,15,.55)}
+.papier.umschlag{background:#cfa76d;background-image:radial-gradient(rgba(255,255,255,.08) 1px,transparent 1.5px),radial-gradient(rgba(0,0,0,.05) 1px,transparent 1.5px),linear-gradient(160deg,#d3ad74,#bb8f58);background-size:7px 7px,11px 11px,100% 100%;box-shadow:inset 8px 0 12px -8px rgba(0,0,0,.35)}
+.papier.umschlag.hinten{display:flex}
+.schild{background:var(--papier);border:1px solid #9c7a4c;box-shadow:1px 2px 0 rgba(0,0,0,.12);padding:14px 20px 16px;margin:4px 0 0}
+.schild .kopf2{margin-top:2px}
+.schild .ziel{margin-bottom:0}
+.etikett2{font:700 10.5px "Segoe UI",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--leise)}
+.laufzettel{background:#f4eedf;border:1px solid #9c7a4c;margin:18px 0 0;font-size:14px}
+.lz{display:flex;gap:12px;border-top:1px solid #cdbb98;padding:9px 12px}
+.lz:first-child{border-top:0}
+.lz .k{flex:0 0 120px;color:#7b6544;font:700 11px "Segoe UI",sans-serif;letter-spacing:.08em;text-transform:uppercase;padding-top:3px}
+.lz .v{flex:1;min-width:0}
+.lz small{color:var(--leise)}.lz small.ue{color:#b24a3b;font-weight:600}
+.lz .zeitstrahl{margin:0}.lz .hinweis{margin:0}
+.lzlink{background:none;border:0;padding:0;font:inherit;color:var(--tinte);text-align:left;cursor:pointer;text-decoration:underline dotted rgba(0,0,0,.35);text-underline-offset:3px}
+.lzleer{color:#8a7458}
+.umschlag > .knopfreihe{margin-top:18px}
+.papier.rueck{display:flex;flex-direction:column;background-color:var(--papier)}
+.rueckkopf{font:700 11px "Segoe UI",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--leise);margin-bottom:6px}
+.rueckfeld{flex:1 1 auto;min-height:420px;width:100%;border:0;resize:none;outline:none;padding:0 4px;background:transparent;background-image:repeating-linear-gradient(transparent 0 29px,#c9d6e3 29px 30px);background-attachment:local;font:16px/30px "Segoe Print","Bradley Hand","Comic Sans MS",cursive;color:#24427a}
+.ordner > .deckel.innen{position:relative;min-height:calc(100vh - 148px);border-radius:2px 4px 4px 2px;padding:24px 28px 64px 44px;background:#d7b77f;background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 2px,rgba(0,0,0,.025) 2px 4px),radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.18),transparent 60%)}
+.ordner.buch > .papier{padding-bottom:64px}
+.buch .eck{position:absolute;bottom:14px;width:40px;height:40px;border:0;padding:0;cursor:pointer;z-index:7;transition:width .15s,height .15s}
+.buch .eck:hover{width:48px;height:48px}
+.buch .eck.vor{right:14px;background:linear-gradient(135deg,transparent 50%,#e3d9c6 50%,#c9bca2);box-shadow:-2px -2px 4px rgba(0,0,0,.12)}
+.buch .eck.zur{left:14px;background:linear-gradient(225deg,transparent 50%,#e3d9c6 50%,#c9bca2);box-shadow:2px -2px 4px rgba(0,0,0,.12)}
+.buch .eck.zur.mitleiste{left:66px}
+.buch .deckel .zblock{left:auto;right:28px}
+.ordner.buch .eck.zur{left:46px}
+.umdreh{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);z-index:7;border:1px solid var(--linie);background:var(--papier);border-radius:14px;padding:4px 12px;font:13px "Segoe UI",sans-serif;color:var(--tinte);cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.umblatt{position:absolute;inset:0;pointer-events:none;z-index:50;perspective:2600px}
+.umflip{position:absolute;transform-style:preserve-3d;-webkit-transform-style:preserve-3d}
+.umseite{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
+.umseite.hinten{transform:rotateY(180deg)}
+.umseite > *{box-shadow:0 6px 18px rgba(0,0,0,.3)}
+/* Aufgaben als Collegeblock */
+.papier.college{padding-top:30px;background-color:#fbf8f1;background-image:linear-gradient(90deg,transparent 87px,#e7a59a 87px,#e7a59a 88px,transparent 88px,transparent 91px,#e7a59a 91px,#e7a59a 92px,transparent 92px),repeating-linear-gradient(transparent 0 29px,#c9d6e3 29px 30px);background-attachment:local}
+.ckopf{height:60px;padding-left:52px}
+.ckopf h3{margin:0;font:21px "Segoe Print","Bradley Hand","Comic Sans MS",cursive;color:#24427a;line-height:32px}
+.ckopf small{color:var(--leise);font-size:12px}
+.cz{position:relative;display:flex;align-items:flex-end;height:30px}
+.crand{flex:0 0 40px;text-align:right;padding:0 6px 7px 0;font:11px "Segoe UI",sans-serif;color:#b24a3b;white-space:nowrap;overflow:hidden}
+.ckasten{flex:none;width:19px;height:19px;margin:0 10px 6px 12px;border:0;background:none;padding:0;cursor:pointer}
+.ckasten svg{display:block;width:23px;height:23px;margin:-2px;overflow:visible}
+.ct{flex:1;min-width:0;padding-bottom:4px;white-space:nowrap;cursor:pointer}
+.ctx{position:relative;display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom;font:15px "Segoe Print","Bradley Hand","Comic Sans MS",cursive;color:#24427a}
+.cstrich{position:absolute;left:0;top:55%;height:2px;width:0;background:#3c4f86;border-radius:2px;transform:rotate(-.6deg);transition:width .35s ease-out}
+.cz.erl .ctx{color:#8a93aa}
+.cz.erl .cstrich{width:100%}
+.cziel{flex:none;margin-left:8px;padding-bottom:7px;font:11px "Segoe UI",sans-serif;color:var(--leise)}
+.cziel.ue{color:#b24a3b;font-weight:600}
+.cbneu{flex:1;min-width:0;border:0;background:transparent;outline:none;padding:0 0 3px;font:15px "Segoe Print","Bradley Hand","Comic Sans MS",cursive;color:#24427a}
+.cbneu::placeholder{color:#b9ae9b;font-style:italic}
+.cabschnitt .ct{font:700 11px "Segoe UI",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--leise);cursor:default;padding-bottom:7px}
+.cfuss{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;padding:14px 0 0 52px;font-size:12px;color:var(--leise)}
+.cfuss button{border:0;background:none;padding:0;font:inherit;color:#5d6f9a;cursor:pointer;text-decoration:underline dotted}
 </style>
 </head>
 <body>
@@ -931,7 +991,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.48.1';
+var APP_VERSION = '0.49.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -2828,21 +2888,6 @@ function notizenHtml(m, mid) {
    Die Seite ist das Feld „flaeche“ des Projekts — derselbe Text, den CLIE im Memo Pad als Projektseite zeigt.
    Verweise aus CLIE ([[projekt:id|Name]] und Links) bleiben im Text, wie sie sind; gelesen werden sie als Name. */
 function seiteText(p) { return String((p && p.flaeche) || ''); }
-function seiteVerweisHtml(p, m) {
-  var t = seiteText(p).trim(), alt = (m && Array.isArray(m.notizen) ? m.notizen.filter(function (n) { return n && n.id; }) : []).length;
-  var erste = t ? seiteLesbar(t.split('\n')[0]).slice(0, 80) : 'Noch leer';
-  var unter = t ? (t.split('\n').length + ' Zeilen · auch in CLIE (Memo Pad)') : 'Dieselbe Seite wie in CLIE (Memo Pad)';
-  if (alt) { unter += ' · ' + alt + (alt === 1 ? ' Zettel' : ' Zettel'); }
-  /* 0.40.0: mehrere Notizen — Anzahl, und Schlüsselnotizen ★ einzeln darunter */
-  var weitere = seitenWeitere(m);
-  if (weitere.length) { unter += ' · ' + (weitere.length + 1) + ' Notizen'; }
-  var stern = (m && m.ersteSchluessel ? [seiteErste(p)] : []).concat(weitere.filter(function (s) { return s.schluessel; }));
-  return '<button type="button" class="verweis" onclick="reiterWahl(\'notizen\')"><span class="ord"></span><span><b>' + esc(erste) + '</b><small>' + esc(unter) + '</small></span><span class="pf">Notizen ›</span></button>'
-    + stern.map(function (s) {
-      var z = String(s.text || '').split('\n').map(seiteLesbar).filter(function (x) { return x.trim(); })[0] || 'noch leer';
-      return '<button type="button" class="verweis nzstern" onclick="seiteOeffnen(\'' + esc(s.id) + '\')"><span class="ord"></span><span><b>★ ' + esc(seiteTitel(s)) + '</b><small>' + esc(z.slice(0, 80)) + '</small></span><span class="pf">öffnen ›</span></button>';
-    }).join('');
-}
 /* Eine Zeile ohne Markdown-Zeichen — für Vorschauen (Deckblatt) */
 function seiteLesbar(t) {
   return String(t || '').replace(MD_MARKE, '').replace(/^\s*(\[[ xX-]?\]|#{1,3}|[-•*]|\d{1,3}[.)])\s+/, '')
@@ -5012,33 +5057,266 @@ function mappeOeffnen(id, reiter) {
     /* 0.27.1: auch Ansehen kommt auf den Deckel (ein Tag je Mappe) */
     bearbeitetVermerken(mid, isoDatum());
   }
-  mp.reiter = reiter || 'deckblatt';
+  mp.reiter = reiter || (mp.id === LW_ID ? 'gewohnheiten' : (istDokId(mp.id) ? 'dokumente' : 'deckblatt'));
+  mp.rs = false;
   mp.nz = null;
   zeichne();
   if (typeof window.scrollTo === 'function') { try { window.scrollTo(0, 0); } catch (e) { /* egal */ } }
 }
-function reiterWahl(r) { if (r === 'notizen') { mp.nz = null; } mp.reiter = r; zeichne(); }
+function reiterWahl(r) { if (r === 'notizen') { mp.nz = null; } buchGehe(r); }
 
-function ordnerRahmen(inner, deck, reiter, farbe) {
-  var tabs = reiter.map(function (r, i) {
-    return '<button type="button" class="t' + (i % 4) + (mp.reiter === r[0] ? ' an' : '') + '" onclick="reiterWahl(\'' + r[0] + '\')">' + r[1] + '</button>';
+/* ============================================================
+   Mappe als Buch (0.49.0): Blätter mit Vorder- und Rückseite, echtes Umblättern
+   Blatt 0 ist der Aktendeckel: vorn das Deckblatt (Schild und Laufzettel), innen der Innendeckel mit Fotos und
+   Zetteln. Danach je Reiter ein Blatt; seine Rückseite ist eine freie, linierte Fläche — gespeichert in der Mappe
+   als rueck: { <reiter>: Text }. Quer als Doppelseite: links die Rückseite des vorigen Blatts, rechts die
+   Vorderseite des aktuellen. Hochkant ein Blatt, „↻ Rückseite“ dreht es um.
+   mp.reiter = das Blatt rechts ('deckblatt' = Mappe zu, BUCH_ENDE = hinter dem letzten Blatt), mp.rs = hochkant
+   die Rückseite. Umblättern über Eselsohren, Reiter, Wischen und die Pfeiltasten; die Bewegung ist nur ein
+   Überzug über der neu gezeichneten Seite (Web Animations) — ohne diese Möglichkeit wird sofort umgeschlagen.
+   ============================================================ */
+var BUCH_ENDE = '_ende';
+var buchAkt = null;        /* Reiter und Lage des zuletzt gezeichneten Buchs */
+var buchLauf = false;      /* während eine Seite umschlägt, wartet zeichne() */
+var buchNachher = false;
+function buchIndex(reiter, key) {
+  if (key === BUCH_ENDE) { return reiter.length; }
+  for (var i = 0; i < reiter.length; i++) { if (reiter[i][0] === key) { return i; } }
+  return 0;
+}
+function buchKey(reiter, i) { return i >= reiter.length ? BUCH_ENDE : reiter[Math.max(0, i)][0]; }
+/* b = { id, farbe, reiter: [[key, Name]], vorn(key) → Vorderseite, innen() → Innendeckel } */
+function buchHtml(b) {
+  var reiter = b.reiter, n = reiter.length, quer = istQuer();
+  if (mp.reiter !== BUCH_ENDE && !reiter.some(function (r) { return r[0] === mp.reiter; })) { mp.reiter = reiter[0][0]; }
+  var i = buchIndex(reiter, mp.reiter);
+  if (!quer && i >= n) { i = n - 1; mp.reiter = reiter[i][0]; mp.rs = true; }
+  buchAkt = { reiter: reiter, quer: quer, id: b.id };
+  var f = b.farbe || 'var(--schiefer)';
+  var tabs = reiter.map(function (r, k) {
+    return '<button type="button" class="t' + (k % 4) + (i === k ? ' an' : '') + '" onclick="reiterWahl(\'' + r[0] + '\')">' + r[1] + '</button>';
   }).join('');
-  return '<div class="ordner" style="background:' + (farbe || 'var(--schiefer)') + '"><div class="mech"></div><span class="ring" style="top:180px"></span><span class="ring" style="top:560px"></span>'
-    + '<div class="papier' + (deck ? ' deck' : '') + '"><i class="loch2" style="top:182px"></i><i class="loch2" style="top:562px"></i>' + inner + '</div>'
+  var vor = function (k) { return '<button type="button" class="eck vor' + (k ? ' ' + k : '') + '" onclick="buchSchritt(1)" aria-label="Umblättern" title="Umblättern"></button>'; };
+  var zur = function (k) { return '<button type="button" class="eck zur' + (k ? ' ' + k : '') + '" onclick="buchSchritt(-1)" aria-label="Zurückblättern" title="Zurückblättern"></button>'; };
+  var vornKlasse = function (k) { return k === 'deckblatt' ? 'papier umschlag' : 'papier' + (k === 'aufgaben' ? ' college' : ''); };
+  if (quer) {
+    var links;
+    if (i === 0) {
+      links = '<div class="blatt links zu"><p class="buchzu">Die Mappe ist zu.<br>Ecke rechts unten, ein Reiter oder Wischen schlägt sie auf.</p></div>';
+    } else if (i === 1) {
+      var innen = b.innen(), vorne = innen.indexOf('class="vorderseite"') >= 0;
+      links = '<div class="blatt links' + (vorne ? '' : ' mitleiste') + '" style="background:' + f + '">' + (vorne ? '' : zettelLeisteHtml()) + '<div class="deckel' + (vorne ? ' vorne' : '') + '">' + innen + '</div>' + zur(vorne ? '' : 'mitleiste') + '</div>';
+    } else {
+      links = '<div class="blatt links" style="background:' + f + '"><div class="papier rueck">' + buchRueckHtml(b.id, reiter[i - 1]) + '</div>' + zur() + '</div>';
+    }
+    var rechts = i < n ? '<div class="' + vornKlasse(reiter[i][0]) + '">' + b.vorn(reiter[i][0]) + '</div>' + vor()
+      : '<div class="papier umschlag hinten"><p class="buchzu">Rückdeckel — Ende der Mappe</p></div>';
+    return '<div class="spread buch" data-buch="' + esc(b.id) + '">' + links
+      + '<div class="bund" style="background-color:' + f + '"><i style="top:180px"></i><i style="top:560px"></i></div>'
+      + '<div class="blatt rechts" style="background:' + f + '">' + rechts + '<div class="trenn">' + tabs + '</div></div></div>';
+  }
+  var rs = !!mp.rs, inner, kl;
+  if (rs) { inner = i === 0 ? b.innen() : buchRueckHtml(b.id, reiter[i]); kl = i === 0 ? 'deckel innen' : 'papier rueck'; }
+  else { inner = b.vorn(reiter[i][0]); kl = vornKlasse(reiter[i][0]); }
+  return '<div class="ordner buch" data-buch="' + esc(b.id) + '" style="background:' + f + '"><div class="mech"></div><span class="ring" style="top:180px"></span><span class="ring" style="top:560px"></span>'
+    + '<div class="' + kl + '"><i class="loch2" style="top:182px"></i><i class="loch2" style="top:562px"></i>' + inner + '</div>'
+    + (i > 0 ? zur() : '') + (i < n - 1 ? vor() : '')
+    + '<button type="button" class="umdreh" onclick="buchDrehen()">' + (rs ? '↻ Vorderseite' : '↻ Rückseite') + '</button>'
     + '<div class="trenn">' + tabs + '</div></div>';
 }
 
-/* Doppelseite (0.4.0): links das Deckblatt, rechts das aufgeschlagene Trennblatt */
-function ordnerDoppel(deckel, rechts, reiter, aktiv, farbe) {
-  var tabs = reiter.map(function (r, i) {
-    return '<button type="button" class="t' + (i % 4) + (aktiv === r[0] ? ' an' : '') + '" onclick="reiterWahl(\'' + r[0] + '\')">' + r[1] + '</button>';
-  }).join('');
-  var f = farbe || 'var(--schiefer)';
-  var vorne = String(deckel).indexOf('class="vorderseite"') >= 0;
-  return '<div class="spread"><div class="blatt links" style="background:' + f + '">' + (vorne ? '' : zettelLeisteHtml()) + '<div class="deckel' + (vorne ? ' vorne' : '') + '">' + deckel + '</div></div>'
-    + '<div class="bund" style="background-color:' + f + '"><i style="top:180px"></i><i style="top:560px"></i></div>'
-    + '<div class="blatt rechts" style="background:' + f + '"><div class="papier' + (aktiv === 'deckblatt' ? ' deck' : '') + '">' + rechts + '</div>'
-    + (tabs ? '<div class="trenn">' + tabs + '</div>' : '') + '</div></div>';
+/* ---------- Rückseiten: freie Fläche je Blatt ---------- */
+function rueckLesen(mid) {
+  if (istDokId(mid)) { return mappeSatz(mid); }
+  var t = nzTraeger(mid);
+  return t ? nzLesen(t) : null;
+}
+function rueckZumAendern(mid) {
+  if (istDokId(mid)) { return mappeSatz(mid); }
+  var t = nzTraeger(mid);
+  return t ? nzAendern(t) : null;
+}
+function rueckText(mid, key) {
+  var m = rueckLesen(mid);
+  return m && m.rueck && typeof m.rueck[key] === 'string' ? m.rueck[key] : '';
+}
+function buchRueckHtml(mid, r) {
+  return '<div class="rueckkopf">Rückseite · zu „' + esc(r[1]) + '“</div>'
+    + '<textarea class="rueckfeld" id="rueck-' + esc(r[0]) + '" data-rueck="' + esc(mid + '|' + r[0]) + '" placeholder="Frei für Gedanken, Skizzen, Randnotizen …" oninput="rueckTippen(this)" onblur="rueckFertig(this)">'
+    + esc(rueckText(mid, r[0])) + '</textarea>';
+}
+var rueckUhr = null;
+function rueckTippen(el) {
+  if (rueckUhr) { window.clearTimeout(rueckUhr); }
+  rueckUhr = window.setTimeout(function () { rueckUhr = null; rueckFertig(el); }, 700);
+}
+function rueckFertig(el) {
+  if (rueckUhr) { window.clearTimeout(rueckUhr); rueckUhr = null; }
+  if (!el || typeof el.getAttribute !== 'function') { return; }
+  rueckSpeichern(el.getAttribute('data-rueck'), el.value);
+}
+function rueckSpeichern(k, text) {
+  var t = String(k || ''), p = t.lastIndexOf('|');
+  if (p < 1) { return false; }
+  var mid = t.slice(0, p), key = t.slice(p + 1), neu = String(text || '').slice(0, 20000);
+  if (rueckText(mid, key) === neu || (!neu.trim() && !rueckText(mid, key))) { return false; }
+  var m = rueckZumAendern(mid);
+  if (!m) { return false; }
+  if (!m.rueck || typeof m.rueck !== 'object') { m.rueck = {}; }
+  if (neu.trim()) { m.rueck[key] = neu; } else { delete m.rueck[key]; }
+  merken('mappen', m);
+  return true;
+}
+/* Ein Neuzeichnen (z. B. Abgleich) darf das Getippte auf einer Rückseite nicht verlieren */
+function rueckVorher() {
+  var a = document.activeElement;
+  if (!a || typeof a.getAttribute !== 'function' || !a.getAttribute('data-rueck')) { return null; }
+  return { id: a.id, wert: a.value, s: a.selectionStart, e: a.selectionEnd, oben: a.scrollTop || 0 };
+}
+function rueckNachher(v) {
+  if (!v) { return; }
+  var e = document.getElementById(v.id);
+  if (!e) { return; }
+  if (e.value !== v.wert) { e.value = v.wert; rueckTippen(e); }
+  if (typeof e.focus !== 'function') { return; }
+  try { e.focus(); if (e.setSelectionRange) { e.setSelectionRange(v.s, v.e); } e.scrollTop = v.oben; } catch (x) { /* egal */ }
+}
+
+/* ---------- Umblättern ---------- */
+function buchAnimOk() {
+  try {
+    return !!(document.body && typeof document.body.animate === 'function' && typeof document.querySelector === 'function'
+      && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches));
+  } catch (e) { return false; }
+}
+function buchSchritt(r) {
+  if (!buchAkt || buchLauf) { return; }
+  var rt = buchAkt.reiter, n = rt.length, i = buchIndex(rt, mp.reiter), ziel = i + r;
+  if (ziel < 0 || ziel > (buchAkt.quer ? n : n - 1)) { return; }
+  buchGehe(buchKey(rt, ziel));
+}
+function buchGehe(key) {
+  if (buchLauf) { return; }
+  var rt = buchAkt ? buchAkt.reiter : null;
+  if (!rt || !buchAnimOk()) { mp.reiter = key; mp.rs = false; zeichne(); return; }
+  var von = buchIndex(rt, mp.reiter), nach = buchIndex(rt, key);
+  if (von === nach) { if (mp.rs) { buchDrehen(); } return; }
+  var richtung = nach > von ? 1 : -1, dauer = Math.abs(nach - von) > 1 ? 380 : 720;
+  var eins = function () {
+    var k = buchKey(rt, buchIndex(rt, mp.reiter) + richtung);
+    buchBewegen(function () { mp.reiter = k; mp.rs = false; }, richtung, dauer, function () { if (mp.reiter !== key && mp.sicht === 'ordner') { eins(); } });
+  };
+  eins();
+}
+function buchDrehen() {
+  if (buchLauf) { return; }
+  if (!buchAnimOk()) { mp.rs = !mp.rs; zeichne(); return; }
+  buchBewegen(function () { mp.rs = !mp.rs; }, 0, 620, null);
+}
+/* Eine Kopie zum Bewegen: ohne ids (sonst gäbe es sie doppelt), mit derselben Scroll-Lage */
+function buchKopie(el, lagen) {
+  var c = el.cloneNode(true);
+  if (c.removeAttribute) { c.removeAttribute('id'); }
+  Array.prototype.forEach.call(c.querySelectorAll('[id]'), function (x) { x.removeAttribute('id'); });
+  var sc = c.querySelectorAll('.papier,.deckel');
+  (lagen || []).forEach(function (o, k) { if (sc[k]) { sc[k].scrollTop = o; } });
+  return c;
+}
+function buchLagen(el) { return el ? Array.prototype.map.call(el.querySelectorAll('.papier,.deckel'), function (x) { return x.scrollTop || 0; }) : []; }
+/* aendern() setzt den neuen Stand; richtung 1 = vor, -1 = zurück, 0 = hochkant umdrehen */
+function buchBewegen(aendern, richtung, dauer, weiter) {
+  var alt = document.querySelector('[data-buch]');
+  var quer = !!(alt && alt.classList.contains('spread'));
+  var altL = quer ? alt.querySelector('.blatt.links') : null, altR = quer ? alt.querySelector('.blatt.rechts') : null;
+  var altS = !quer && alt ? alt.querySelector('.ordner > .papier, .ordner > .deckel') : null;
+  var lageL = buchLagen(altL), lageR = buchLagen(altR), lageS = altS ? [altS.scrollTop || 0] : [];
+  aendern();
+  zeichne();
+  var neu = document.querySelector('[data-buch]');
+  if (!alt || !neu || (quer ? !(altL && altR) : !altS)) { if (weiter) { weiter(); } return; }
+  var box = neu.getBoundingClientRect();
+  var platz = function (el) { var r = el.getBoundingClientRect(); return 'left:' + (r.left - box.left) + 'px;top:' + (r.top - box.top) + 'px;width:' + r.width + 'px;height:' + r.height + 'px'; };
+  var ov = document.createElement('div');
+  ov.className = 'umblatt';
+  var deck = function (el, lagen, ort) { var d = buchKopie(el, lagen); d.style.cssText += ';position:absolute;margin:0;' + ort; ov.appendChild(d); };
+  var flip = document.createElement('div');
+  flip.className = 'umflip';
+  var seite = function (el, lagen, hinten) { var w = document.createElement('div'); w.className = 'umseite' + (hinten ? ' hinten' : ''); var c = buchKopie(el, lagen); c.style.cssText += ';position:absolute;inset:0;margin:0;width:100%;height:100%'; w.appendChild(c); flip.appendChild(w); };
+  var bahn, verbergen = null;
+  if (quer) {
+    var neuL = neu.querySelector('.blatt.links'), neuR = neu.querySelector('.blatt.rechts'), bund = neu.querySelector('.bund');
+    var bw = bund ? bund.getBoundingClientRect().width : 0;
+    flip.style.cssText = platz(neuR) + ';transform-origin:' + (-bw / 2) + 'px 50%';
+    if (richtung > 0) {
+      /* die neue linke Seite erst zeigen, wenn das Blatt dort liegt (beim Aufschlagen war links nur der Tisch) */
+      neuL.style.visibility = 'hidden';
+      verbergen = neuL;
+      deck(altL, lageL, platz(neuL));
+      seite(altR, lageR, false); seite(neuL, buchLagen(neuL), true);
+      bahn = [{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(-180deg)' }];
+    } else {
+      deck(altR, lageR, platz(neuR));
+      seite(neuR, buchLagen(neuR), false); seite(altL, lageL, true);
+      bahn = [{ transform: 'rotateY(-180deg)' }, { transform: 'rotateY(0deg)' }];
+    }
+  } else {
+    var neuS = neu.querySelector('.ordner > .papier, .ordner > .deckel');
+    if (!neuS) { if (weiter) { weiter(); } return; }
+    flip.style.cssText = platz(neuS) + ';transform-origin:' + (richtung === 0 ? '50%' : '0') + ' 50%';
+    if (richtung === 0) {
+      seite(altS, lageS, false); seite(neuS, [neuS.scrollTop || 0], true);
+      bahn = [{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(180deg)' }];
+    } else if (richtung > 0) {
+      seite(altS, lageS, false);
+      bahn = [{ transform: 'rotateY(0deg)', opacity: 1 }, { transform: 'rotateY(-120deg)', opacity: 1, offset: 0.7 }, { transform: 'rotateY(-180deg)', opacity: 0 }];
+    } else {
+      deck(altS, lageS, platz(neuS));
+      seite(neuS, [neuS.scrollTop || 0], false);
+      bahn = [{ transform: 'rotateY(-180deg)', opacity: 0 }, { transform: 'rotateY(-120deg)', opacity: 1, offset: 0.3 }, { transform: 'rotateY(0deg)', opacity: 1 }];
+    }
+  }
+  ov.appendChild(flip);
+  neu.appendChild(ov);
+  buchLauf = true;
+  var fertig = false;
+  var ende = function () {
+    if (fertig) { return; }
+    fertig = true;
+    if (ov.parentNode) { ov.parentNode.removeChild(ov); }
+    if (verbergen) { verbergen.style.visibility = ''; }
+    buchLauf = false;
+    if (buchNachher) { buchNachher = false; zeichne(); }
+    if (weiter) { weiter(); }
+  };
+  try {
+    var an = flip.animate(bahn, { duration: dauer, easing: 'cubic-bezier(.35,.05,.25,1)', fill: 'forwards' });
+    an.onfinish = ende;
+  } catch (e) { ende(); return; }
+  window.setTimeout(ende, dauer + 400);
+}
+/* Wischen (nicht in Eingabefeldern, Zetteln und Fotos) und Pfeiltasten */
+var buchWisch = null;
+function buchWischStart(e) {
+  buchWisch = null;
+  if (mp.sicht !== 'ordner' || mp.fenster || !e.touches || e.touches.length !== 1) { return; }
+  var t = e.target;
+  if (!t || !t.closest || !t.closest('[data-buch]') || t.closest('input,textarea,select,[contenteditable="true"],.zettel,.zmini,.foto,.trenn,.lpkarte,.zschicht')) { return; }
+  buchWisch = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
+}
+function buchWischEnde(e) {
+  var w = buchWisch;
+  buchWisch = null;
+  if (!w || !e.changedTouches || !e.changedTouches.length) { return; }
+  var dx = e.changedTouches[0].clientX - w.x, dy = e.changedTouches[0].clientY - w.y;
+  if (Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * 0.6 || Date.now() - w.t > 900) { return; }
+  buchSchritt(dx < 0 ? 1 : -1);
+}
+function buchTaste(e) {
+  if (mp.sicht !== 'ordner' || mp.fenster || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) { return false; }
+  var t = e.target;
+  if (t && t.closest && t.closest('input,textarea,select,[contenteditable="true"]')) { return false; }
+  buchSchritt(e.key === 'ArrowRight' ? 1 : -1);
+  return true;
 }
 
 function ordnerHtml() {
@@ -5051,38 +5329,42 @@ function ordnerHtml() {
   var sam = mappeSammlung(p);
   var reiter = [['deckblatt', 'Deckblatt'], ['aufgaben', 'Aufgaben']].concat(sam ? [['sammlung', istTraining(sam) ? 'Programm' : 'Sammlung']] : [])
     .concat([['notizen', 'Notizen'], ['dokumente', 'Dokumente']]);
-  if (!reiter.some(function (r) { return r[0] === mp.reiter; })) { mp.reiter = 'deckblatt'; }
-  var blatt = function () {
-    if (mp.reiter === 'aufgaben') { return aufgabenHtml(p); }
-    if (mp.reiter === 'sammlung') { return sammlungBlattHtml(p); }
-    if (mp.reiter === 'notizen') { return seiteHtml(p); }
-    return mp.reiter === 'dokumente' ? dokumenteHtml(mappeLesen(p), p.name) : deckblattHtml(p);
-  };
-  if (istQuer()) {
-    var rechts = blatt();
-    return ordnerDoppel(deckelHtml(mappeLesen(p), p.name), rechts, reiter, mp.reiter, mappeFarbe(p));
-  }
-  var inner = blatt();
-  return ordnerRahmen(inner, mp.reiter === 'deckblatt', reiter, mappeFarbe(p));
+  return buchHtml({ id: p.id, farbe: mappeFarbe(p), reiter: reiter,
+    innen: function () { return deckelHtml(mappeLesen(p), p.name); },
+    vorn: function (r) {
+      if (r === 'aufgaben') { return aufgabenHtml(p); }
+      if (r === 'sammlung') { return sammlungBlattHtml(p); }
+      if (r === 'notizen') { return seiteHtml(p); }
+      return r === 'dokumente' ? dokumenteHtml(mappeLesen(p), p.name) : deckblattHtml(p);
+    } });
 }
 
 /* Dokumentenordner: ein Blatt ohne Trennblätter */
 function dokOrdnerHtml() {
   var m = mappeSatz(mp.id);
   if (!m || m.art !== 'dokumente') { return '<p class="leer">Diesen Dokumentenordner gibt es nicht mehr. <button type="button" class="knopf" onclick="zumRegal()">Zum Regal</button></p>'; }
-  var quer = istQuer();
-  var h = '<div class="kopf2"><h2>' + esc(m.name) + '</h2><span class="stempel dok">DOKUMENTE</span></div>'
-    + '<div class="meta">' + esc(bereichName(dokOrdnerBereich(m)) || 'ohne Bereich') + ' · Dokumentenordner</div>'
-    + dokumenteHtml(m, m.name, true);
-  var her = dokHerkunft(m.id);
-  if (her.length) {
-    h += '<div class="lbl">Aus abgeschlossenen Mappen</div>' + her.map(function (p) {
-      return '<button type="button" class="z1" onclick="mappeOeffnen(\'' + esc(p.id) + '\')"><span>' + esc(p.name) + '</span><span>Archiv ' + esc(archivJahr(p)) + ' ›</span></button>';
-    }).join('');
-  }
-  if (quer) { return ordnerDoppel(deckelHtml(m, m.name), h, [], 'deckblatt', '#4a4743'); }
-  return '<div class="ordner" style="background:#4a4743"><div class="mech"></div><span class="ring" style="top:180px"></span><span class="ring" style="top:560px"></span>'
-    + '<div class="papier deck"><i class="loch2" style="top:182px"></i><i class="loch2" style="top:562px"></i>' + h + '</div></div>';
+  return buchHtml({ id: m.id, farbe: '#4a4743', reiter: [['deckblatt', 'Deckblatt'], ['dokumente', 'Dokumente']],
+    innen: function () { return deckelHtml(m, m.name); },
+    vorn: function (r) {
+      if (r === 'dokumente') {
+        var h = '<div class="kopf2"><h2>' + esc(m.name) + '</h2><span class="stempel dok">DOKUMENTE</span></div>'
+          + '<div class="meta">' + esc(bereichName(dokOrdnerBereich(m)) || 'ohne Bereich') + ' · Dokumentenordner</div>'
+          + dokumenteHtml(m, m.name, true);
+        var her = dokHerkunft(m.id);
+        if (her.length) {
+          h += '<div class="lbl">Aus abgeschlossenen Mappen</div>' + her.map(function (p) {
+            return '<button type="button" class="z1" onclick="mappeOeffnen(\'' + esc(p.id) + '\')"><span>' + esc(p.name) + '</span><span>Archiv ' + esc(archivJahr(p)) + ' ›</span></button>';
+          }).join('');
+        }
+        return h;
+      }
+      var l = (Array.isArray(m.dokumente) ? m.dokumente : []).filter(function (d) { return d && d.id; });
+      return umschlagHtml({ etikett: 'Dokumentenordner', titel: m.name, stempel: '<span class="stempel dok">DOKUMENTE</span>',
+        meta: esc(bereichName(dokOrdnerBereich(m)) || 'ohne Bereich'),
+        zeilen: [['Inhalt', '<button type="button" class="lzlink" onclick="reiterWahl(\'dokumente\')">' + (l.length ? l.length + (l.length === 1 ? ' Schlüsseldokument' : ' Schlüsseldokumente') : 'noch keine Schlüsseldokumente') + '</button>'],
+          ['Ablage', linkOk(m.ablage) ? esc(ablageText(m.ablage)) : '<span class="lzleer">— keine verbunden</span>']],
+        knoepfe: '<button type="button" class="knopf" onclick="mappeBearbeiten(\'' + esc(m.id) + '\')">Bearbeiten …</button>' });
+    } });
 }
 
 /* ============================================================
@@ -5886,20 +6168,6 @@ function ablageHtml(m) {
   return '<button type="button" class="ablage" onclick="linkOeffnen(\'' + esc(m.ablage) + '\')"><span class="ord"></span><span><b>Ablage öffnen</b><small>'
     + esc(ablageText(m.ablage)) + '</small></span></button>';
 }
-/* Deckblatt (0.3.1): kein „Ablage öffnen“, nur der Weg zum Trennblatt Dokumente */
-function dokVerweisHtml(m) {
-  var l = (Array.isArray(m.dokumente) ? m.dokumente : []).filter(function (d) { return d && d.id; });
-  var typen = [];
-  l.forEach(function (d) {
-    var x = DOK_TYPEN.filter(function (t) { return t[0] === d.typ; })[0];
-    var n = x ? x[1] : 'Sonstiges';
-    if (typen.indexOf(n) < 0) { typen.push(n); }
-  });
-  var titel = l.length ? l.length + (l.length === 1 ? ' Schlüsseldokument' : ' Schlüsseldokumente') : 'Noch keine Schlüsseldokumente';
-  var unter = (typen.length ? typen.join(', ') + ' · ' : '') + (linkOk(m.ablage) ? 'Ablage in ' + ablageText(m.ablage) : 'keine Ablage verbunden');
-  return '<button type="button" class="verweis" onclick="reiterWahl(\'dokumente\')"><span class="ord"></span><span><b>' + esc(titel) + '</b><small>'
-    + esc(unter) + '</small></span><span class="pf">Dokumente ›</span></button>';
-}
 
 function ablageText(l) {
   if (/^onenote:/i.test(l)) { return 'OneNote'; }
@@ -5926,29 +6194,60 @@ function zeitstrahlHtml(satz, sammlung) {
   }).join('') + '</div>';
 }
 
+/* Deckblatt A (0.49.0): ein Schild auf dem Karton (Titel, Stempel, Zielzustand) und ein Laufzettel.
+   o = { etikett, titel, stempel, meta, ziel (undefined = kein Feld), zielLbl, zeilen: [[Name, html]], knoepfe, unten } */
+function umschlagHtml(o) {
+  var h = '<div class="schild"><div class="etikett2">' + esc(o.etikett || 'Mappe') + '</div><div class="kopf2"><h2>' + esc(o.titel || '') + '</h2>' + (o.stempel || '') + '</div>'
+    + (o.meta ? '<div class="meta">' + o.meta + '</div>' : '');
+  if (o.ziel !== undefined) {
+    h += '<div class="lbl">' + esc(o.zielLbl || 'Zielzustand') + '</div>'
+      + (String(o.ziel || '').trim() ? '<div class="ziel">' + esc(o.ziel) + '</div>' : '<div class="ziel leer">Noch nicht beschrieben — „Bearbeiten …“</div>');
+  }
+  h += '</div>';
+  if (o.zeilen && o.zeilen.length) {
+    h += '<div class="laufzettel">' + o.zeilen.map(function (z) { return '<div class="lz"><span class="k">' + esc(z[0]) + '</span><div class="v">' + z[1] + '</div></div>'; }).join('') + '</div>';
+  }
+  return h + (o.unten || '') + (o.knoepfe ? '<div class="knopfreihe">' + o.knoepfe + '</div>' : '');
+}
+/* Laufzettel „Zuletzt notiert“: die zuletzt geänderte Notiz der Mappe */
+function lzNotiertHtml(t) {
+  var l = seitenVon(t).filter(function (x) { return x && (x.geaendert || String(x.text || '').trim()); });
+  if (!l.length) { return '<span class="lzleer">— noch nichts</span>'; }
+  var s = l.slice().sort(function (a, b) { return (Number(b.geaendert) || 0) - (Number(a.geaendert) || 0); })[0];
+  var name = s.erste && !String(s.titel || '').trim().replace(/^Notizen$/, '') ? (String(s.text || '').split('\n').map(seiteLesbar).filter(function (x) { return x.trim(); })[0] || seiteTitel(s)).slice(0, 80) : seiteTitel(s);
+  return '<button type="button" class="lzlink" onclick="reiterWahl(\'notizen\')">' + esc(name) + '</button>' + (s.geaendert ? ' <small>' + esc(wannText(Number(s.geaendert))) + '</small>' : '');
+}
+/* Laufzettel „Schlüsselnotizen ★“ — nur wenn es welche gibt */
+function lzSternZeile(t, zeilen) {
+  var l = seitenVon(t).filter(function (x) { return x && x.schluessel; });
+  if (!l.length) { return; }
+  zeilen.push(['Schlüsselnotizen ★', l.map(function (x) { return '<button type="button" class="lzlink" onclick="seiteOeffnen(\'' + esc(x.id) + '\')">' + esc(seiteTitel(x)) + '</button>'; }).join(' · ')]);
+}
+/* Laufzettel „Gerade dran“ bei Aufgaben: die erste offene in der Reihenfolge des Blatts Aufgaben */
+function lzAufgabeHtml(pid) {
+  var a = aufgabenOrdnen(aufgabenVon(pid).filter(function (x) { return x.status !== 'erledigt'; }))[0];
+  if (!a) { return '<span class="lzleer">— keine offene Aufgabe</span>'; }
+  var d = deadlineVon(a.id);
+  return '<button type="button" class="lzlink" onclick="reiterWahl(\'aufgaben\')">' + esc(a.titel || '(ohne Titel)') + '</button>' + (d ? ' <small' + (d.datum < isoDatum() ? ' class="ue"' : '') + '>bis ' + esc(kurzDatum(d.datum)) + '</small>' : '');
+}
 function deckblattHtml(p) {
-  var m = mappeLesen(p);
-  var b = projektBereich(p);
-  var h = '<div class="kopf2"><h2>' + esc(p.name) + '</h2>' + stempelHtml(p) + '</div>'
-    + '<div class="meta">' + esc(bereichName(b) || 'ohne Bereich') + ' · ' + (istBeruflich(p) ? 'beruflich' : 'privat')
-    + (istDatum(p.ende) ? (p.ende < isoDatum() && !istArchiviert(p) ? ' · <b class="endeue">Ende ' + esc(langDatum(p.ende)) + ' überschritten</b>' : ' · Ende ' + esc(langDatum(p.ende))) : '') + '</div>';
-  if (istArchiviert(p) && m.archiv) { h += '<p class="ziel">Archiviert ' + esc(langDatum(m.archiv.datum)) + ': ' + esc(abschlussText(m.archiv)) + '</p>'; }
-  h += '<div class="lbl">Zielzustand</div>'
-    + (String(m.zielzustand || '').trim() ? '<div class="ziel">' + esc(m.zielzustand) + '</div>' : '<div class="ziel leer">Noch nicht beschrieben — „Bearbeiten …“</div>');
-  h += '<div class="lbl">Verlauf</div>' + zeitstrahlHtml(p, 'projekte');
-  h += '<div class="lbl">Gehört zu</div>' + gehoertZuHtml(m);
-  h += '<div class="lbl">Notizen</div>' + seiteVerweisHtml(p, m);
-  h += '<div class="lbl">Dokumente</div>' + dokVerweisHtml(m);
-  h += '<div class="knopfreihe">';
-  if (istArchiviert(p)) {
-    h += '<button type="button" class="knopf voll" onclick="zurueckInsRegal(\'' + esc(p.id) + '\')">Zurück ins Register</button>';
-  } else {
-    h += '<button type="button" class="knopf" onclick="meilensteinFenster(\'projekte\',\'' + esc(p.id) + '\',\'\')">+ Meilenstein</button>'
+  var m = mappeLesen(p), b = projektBereich(p);
+  var meta = esc(bereichName(b) || 'ohne Bereich') + ' · ' + (istBeruflich(p) ? 'beruflich' : 'privat')
+    + (istDatum(p.ende) ? (p.ende < isoDatum() && !istArchiviert(p) ? ' · <b class="endeue">Ende ' + esc(langDatum(p.ende)) + ' überschritten</b>' : ' · Ende ' + esc(langDatum(p.ende))) : '');
+  var zeilen = [];
+  if (istArchiviert(p) && m.archiv) { zeilen.push(['Archiviert', esc(langDatum(m.archiv.datum)) + ': ' + esc(abschlussText(m.archiv))]); }
+  zeilen.push(['Gerade dran', lzAufgabeHtml(p.id)]);
+  zeilen.push(['Zuletzt notiert', lzNotiertHtml(p)]);
+  lzSternZeile(p, zeilen);
+  zeilen.push(['Meilensteine', zeitstrahlHtml(p, 'projekte')]);
+  if (planVon(m) || m.zielId) { zeilen.push(['Gehört zu', gehoertZuHtml(m)]); }
+  var k = istArchiviert(p)
+    ? '<button type="button" class="knopf voll" onclick="zurueckInsRegal(\'' + esc(p.id) + '\')">Zurück ins Register</button>'
+    : '<button type="button" class="knopf" onclick="meilensteinFenster(\'projekte\',\'' + esc(p.id) + '\',\'\')">+ Meilenstein</button>'
       + '<button type="button" class="knopf" onclick="mappeBearbeiten(\'' + esc(p.id) + '\')">Bearbeiten …</button>'
       + '<button type="button" class="knopf" onclick="vorziehenUm(\'' + esc(p.id) + '\')">' + ((mappeVon(p) && mappeVon(p).vorgezogen) ? 'Nicht mehr vorn' : 'Nach vorn holen') + '</button>'
       + '<button type="button" class="knopf" onclick="archivFenster(\'' + esc(p.id) + '\')">Archivieren …</button>';
-  }
-  return h + '</div>';
+  return umschlagHtml({ etikett: 'Mappe · ' + (istBeruflich(p) ? 'Beruf' : 'Privat'), titel: p.name, stempel: stempelHtml(p), meta: meta, ziel: String(m.zielzustand || ''), zeilen: zeilen, knoepfe: k });
 }
 
 function gehoertZuHtml(m) {
@@ -5961,32 +6260,71 @@ function gehoertZuHtml(m) {
   return teile.length ? '<div>' + teile.join('') + '</div>' : '<p class="hinweis">Keinem Ziel und nicht dem Plan zugeordnet.</p>';
 }
 
-function aufgabenHtml(p) {
-  var heute = isoDatum();
-  var l = aufgabenVon(p.id);
-  var offen = l.filter(function (a) { return a.status !== 'erledigt'; }).sort(function (a, b) {
+/* Reihenfolge auf dem Blatt: nach Deadline, sonst nach Planungsdatum */
+function aufgabenOrdnen(l) {
+  return l.slice().sort(function (a, b) {
     var da = deadlineVon(a.id), db = deadlineVon(b.id);
     var x = da ? da.datum : (aufgabeDatum(a) || '9999'), y = db ? db.datum : (aufgabeDatum(b) || '9999');
     return x < y ? -1 : (x > y ? 1 : 0);
   });
-  var erl = l.filter(function (a) { return a.status === 'erledigt'; }).sort(function (a, b) { return String(b.erledigtAm || '') < String(a.erledigtAm || '') ? -1 : 1; });
+}
+/* Aufgaben als Collegeblock (0.49.0): Linien, roter Rand mit dem Datum, gezeichnete Kästchen, Handschrift.
+   Abgehakt wird durchgestrichen und bleibt bis zum nächsten Tag stehen — oder bis „Abgehaktes wegräumen“
+   (auf diesem Gerät gemerkt: mappen-pult.aufgWeg). Neue Aufgaben direkt in die freie Zeile schreiben. */
+var HAKEN_KASTEN = '<path d="M3.5 4.2C8 3.4 14 3.8 19.6 3.6C19.9 9 19.5 14 19.8 19.4C14 19.8 9 19.3 3.4 19.7C3.8 14 3.2 9 3.5 4.2Z" fill="none" stroke="#6c6458" stroke-width="1.3"/>';
+var HAKEN_ZUG = '<path d="M3 12L9 18L21 3" fill="none" stroke="#24427a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>';
+function aufgWegListe() { var w = pultLesen().aufgWeg; return (w && w.tag === isoDatum() && Array.isArray(w.ids)) ? w.ids : []; }
+function aufgWegraeumen(pid) {
+  var heute = isoDatum(), weg = aufgWegListe();
+  var ids = aufgabenVon(pid).filter(function (a) { return a.status === 'erledigt' && a.erledigtAm === heute && weg.indexOf(a.id) < 0; }).map(function (a) { return a.id; });
+  if (!ids.length) { return; }
+  var pv = pultLesen();
+  pv.aufgWeg = { tag: heute, ids: weg.concat(ids) };
+  pultSchreiben(pv);
+  zeichne();
+}
+function aufgabenHtml(p) {
+  var heute = isoDatum(), l = aufgabenVon(p.id), weg = aufgWegListe(), arch = istArchiviert(p);
+  var stehtNoch = function (a) { return a.status === 'erledigt' && a.erledigtAm === heute && weg.indexOf(a.id) < 0; };
+  var oben = aufgabenOrdnen(l.filter(function (a) { return a.status !== 'erledigt' || stehtNoch(a); }));
+  var frueher = l.filter(function (a) { return a.status === 'erledigt' && !stehtNoch(a); })
+    .sort(function (a, b) { return String(b.erledigtAm || '') < String(a.erledigtAm || '') ? -1 : 1; });
+  var nOffen = oben.filter(function (a) { return a.status !== 'erledigt'; }).length;
   var zeile = function (a) {
-    var d = deadlineVon(a.id);
-    var plan = aufgabeDatum(a);
-    var r = '';
-    if (a.status === 'erledigt') { r = istDatum(a.erledigtAm) ? kurzDatum(a.erledigtAm) : ''; }
-    else if (d) { r = '<span class="r' + (d.datum < heute ? ' ue' : '') + '">bis ' + esc(kurzDatum(d.datum)) + '</span>'; }
-    else if (plan) { r = plan === heute ? 'heute geplant' : (plan < heute ? 'heute geplant' : 'geplant ' + kurzDatum(plan)); }
-    if (r && r.indexOf('<span') !== 0) { r = '<span class="r">' + esc(r) + '</span>'; }
-    return '<div class="zeile' + (a.status === 'erledigt' ? ' erl' : '') + '"><button type="button" class="box' + (a.status === 'erledigt' ? ' h' : '')
-      + '" onclick="aufgabeHaken(\'' + esc(a.id) + '\')" aria-label="erledigt"></button><span class="t" onclick="aufgabeFenster(\'' + esc(p.id) + '\',\'' + esc(a.id) + '\')">'
-      + esc(a.titel || '') + '</span>' + r + '</div>';
+    var erl = a.status === 'erledigt', d = erl ? null : deadlineVon(a.id), plan = aufgabeDatum(a);
+    var rand = erl ? (istDatum(a.erledigtAm) && a.erledigtAm !== heute ? kurzDatum(a.erledigtAm) : '') : (plan ? (plan <= heute ? 'heute' : WT_KURZ[ausIso(plan).getDay()] + ' ' + kurzDatum(plan)) : '');
+    return '<div class="cz' + (erl ? ' erl' : '') + '"><span class="crand">' + esc(rand) + '</span>'
+      + '<button type="button" class="ckasten" onclick="aufgabeHaken(\'' + esc(a.id) + '\')" aria-label="' + (erl ? 'wieder offen' : 'erledigt') + '"><svg viewBox="0 0 23 23">' + HAKEN_KASTEN + (erl ? HAKEN_ZUG : '') + '</svg></button>'
+      + '<span class="ct" onclick="aufgabeFenster(\'' + esc(p.id) + '\',\'' + esc(a.id) + '\')"><span class="ctx">' + esc(a.titel || '(ohne Titel)') + '<i class="cstrich"></i></span></span>'
+      + (d ? '<span class="cziel' + (d.datum < heute ? ' ue' : '') + '">bis ' + esc(kurzDatum(d.datum)) + '</span>' : '') + '</div>';
   };
-  return '<div class="lbl" style="margin-top:0">Aufgaben · ' + esc(p.name) + '</div>'
-    + (offen.length ? offen.map(zeile).join('') : '<p class="hinweis">Keine offenen Aufgaben.</p>')
-    + (istArchiviert(p) ? '' : '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="aufgabeFenster(\'' + esc(p.id) + '\',\'\')">+ Aufgabe</button></div>')
-    + (erl.length ? '<div class="lbl">Erledigt</div>' + erl.slice(0, 15).map(zeile).join('') : '')
-    + '<p class="hinweis">Das sind dieselben Aufgaben wie in CLIE. Mit „Planen am“ heute erscheint eine Aufgabe in Today.</p>';
+  var h = '<div class="ckopf"><h3>Aufgaben</h3><small>' + esc(p.name) + ' · ' + (nOffen ? nOffen + ' offen' : 'keine offene Aufgabe') + '</small></div>'
+    + oben.map(zeile).join('');
+  if (!arch) {
+    h += '<div class="cz neu"><span class="crand"></span><span class="ckasten"><svg viewBox="0 0 23 23">' + HAKEN_KASTEN + '</svg></span>'
+      + '<input id="cbNeu" class="cbneu" type="text" maxlength="300" placeholder="Neue Aufgabe hier hinschreiben …" onkeydown="if(event.key===\'Enter\'){event.preventDefault();cbNeu(\'' + esc(p.id) + '\');}" aria-label="Neue Aufgabe"></div>';
+  }
+  h += '<div class="cz"></div>';
+  if (frueher.length) { h += '<div class="cz cabschnitt"><span class="crand"></span><span class="ct">Früher erledigt</span></div>' + frueher.slice(0, 15).map(zeile).join(''); }
+  return h + '<div class="cfuss">' + (oben.some(stehtNoch) ? '<button type="button" onclick="aufgWegraeumen(\'' + esc(p.id) + '\')">Abgehaktes wegräumen</button>' : '')
+    + (arch ? '' : '<button type="button" onclick="aufgabeFenster(\'' + esc(p.id) + '\',\'\')">Ausführlich anlegen …</button>')
+    + '<span>Dieselben Aufgaben wie in CLIE. Mit „Planen am“ heute erscheint eine Aufgabe in Today.</span></div>';
+}
+/* Neue Aufgabe aus der freien Zeile — wie „+ Aufgabe“, nur ohne Fenster */
+function cbNeu(pid) {
+  var e = document.getElementById('cbNeu'), titel = e ? String(e.value || '').replace(/\s+/g, ' ').trim() : '';
+  if (!titel) { return null; }
+  var a = { id: neueKennung(), titel: titel.slice(0, 300), beschreibung: '', kontext: 'privat', projektId: null, frist: '', planung: 'backlog', uhrzeit: '',
+            art: 'haupt', wiederholung: null, status: 'offen', erledigtAm: null, zuletztErledigt: null, ablaufSchritt: null, ab: '' };
+  aufgabeMappeSchreiben(a, pid);
+  var p = a.projektId ? finde('projekte', a.projektId) : null;
+  bereichSchreiben(a, p ? projektBereich(p) : '');
+  if (!a.bereich) { var sm = p ? null : mappeSatz(pid); a.kontext = p ? (istBeruflich(p) ? 'beruflich' : 'privat') : ((sm && (sm.kontext === 'beruflich' || (sm.lehrplan && sm.lehrplan.beruflich))) ? 'beruflich' : 'privat'); }
+  merken('aufgaben', a);
+  zeichne();
+  var n = document.getElementById('cbNeu');
+  if (n && typeof n.focus === 'function') { try { n.focus(); } catch (x) { /* egal */ } }
+  return a;
 }
 
 function dokumenteHtml(m, titel, ohneKopf) { return dokListeHtml(m, titel, ohneKopf) + ablageInhaltHtml(m); }
@@ -6374,74 +6712,75 @@ function dateiStern(mid, fid) {
 
 /* ---------- Reiter der Plan- und Ziel-Mappen (0.42.0: auch Aufgaben und Notizen) ---------- */
 var SONDER_REITER = [['deckblatt', 'Deckblatt'], ['aufgaben', 'Aufgaben'], ['notizen', 'Notizen'], ['dokumente', 'Dokumente']];
-function sonderBlattHtml(id) {
-  var m = sonderMappe(id), fb = sonderFarbe(m), t = sonderTraeger(id), reiter = sonderReiter(id);
-  if (mp.reiter === 'lehrplan' && lpIstPlan(id)) { return lehrplanBlattHtml(id); }
-  var inner = mp.reiter === 'aufgaben' ? aufgabenHtml(t) : (mp.reiter === 'notizen' ? seiteHtml(t) : dokumenteHtml(m, m.name));
-  return istQuer() ? ordnerDoppel(deckelHtml(m, m.name), inner, reiter, mp.reiter, fb) : ordnerRahmen(inner, false, reiter, fb);
-}
-/* Im Deckblatt: Zahl der Notizen und Schlüsselnotizen ★ */
-function nzDeckblattHtml(id) {
-  var l = seitenVon(sonderTraeger(id)), stern = l.filter(function (s) { return s.schluessel; });
-  return '<button type="button" class="verweis" onclick="reiterWahl(\'notizen\')"><span class="ord"></span><span><b>' + (l.length ? l.length + (l.length === 1 ? ' Notiz' : ' Notizen') : 'Noch keine Notizen')
-    + '</b><small>' + esc(l.length ? l.map(function (s) { return seiteTitel(s); }).join(' · ').slice(0, 120) : '„+ Notiz“ im Reiter Notizen') + '</small></span><span class="pf">Notizen ›</span></button>'
-    + stern.map(function (s) {
-      var z = String(s.text || '').split('\n').map(seiteLesbar).filter(function (x) { return x.trim(); })[0] || 'noch leer';
-      return '<button type="button" class="verweis nzstern" onclick="seiteOeffnen(\'' + esc(s.id) + '\')"><span class="ord"></span><span><b>★ ' + esc(seiteTitel(s)) + '</b><small>' + esc(z.slice(0, 80)) + '</small></span><span class="pf">öffnen ›</span></button>';
-    }).join('');
+/* Plan- und Ziel-Mappen als Buch (0.49.0): Aufgaben, Notizen und Dokumente wie in Projektmappen */
+function sonderBuchHtml(id, reiter, deckblatt, extra) {
+  var m = sonderMappe(id), t = sonderTraeger(id);
+  return buchHtml({ id: id, farbe: sonderFarbe(m), reiter: reiter,
+    innen: function () { return deckelHtml(m, m.name); },
+    vorn: function (r) {
+      if (r === 'deckblatt') { return deckblatt(); }
+      if (extra && extra[r]) { return extra[r](); }
+      if (r === 'aufgaben') { return aufgabenHtml(t); }
+      return r === 'notizen' ? seiteHtml(t) : dokumenteHtml(m, m.name);
+    } });
 }
 /* ---------- 12-Monats-Plan ---------- */
 function planHtml(id) {
   id = id || PLAN_ID;
-  var m = sonderMappe(id), fb = sonderFarbe(m);
-  var reiter = sonderReiter(id);
-  if (!reiter.some(function (r) { return r[0] === mp.reiter; })) { mp.reiter = 'deckblatt'; }
-  if (mp.reiter !== 'deckblatt') { return sonderBlattHtml(id); }
-  var drin = liste('projekte').filter(function (p) { var x = mappeVon(p); return x && planVon(x) === id && !istArchiviert(p); });
-  var h = '<div class="kopf2"><h2>' + esc(m.name) + '</h2><span class="stempel">LÄUFT</span></div><div class="meta">' + esc(m.jahr || '') + ' · Reviews als Meilensteine</div>'
-    + '<div class="lbl">Zielzustand</div>' + (String(m.zielzustand || '').trim() ? '<div class="ziel">' + esc(m.zielzustand) + '</div>' : '<div class="ziel leer">Noch nicht beschrieben — „Bearbeiten …“</div>')
-    + '<div class="lbl">Meilensteine</div>' + zeitstrahlHtml(m, 'mappen')
-    + (lpIstPlan(id) ? '<div class="lbl">Lehrplan</div>' + lpDeckblattHtml(id) : '')
-    + notizenHtml(m, id)
-    + '<div class="lbl">Notizen</div>' + nzDeckblattHtml(id)
-    + '<div class="lbl">Mappen im Plan · ' + drin.length + '</div>'
-    + (drin.length ? drin.map(function (p) {
-      var ms = meilensteine(p);
-      var erreicht = ms.filter(function (x) { return x.erreicht; }).length;
-      return '<button type="button" class="z1" onclick="mappeOeffnen(\'' + esc(p.id) + '\')"><span>' + esc(p.name) + '</span><span>' + (ms.length ? erreicht + ' von ' + ms.length + ' Meilensteinen' : 'ohne Meilensteine') + '</span></button>';
-    }).join('') : '<p class="hinweis">Noch keine Mappe im Plan — im Deckblatt einer Mappe unter „Bearbeiten …“ zuordnen.</p>')
-    + '<div class="lbl">Dokumente</div>' + dokVerweisHtml(m)
-    + '<div class="knopfreihe"><button type="button" class="knopf" onclick="meilensteinFenster(\'mappen\',\'' + esc(id) + '\',\'\')">+ Meilenstein</button>'
-    + '<button type="button" class="knopf" onclick="mappeBearbeiten(\'' + esc(id) + '\')">Bearbeiten …</button></div>';
-  if (istQuer()) { return ordnerDoppel(deckelHtml(m, m.name), h, reiter, 'deckblatt', fb); }
-  return ordnerRahmen(h, true, reiter, fb);
+  var m = sonderMappe(id), t = sonderTraeger(id);
+  return sonderBuchHtml(id, sonderReiter(id), function () {
+    var drin = liste('projekte').filter(function (p) { var x = mappeVon(p); return x && planVon(x) === id && !istArchiviert(p); });
+    var zeilen = [];
+    if (lpIstPlan(id)) {
+      var lp = lpLesen(id), a = lp ? lpAktiv(lp) : null;
+      zeilen.push(['Gerade dran', '<button type="button" class="lzlink" onclick="reiterWahl(\'lehrplan\')">' + (lp && lp.ruht ? 'Der Lehrplan ruht'
+        : (a ? 'Fach ' + a.f.nr + ' · ' + esc(lpInfo(a.f).name) + ' — Lektion ' + (a.i + 1) + ': ' + esc(a.l.titel) : 'gerade keine Lektion aktiv')) + '</button>']);
+    } else {
+      zeilen.push(['Gerade dran', lzAufgabeHtml(id)]);
+    }
+    zeilen.push(['Zuletzt notiert', lzNotiertHtml(t)]);
+    lzSternZeile(t, zeilen);
+    zeilen.push(['Meilensteine', zeitstrahlHtml(m, 'mappen')]);
+    if (drin.length) {
+      zeilen.push(['Mappen im Plan · ' + drin.length, drin.map(function (p) {
+        var ms = meilensteine(p), erreicht = ms.filter(function (x) { return x.erreicht; }).length;
+        return '<button type="button" class="z1" onclick="mappeOeffnen(\'' + esc(p.id) + '\')"><span>' + esc(p.name) + '</span><span>' + (ms.length ? erreicht + ' von ' + ms.length + ' Meilensteinen' : 'ohne Meilensteine') + '</span></button>';
+      }).join('')]);
+    }
+    return umschlagHtml({ etikett: 'Plan', titel: m.name, stempel: '<span class="stempel">LÄUFT</span>', meta: esc(m.jahr || '') + ' · Reviews als Meilensteine',
+      ziel: String(m.zielzustand || ''), zeilen: zeilen, unten: notizenHtml(m, id),
+      knoepfe: '<button type="button" class="knopf" onclick="meilensteinFenster(\'mappen\',\'' + esc(id) + '\',\'\')">+ Meilenstein</button>'
+        + '<button type="button" class="knopf" onclick="mappeBearbeiten(\'' + esc(id) + '\')">Bearbeiten …</button>' });
+  }, { lehrplan: function () { return lehrplanHtml(id); } });
 }
 
 /* ---------- Private Ziele ---------- */
+var ZIELE_REITER = [['deckblatt', 'Deckblatt'], ['ziele', 'Ziele']].concat(SONDER_REITER.slice(1));
 function zieleHtml(id) {
   id = id || ZIELE_ID;
-  var m = sonderMappe(id), fb = sonderFarbe(m);
-  var reiter = SONDER_REITER;
-  if (!reiter.some(function (r) { return r[0] === mp.reiter; })) { mp.reiter = 'deckblatt'; }
-  if (mp.reiter !== 'deckblatt') { return sonderBlattHtml(id); }
+  var m = sonderMappe(id), t = sonderTraeger(id);
   var z = zieleVonMappe(id).sort(function (a, b) { return String(a.zieltermin || '9999') < String(b.zieltermin || '9999') ? -1 : 1; });
-  var h = '<div class="kopf2"><h2>' + esc(m.name) + '</h2></div><div class="meta">' + z.length + (z.length === 1 ? ' Ziel' : ' Ziele') + ' · dieselben wie in CLIE</div>'
-    + (String(m.zielzustand || '').trim() ? '<div class="ziel">' + esc(m.zielzustand) + '</div>' : '')
-    + notizenHtml(m, id)
-    + '<div class="lbl">Notizen</div>' + nzDeckblattHtml(id)
-    + '<div class="lbl">Ziele</div>'
-    + (z.length ? z.map(function (x) {
-      var mappen = liste('projekte').filter(function (p) { var mm = mappeVon(p); return mm && mm.zielId === x.id && !istArchiviert(p); });
-      return '<div class="zeile"><span class="t" onclick="zielFenster(\'' + esc(x.id) + '\')"><b>' + esc(x.name) + '</b>'
-        + (String(x.beschreibung || '').trim() ? '<br><small style="color:var(--leise)">' + esc(String(x.beschreibung).slice(0, 160)) + '</small>' : '')
-        + (mappen.length ? '<br><small style="color:var(--leise)">Mappen: ' + mappen.map(function (p) { return esc(p.name); }).join(', ') + '</small>' : '')
-        + '</span><span class="r">' + (istDatum(x.zieltermin) ? 'bis ' + esc(langDatum(x.zieltermin)) : '') + '</span></div>';
-    }).join('') : '<p class="hinweis">Noch keine Ziele in dieser Mappe.</p>')
-    + '<div class="lbl">Dokumente</div>' + dokVerweisHtml(m)
-    + '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="zielFenster(\'\',\'' + esc(id) + '\')">+ Ziel</button>'
-    + '<button type="button" class="knopf" onclick="mappeBearbeiten(\'' + esc(id) + '\')">Bearbeiten …</button></div>';
-  if (istQuer()) { return ordnerDoppel(deckelHtml(m, m.name), h, reiter, 'deckblatt', fb); }
-  return ordnerRahmen(h, true, reiter, fb);
+  return sonderBuchHtml(id, ZIELE_REITER, function () {
+    var n = z.filter(function (x) { return istDatum(x.zieltermin); })[0];
+    return umschlagHtml({ etikett: 'Ziele', titel: m.name, meta: z.length + (z.length === 1 ? ' Ziel' : ' Ziele') + ' · dieselben wie in CLIE',
+      ziel: String(m.zielzustand || '').trim() ? String(m.zielzustand) : undefined,
+      zeilen: [['Als Nächstes', n ? '<button type="button" class="lzlink" onclick="reiterWahl(\'ziele\')">' + esc(n.name) + '</button> <small>bis ' + esc(langDatum(n.zieltermin)) + '</small>'
+        : (z.length ? '<button type="button" class="lzlink" onclick="reiterWahl(\'ziele\')">' + z.length + (z.length === 1 ? ' Ziel' : ' Ziele') + ' ohne Termin</button>' : '<span class="lzleer">— noch keine Ziele</span>')],
+        ['Zuletzt notiert', lzNotiertHtml(t)]],
+      unten: notizenHtml(m, id),
+      knoepfe: '<button type="button" class="knopf voll" onclick="zielFenster(\'\',\'' + esc(id) + '\')">+ Ziel</button>'
+        + '<button type="button" class="knopf" onclick="mappeBearbeiten(\'' + esc(id) + '\')">Bearbeiten …</button>' });
+  }, { ziele: function () {
+    return '<div class="kopf2"><h2>Ziele</h2></div><div class="meta">' + esc(m.name) + ' · ' + z.length + (z.length === 1 ? ' Ziel' : ' Ziele') + '</div>'
+      + (z.length ? z.map(function (x) {
+        var mappen = liste('projekte').filter(function (p) { var mm = mappeVon(p); return mm && mm.zielId === x.id && !istArchiviert(p); });
+        return '<div class="zeile"><span class="t" onclick="zielFenster(\'' + esc(x.id) + '\')"><b>' + esc(x.name) + '</b>'
+          + (String(x.beschreibung || '').trim() ? '<br><small style="color:var(--leise)">' + esc(String(x.beschreibung).slice(0, 160)) + '</small>' : '')
+          + (mappen.length ? '<br><small style="color:var(--leise)">Mappen: ' + mappen.map(function (p) { return esc(p.name); }).join(', ') + '</small>' : '')
+          + '</span><span class="r">' + (istDatum(x.zieltermin) ? 'bis ' + esc(langDatum(x.zieltermin)) : '') + '</span></div>';
+      }).join('') : '<p class="hinweis">Noch keine Ziele in dieser Mappe.</p>')
+      + '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="zielFenster(\'\',\'' + esc(id) + '\')">+ Ziel</button></div>';
+  } });
 }
 
 /* ---------- Lehrplan (0.44.0) ----------
@@ -6520,7 +6859,7 @@ var LP_STATUS = { aktiv: 'aktiv', mit: 'läuft mit', ruht: 'ruht', fertig: 'Leit
 var LP_SCHICHT0 = 'Tun oder „Motor aus“, keine Grauzone · im Setting nur der nächste kleine Schritt, dann bewusst stoppen · Koffein schrittweise weniger.';
 var LP_SCHICHT0_KERN = 'Koffein reduzieren · Tun oder „Motor aus“ · einfaches Setting als Startanker';
 var LP_VERGLEICH = '2027-11-01';
-var PLAN_REITER = [['lehrplan', 'Lehrplan']].concat(SONDER_REITER);
+var PLAN_REITER = [SONDER_REITER[0], ['lehrplan', 'Lehrplan']].concat(SONDER_REITER.slice(1));  /* 0.49.0: Deckblatt zuerst — es ist der Umschlag */
 /* 0.45.0: Lehrpläne auch in weiteren Plänen („mp-sp-…“), eingelesen über „⇩ Von Claude“. Fächer tragen dann
    ihre Angaben selbst (name, schicht, kern, ziel); der Plan seine Schichtnamen (schichten), die Basis
    (basis: {name, kern, text}), das Vergleichsdatum (vergleich), welche Fächer mitlaufen dürfen (paare: {nr: nr}),
@@ -6600,10 +6939,6 @@ function lpAktiv(lp) {
 function lpKuerzel(f, i) { return 'F' + f.nr + ' L' + (i + 1); }
 
 /* ---------- Reiter „Lehrplan“ ---------- */
-function lehrplanBlattHtml(id) {
-  var m = sonderMappe(id), fb = sonderFarbe(m), inner = lehrplanHtml(id);
-  return istQuer() ? ordnerDoppel(deckelHtml(m, m.name), inner, PLAN_REITER, 'lehrplan', fb) : ordnerRahmen(inner, false, PLAN_REITER, fb);
-}
 function lehrplanHtml(pid) {
   pid = pid || PLAN_ID;
   var lp = lpLesen(pid);
@@ -6672,14 +7007,6 @@ function lpLeitHtml(pid, lp) {
     }).join('') + '</tbody></table>';
 }
 /* Im Deckblatt eines Plans mit Lehrplan: ein Verweis auf die aktive Lektion */
-function lpDeckblattHtml(pid) {
-  pid = pid || PLAN_ID;
-  var lp = lpLesen(pid), a = lp ? lpAktiv(lp) : null;
-  if (!lp) { return ''; }
-  return '<button type="button" class="verweis" onclick="reiterWahl(\'lehrplan\')"><span class="ord"></span><span><b>'
-    + (a ? 'Fach ' + a.f.nr + ' · ' + esc(lpInfo(a.f).name) + ' · Lektion ' + (a.i + 1) : 'Lehrplan') + '</b><small>'
-    + esc(lp.ruht ? 'Der Lehrplan ruht' : (a ? a.l.titel : 'Gerade ist keine Lektion aktiv')) + '</small></span><span class="pf">Lehrplan ›</span></button>';
-}
 function lpPlanRuhenUm(pid) {
   lpAendern(pid, function (lp) { if (lp.ruht) { delete lp.ruht; } else { lp.ruht = true; } });
   melde(lpLesen(pid).ruht ? 'Der Lehrplan ruht — seine Zeile im To-Do ist weg.' : 'Der Lehrplan läuft wieder.');
@@ -7083,7 +7410,7 @@ function impLpUebernehmen(x) {
    ============================================================ */
 var LW_ID = 'mp-sp-lebensweise';
 var LW_FARBE = '#4f7a5a';
-var LW_REITER = [['gewohnheiten', 'Gewohnheiten'], ['vision', 'Vision'], ['notizen', 'Notizen']];
+var LW_REITER = [['deckblatt', 'Deckblatt'], ['gewohnheiten', 'Gewohnheiten'], ['vision', 'Vision'], ['notizen', 'Notizen']];
 var GW_MAX = 8;          /* wie in CLIE: höchstens acht gleichzeitig in Übung */
 var GW_PAUSE = 3;        /* mehr als drei Tage am Stück ohne Haken: ein Hinweis */
 var GW_STREIFEN = 28;    /* Verlauf: die letzten vier Wochen */
@@ -7132,9 +7459,22 @@ function gwEtappen(l) {
 /* ---------- Anzeige ---------- */
 function lwHtml() {
   var m = lwMappe();
-  if (!LW_REITER.some(function (r) { return r[0] === mp.reiter; })) { mp.reiter = 'gewohnheiten'; }
-  var inner = mp.reiter === 'vision' ? lwVisionHtml() : (mp.reiter === 'notizen' ? seiteHtml(sonderTraeger(LW_ID)) : lwGewohnheitenHtml());
-  return istQuer() ? ordnerDoppel(deckelHtml(m, m.name), inner, LW_REITER, mp.reiter, LW_FARBE) : ordnerRahmen(inner, false, LW_REITER, LW_FARBE);
+  return buchHtml({ id: LW_ID, farbe: LW_FARBE, reiter: LW_REITER,
+    innen: function () { return deckelHtml(m, m.name); },
+    vorn: function (r) {
+      if (r === 'vision') { return lwVisionHtml(); }
+      if (r === 'notizen') { return seiteHtml(sonderTraeger(LW_ID)); }
+      return r === 'deckblatt' ? lwDeckblattHtml() : lwGewohnheitenHtml();
+    } });
+}
+function lwDeckblattHtml() {
+  var m = lwMappe(), heute = isoDatum(), ueben = gwAlle('ueben'), sitzt = gwAlle('sitzt');
+  var gelebt = ueben.filter(function (g) { return gwHat(g, heute); }).length;
+  return umschlagHtml({ etikett: 'Lebensweise', titel: m.name || 'Lebensweise', ziel: String(m.vision || '').trim().split('\n')[0].slice(0, 300), zielLbl: 'Wohin',
+    zeilen: [['In Übung', ueben.length ? '<button type="button" class="lzlink" onclick="reiterWahl(\'gewohnheiten\')">' + ueben.length + (ueben.length === 1 ? ' Gewohnheit' : ' Gewohnheiten') + '</button> <small>heute ' + gelebt + ' von ' + ueben.length + ' gelebt</small>' : '<span class="lzleer">— noch keine</span>'],
+      ['Verinnerlicht', sitzt.length ? esc(sitzt.map(gwTitel).join(' · ')) : '<span class="lzleer">— noch keine</span>'],
+      ['Zuletzt notiert', lzNotiertHtml(sonderTraeger(LW_ID))]],
+    knoepfe: '<button type="button" class="knopf" onclick="gwFenster(\'\')">+ Gewohnheit</button><button type="button" class="knopf" onclick="lwVisionFenster()">Vision bearbeiten …</button>' });
 }
 function lwGewohnheitenHtml() {
   var m = lwMappe(), heute = isoDatum(), ueben = gwAlle('ueben'), sitzt = gwAlle('sitzt');
@@ -7603,16 +7943,18 @@ function rgOrdnerEntfernen(art, id) {
    Zeichnen und Meldungen
    ============================================================ */
 function zeichne() {
+  if (buchLauf) { buchNachher = true; return; }
   querZuletzt = istQuer();
   if (document.body && document.body.classList) { document.body.classList.toggle('quer', querZuletzt); }
   var l = document.getElementById('leiste');
   if (l) { l.innerHTML = leisteHtml(); }
   var i = document.getElementById('inhalt');
-  var schreibVorher = schreibFeldVorher(), zettelVorher = zettelFokusVorher();
+  var schreibVorher = schreibFeldVorher(), zettelVorher = zettelFokusVorher(), rueckVor = rueckVorher();
   var html = mp.sicht === 'ordner' ? ((querZuletzt && !tischEng()) ? tischOffenHtml() : ordnerHtml()) : (mp.sicht === 'archiv' ? archivHtml() : regalHtml());
   if (i) { i.innerHTML = html; }
   schreibFeldNachher(schreibVorher, html);
   zettelFokusNachher(zettelVorher);
+  rueckNachher(rueckVor);
   fensterZeichnen();
   standZeichnen();
 }
@@ -9050,7 +9392,9 @@ function start() {
     if (document.hidden && hatOffenes() && tokenGueltig()) { abgleichen(); }
     else if (!document.hidden) { taktHolen(); }
   });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && mp.fenster) { fensterZu(); } else if (e.key === 'Escape' && mp.lade) { schubladeZu(); } });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && mp.fenster) { fensterZu(); } else if (e.key === 'Escape' && mp.lade) { schubladeZu(); } else if (buchTaste(e)) { e.preventDefault(); } });
+  document.addEventListener('touchstart', buchWischStart, { passive: true });
+  document.addEventListener('touchend', buchWischEnde, { passive: true });
   document.addEventListener('pointermove', teilerZiehen);
   document.addEventListener('pointerup', teilerEnde);
   window.addEventListener('resize', groesseGeaendert);

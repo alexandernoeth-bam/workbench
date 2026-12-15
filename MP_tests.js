@@ -235,7 +235,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.S.mappeOeffnen('p-pv');
     let h = inhalt(sb);
     pruefe(/<h2>PV, Speicher, Wallbox<\/h2>/.test(h) && /LÄUFT/.test(h) && /Haus &amp; Projekte · privat/.test(h), 'Deckblatt: Name, Stempel, Bereich');
-    pruefe(/Noch nicht beschrieben/.test(h) && /keine Ablage verbunden/.test(h), 'ohne Mappen-Daten: Zielzustand und Ablage fehlen sichtbar');
+    pruefe(/Noch nicht beschrieben/.test(h) && !/class="verweis"/.test(h), 'ohne Mappen-Daten: Zielzustand fehlt sichtbar — keine Ordner-Kacheln mehr (0.49.0)');
     pruefe(h.indexOf('Vertrag') < h.indexOf('Verkabelung') && /class="ms ok"/.test(h) && /class="ms jetzt"/.test(h), 'Verlauf als Zeitstrahl, erreicht und nächster');
     pruefe(/class="trenn"/.test(h) && /reiterWahl\('aufgaben'\)/.test(h) && /reiterWahl\('dokumente'\)/.test(h), 'Trennblätter Deckblatt, Aufgaben, Dokumente');
     /* Bearbeiten ohne Änderung legt nichts an */
@@ -255,7 +255,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(m.ablage === 'onenote:https://d.docs.live.net/x/PV.one#Abschnitt&end', 'aus dem OneNote-Text wird genau der onenote:-Link');
     pruefe(sb.S.finde('projekte', 'p-pv').geaendert === 10, 'das Projekt selbst bleibt unberührt, wenn nur Mappen-Felder sich ändern');
     h = inhalt(sb);
-    pruefe(/Ablage in OneNote/.test(h) && /12-Monats-Plan/.test(h) && /Ziel: 78 kg/.test(h), 'Deckblatt zeigt Ablage und „Gehört zu“');
+    pruefe(/class="k">Gehört zu</.test(h) && /12-Monats-Plan/.test(h) && /Ziel: 78 kg/.test(h), 'Deckblatt zeigt „Gehört zu“ im Laufzettel');
     sb.S.mappeBearbeiten('p-pv');
     sb.el('fAblage').value = 'kein Link';
     sb.S.mappeOk('p-pv');
@@ -290,7 +290,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/Montagetermin bestätigen/.test(h) && /bis \d\d\.\d\d\./.test(h), 'Aufgabe mit Deadline aus „followups“');
     sb.S.mappeOeffnen('p-pv', 'aufgaben');
     h = inhalt(sb);
-    pruefe(/Angebot unterschreiben/.test(h.slice(h.indexOf('Erledigt'))) && !/Routine/.test(h), 'Erledigtes unten, Routinen gehören nicht in die Mappe');
+    pruefe(/Angebot unterschreiben/.test(h.slice(h.indexOf('Früher erledigt'))) && !/Routine/.test(h), 'Erledigtes unten, Routinen gehören nicht in die Mappe');
     sb.S.aufgabeFenster('p-pv', '');
     sb.el('fTitel').value = 'Zählerschrank fotografieren';
     sb.el('fDatum').value = isoHeute();
@@ -374,7 +374,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(!zm || Object.keys(zm).filter(k => ['id', 'art', 'name', 'jahr', 'dokumente', 'bearbeitet', 'geaendert'].indexOf(k) < 0).length === 0, 'die Ziele-Mappe bekommt nur den Bearbeitungstag (0.22.0), sonst nichts');
     sb.S.mappeOeffnen('mp-plan');
     h = inhalt(sb);
-    pruefe(/12-Monats-Plan/.test(h) && /Mappen im Plan · 0/.test(h), 'Plan: noch keine Mappe darin');
+    pruefe(/12-Monats-Plan/.test(h) && !/Mappen im Plan/.test(h), 'Plan: noch keine Mappe darin — dann keine leere Zeile (0.49.0)');
     sb.S.meilensteinFenster('mappen', 'mp-plan', '');
     sb.el('fTitel').value = 'Q1-Review';
     sb.el('fDatum').value = '2027-02-26';
@@ -628,7 +628,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(sb.S.liste('projekte').length === projVorher, 'kein Projekt — erscheint nicht in CLIE');
     pruefe(sb.S.mp.sicht === 'ordner' && /<h2>Hausunterlagen<\/h2>/.test(inhalt(sb)) && /DOKUMENTE/.test(inhalt(sb)), 'öffnet sich gleich');
     let h = inhalt(sb);
-    pruefe(!/class="trenn"/.test(h) && !/Meilenstein|Aufgabe|Zielzustand|Archivieren/.test(h) && /Schlüsseldokumente/.test(h) && /Ablage öffnen/.test(h), 'ein Blatt ohne Trennblätter: nur Ablage und Dokumente');
+    pruefe((h.match(/onclick="reiterWahl\(/g) || []).length === 2 && /reiterWahl\('dokumente'\)/.test(h) && !/Meilenstein|Aufgabe|Zielzustand|Archivieren/.test(h) && /Schlüsseldokumente/.test(h) && /Ablage öffnen/.test(h), 'aufgeschlagen bei Dokumente: nur Deckblatt und Dokumente, Ablage und Schlüsseldokumente (0.49.0)');
     sb.S.zumRegal();
     h = inhalt(sb);
     const dokteil = (h.match(/<div class="dokteil">[\s\S]*?<div class="brettboden"><\/div><\/div>/) || [''])[0];
@@ -697,14 +697,14 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.S.mappeOeffnen('p-pv');
     let h = inhalt(sb);
     pruefe(!/Ablage öffnen/.test(h) && !/class="ablage/.test(h), 'Deckblatt: kein „Ablage öffnen“ mehr');
-    pruefe(/class="verweis" onclick="reiterWahl\('dokumente'\)"><span class="ord"><\/span><span><b>3 Schlüsseldokumente<\/b><small>Vertrag, Leit-Doc · Ablage in Google Drive<\/small>/.test(h) && /Dokumente ›/.test(h), 'stattdessen der Verweis: Zahl, Typen (je einmal), Ablage');
+    pruefe(!/class="verweis"/.test(h), 'auch keine Ordner-Kachel „Dokumente“ mehr (0.49.0) — der Reiter führt hin');
     sb.S.reiterWahl('dokumente');
     h = inhalt(sb);
     pruefe(sb.S.mp.reiter === 'dokumente' && /Ablage öffnen/.test(h) && /Leit-Doc ›/.test(h), 'ein Tipp blättert zu Dokumente — dort Ablage und Leit-Doc');
     sb.S.mappeOeffnen('mp-plan');
-    pruefe(/class="verweis"/.test(inhalt(sb)) && /Noch keine Schlüsseldokumente/.test(inhalt(sb)) && !/class="ablage/.test(inhalt(sb)), 'Plan: ebenso nur der Verweis');
+    pruefe(!/class="verweis"/.test(inhalt(sb)) && !/class="ablage/.test(inhalt(sb)), 'Plan: ebenso ohne Kacheln und ohne Ablage');
     sb.S.mappeOeffnen('mp-ziele');
-    pruefe(/class="verweis"/.test(inhalt(sb)) && !/class="ablage/.test(inhalt(sb)), 'Private Ziele: ebenso nur der Verweis');
+    pruefe(!/class="verweis"/.test(inhalt(sb)) && !/class="ablage/.test(inhalt(sb)), 'Private Ziele: ebenso ohne Kacheln und ohne Ablage');
     /* Vorschau */
     let thumbAbrufe = 0;
     sb.S.URL = { createObjectURL: () => 'blob:bild-' + (++thumbAbrufe) };
@@ -774,7 +774,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     let h = inhalt(sb);
     pruefe(!sb.S.istQuer() && !sb.S.document.body.klassen.has('quer') && /class="hoch tagseite"/.test(h), 'iPad hochkant (820 px): kein Querformat (seit 0.21.0 zwei Seiten, zuerst „Tag“)');
     sb.S.mappeOeffnen('p-pv');
-    pruefe(/class="ordner"/.test(inhalt(sb)) && !/class="spread"/.test(inhalt(sb)) && (inhalt(sb).match(/reiterWahl\(/g) || []).length >= 3, 'hochkant: ein Blatt mit drei Trennblättern wie bisher');
+    pruefe(/class="ordner buch"/.test(inhalt(sb)) && !/class="spread/.test(inhalt(sb)) && (inhalt(sb).match(/reiterWahl\(/g) || []).length >= 3, 'hochkant: ein Blatt mit den Trennblättern wie bisher');
     /* breiter Bildschirm */
     sb.S.innerWidth = 1600;
     sb.S.groesseGeaendert();
@@ -783,22 +783,22 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     /* seit 0.5.0: links der Aktendeckel, rechts die Blätter (Deckblatt zuerst) */
     const links = h.slice(h.indexOf('class="blatt links"'), h.indexOf('class="bund"'));
     const rechts = h.slice(h.indexOf('class="blatt rechts"'));
-    pruefe(/class="spread"/.test(h) && /class="deckel"/.test(links) && /Zielzustand/.test(rechts) && /Verlauf/.test(rechts) && /class="verweis"/.test(rechts), 'Doppelseite: links Aktendeckel, rechts zuerst das Deckblatt');
+    pruefe(/class="spread buch"/.test(h) && /class="blatt links zu"/.test(h) && /class="papier umschlag"/.test(rechts) && /Zielzustand/.test(rechts) && /class="laufzettel"/.test(rechts) && !/class="verweis"/.test(rechts), 'Doppelseite (0.49.0): die Mappe liegt zu — rechts das Deckblatt mit Laufzettel, links frei');
     pruefe(/reiterWahl\('deckblatt'\)/.test(rechts) && /reiterWahl\('aufgaben'\)/.test(rechts) && /reiterWahl\('dokumente'\)/.test(rechts), 'rechts die Trennblätter Deckblatt | Aufgaben | Dokumente');
     sb.S.reiterWahl('aufgaben');
     h = inhalt(sb);
-    pruefe(/Aufgaben · /.test(h.slice(h.indexOf('class="blatt rechts"'))) && /class="deckel"/.test(h.slice(0, h.indexOf('class="bund"'))), 'Aufgaben rechts — der Aktendeckel bleibt links');
+    pruefe(/<h3>Aufgaben<\/h3>/.test(h.slice(h.indexOf('class="blatt rechts"'))) && /class="deckel"/.test(h.slice(0, h.indexOf('class="bund"'))), 'Aufgaben rechts — links der Innendeckel (Rückseite des Deckblatts)');
     sb.S.reiterWahl('dokumente');
     h = inhalt(sb);
-    pruefe(/class="deckel"/.test(h.slice(0, h.indexOf('class="bund"'))) && /Schlüsseldokumente/.test(h.slice(h.indexOf('class="blatt rechts"'))) && /class="t\d an"[^>]*>Dokumente/.test(h), 'Trennblatt Dokumente rechts — der Aktendeckel bleibt links');
+    pruefe(/class="papier rueck"[\s\S]*Rückseite · zu „Notizen“/.test(h.slice(0, h.indexOf('class="bund"'))) && /Schlüsseldokumente/.test(h.slice(h.indexOf('class="blatt rechts"'))) && /class="t\d an"[^>]*>Dokumente/.test(h), 'Trennblatt Dokumente rechts — links die Rückseite des Blatts davor (Notizen)');
     sb.S.mappeOeffnen('mp-plan');
     h = inhalt(sb);
-    pruefe(/class="spread"/.test(h) && /class="deckel"/.test(h.slice(0, h.indexOf('class="bund"'))) && /Meilensteine/.test(h.slice(h.indexOf('class="blatt rechts"'))), 'Plan als Doppelseite: Aktendeckel und Deckblatt');
+    pruefe(/class="spread buch"/.test(h) && /class="blatt links zu"/.test(h) && /Meilensteine/.test(h.slice(h.indexOf('class="blatt rechts"'))), 'Plan als Doppelseite: zu, rechts das Deckblatt');
     sb.S.mappeOeffnen('mp-ziele');
-    pruefe(/class="spread"/.test(inhalt(sb)), 'Private Ziele als Doppelseite');
+    pruefe(/class="spread buch"/.test(inhalt(sb)), 'Private Ziele als Doppelseite');
     sb.S.mappeOeffnen('mp-dok-a');
     h = inhalt(sb);
-    pruefe(/class="spread"/.test(h) && /class="deckel"/.test(h.slice(0, h.indexOf('class="bund"'))) && /Kaufvertrag/.test(h.slice(h.indexOf('class="blatt rechts"'))) && /Inhalt der Ablage/.test(h.slice(h.indexOf('class="blatt rechts"'))), 'Dokumentenordner: links Aktendeckel, rechts Schlüsseldokumente und Inhalt der Ablage');
+    pruefe(/class="spread buch"/.test(h) && /class="deckel"/.test(h.slice(0, h.indexOf('class="bund"'))) && /Kaufvertrag/.test(h.slice(h.indexOf('class="blatt rechts"'))) && /Inhalt der Ablage/.test(h.slice(h.indexOf('class="blatt rechts"'))), 'Dokumentenordner: links Aktendeckel, rechts Schlüsseldokumente und Inhalt der Ablage');
     sb.S.zumRegal();
     h = inhalt(sb);
     pruefe(/<div class="tisch" style="[^"]*"><section class="wandkarte">/.test(h) && /class="schrank"[\s\S]*schubladeAuf\('ablage'\)/.test(h) && !/class="register"/.test(h), 'quer seit 0.7.0: Startseite als Schreibtisch (seit 0.25.0 mit Schubladenschrank statt Register und Ablage)');
@@ -840,10 +840,11 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const sb = mitBestand(b);
     sb.S.innerWidth = 1600;
     pruefe(/\.spread \.papier\{[^}]*min-width:0/.test(QUELLE), 'Fehler aus 0.4.0 behoben: die rechte Seite schrumpft mit (min-width:0)');
-    sb.S.mappeOeffnen('p-pv');
+    /* 0.49.0: der Innendeckel ist die Rückseite des Deckblatts — zu sehen, sobald die Mappe aufgeschlagen ist */
+    sb.S.mappeOeffnen('p-pv', 'aufgaben');
     let deckel = () => { const h = inhalt(sb); return h.slice(h.indexOf('class="deckel"'), h.indexOf('class="bund"')); };
     pruefe(/Mit Google verbinden, um die angehefteten Fotos/.test(deckel()) && sb.drive.listAnzahl === 0, 'nicht verbunden: Hinweis, keine Abfrage');
-    sb.S.mappeOeffnen('p-lauf');
+    sb.S.mappeOeffnen('p-lauf', 'aufgaben');
     pruefe(/Mit einer Ablage in Google Drive auch Fotos/.test(deckel()), 'OneNote-Ablage: Hinweis, keine Fotos');
     sb.drive.ordner[ORD] = [
       { id: 'sub', name: 'Fotos Bau', mimeType: 'application/vnd.google-apps.folder', modifiedTime: '2026-11-30T10:00:00Z' },
@@ -855,7 +856,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
       { id: 'f6', name: 'PXL_5.jpg', mimeType: 'image/jpeg', modifiedTime: '2026-11-24T10:00:00Z' },
       { id: 'f7', name: 'PXL_6.jpg', mimeType: 'image/jpeg', modifiedTime: '2026-11-23T10:00:00Z' }];
     sb.S.sync.token = 't'; sb.S.sync.ablauf = Date.now() + 3600000; sb.S.sync.rechte = 'https://www.googleapis.com/auth/drive.metadata.readonly';
-    sb.S.mappeOeffnen('p-pv');
+    sb.S.mappeOeffnen('p-pv', 'aufgaben');
     await fertig(Promise.resolve());
     let d = deckel();
     pruefe((d.match(/class="foto"/g) || []).length === 4 && /neuesten Fotos aus der Ablage/.test(d) && !/Rechnung/.test(d), 'ohne Auswahl: die vier neuesten Fotos, keine PDFs');
@@ -888,7 +889,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.drive.einzeln = { x9: { id: 'x9', name: 'Dach aus Unterordner.jpg', mimeType: 'image/jpeg' } };
     const m2 = sb.S.mappeSatz('mp-p-pv');
     m2.angeheftet = [{ id: 'x9', name: 'Dach aus Unterordner.jpg' }];
-    sb.S.reiterWahl('deckblatt');
+    sb.S.reiterWahl('aufgaben');
     await fertig(Promise.resolve());
     pruefe(/Dach aus Unterordner/.test(deckel()) && sb.S.ablage.einzeln.x9 && sb.S.ablage.einzeln.x9.id === 'x9', 'angeheftete Datei aus einem Unterordner wird einzeln geholt');
     pruefe(sb.drive.schreibAnzahl === 0, 'Anheften schreibt nichts in Drive');
@@ -1040,7 +1041,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     /* Geöffnete Mappe */
     sb.S.mappeOeffnen('p-pv');
     h = inhalt(sb);
-    pruefe(/<div class="tisch offen" style="[^"]*"><div class="tischlinks">[\s\S]*class="spread"[\s\S]*class="schrank"[\s\S]*class="heute"[\s\S]*class="todo"/.test(h), 'geöffnete Mappe liegt über Landkarte und Akten; Schrank, Today und To-Do bleiben');
+    pruefe(/<div class="tisch offen" style="[^"]*"><div class="tischlinks">[\s\S]*class="spread buch"[\s\S]*class="schrank"[\s\S]*class="heute"[\s\S]*class="todo"/.test(h), 'geöffnete Mappe liegt über Landkarte und Akten; Schrank, Today und To-Do bleiben');
     pruefe(/‹ Schreibtisch</.test(sb.el('leiste').innerHTML), 'zurück heißt quer „Schreibtisch“');
     sb.S.aufsPult('p-carport');
     pruefe(sb.S.mp.sicht === 'ordner' && sb.S.mp.id === 'p-carport' && /<h2>Carport/.test(inhalt(sb)), 'Register bei offener Mappe: die gewählte schlägt sich gleich auf');
@@ -1424,7 +1425,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.S.innerWidth = 1180; sb.S.innerHeight = 820; sb.S.zeichne();
     sb.S.mappeOeffnen('p-pv');
     let h = inhalt(sb);
-    pruefe(/class="spread"/.test(h) && !/class="tisch offen"/.test(h) && !/<section class="heute">/.test(h), 'iPad quer: die Mappe überblendet alles (ohne Register, Heute, Ablage, To-Do)');
+    pruefe(/class="spread buch"/.test(h) && !/class="tisch offen"/.test(h) && !/<section class="heute">/.test(h), 'iPad quer: die Mappe überblendet alles (ohne Register, Heute, Ablage, To-Do)');
     pruefe(/‹ Schreibtisch</.test(sb.el('leiste').innerHTML), 'zurück über „‹ Schreibtisch“');
     sb.S.zumRegal();
     pruefe(/<div class="tisch" style=/.test(inhalt(sb)), '… dann wieder der Schreibtisch');
@@ -1498,7 +1499,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.S.mappeOeffnen('p-pv');
     let h = inhalt(sb);
     pruefe(/<button type="button" class="t\d"[^>]*reiterWahl\('notizen'\)">Notizen<\/button>/.test(h), 'Projektmappe hat das Trennblatt „Notizen“');
-    pruefe(/reiterWahl\('notizen'\)"><span class="ord"><\/span><span><b>Angebote vergleichen<\/b><small>3 Zeilen · auch in CLIE \(Memo Pad\) · 1 Zettel/.test(h) && !/class="notizen"/.test(h), 'Deckblatt: Verweis mit erster Zeile statt der Zettel selbst');
+    pruefe(/class="k">Zuletzt notiert<\/span><div class="v"><button type="button" class="lzlink" onclick="reiterWahl\('notizen'\)">Angebote vergleichen<\/button>/.test(h) && !/class="notizen"/.test(h), 'Deckblatt (0.49.0): Laufzettel „Zuletzt notiert“ mit der ersten Zeile statt der Zettel selbst');
     sb.S.reiterWahl('notizen'); h = inhalt(sb);
     pruefe(/class="edauf"><button type="button" class="knopf" onclick="schreibenAn\('projekt','p-pv'\)">✎ Bearbeiten<\/button>[\s\S]*ondblclick="schreibenAn\('projekt','p-pv'\)"><div class="mdp">Angebote vergleichen<\/div><div class="mdp">siehe <span class="vw" onclick="event\.stopPropagation\(\);mappeOeffnen\('p-carport'\)">◎ Carport<\/span> und <a href="https:\/\/example\.org\/datenblatt"/.test(h), 'Seite: Text aus CLIE, „✎ Bearbeiten“ (seit 0.34.0 ganzes Dokument), Verweis als Name (öffnet die Mappe), Link klickbar');
     pruefe(/Alter Zettel/.test(h) && /class="notizen"/.test(h), 'alte Zettel-Notizen bleiben sichtbar');
@@ -2136,7 +2137,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(new RegExp('Als Nächstes: <button[^>]*mappeOeffnen\\(\'p-carport\'\\)[^>]*><b>' + fuTag + '<\\/b> Carport &amp; Pflaster: Montagetermin bestätigen').test(h), '„Als Nächstes“ mit dem nächsten Termin');
     pruefe(/<button type="button" class="hakte" data-akte="[^"]+"[^>]*onclick="mappeOeffnen\('/.test(h) && (h.match(/class="hakte"/g) || []).length === 6, 'sechs Akten in A4 (drei angeheftete, drei zuletzt genutzte), Ziel für Haftzettel');
     S.mappeOeffnen('p-pv');
-    pruefe(/class="ordner"/.test(inhalt(sb)) && !/class="hoch/.test(inhalt(sb)) && /‹ Mappen<\/button>/.test(sb.el('leiste').innerHTML), 'Mappe aufgeschlagen: über die ganze Seite, zurück „‹ Mappen“');
+    pruefe(/class="ordner buch"/.test(inhalt(sb)) && !/class="hoch/.test(inhalt(sb)) && /‹ Mappen<\/button>/.test(sb.el('leiste').innerHTML), 'Mappe aufgeschlagen: über die ganze Seite, zurück „‹ Mappen“');
     S.zumRegal();
     pruefe(/class="hoch mappenseite"/.test(inhalt(sb)) && /‹ Mappen/.test(sb.el('leiste').innerHTML) === false, 'zurück: wieder auf der Seite „Mappen“');
     /* Wischen */
@@ -2250,7 +2251,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     b.mappen = [{ id: 'mp-p-pv', art: 'projekt', projektId: 'p-pv', dokumente: [], bearbeitet: tage.slice(-24), geaendert: 10 }];
     const sb = mitBestand(b), S = sb.S;
     S.innerWidth = 1600; S.innerHeight = 1000;
-    S.mappeOeffnen('p-pv');
+    S.mappeOeffnen('p-pv', 'aufgaben');  /* 0.49.0: Innendeckel = Rückseite des Deckblatts */
     const offenVor = JSON.stringify(Object.keys(S.OFFEN).sort());
     let h = inhalt(sb);
     pruefe(/class="deckel"><div class="aufdruck">[\s\S]*onclick="deckelSeite\(true\)">↺ Vorderseite</.test(h) && !/class="vorderseite"/.test(h), 'offen: Innenseite wie bisher, mit Knopf „↺ Vorderseite“');
@@ -2260,14 +2261,14 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const z = [...vs.matchAll(/<span class="bz( bzu)?">([^<]*)<\/span>/g)].map(x => x[2]);
     pruefe(/class="deckel vorne"><div class="vorderseite">/.test(h) && /<span class="etik">PV, Speicher, Wallbox<\/span>/.test(vs), 'umgeklappt: Vorderseite mit Etikett');
     pruefe(z.length === 24 && z.join() === S.bearbeitTage('p-pv').slice(-24).map(d => S.kurzDatum(d)).join() && z[23] === S.kurzDatum(isoHeute()), 'die letzten 24 Tage, sechs Zeilen à vier, der jüngste (heute angesehen) zuletzt');
-    pruefe(/class="papier deck"/.test(h) && /onclick="reiterWahl\('aufgaben'\)"/.test(h), 'rechte Seite und Reiter bleiben');
+    pruefe(/class="papier college"/.test(h) && /onclick="reiterWahl\('aufgaben'\)"/.test(h), 'rechte Seite und Reiter bleiben');
     pruefe(JSON.parse(S.localStorage.getItem('mappen-pult')).vorne === true && JSON.stringify(Object.keys(S.OFFEN).sort()) === offenVor, 'gemerkt nur auf dem Gerät, nichts für die workbench.json');
-    S.zumRegal(); S.mappeOeffnen('p-carport');
+    S.zumRegal(); S.mappeOeffnen('p-carport', 'aufgaben');
     h = inhalt(sb);
     pruefe(/class="deckel vorne"/.test(h) && new RegExp('<span class="bz[^"]*">' + S.kurzDatum(isoHeute()).replace(/\./g, '\\.') + '</span>').test(h), 'die nächste Mappe öffnet ebenfalls vorne; das Ansehen steht schon drauf');
     S.deckelSeite(false);
     pruefe(/class="deckel"><div class="aufdruck">/.test(inhalt(sb)) && JSON.parse(S.localStorage.getItem('mappen-pult')).vorne === false, '„↺ Innenseite“ klappt zurück');
-    S.mappeOeffnen('mp-plan');
+    S.mappeOeffnen('mp-plan', 'lehrplan');
     pruefe(/deckelSeite\(true\)/.test(inhalt(sb)), 'auch der 12-Monats-Plan lässt sich umklappen');
     pruefe(S.deckelHtml({ id: 'dk-x', art: 'dokumente', name: 'Steuer' }, 'Steuer').indexOf('deckelSeite') < 0, 'Dokument-Ordner: kein Umklapp-Knopf');
     /* Datum wächst mit der Akte */
@@ -2733,8 +2734,10 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     h = S.angeklebtHtml('p-pv', 'f-1');
     pruefe(/class="zettel mz klebt" data-zettel="zt-a"[^>]*left:20%;top:30%/.test(h) && /📌/.test(h), 'am Foto: im Platz des Fotos, mit 📌');
     pruefe(/class="fotoplatz" data-dok="' \+ esc\(f\.id\) \+ '"/.test(SKRIPT) && /angeklebtHtml\(key, f\.id\)/.test(SKRIPT), 'jedes Foto hat seinen Platz mit den Zetteln daran');
-    pruefe(S.ordnerDoppel('x', 'y', [], 'deckblatt', '#000').indexOf('class="zleiste" data-zleiste="1"') > 0 && /data-zettel="zt-t" data-wo="mini"/.test(S.ordnerDoppel('x', 'y', [], 'deckblatt', '#000')), 'offene Mappe: Leiste mit den Schreibtisch-Zetteln');
-    pruefe(S.ordnerDoppel('<div class="vorderseite">', 'y', [], 'deckblatt', '#000').indexOf('zleiste') < 0, 'Vorderseite: keine Leiste');
+    /* 0.49.0: buchHtml statt ordnerDoppel — die Leiste steht beim Innendeckel (aufgeschlagen beim ersten Blatt) */
+    const buch = innen => { const w = S.innerWidth; S.innerWidth = 1600; S.mp.reiter = 'b'; const x = S.buchHtml({ id: 'p-pv', farbe: '#000', reiter: [['a', 'A'], ['b', 'B']], vorn: () => 'y', innen: () => innen }); S.innerWidth = w; return x; };
+    pruefe(buch('x').indexOf('class="zleiste" data-zleiste="1"') > 0 && /data-zettel="zt-t" data-wo="mini"/.test(buch('x')), 'offene Mappe: Leiste mit den Schreibtisch-Zetteln');
+    pruefe(buch('<div class="vorderseite">').indexOf('zleiste') < 0, 'Vorderseite: keine Leiste');
     /* Ablegen */
     const rect = (l, t, w, hh) => ({ getBoundingClientRect: () => ({ left: l, top: t, width: w, height: hh }) });
     const deck = rect(100, 100, 400, 600), platz = rect(150, 200, 200, 160), el = rect(190, 248, 120, 90);
@@ -3337,7 +3340,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.nzUmbenennenFenster('erste-p-pv'); sb.el('fNzTitel').value = 'Grundlagen'; S.nzUmbenennenOk('erste-p-pv');
     pruefe(m.ersteTitel === 'Grundlagen' && !pv.titel && S.seiteErste(pv).titel === 'Grundlagen', 'erste umbenannt (nur in Mappen)');
     S.nzStern(s2.id); S.reiterWahl('deckblatt'); h = inhalt(sb);
-    pruefe(s2.schluessel && new RegExp("seiteOeffnen\\('" + s2.id + "'\\)\"><span class=\"ord\"></span><span><b>★ Fragen").test(h) && /2 Notizen/.test(h), '★ Schlüsselnotiz steht im Deckblatt');
+    pruefe(s2.schluessel && new RegExp("seiteOeffnen\\('" + s2.id + "'\\)\">Fragen").test(h) && /class="k">Schlüsselnotizen ★</.test(h), '★ Schlüsselnotiz steht im Deckblatt (0.49.0: im Laufzettel)');
     S.seiteOeffnen(s2.id);
     pruefe(S.mp.reiter === 'notizen' && S.nzOffen(pv) === s2.id, 'vom Deckblatt direkt in die Notiz');
     /* dritte Notiz, Reihenfolge */
@@ -3435,7 +3438,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     /* Plan */
     S.sonderNeuFenster('plan'); sb.el('fName').value = 'Plan 2027/28'; sb.el('fJahr').value = '27/28'; S.sonderNeuOk('plan');
     const pl = S.weiterePlaene()[0];
-    pruefe(pl && /^mp-sp-/.test(pl.id) && Array.isArray(pl.meilensteine) && /Mappen im Plan · 0/.test(inhalt(sb)), 'Plan angelegt und aufgeschlagen');
+    pruefe(pl && /^mp-sp-/.test(pl.id) && Array.isArray(pl.meilensteine) && /<h2>Plan 2027\/28<\/h2>/.test(inhalt(sb)), 'Plan angelegt und aufgeschlagen');
     S.mappeBearbeiten('p-pv');
     pruefe(new RegExp('<option value="' + pl.id + '">Plan 2027/28 27/28</option>').test(fenster(sb)), 'Mappe bearbeiten: Plan zur Auswahl');
     sb.el('fPlanId').value = pl.id; S.mappeOk('p-pv');
@@ -3472,10 +3475,10 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.mappeOeffnen('mp-plan');
     let h = inhalt(sb);
     pruefe(/reiterWahl\('aufgaben'\)/.test(h) && /reiterWahl\('notizen'\)/.test(h) && /reiterWahl\('dokumente'\)/.test(h), '12-Monats-Plan: Reiter Aufgaben und Notizen');
-    pruefe(/Noch keine Notizen/.test(h), 'Deckblatt: Notizen-Verweis');
+    pruefe(/class="k">Zuletzt notiert<\/span><div class="v"><span class="lzleer">— noch nichts/.test(h), 'Deckblatt: Laufzettel „Zuletzt notiert“ (0.49.0)');
     /* Aufgabe */
     S.reiterWahl('aufgaben');
-    pruefe(/aufgabeFenster\('mp-plan',''\)">\+ Aufgabe/.test(inhalt(sb)), 'Reiter Aufgaben mit „+ Aufgabe“');
+    pruefe(/aufgabeFenster\('mp-plan',''\)">Ausführlich anlegen/.test(inhalt(sb)) && /id="cbNeu"/.test(inhalt(sb)), 'Reiter Aufgaben: freie Zeile und „Ausführlich anlegen …“ (0.49.0)');
     S.aufgabeFenster('mp-plan', '');
     pruefe(/<optgroup label="Plan &amp; Ziele">/.test(fenster(sb)) && /value="mp-plan" selected/.test(fenster(sb)), 'Dialog: Plan vorgewählt (Gruppe Plan & Ziele)');
     sb.el('fTitel').value = 'Review Q1 vorbereiten'; S.aufgabeOk();
@@ -3509,7 +3512,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.nzVerschieben(sl.id, 'mp-plan');
     pruefe(S.seiteSuchen(sl.id).p.id === 'mp-plan' && S.seitenVon(S.sonderTraeger('mp-plan')).length === 1, 'in den Plan verschoben');
     S.mappeOeffnen('mp-plan');
-    pruefe(/1 Notiz/.test(inhalt(sb)), 'Plan-Deckblatt zählt die Notiz');
+    pruefe(/class="k">Zuletzt notiert<\/span><div class="v"><button type="button" class="lzlink"/.test(inhalt(sb)), 'Plan-Deckblatt nennt die Notiz (0.49.0: „Zuletzt notiert“)');
     /* Löschen einer weiteren Ziel-Mappe: Aufgaben lose, Notizen weg */
     S.sonderNeuFenster('ziele'); sb.el('fName').value = 'Familie'; S.sonderNeuOk('ziele');
     const fm = S.weitereZielMappen()[0];
@@ -3539,7 +3542,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.nzDeckelUm('sn-d1');
     const mpv = S.mappeSatz('mp-p-pv');
     pruefe(mpv.angeheftet.some(a => a.id === 'sn-d1' && a.notiz) && S.OFFEN['mappen|mp-p-pv'], 'angeheftet, gemerkt');
-    S.reiterWahl('deckblatt');
+    S.reiterWahl('aufgaben');  /* 0.49.0: Innendeckel = Rückseite des Deckblatts */
     let h = inhalt(sb);
     pruefe(/class="foto nzdeckel"[^>]*onclick="seiteOeffnen\('sn-d1'\)"/.test(h) && /Fragen Elektriker/.test(h) && /1 angeheftet/.test(h), 'Projektmappe: Notiz-Blatt auf dem Deckel');
     pruefe(S.deckelStuecke(mpv) === null || S.deckelStuecke(mpv).every(f => f.id !== 'sn-d1'), 'keine Drive-Abfrage für die Notiz');
@@ -3548,7 +3551,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.nzDeckelUm('sn-d1');
     pruefe(!S.mappeSatz('mp-p-pv').angeheftet.some(a => a.id === 'sn-d1'), 'zweiter Klick nimmt ab');
     /* Plan-Mappe */
-    S.mappeOeffnen('mp-plan');
+    S.mappeOeffnen('mp-plan', 'lehrplan');
     S.nzDeckelUm('sn-d2');
     h = inhalt(sb);
     pruefe(/seiteOeffnen\('sn-d2'\)/.test(h) && /Jahresziele/.test(h), 'Plan-Mappe: Notiz-Blatt auf dem Deckel');
@@ -3611,7 +3614,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(nurLesen.aktiv === 1 && !S.mappeSatz('mp-plan').lehrplan && !S.OFFEN['mappen|mp-plan'], 'Anfangsstand nur gelesen, nicht gespeichert');
     S.mappeOeffnen('mp-plan');
     let h = inhalt(sb);
-    pruefe(/reiterWahl\('lehrplan'\)/.test(h) && /Fach 1 · Beobachter werden · Lektion 1/.test(h), 'Deckblatt: Reiter Lehrplan und Verweis auf die aktive Lektion');
+    pruefe(/reiterWahl\('lehrplan'\)/.test(h) && /Fach 1 · Beobachter werden — Lektion 1: Bemerken und benennen/.test(h), 'Deckblatt: Reiter Lehrplan und im Laufzettel die aktive Lektion');
     S.reiterWahl('lehrplan');
     h = inhalt(sb);
     pruefe(/class="lpkarte"/.test(h) && (h.match(/<tr class="lpaktiv"/g) || []).length === 1 && (h.match(/<tr class="lpruht"/g) || []).length === 7, 'Karte: genau ein Fach aktiv, sieben ruhen');
@@ -3619,7 +3622,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.reiterWahl('aufgaben');
     pruefe(/reiterWahl\('lehrplan'\)/.test(inhalt(sb)), 'Reiter bleibt beim Wechsel auf Aufgaben');
     S.innerWidth = 1600; S.innerHeight = 1000; S.reiterWahl('lehrplan');
-    pruefe(/class="spread"/.test(inhalt(sb)) && /class="lpkarte"/.test(inhalt(sb)), 'quer als Doppelseite');
+    pruefe(/class="spread buch"/.test(inhalt(sb)) && /class="lpkarte"/.test(inhalt(sb)), 'quer als Doppelseite');
     S.innerWidth = 800; S.innerHeight = 1000;
     S.mappeOeffnen('mp-ziele', 'lehrplan');
     pruefe(!/class="lpkarte"/.test(inhalt(sb)) && !/reiterWahl\('lehrplan'\)/.test(inhalt(sb)), 'andere Sondermappen ohne Lehrplan');
@@ -3729,7 +3732,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/Ruhig führen<\/h2>/.test(h) && /0 · Basis/.test(h) && /Haltung/.test(h) && /1 · Zuhören/.test(h) && /2 · Klären/.test(h) && /Vergleich ab Juni 2027/.test(h), 'Seite: eigene Schichtnamen, Basis, Vergleich');
     pruefe(/Pause vor jeder Antwort · nicht sofort lösen/.test(h) && /lpFachFenster\('mp-sp-/.test(h) && !/Beobachter werden/.test(h), 'eigene Fächer, nichts aus dem 12-Monats-Plan');
     S.reiterWahl('deckblatt');
-    pruefe(/Lehrplan ›/.test(inhalt(sb)) && /Fragen statt Antworten · Lektion 1/.test(inhalt(sb)), 'Deckblatt verweist auf die aktive Lektion');
+    pruefe(/onclick="reiterWahl\('lehrplan'\)">Fach 1 · /.test(inhalt(sb)) && /Fragen statt Antworten — Lektion 1/.test(inhalt(sb)), 'Deckblatt verweist auf die aktive Lektion');
     /* To-Do: je Lehrplan eine Zeile */
     let td = S.heuteNachKategorien([]);
     pruefe((td.match(/class="tz lpzt/g) || []).length === 2 && /Lehrplan · F1 L1/.test(td) && /Ruhig führen · F1 L1|Ruhig · F1 L1|· F1 L1<\/small>/.test(td), 'To-Do: eine Zeile je Lehrplan');
@@ -4022,7 +4025,131 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.rgLaden = altL;
     pruefe(/var RG_TIEFE = 3;/.test(SKRIPT) && !/function rgBilderVon/.test(SKRIPT), 'Tiefe als Konstante, alte Einebenen-Funktion entfernt');
     S.innerWidth = 800; S.innerHeight = 1000;
-    pruefe(/<title>Mappen 0\.48\.1<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.48\.1'/.test(SKRIPT), 'Fassung 0.48.1 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n79. Mappe als Buch: Umblättern, Rückseiten, Deckblatt A, Aufgaben als Collegeblock (0.49.0)');
+  {
+    /* Fehlerart: Blätter liegen in falscher Reihenfolge oder links steht nicht die Rückseite des vorigen Blatts;
+       Umblättern läuft über das Ende hinaus; hochkant ist die Rückseite nicht erreichbar; was auf einer Rückseite
+       steht, geht beim Neuzeichnen oder Speichern verloren oder landet in der falschen Mappe; das Deckblatt zeigt
+       wieder Ordner-Kacheln; abgehakte Aufgaben springen weg statt durchgestrichen stehen zu bleiben; eine Aufgabe
+       aus der freien Zeile landet ohne Mappe; Wischen in einem Textfeld blättert um; ein Neuzeichnen während des
+       Umblätterns zerreißt die Bewegung; die alten Rahmen (ordnerDoppel/ordnerRahmen) bleiben als zweite Fassung. */
+    const sb = mitBestand(bestand()), S = sb.S;
+    S.innerWidth = 1600; S.innerHeight = 1000;
+    S.mappeOeffnen('p-carport');
+    let h = inhalt(sb);
+    const links = x => x.slice(x.indexOf('class="blatt links'), x.indexOf('class="bund"'));
+    const rechts = x => x.slice(x.indexOf('class="blatt rechts"'));
+    pruefe(/class="blatt links zu"/.test(h) && /class="papier umschlag"/.test(rechts(h)) && /class="schild"/.test(h) && /class="laufzettel"/.test(h), 'zu: rechts der Umschlag mit Schild und Laufzettel, links frei');
+    pruefe(!/class="verweis"/.test(h) && !/class="ord"/.test(rechts(h)), 'keine Ordner-Kacheln auf dem Deckblatt');
+    pruefe(/class="k">Gerade dran<\/span><div class="v"><button type="button" class="lzlink" onclick="reiterWahl\('aufgaben'\)">Montagetermin bestätigen<\/button> <small>bis /.test(h), 'Laufzettel: die nächste offene Aufgabe mit Frist');
+    pruefe(/class="eck vor" onclick="buchSchritt\(1\)"/.test(rechts(h)) && !/class="eck zur/.test(h), 'zu: nur das Eselsohr zum Aufschlagen');
+    S.buchSchritt(1);
+    h = inhalt(sb);
+    pruefe(S.mp.reiter === 'aufgaben' && /class="deckel"/.test(links(h)) && /class="papier college"/.test(rechts(h)), 'aufgeschlagen: links der Innendeckel, rechts das erste Blatt (Aufgaben)');
+    S.buchSchritt(1);
+    h = inhalt(sb);
+    pruefe(S.mp.reiter === 'notizen' && /class="papier rueck"/.test(links(h)) && /Rückseite · zu „Aufgaben“/.test(links(h)) && /data-rueck="p-carport\|aufgaben"/.test(links(h)), 'weiter: links die Rückseite von Aufgaben, rechts Notizen');
+    S.reiterWahl('dokumente'); S.buchSchritt(1);
+    h = inhalt(sb);
+    pruefe(S.mp.reiter === S.BUCH_ENDE && /class="papier umschlag hinten"/.test(rechts(h)) && /Rückseite · zu „Dokumente“/.test(links(h)) && !/class="eck vor/.test(h), 'hinter dem letzten Blatt: Rückdeckel, links die Rückseite von Dokumente');
+    S.buchSchritt(1);
+    pruefe(S.mp.reiter === S.BUCH_ENDE, 'nicht über das Ende hinaus');
+    S.buchSchritt(-1);
+    pruefe(S.mp.reiter === 'dokumente', 'zurückblättern');
+    /* Rückseite speichern */
+    const altOffen = Object.keys(S.OFFEN).length;
+    pruefe(S.rueckSpeichern('p-carport|aufgaben', 'Fundament erst nach dem Frost') === true && S.mappeSatz('mp-p-carport').rueck.aufgaben === 'Fundament erst nach dem Frost' && S.OFFEN['mappen|mp-p-carport'], 'Rückseite in der Mappe gespeichert (rueck.aufgaben), für alle Geräte');
+    pruefe(S.rueckSpeichern('p-carport|aufgaben', 'Fundament erst nach dem Frost') === false, 'unverändert: nichts gemerkt');
+    S.reiterWahl('notizen');
+    pruefe(/>Fundament erst nach dem Frost<\/textarea>/.test(links(inhalt(sb))), 'die Rückseite zeigt den Text');
+    S.rueckSpeichern('mp-plan|lehrplan', 'Fach 1 läuft');
+    S.rueckSpeichern(S.LW_ID + '|gewohnheiten', 'Morgens zuerst');
+    pruefe(S.mappeSatz('mp-plan').rueck.lehrplan === 'Fach 1 läuft' && S.mappeSatz(S.LW_ID).rueck.gewohnheiten === 'Morgens zuerst', 'auch in Plan und Lebensweise');
+    S.rueckSpeichern('p-carport|aufgaben', '  ');
+    pruefe(!('aufgaben' in S.mappeSatz('mp-p-carport').rueck), 'leer: Eintrag entfernt');
+    /* Neuzeichnen behält das Getippte */
+    S.reiterWahl('notizen');
+    S.document.activeElement = { id: 'rueck-aufgaben', value: 'noch nicht gespeichert', selectionStart: 5, selectionEnd: 5, scrollTop: 0, getAttribute: k => k === 'data-rueck' ? 'p-carport|aufgaben' : null };
+    sb.el('rueck-aufgaben').value = '';
+    S.zeichne();
+    pruefe(sb.el('rueck-aufgaben').value === 'noch nicht gespeichert', 'Neuzeichnen beim Tippen: der Text bleibt stehen');
+    S.document.activeElement = undefined;
+    /* hochkant */
+    S.innerWidth = 820; S.innerHeight = 1180;
+    S.mappeOeffnen('p-carport');
+    h = inhalt(sb);
+    pruefe(/class="ordner buch"/.test(h) && /class="papier umschlag"/.test(h) && /onclick="buchDrehen\(\)">↻ Rückseite/.test(h), 'hochkant: ein Blatt mit „↻ Rückseite“');
+    S.buchDrehen();
+    h = inhalt(sb);
+    pruefe(S.mp.rs === true && /class="deckel innen"/.test(h) && /↻ Vorderseite/.test(h), 'umgedreht: die Rückseite des Deckblatts ist der Innendeckel');
+    S.buchSchritt(1);
+    pruefe(S.mp.reiter === 'aufgaben' && !S.mp.rs && /class="papier college"/.test(inhalt(sb)), 'weiterblättern zeigt die nächste Vorderseite');
+    S.buchDrehen();
+    pruefe(/Rückseite · zu „Aufgaben“/.test(inhalt(sb)), 'hochkant ist jede Rückseite erreichbar');
+    S.reiterWahl('dokumente');
+    pruefe(!/class="eck vor/.test(inhalt(sb)) && /class="eck zur/.test(inhalt(sb)), 'hochkant beim letzten Blatt: kein Eselsohr nach vorn');
+    S.mp.reiter = S.BUCH_ENDE; S.zeichne();
+    pruefe(S.mp.reiter === 'dokumente' && S.mp.rs === true, 'Ende aus dem Querformat wird hochkant zur Rückseite des letzten Blatts');
+    /* Aufgaben als Collegeblock */
+    S.innerWidth = 1600; S.innerHeight = 1000;
+    S.mappeOeffnen('p-carport', 'aufgaben');
+    h = inhalt(sb);
+    pruefe(/class="cz"><span class="crand"><\/span><button type="button" class="ckasten" onclick="aufgabeHaken\('a1'\)"/.test(h) && /<svg viewBox="0 0 23 23">/.test(h) && /class="cziel">bis /.test(h), 'Zeile mit Rand, gezeichnetem Kästchen und Frist');
+    S.aufgabeHaken('a1');
+    h = inhalt(sb);
+    pruefe(/class="cz erl"[^]*?Montagetermin bestätigen<i class="cstrich"><\/i>/.test(h) && h.indexOf('Montagetermin') < h.indexOf('id="cbNeu"'), 'abgehakt: durchgestrichen, bleibt an seinem Platz');
+    pruefe(/aufgWegraeumen\('p-carport'\)">Abgehaktes wegräumen/.test(h), '„Abgehaktes wegräumen“ erscheint');
+    S.aufgWegraeumen('p-carport');
+    h = inhalt(sb);
+    pruefe(h.indexOf('Montagetermin') > h.indexOf('Früher erledigt') && !/Abgehaktes wegräumen/.test(h) && JSON.parse(S.localStorage.getItem('mappen-pult')).aufgWeg.ids.indexOf('a1') >= 0, 'weggeräumt: unter „Früher erledigt“, gemerkt nur auf dem Gerät');
+    sb.el('cbNeu').value = '  Pflaster   bestellen ';
+    const na = S.cbNeu('p-carport');
+    pruefe(na && na.titel === 'Pflaster bestellen' && na.projektId === 'p-carport' && na.bereich === 'kb-haus' && na.status === 'offen' && na.planung === 'backlog' && S.OFFEN['aufgaben|' + na.id], 'freie Zeile + Enter: Aufgabe in dieser Mappe, mit Kategorie');
+    sb.el('cbNeu').value = '   ';
+    pruefe(S.cbNeu('p-carport') === null, 'leere Zeile legt nichts an');
+    S.mappeOeffnen('mp-plan', 'aufgaben');
+    sb.el('cbNeu').value = 'Review vorbereiten';
+    const pa = S.cbNeu('mp-plan');
+    pruefe(pa && pa.mappeId === 'mp-plan' && !pa.projektId && /Review vorbereiten/.test(inhalt(sb)), 'auch in Plan-Mappen (mappeId)');
+    pruefe(/\.ctx\{[^}]*Bradley Hand/.test(QUELLE) && /\.papier\.college\{[^}]*#e7a59a[^}]*repeating-linear-gradient/.test(QUELLE), 'Collegeblock: Handschrift, roter Rand, Linien');
+    /* Sonder-Mappen */
+    S.mappeOeffnen('mp-plan');
+    h = inhalt(sb);
+    pruefe(/reiterWahl\('deckblatt'\)[^]*reiterWahl\('lehrplan'\)[^]*reiterWahl\('aufgaben'\)/.test(h) && /class="papier umschlag"/.test(h), '12-Monats-Plan: Deckblatt zuerst, dann Lehrplan');
+    S.mappeOeffnen('mp-ziele');
+    pruefe(/reiterWahl\('ziele'\)/.test(inhalt(sb)) && /class="k">Als Nächstes</.test(inhalt(sb)), 'Ziele-Mappe: Umschlag mit „Als Nächstes“, eigenes Blatt „Ziele“');
+    S.reiterWahl('ziele');
+    pruefe(/78 kg bis Mitte 2027/.test(rechts(inhalt(sb))), 'Blatt Ziele listet die Ziele');
+    S.mappeOeffnen(S.LW_ID);
+    pruefe(S.mp.reiter === 'gewohnheiten' && /reiterWahl\('deckblatt'\)/.test(inhalt(sb)), 'Lebensweise öffnet bei den Gewohnheiten, das Deckblatt liegt davor');
+    S.reiterWahl('deckblatt');
+    pruefe(/class="lbl">Wohin</.test(inhalt(sb)) && /class="k">In Übung</.test(inhalt(sb)), 'Lebensweise-Deckblatt: Wohin und In Übung');
+    /* Wischen und Pfeiltasten */
+    S.mappeOeffnen('p-carport');
+    const ziel = drin => ({ closest: sel => (sel === '[data-buch]' ? {} : (drin ? {} : null)) });
+    S.buchWischStart({ touches: [{ clientX: 500, clientY: 300 }], target: ziel(false) });
+    S.buchWischEnde({ changedTouches: [{ clientX: 380, clientY: 310 }] });
+    pruefe(S.mp.reiter === 'aufgaben', 'nach links wischen blättert vor');
+    S.buchWischStart({ touches: [{ clientX: 500, clientY: 300 }], target: ziel(true) });
+    S.buchWischEnde({ changedTouches: [{ clientX: 380, clientY: 300 }] });
+    pruefe(S.mp.reiter === 'aufgaben', 'in einem Textfeld blättert Wischen nicht');
+    S.buchWischStart({ touches: [{ clientX: 500, clientY: 300 }], target: ziel(false) });
+    S.buchWischEnde({ changedTouches: [{ clientX: 420, clientY: 420 }] });
+    pruefe(S.mp.reiter === 'aufgaben', 'eher senkrecht (Scrollen): kein Umblättern');
+    pruefe(S.buchTaste({ key: 'ArrowLeft', target: { closest: () => null } }) === true && S.mp.reiter === 'deckblatt', 'Pfeiltaste links blättert zurück');
+    pruefe(S.buchTaste({ key: 'ArrowRight', target: { closest: () => ({}) } }) === false && S.mp.reiter === 'deckblatt', 'in Eingabefeldern bleiben die Pfeiltasten beim Text');
+    /* Neuzeichnen während des Umblätterns wartet */
+    S.buchLauf = true; S.buchNachher = false;
+    const vorher = sb.el('inhalt').innerHTML;
+    S.mp.reiter = 'notizen'; S.zeichne();
+    pruefe(sb.el('inhalt').innerHTML === vorher && S.buchNachher === true, 'während eine Seite umschlägt, wartet zeichne()');
+    S.buchLauf = false; S.buchNachher = false; S.zeichne();
+    pruefe(S.buchAnimOk() === false && /animate\(bahn/.test(SKRIPT) && /backface-visibility:hidden/.test(QUELLE), 'ohne Web Animations sofort umgeschlagen, sonst ein 3D-Überzug');
+    pruefe(!/function ordnerDoppel|function ordnerRahmen|function sonderBlattHtml|function seiteVerweisHtml|function dokVerweisHtml|function lehrplanBlattHtml/.test(SKRIPT), 'alte Rahmen und Kacheln entfernt — nur noch buchHtml');
+    pruefe(/<title>Mappen 0\.49\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.49\.0'/.test(SKRIPT), 'Fassung 0.49.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
