@@ -3960,7 +3960,69 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/schubladeAuf\('bibliothek'\)/.test(inhalt(sb)), 'unter Privat da');
     pruefe(/nextPageToken/.test(SKRIPT.slice(SKRIPT.indexOf('function rgLaden'), SKRIPT.indexOf('function rgListe'))) && /pageToken=/.test(SKRIPT), 'Drive-Listen seitenweise (mehr als 1000 Einträge)');
     S.innerWidth = 800; S.innerHeight = 1000;
-    pruefe(/<title>Mappen 0\.48\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.48\.0'/.test(SKRIPT), 'Fassung 0.48.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n78. Fotoalben mit Unterordnern: Bilder tiefer im Album zählen mit, Zwischenüberschriften (0.48.1)');
+  {
+    /* Fehlerart: Bilder, die in Unterordnern eines Albums liegen, fehlen (Album leer oder ohne Titelbild);
+       die Zahl am Album zählt nur die oberste Ebene; Unterordner erscheinen ohne Überschrift oder in falscher
+       Reihenfolge; „weitere zeigen“ hört am ersten Abschnitt auf; zu tiefe Ordner werden endlos nachgeladen;
+       das Album der losen Bilder zieht die anderen Alben mit hinein; ein Ordner mit Ladefehler wird bei
+       jedem Zeichnen erneut abgefragt. */
+    const sb = mitBestand(bestand()), S = sb.S;
+    S.innerWidth = 1600; S.innerHeight = 1000;
+    const ord = (id, n, z) => ({ id, name: n, mimeType: 'application/vnd.google-apps.folder', modifiedTime: z || '2026-11-01T10:00:00Z' });
+    const bild = (id, n) => ({ id, name: n || id + '.jpg', mimeType: 'image/jpeg', hasThumbnail: true, thumbnailLink: 'https://lh3.example/' + id + '=s220' });
+    S.sync.rechte = S.DRIVE_META; S.sync.token = 't'; S.sync.ablauf = Date.now() + 3600000;
+    S.rgOrdnerWahl('bilder', 'ORD_B', 'unsere Bilder alle Samsung');
+    S.rg.cache['ORD_B'] = [ord('al-kr', 'Kreta 2025', '2025-09-01T10:00:00Z'), ord('al-ur', 'Urlaub', '2026-08-01T10:00:00Z'), bild('lose1')];
+    /* Kreta: nur Unterordner, Bilder erst eine Ebene tiefer */
+    S.rg.cache['al-kr'] = [ord('kr-t2', 'Tag 2'), ord('kr-t1', 'Tag 1')];
+    S.rg.cache['kr-t1'] = [bild('k1'), bild('k2')];
+    S.rg.cache['kr-t2'] = [bild('k3'), ord('kr-t2-a', 'Abend')];
+    S.rg.cache['kr-t2-a'] = [bild('k4'), ord('kr-t2-a-x', 'Ebene 3')];
+    S.rg.cache['kr-t2-a-x'] = [bild('k5'), ord('kr-zu-tief', 'Ebene 4')];
+    S.rg.cache['kr-zu-tief'] = [bild('k6')];
+    /* Urlaub: Bilder direkt und in Unterordnern, insgesamt 75 */
+    S.rg.cache['al-ur'] = [bild('u0')].concat([ord('ur-b', 'Berge'), ord('ur-a', 'Am See')]);
+    S.rg.cache['ur-a'] = Array.from({ length: 40 }, (x, i) => bild('ua' + i));
+    S.rg.cache['ur-b'] = Array.from({ length: 34 }, (x, i) => bild('ub' + i));
+    S.zeichne();
+    let h = inhalt(sb);
+    pruefe(/Kreta 2025<\/b><small>5 Bilder · Sep 2025/.test(h), 'Album zählt Bilder aus Unterordnern mit (bis drei Ebenen tief, Ebene 4 nicht)');
+    pruefe(S.ablage.bilder['k1'] !== undefined && S.ablage.bilder['k2'] === undefined && S.ablage.bilder['k3'] === undefined, 'Titelbild aus einem Unterordner, wenn das Album selbst keine Bilder hat (erstes Bild aus „Tag 1“)');
+    pruefe(/Urlaub<\/b><small>75 Bilder/.test(h), 'Bilder direkt im Album und in Unterordnern zusammen');
+    pruefe(/unsere Bilder alle Samsung<\/b><small>1 Bild</.test(h), 'Album der losen Bilder nimmt die anderen Alben nicht mit');
+    const geladen = [];
+    const altL = S.rgLaden; S.rgLaden = function (id) { geladen.push(id); return Promise.resolve(false); };
+    S.rgAlbumAuf('al-kr');
+    h = inhalt(sb);
+    const tit = [...h.matchAll(/class="rgteil">([^<]*)/g)].map(x => x[1].trim());
+    pruefe(tit.join('|') === 'Tag 1|Tag 2|Tag 2 › Abend|Tag 2 › Abend › Ebene 3', 'Zwischenüberschriften je Unterordner, A–Z, mit Pfad');
+    pruefe(!/rgOeffnen\('k6'\)/.test(h) && geladen.indexOf('kr-zu-tief') < 0, 'Ordner unter der dritten Ebene werden weder gezeigt noch geladen');
+    S.rgAlbumAuf('al-ur');
+    h = inhalt(sb);
+    pruefe(/rgOeffnen\('u0'\)[^]*class="rgteil">Am See[^]*class="rgteil">Berge/.test(h) && h.indexOf('class="rgteil"') > h.indexOf("rgOeffnen('u0')"), 'Bilder direkt im Album zuerst, ohne Überschrift');
+    pruefe((h.match(/rgOeffnen\('u[ab]?\d+'\)/g) || []).length === 60 && /Weitere 15 von 15 zeigen/.test(h) && /class="rgteil">Berge <small>· 34/.test(h), '60 Bilder über die Abschnitte hinweg, Überschrift mit Zahl');
+    S.rgMehr();
+    pruefe((inhalt(sb).match(/rgOeffnen\('u[ab]?\d+'\)/g) || []).length === 75, 'nach „weitere“ alle 75');
+    /* noch nicht geladener Unterordner: Album zeigt, was da ist, und lädt nach */
+    S.rg.cache['al-ur'].push(ord('ur-neu', 'Neu'));
+    geladen.length = 0;
+    h = inhalt((S.zeichne(), sb));
+    pruefe(geladen.indexOf('ur-neu') >= 0 && /Weitere Unterordner werden geladen/.test(h), 'fehlender Unterordner wird nachgeladen, Hinweis im Album');
+    /* Ladefehler: nicht bei jedem Zeichnen neu */
+    S.rg.fehler['ur-neu'] = 'Fehler'; geladen.length = 0;
+    S.zeichne(); S.zeichne();
+    h = inhalt(sb);
+    pruefe(geladen.indexOf('ur-neu') < 0 && !/Weitere Unterordner werden geladen/.test(h), 'Ordner mit Ladefehler wird nicht endlos neu abgefragt');
+    S.rgNeuLaden();
+    pruefe(geladen.length > 0, '↻ lädt danach wieder');
+    S.rgLaden = altL;
+    pruefe(/var RG_TIEFE = 3;/.test(SKRIPT) && !/function rgBilderVon/.test(SKRIPT), 'Tiefe als Konstante, alte Einebenen-Funktion entfernt');
+    S.innerWidth = 800; S.innerHeight = 1000;
+    pruefe(/<title>Mappen 0\.48\.1<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.48\.1'/.test(SKRIPT), 'Fassung 0.48.1 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');

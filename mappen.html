@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.48.0</title>
+<title>Mappen 0.48.1</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -875,6 +875,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 .rgfoto img{width:100%;height:100%;object-fit:cover}
 .rgalbum b{display:block;font:600 14px Georgia,serif;margin-top:7px}.rgalbum small{color:var(--leise);font-size:12px}
 .rgpfad{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:13px;color:var(--leise)}.rgpfad span{flex:1}.rgpfad b{color:var(--tinte)}
+.rgteil{margin:14px 2px 6px;font-size:13px;font-weight:600;color:var(--tinte)}.rgteil small{font-weight:400;color:var(--leise)}
 .rgraster{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px}
 .rgraster button{height:100px;border:0;padding:0;border-radius:2px;background:#e9e4da;overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .rgraster img{width:100%;height:100%;object-fit:cover}
@@ -930,7 +931,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.48.0';
+var APP_VERSION = '0.48.1';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -7304,10 +7305,13 @@ function gwLoeschen(id) {
    Bibliothek: je PDF ein Buchrücken; PDFs direkt im Ordner stehen auf einem Brett mit dessen Namen,
    jeder Unterordner bekommt ein eigenes Brett. Bilder: je Unterordner ein Fotoalbum (Titelbild = erstes Bild),
    Bilder direkt im Ordner bilden ein Album mit dessen Namen. Nur unter „Privat“.
+   0.48.1: Ein Album umfasst auch die Bilder in seinen Unterordnern (bis RG_TIEFE Ebenen tief) —
+   aufgeschlagen je Unterordner ein Abschnitt mit dessen Namen als Zwischenüberschrift.
    ============================================================ */
 var RG_ID = 'mp-regale';
 var RG_MAX = 3000;              /* höchstens so viele Einträge je Ordner */
 var RG_SEITE = 60;              /* Bilder je Schritt im aufgeschlagenen Album */
+var RG_TIEFE = 3;               /* so viele Ebenen unter dem Album werden mitgelesen */
 var RG_ORDNER = 'application/vnd.google-apps.folder';
 var RG_ART = { bibliothek: { name: 'Bibliothek', farbe: '#7a3b2e', vorschlag: 'Kindle' }, bilder: { name: 'Bilder', farbe: '#3c6e8f', vorschlag: 'unsere Bilder alle Samsung' } };
 var RG_BUCHFARBEN = ['#2f4858', '#7a3b2e', '#3c5a3a', '#5b4a73', '#8a6a2c', '#2b2b2b', '#6a2f45', '#40606a'];
@@ -7355,7 +7359,7 @@ function rgLaden(id) {
     return false;
   });
 }
-function rgListe(id) { if (!rg.cache[id]) { rgLaden(id); return null; } return rg.cache[id]; }
+function rgListe(id) { if (!rg.cache[id]) { if (!rg.fehler[id]) { rgLaden(id); } return null; } return rg.cache[id]; }
 function rgNeuLaden() { rg.cache = {}; rg.fehler = {}; zeichne(); }
 function rgDatei(id) {
   var f = null;
@@ -7436,39 +7440,66 @@ function rgAlben() {
   rgQuellen('bilder').forEach(function (q) {
     var inhalt = rgListe(q.id);
     if (!inhalt) { l.push({ id: q.id, name: q.name, quelle: q.name, laedt: true }); return; }
-    if (inhalt.some(rgIstBild)) { l.push({ id: q.id, name: q.name || 'Bilder', quelle: q.name, zeit: '' }); }
+    if (inhalt.some(rgIstBild)) { l.push({ id: q.id, name: q.name || 'Bilder', quelle: q.name, zeit: '', lose: true }); }
     inhalt.filter(rgIstOrdner).forEach(function (o) { l.push({ id: o.id, name: o.name, quelle: q.name, zeit: String(o.modifiedTime || '') }); });
   });
   return l.sort(function (a, b) { return (b.zeit || '').localeCompare(a.zeit || '') || rgSortName(a, b); });
 }
-function rgBilderVon(id) { var l = rgListe(id); return l ? l.filter(rgIstBild) : null; }
+/* Die Bilder eines Albums in Abschnitten: zuerst die direkt im Album, dann je Unterordner (A–Z, bis RG_TIEFE
+   Ebenen tief). lose = nur der Ordner selbst (seine Unterordner sind eigene Alben). Ordner mit Ladefehler zählen als fertig. */
+function rgAbschnitte(id, lose) {
+  var teile = [], fertig = true, zahl = 0;
+  var gehe = function (oid, pfad, tiefe) {
+    if (rg.fehler[oid] && tiefe > 0) { return; }
+    var l = rgListe(oid);
+    if (!l) { fertig = false; return; }
+    var b = l.filter(rgIstBild);
+    if (b.length) { teile.push({ id: oid, name: pfad, bilder: b }); zahl += b.length; }
+    if (lose || tiefe >= RG_TIEFE) { return; }
+    l.filter(rgIstOrdner).sort(rgSortName).forEach(function (o) { gehe(o.id, pfad ? pfad + ' › ' + o.name : String(o.name || 'Ordner'), tiefe + 1); });
+  };
+  gehe(id, '', 0);
+  return { teile: teile, fertig: fertig, zahl: zahl };
+}
 function rgMonat(zeit) { var d = String(zeit || '').slice(0, 10); return istDatum(d) ? MONATE[ausIso(d).getMonth()].slice(0, 3) + ' ' + d.slice(0, 4) : ''; }
 function rgAlbumHtml(a) {
   if (a.laedt) { return '<div class="rgalbum"><div class="rgfoto"></div><b>' + esc(a.name || 'Ordner') + '</b><small>lädt …</small></div>'; }
-  var b = rgBilderVon(a.id), erstes = b && b.length ? b[0] : null;
+  var ab = rgAbschnitte(a.id, a.lose), erstes = ab.teile.length ? ab.teile[0].bilder[0] : null;
+  var zahl = ab.zahl || ab.fertig ? ab.zahl + (ab.zahl === 1 ? ' Bild' : ' Bilder') + (ab.fertig ? '' : ' …') : 'lädt …';
   return '<button type="button" class="rgalbum" onclick="rgAlbumAuf(\'' + esc(a.id) + '\')"><div class="rgfoto">' + (erstes ? bildHtml(erstes, dateiArt(erstes)) : '') + '</div>'
-    + '<b>' + esc(a.name) + '</b><small>' + (b ? b.length + (b.length === 1 ? ' Bild' : ' Bilder') : 'lädt …') + (a.zeit ? ' · ' + esc(rgMonat(a.zeit)) : '') + '</small></button>';
+    + '<b>' + esc(a.name) + '</b><small>' + zahl + (a.zeit ? ' · ' + esc(rgMonat(a.zeit)) : '') + '</small></button>';
 }
 function rgAlbumAuf(id) {
   var a = rgAlben().filter(function (x) { return x.id === id; })[0];
-  rg.album = a ? { id: a.id, name: a.name, quelle: a.quelle } : null;
+  rg.album = a ? { id: a.id, name: a.name, quelle: a.quelle, lose: !!a.lose } : null;
   rg.zeigen = RG_SEITE;
   zeichne();
 }
 function rgAlbumZu() { rg.album = null; zeichne(); }
 function rgMehr() { rg.zeigen += RG_SEITE; zeichne(); }
 function rgAlbumInnenHtml() {
-  var a = rg.album, b = rgBilderVon(a.id);
+  var a = rg.album, ab = rgAbschnitte(a.id, a.lose), alle = [];
+  ab.teile.forEach(function (t) { alle = alle.concat(t.bilder); });
   var h = '<div class="rgpfad"><button type="button" class="knopf" onclick="rgAlbumZu()">‹ Alben</button><span>' + esc(a.quelle || 'Bilder') + ' › <b>' + esc(a.name) + '</b></span>'
     + '<button type="button" class="knopf" onclick="linkOeffnen(\'https://drive.google.com/drive/folders/' + esc(a.id) + '\')">In Drive öffnen</button></div>';
-  if (!b) { return h + (rgVorHtml(a.id) || '<p class="lleer">lädt …</p>'); }
-  if (!b.length) { return h + '<p class="lleer">In diesem Album liegen keine Bilder.</p>'; }
-  var ohneRecht = !hatLeseRecht() && b.some(function (f) { return f.hasThumbnail && !f.thumbnailLink; });
+  if (!alle.length && !ab.fertig) { return h + (rgVorHtml(a.id) || '<p class="lleer">lädt …</p>'); }
+  if (!alle.length) { return h + '<p class="lleer">In diesem Album liegen keine Bilder.</p>'; }
+  var ohneRecht = !hatLeseRecht() && alle.some(function (f) { return f.hasThumbnail && !f.thumbnailLink; });
+  /* Abschnitte bis zur Zahl rg.zeigen — „weitere zeigen“ geht über die Abschnitte hinweg */
+  var rest = rg.zeigen, raster = '';
+  ab.teile.forEach(function (t) {
+    if (rest <= 0) { return; }
+    var teil = t.bilder.slice(0, rest);
+    rest -= teil.length;
+    raster += (t.name ? '<h4 class="rgteil">' + esc(t.name) + ' <small>· ' + t.bilder.length + '</small></h4>' : '')
+      + '<div class="rgraster">' + teil.map(function (f) {
+        return '<button type="button" onclick="rgOeffnen(\'' + esc(f.id) + '\')" title="' + esc(f.name) + '">' + bildHtml(f, dateiArt(f)) + '</button>';
+      }).join('') + '</div>';
+  });
   return h + (ohneRecht ? '<p class="lleer">Google gibt die Vorschaubilder nur mit Leserecht heraus — ändern kann die App damit nichts. <button type="button" class="knopf" onclick="anmelden(true, true)">Vorschaubilder erlauben …</button></p>' : '')
-    + '<div class="rgraster">' + b.slice(0, rg.zeigen).map(function (f) {
-      return '<button type="button" onclick="rgOeffnen(\'' + esc(f.id) + '\')" title="' + esc(f.name) + '">' + bildHtml(f, dateiArt(f)) + '</button>';
-    }).join('') + '</div>'
-    + (b.length > rg.zeigen ? '<p class="lfuss"><button type="button" class="knopf" onclick="rgMehr()">Weitere ' + Math.min(RG_SEITE, b.length - rg.zeigen) + ' von ' + (b.length - rg.zeigen) + ' zeigen</button></p>' : '');
+    + raster
+    + (alle.length > rg.zeigen ? '<p class="lfuss"><button type="button" class="knopf" onclick="rgMehr()">Weitere ' + Math.min(RG_SEITE, alle.length - rg.zeigen) + ' von ' + (alle.length - rg.zeigen) + ' zeigen</button></p>' : '')
+    + (ab.fertig ? '' : '<p class="lleer">Weitere Unterordner werden geladen …</p>');
 }
 
 /* ---------- Die Laden ---------- */
