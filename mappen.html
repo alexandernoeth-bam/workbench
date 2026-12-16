@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.48.1</title>
+<title>Mappen 0.51.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -879,6 +879,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 .rgraster{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px}
 .rgraster button{height:100px;border:0;padding:0;border-radius:2px;background:#e9e4da;overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .rgraster img{width:100%;height:100%;object-fit:cover}
+.tazeile{margin:2px 0 10px;font:15px Georgia,serif}.tazeile small{font:12px "Segoe UI",sans-serif;color:var(--leise)}
 </style>
 </head>
 <body>
@@ -931,7 +932,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.48.1';
+var APP_VERSION = '0.51.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -1793,13 +1794,13 @@ function leisteHtml() {
       + (istQuer() && !tischEng() ? katAuswahlHtml() : '');
   }
   h += '<span class="luecke"></span>';
-  if (mp.sicht === 'regal' && hochkantPult()) {
+  if (mp.sicht === 'regal' && hochkantPult() && !EINGEBETTET) {
     h += '<span class="hseiten">' + [['tag', 'Tag'], ['mappen', 'Mappen']].map(function (x) {
       return '<button type="button"' + (hochSeite() === x[0] ? ' class="an"' : '') + (x[0] === 'tag' ? ' data-ablage="heute"' : '') + ' onclick="hochSeiteSetzen(\'' + x[0] + '\')">' + x[1] + '</button>';
     }).join('') + '</span><span class="luecke"></span>';
   }
   if (mp.sicht === 'regal') { h += '<button type="button" class="knopfL claude" onclick="importFenster()">⇩ Von Claude</button><button type="button" class="knopfL" onclick="mappeNeuFenster()">+ Mappe</button>'; }
-  if (vollbildMoeglich()) { h += '<button type="button" class="vollbild" onclick="vollbildUm()">' + (document.fullscreenElement ? 'Vollbild beenden' : '⛶ Vollbild') + '</button>'; }
+  if (vollbildMoeglich() && !EINGEBETTET) { h += '<button type="button" class="vollbild" onclick="vollbildUm()">' + (document.fullscreenElement ? 'Vollbild beenden' : '⛶ Vollbild') + '</button>'; }
   h += '<button type="button" id="standKnopf" class="stand" onclick="standTippen()"></button>';
   return h;
 }
@@ -2267,7 +2268,7 @@ function tischStil(m) {
 function hochkantPult() { return !istQuer() && Number(window.innerWidth || 0) >= 700; }
 /* 0.21.0: zwei Seiten — „Tag“ (Heute, To-Do) und „Mappen“ (Strahl, Akten, Register, Ablage, Notizen).
    Welche offen ist, merkt sich das Gerät (mappen-pult.hochSeite). */
-function hochSeite() { return pultLesen().hochSeite === 'mappen' ? 'mappen' : 'tag'; }
+function hochSeite() { return (EINGEBETTET || pultLesen().hochSeite === 'mappen') ? 'mappen' : 'tag'; }
 function hochSeiteSetzen(s) { var v = pultLesen(); v.hochSeite = s === 'mappen' ? 'mappen' : 'tag'; pultSchreiben(v); zeichne(); }
 function hochHtml(blaetter) {
   var W = Number(window.innerWidth || 820), H = Number(window.innerHeight || 1180);
@@ -5015,6 +5016,7 @@ function mappeOeffnen(id, reiter) {
   mp.reiter = reiter || 'deckblatt';
   mp.nz = null;
   zeichne();
+  if (EINGEBETTET && mp.id) { taMelden({ typ: 'geoeffnet', mappe: { id: mp.id, name: taMappeName(mp.id) } }); }
   if (typeof window.scrollTo === 'function') { try { window.scrollTo(0, 0); } catch (e) { /* egal */ } }
 }
 function reiterWahl(r) { if (r === 'notizen') { mp.nz = null; } mp.reiter = r; zeichne(); }
@@ -5936,7 +5938,7 @@ function deckblattHtml(p) {
   h += '<div class="lbl">Zielzustand</div>'
     + (String(m.zielzustand || '').trim() ? '<div class="ziel">' + esc(m.zielzustand) + '</div>' : '<div class="ziel leer">Noch nicht beschrieben — „Bearbeiten …“</div>');
   h += '<div class="lbl">Verlauf</div>' + zeitstrahlHtml(p, 'projekte');
-  h += '<div class="lbl">Gehört zu</div>' + gehoertZuHtml(m);
+  h += '<div class="lbl">Gehört zu</div>' + gehoertZuHtml(m) + taVerweisHtml(m);
   h += '<div class="lbl">Notizen</div>' + seiteVerweisHtml(p, m);
   h += '<div class="lbl">Dokumente</div>' + dokVerweisHtml(m);
   h += '<div class="knopfreihe">';
@@ -6400,7 +6402,7 @@ function planHtml(id) {
   var drin = liste('projekte').filter(function (p) { var x = mappeVon(p); return x && planVon(x) === id && !istArchiviert(p); });
   var h = '<div class="kopf2"><h2>' + esc(m.name) + '</h2><span class="stempel">LÄUFT</span></div><div class="meta">' + esc(m.jahr || '') + ' · Reviews als Meilensteine</div>'
     + '<div class="lbl">Zielzustand</div>' + (String(m.zielzustand || '').trim() ? '<div class="ziel">' + esc(m.zielzustand) + '</div>' : '<div class="ziel leer">Noch nicht beschrieben — „Bearbeiten …“</div>')
-    + '<div class="lbl">Meilensteine</div>' + zeitstrahlHtml(m, 'mappen')
+    + '<div class="lbl">Meilensteine</div>' + zeitstrahlHtml(m, 'mappen') + taVerweisHtml(m)
     + (lpIstPlan(id) ? '<div class="lbl">Lehrplan</div>' + lpDeckblattHtml(id) : '')
     + notizenHtml(m, id)
     + '<div class="lbl">Notizen</div>' + nzDeckblattHtml(id)
@@ -6426,7 +6428,7 @@ function zieleHtml(id) {
   if (mp.reiter !== 'deckblatt') { return sonderBlattHtml(id); }
   var z = zieleVonMappe(id).sort(function (a, b) { return String(a.zieltermin || '9999') < String(b.zieltermin || '9999') ? -1 : 1; });
   var h = '<div class="kopf2"><h2>' + esc(m.name) + '</h2></div><div class="meta">' + z.length + (z.length === 1 ? ' Ziel' : ' Ziele') + ' · dieselben wie in CLIE</div>'
-    + (String(m.zielzustand || '').trim() ? '<div class="ziel">' + esc(m.zielzustand) + '</div>' : '')
+    + (String(m.zielzustand || '').trim() ? '<div class="ziel">' + esc(m.zielzustand) + '</div>' : '') + taVerweisHtml(m)
     + notizenHtml(m, id)
     + '<div class="lbl">Notizen</div>' + nzDeckblattHtml(id)
     + '<div class="lbl">Ziele</div>'
@@ -7689,6 +7691,7 @@ function mappeNeuOk() {
     merken('mappen', dm);
     fensterZu();
     mappeOeffnen(dm.id);
+    if (TA_NEU) { var ta1 = TA_NEU; TA_NEU = null; taVerknuepft(dm.id, ta1); }
     melde('Dokumentenordner angelegt.');
     return;
   }
@@ -7706,6 +7709,7 @@ function mappeNeuOk() {
   }
   fensterZu();
   mappeOeffnen(p.id);
+  if (TA_NEU) { var ta2 = TA_NEU; TA_NEU = null; taVerknuepft(p.id, ta2); }
   melde('Mappe angelegt.');
 }
 
@@ -9034,6 +9038,122 @@ function zurueckInsRegal(pid) {
 /* ============================================================
    Start
    ============================================================ */
+/* ============================================================
+   In TimeAssist eingebettet (0.51.0)
+   Am iPad läuft Mappen als Register „Mappen“ und „Akten“ in TimeAssist (gleiche Adresse, im iframe).
+   TimeAssist ist führend: es schickt Aufträge (Mappe öffnen, Akten zeigen, Mappe wählen, Mappe anlegen,
+   Verknüpfung lösen) per URL (?eingebettet=1&auftrag=…) und per postMessage. Mappen meldet zurück, welche
+   Mappe offen ist und welche mit einem Plan oder Ziel verknüpft wurde. Auf der Mappe steht der Rückverweis
+   timeassist: { art: 'plan'|'ziel', id, name } — er reist mit der workbench.json, auch zum PC.
+   ============================================================ */
+var EINGEBETTET = (function () {
+  try { return window.parent !== window && /[?&]eingebettet=1(&|$)/.test(String((window.location && window.location.search) || '')); } catch (e) { return false; }
+}());
+var TA_NEU = null;      /* „+ Mappe anlegen“ aus TimeAssist wartet auf die neue Mappe */
+function taZiel() { var o = window.location && window.location.origin; return (o && o !== 'null') ? o : '*'; }
+function taMelden(n) {
+  if (!EINGEBETTET || !window.parent || typeof window.parent.postMessage !== 'function') { return false; }
+  try { n.quelle = 'mappen'; window.parent.postMessage(n, taZiel()); return true; } catch (e) { return false; }
+}
+function taAuftragLesen() {
+  var m = String((window.location && window.location.search) || '').match(/[?&]auftrag=([^&]*)/);
+  if (!m) { return null; }
+  try { return JSON.parse(decodeURIComponent(m[1])); } catch (e) { return null; }
+}
+function taNachricht(e) {
+  if (!EINGEBETTET || !e || e.source !== window.parent || !e.data || e.data.quelle !== 'timeassist') { return; }
+  taAuftrag(e.data.auftrag);
+}
+function taSatzLesen(mid) {
+  if (istDokId(mid)) { return mappeSatz(mid); }
+  if (istSonderId(mid)) { return mappeSatz(mid) || sonderMappe(mid); }
+  var p = finde('projekte', mid);
+  return p ? mappeLesen(p) : null;
+}
+function taSatzZumAendern(mid) {
+  if (istDokId(mid)) { return mappeSatz(mid); }
+  if (istSonderId(mid)) { return sonderMappeZumAendern(mid); }
+  var p = finde('projekte', mid);
+  return p ? mappeZumAendern(p) : null;
+}
+function taMappeName(mid) {
+  if (istDokId(mid)) { var d = mappeSatz(mid); return d ? String(d.name || '') : ''; }
+  if (istSonderId(mid)) { return mid === LW_ID ? (lwMappe().name || 'Lebensweise') : String((sonderMappe(mid) || {}).name || ''); }
+  var p = finde('projekte', mid);
+  return p ? String(p.name || '') : '';
+}
+function taMappeDa(mid) { return !!(mid && (istDokId(mid) ? mappeSatz(mid) : (istSonderId(mid) ? (mid === PLAN_ID || mid === ZIELE_ID || mid === LW_ID || mappeSatz(mid)) : finde('projekte', mid)))); }
+/* Rückverweis auf der Mappe — nur schreiben, wenn er sich ändert */
+function taVermerken(mid, ta) {
+  var alt = taSatzLesen(mid);
+  if (!alt) { return false; }
+  var neu = ta && (ta.art === 'plan' || ta.art === 'ziel') && ta.id ? { art: ta.art, id: String(ta.id).slice(0, 60), name: String(ta.name || '').slice(0, 200) } : null;
+  if (JSON.stringify(alt.timeassist || null) === JSON.stringify(neu)) { return false; }
+  var m = taSatzZumAendern(mid);
+  if (!m) { return false; }
+  if (neu) { m.timeassist = neu; } else { delete m.timeassist; }
+  merken('mappen', m);
+  return true;
+}
+function taVerweisHtml(m) {
+  var t = m && m.timeassist;
+  if (!t || !t.id) { return ''; }
+  return '<div class="lbl">In TimeAssist</div><p class="tazeile">' + (t.art === 'ziel' ? 'Ziel' : 'Plan') + ' „' + esc(t.name || '') + '“'
+    + (EINGEBETTET ? '' : ' <small>· am iPad im Register „Mappen“</small>') + '</p>';
+}
+function taAkten() {
+  if (hochkantPult()) { var v = pultLesen(); v.hochSeite = 'mappen'; pultSchreiben(v); }
+  zumRegal();
+}
+function taAuftrag(a) {
+  if (!a || typeof a !== 'object') { return; }
+  if (mp.fenster) { fensterZu(); }
+  if (a.art === 'mappe' && a.id && taMappeDa(a.id)) {
+    if (a.ta) { taVermerken(a.id, a.ta); }
+    mappeOeffnen(a.id);
+    return;
+  }
+  if (a.art === 'loesen' && a.id) { taVermerken(a.id, null); return; }
+  if (a.art === 'waehlen') { TA_NEU = null; taAkten(); taWahlFenster(a.ta || null); return; }
+  if (a.art === 'neu') {
+    TA_NEU = a.ta || { art: '', id: '', name: '' };
+    taAkten();
+    mappeNeuFenster();
+    var f = document.getElementById('fName');
+    if (f && a.name) { f.value = String(a.name).slice(0, 200); }
+    return;
+  }
+  if (a.art === 'mappe') { melde('Die verknüpfte Mappe gibt es hier nicht mehr — bitte in TimeAssist neu zuordnen.', 'warn'); }
+  taAkten();
+}
+/* „Mappe zuordnen …“: alle Mappen, unabhängig vom Filter Privat/Beruf */
+function taWahlListe() {
+  var l = liste('projekte').filter(function (p) { return p && p.id && !istArchiviert(p); }).map(function (p) { return { id: p.id, name: p.name, art: bereichName(projektBereich(p)) || 'Projektmappe' }; });
+  l = l.concat([PLAN_ID, ZIELE_ID, LW_ID].concat(liste('mappen').filter(function (m) { return m && istWeitereSonder(m.id); }).map(function (m) { return m.id; }))
+    .filter(taMappeDa).map(function (id) { return { id: id, name: taMappeName(id), art: id === LW_ID ? 'Lebensweise' : (String((sonderMappe(id) || {}).art || '') === 'ziele' ? 'Ziele' : 'Plan') }; }));
+  l = l.concat(dokOrdnerAlle().map(function (m) { return { id: m.id, name: m.name, art: 'Dokumentenordner' }; }));
+  return l.sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); });
+}
+function taWahlFenster(ta) {
+  mp.taWahl = ta;
+  fensterAuf('<h3>Mappe zuordnen</h3>' + (ta && ta.name ? '<p class="hinweis">für ' + (ta.art === 'ziel' ? 'das Ziel' : 'den Plan') + ' „' + esc(ta.name) + '“ in TimeAssist</p>' : '')
+    + '<div class="wahlliste">' + taWahlListe().map(function (x) {
+      return '<button type="button" onclick="taGewaehlt(\'' + esc(x.id) + '\')"><span>' + esc(x.name) + '</span><span>' + esc(x.art) + '</span></button>';
+    }).join('') + '</div><div class="knopfreihe"><button type="button" class="knopf" onclick="fensterZu()">Abbrechen</button></div>');
+}
+function taVerknuepft(mid, ta) {
+  if (taVermerken(mid, ta)) { zeichne(); }
+  taMelden({ typ: 'verknuepft', mappe: { id: mid, name: taMappeName(mid) }, ta: ta });
+}
+function taGewaehlt(mid) {
+  var ta = mp.taWahl;
+  mp.taWahl = null;
+  fensterZu();
+  if (!taMappeDa(mid)) { return; }
+  mappeOeffnen(mid);
+  taVerknuepft(mid, ta);
+}
+
 function start() {
   if (document.addEventListener) { document.addEventListener('pointerdown', wischStart, true); document.addEventListener('pointerup', wischEnde, true); }
   lokalLaden();
@@ -9041,6 +9161,13 @@ function start() {
   mp.filter = filterGemerkt();
   tokenAusSitzung();
   zeichne();
+  /* 0.51.0: in TimeAssist eingebettet — Aufträge annehmen, den ersten aus der Adresse */
+  window.addEventListener('message', taNachricht);
+  if (EINGEBETTET) {
+    if (document.body && document.body.classList) { document.body.classList.add('eingebettet'); }
+    var auftrag = taAuftragLesen();
+    if (auftrag) { taAuftrag(auftrag); }
+  }
   if (tokenGueltig()) { abgleichen(); }
   if (hatKalRecht()) { termineHolen(tdTag()); }
   window.setInterval(taktHolen, HOLEN_TAKT);

@@ -4022,7 +4022,74 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.rgLaden = altL;
     pruefe(/var RG_TIEFE = 3;/.test(SKRIPT) && !/function rgBilderVon/.test(SKRIPT), 'Tiefe als Konstante, alte Einebenen-Funktion entfernt');
     S.innerWidth = 800; S.innerHeight = 1000;
-    pruefe(/<title>Mappen 0\.48\.1<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.48\.1'/.test(SKRIPT), 'Fassung 0.48.1 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n79. In TimeAssist eingebettet: Aufträge, Rückmeldungen, Rückverweis (0.51.0)');
+  {
+    /* Fehlerart: Mappen nimmt Aufträge von fremden Fenstern an oder schickt seine Meldungen an jeden; eine
+       neu angelegte oder gewählte Mappe wird nicht an TimeAssist gemeldet und bleibt unverknüpft; der
+       Rückverweis wird bei jedem Öffnen neu geschrieben (unnötiger Abgleich) oder überschreibt andere Felder;
+       ein verwaister Verweis öffnet eine leere Mappe; eingebettet erscheinen Vollbild oder die Seite „Tag“;
+       außerhalb von TimeAssist verhält sich Mappen anders als bisher. */
+    const sb = mitBestand(bestand()), S = sb.S;
+    const gesendet = [];
+    const eltern = { postMessage: (n, ziel) => gesendet.push({ n: JSON.parse(JSON.stringify(n)), ziel }) };
+    pruefe(S.EINGEBETTET === false && !S.taMelden({ typ: 'x' }), 'allein geöffnet: nicht eingebettet, keine Meldungen');
+    S.innerWidth = 820; S.innerHeight = 1180; S.zeichne();
+    pruefe(/hochSeiteSetzen\('tag'\)/.test(sb.el('leiste').innerHTML), 'allein: Seite „Tag“ wie bisher');
+    /* eingebettet */
+    S.EINGEBETTET = true; S.window.parent = eltern; S.window.location.origin = 'https://alexandernoeth-bam.github.io';
+    S.zumRegal();
+    pruefe(!/hochSeiteSetzen\('tag'\)/.test(sb.el('leiste').innerHTML) && S.hochSeite() === 'mappen' && !/Vollbild/.test(sb.el('leiste').innerHTML) && /0\.51\.0/.test(sb.el('leiste').innerHTML), 'eingebettet: nur die Akten, kein Vollbild — die Fassung bleibt sichtbar');
+    /* fremde Absender werden ignoriert */
+    S.taNachricht({ source: {}, data: { quelle: 'timeassist', auftrag: { art: 'mappe', id: 'p-pv' } } });
+    pruefe(S.mp.sicht === 'regal', 'Auftrag von einem fremden Fenster: ignoriert');
+    S.taNachricht({ source: eltern, data: { quelle: 'andere', auftrag: { art: 'mappe', id: 'p-pv' } } });
+    pruefe(S.mp.sicht === 'regal', 'Nachricht ohne Absender „timeassist“: ignoriert');
+    /* Mappe öffnen mit Verknüpfung */
+    const vorher = JSON.stringify(S.finde('projekte', 'p-pv'));
+    S.taNachricht({ source: eltern, data: { quelle: 'timeassist', auftrag: { art: 'mappe', id: 'p-pv', ta: { art: 'plan', id: 'p2', name: 'Rechenzentrum migrieren' } } } });
+    const m = S.mappeSatz('mp-p-pv');
+    pruefe(S.mp.sicht === 'ordner' && S.mp.id === 'p-pv' && m.timeassist.art === 'plan' && m.timeassist.id === 'p2' && m.timeassist.name === 'Rechenzentrum migrieren' && S.OFFEN['mappen|mp-p-pv'], 'Auftrag „mappe“: öffnet sie und vermerkt den Plan auf der Mappe');
+    pruefe(JSON.stringify(S.finde('projekte', 'p-pv')) === vorher, 'das Projekt selbst bleibt unverändert');
+    const g = gesendet.filter(x => x.n.typ === 'geoeffnet').pop();
+    pruefe(g && g.n.quelle === 'mappen' && g.n.mappe.id === 'p-pv' && g.n.mappe.name === 'PV, Speicher, Wallbox' && g.ziel === 'https://alexandernoeth-bam.github.io', 'meldet die geöffnete Mappe — nur an die eigene Adresse');
+    pruefe(/class="lbl">In TimeAssist<\/div><p class="tazeile">Plan „Rechenzentrum migrieren“<\/p>/.test(inhalt(sb)), 'Deckblatt: „In TimeAssist · Plan …“');
+    delete S.OFFEN['mappen|mp-p-pv'];
+    S.taAuftrag({ art: 'mappe', id: 'p-pv', ta: { art: 'plan', id: 'p2', name: 'Rechenzentrum migrieren' } });
+    pruefe(!S.OFFEN['mappen|mp-p-pv'], 'derselbe Verweis noch einmal: nichts wird geschrieben');
+    /* verwaist */
+    S.taAuftrag({ art: 'mappe', id: 'p-gibtsnicht' });
+    pruefe(S.mp.sicht === 'regal' && S.mp.id === '', 'verwaister Verweis: Akten statt leerer Mappe');
+    /* wählen */
+    gesendet.length = 0;
+    S.taAuftrag({ art: 'waehlen', ta: { art: 'ziel', id: 'z1', name: 'Gesund durchs Jahr' } });
+    let f = fenster(sb);
+    pruefe(/Mappe zuordnen/.test(f) && /für das Ziel „Gesund durchs Jahr“/.test(f) && /taGewaehlt\('p-carport'\)/.test(f) && /taGewaehlt\('mp-plan'\)/.test(f), 'Auftrag „waehlen“: Auswahl aus allen Mappen, auch Plan und Ziele');
+    S.taGewaehlt('p-carport');
+    const v = gesendet.filter(x => x.n.typ === 'verknuepft').pop();
+    pruefe(v && v.n.mappe.id === 'p-carport' && v.n.ta.id === 'z1' && S.mappeSatz('mp-p-carport').timeassist.art === 'ziel' && S.mp.id === 'p-carport', 'gewählt: Mappe offen, Verknüpfung gemeldet und vermerkt');
+    pruefe(/In TimeAssist<\/div><p class="tazeile">Ziel „Gesund durchs Jahr“/.test(inhalt(sb)), 'der Rückverweis steht sofort auf dem Deckblatt');
+    /* neu anlegen */
+    gesendet.length = 0;
+    S.taAuftrag({ art: 'neu', name: 'Ablage neu ordnen', ta: { art: 'plan', id: 'p4', name: 'Ablage neu ordnen' } });
+    pruefe(/Neu ins Regal/.test(fenster(sb)) && sb.el('fName').value === 'Ablage neu ordnen', 'Auftrag „neu“: Dialog mit dem Namen des Plans');
+    S.mappeNeuOk();
+    const nv = gesendet.filter(x => x.n.typ === 'verknuepft').pop();
+    const np = S.liste('projekte').filter(p => p.name === 'Ablage neu ordnen')[0];
+    pruefe(np && nv && nv.n.mappe.id === np.id && S.mappeSatz('mp-' + np.id).timeassist.id === 'p4' && S.TA_NEU === null, 'angelegt: gemeldet, vermerkt, Warten beendet');
+    /* lösen */
+    S.taAuftrag({ art: 'loesen', id: 'p-carport' });
+    pruefe(!('timeassist' in S.mappeSatz('mp-p-carport')), 'Auftrag „loesen“: Rückverweis entfernt');
+    /* Sonder-Mappe */
+    S.taAuftrag({ art: 'mappe', id: 'mp-plan', ta: { art: 'ziel', id: 'z2', name: 'Jahresziele' } });
+    pruefe(S.mappeSatz('mp-plan').timeassist.name === 'Jahresziele' && /In TimeAssist/.test(inhalt(sb)), 'auch der 12-Monats-Plan trägt den Rückverweis');
+    S.EINGEBETTET = false; S.window.parent = undefined;
+    S.mappeOeffnen('p-pv');
+    pruefe(/am iPad im Register „Mappen“/.test(inhalt(sb)), 'am PC: der Verweis sagt, wo die Mappe am iPad steckt');
+    pruefe(/window\.addEventListener\('message', taNachricht\)/.test(SKRIPT) && /e\.source !== window\.parent/.test(SKRIPT), 'Nachrichten nur vom eigenen Elternfenster');
+    pruefe(/<title>Mappen 0\.51\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.51\.0'/.test(SKRIPT), 'Fassung 0.51.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
