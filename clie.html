@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.157.0</title>
+<title>CLIE 0.158.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -123,14 +123,6 @@ button:focus-visible{outline:2px dotted var(--px);outline-offset:1px}
 .tl-trest{flex:1 1 auto;min-width:0}
 .tl-tname{display:block;font-weight:600;letter-spacing:.04em}
 .tl-tsatz{display:block;font-size:17px;color:var(--px-mitte);overflow-wrap:anywhere}
-/* ---------- Deadlines (seit 0.144.0 als Follow-up, seit 0.147.0 Deadlines) ---------- */
-.fu-zeile{display:flex;align-items:flex-start;gap:8px;border-bottom:2px dotted var(--px-zart);padding:4px 0}
-.fu-tx{flex:1 1 auto;min-width:0;text-align:left;background:none;border:0;padding:3px 0;line-height:1.25;overflow-wrap:anywhere;white-space:normal}
-.fu-zeile .dt{flex:0 0 auto;white-space:nowrap;padding-top:4px;font-size:16px;min-width:52px;text-align:right}
-.fu-zeile .dt.ue{font-weight:700}
-.fu-zeile.erl .fu-tx{color:var(--px-zart);text-decoration:line-through}
-.fu-bz{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-align:left;background:none;border:0;padding:0 0 3px;color:var(--px-mitte);font-size:15.5px;line-height:1.25;overflow-wrap:anywhere;white-space:normal}
-.fu-bz.zu{text-decoration:line-through}
 /* Today (seit 0.149.0): alles im Abschnitt Tag im gleichen Stil, Kästchen vorne */
 .td-leer{visibility:hidden}
 /* Impact (seit 0.155.0) */
@@ -214,10 +206,6 @@ html.schema-wb .tz-z.tz-ber{background:rgba(25,82,90,.10)}
 .td-dp{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dotted var(--px-zart)}
 .td-dp span{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
 .td-dp .knopf{flex:0 0 auto}
-/* „bis TT.MM.“ unter Aufgabe und Denkpunkt (seit 0.147.0) — überschritten fett */
-.fu-bis{display:inline-block;align-self:flex-start;font-size:15.5px;line-height:1.2;border:1px solid var(--px);border-radius:3px;padding:0 4px;margin-top:3px}
-.fu-bis.ue{font-weight:700;border-width:2px}
-.tl-tx .fu-bis{display:table}
 .fenster .zeitpaar .knopf{flex:0 0 auto}
 /* Notiz unter dem Aufgabentitel (seit 0.144.0) */
 .aufg.palm .tx .pm-notiz{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;color:var(--px-mitte);font-size:15.5px;line-height:1.25;margin-top:2px}
@@ -1392,7 +1380,7 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.157.0';
+var APP_VERSION = '0.158.0';
 var DATEINAME   = 'workbench.json';
 var IDB_NAME    = 'clie-speicher';
 var IDB_STORE   = 'handles';
@@ -3710,20 +3698,18 @@ var CL_APPS = [
   /* Seit 0.149.0: Today — der Arbeitstag ohne Uhrzeit-Termine (Hülle today.html); ersetzt die Think List im Raster,
      seit 0.149.1 das erste Feld */
   { id: 'today', name: 'Today', stufe: '',
-    was: 'Der Tag zum Arbeiten: oben ganztägige Termine, Deadlines und Routinen, darunter „Daran arbeite ich heute …“ mit allem, was auf diesen Tag geplant ist.' },
+    was: 'Der Tag zum Arbeiten: oben ganztägige Termine und Routinen, darunter „Daran arbeite ich heute …“ mit allem, was auf diesen Tag geplant ist.' },
   /* Seit 0.155.0: Impact — Logbuch und Veränderungstagebuch, mit PIN (Hülle impact.html); steht im Raster an der Stelle von Roots */
   { id: 'impact', name: 'Impact', stufe: '',
     was: 'Logbuch und Veränderungstagebuch: was ich getan und bewirkt habe, je Lebensbereich. Mit PIN.' },
   { id: 'kalender', name: 'Date Book', stufe: '',    was: 'Der Tag mit Uhrzeiten: Termine aus dem Google-Kalender und für heute eingeplante Aufgaben, darunter „Vorgenommen“ und die Routinen zum Abhaken. Dazu Woche und Monat.' },
   /* Seit 0.61 eine App „To Do“; seit 0.71 nur noch Alle, Sammler und Listen */
   { id: 'aufgaben', name: 'To Do List', stufe: '',    was: 'Alle offenen Aufgaben aus Listen und dem Sammler, dazu Eingeplantes aus Memo Pad.' },
-  /* Seit 0.147.0: Deadlines (bis 0.146.0 Follow-up) — zugesagte oder von außen festgelegte Termine (Hülle deadlines.html) */
-  { id: 'deadlines', name: 'Deadlines', stufe: '',
-    was: 'Zugesagte oder von außen festgelegte Termine, einzeln oder an einer Aufgabe oder einem Denkpunkt. Drei Tage vorher in der Agenda.' },
+  /* 0.147.0–0.157.0: App Deadlines — seit 0.158.0 entfernt, Deadlines wurden „Geplant am“ */
   /* Seit 0.143.0: Weekly Perspective — der Wochenblick, über die Think List und #weekly */
   { id: 'weekly', name: 'Weekly', stufe: '', was: 'Einmal pro Woche: CONTROL, REVIEW, IMPROVE, CHANGE — und die offenen Denkpunkte aufräumen.', raster: false },
   /* Seit 0.142.0: die Agenda als eigene App (Hülle agenda.html) — öffnet Date Book in A, heute */
-  { id: 'agenda', name: 'Agenda', stufe: '', was: 'Die Agenda von heute: Termine, Aufgaben und Deadlines.', raster: false },
+  { id: 'agenda', name: 'Agenda', stufe: '', was: 'Die Agenda von heute: Termine und Aufgaben.', raster: false },
   /* Seit 0.149.0 nicht mehr zu öffnen — Denkpunkte werden Aufgaben (To Do, „Denkpunkte…“); #thinklist führt nach Today */
   { id: 'thinklist', name: 'Think List', stufe: '', was: 'Ausgebaut seit 0.149.0 — Denkpunkte werden Aufgaben.', raster: false },
   { id: 'checklisten', name: 'To Do List', stufe: '', was: '', raster: false },
@@ -3789,10 +3775,6 @@ var CL_BILD = {
   today: '<circle cx="32" cy="30" r="10" fill="#C9D3B7"/>'
     + '<path d="M32 10v6M32 44v6M12 30h6M46 30h6M18 16l4 4M46 16l-4 4M18 44l4-4M46 44l-4-4" stroke="#C9D3B7" stroke-width="4" stroke-linecap="round"/>'
     + '<path d="M20 55h24" stroke="#C9D3B7" stroke-width="4.5" stroke-linecap="round"/>',
-  /* Deadlines (seit 0.147.0): eine Sanduhr */
-  deadlines: '<path d="M17 10h30M17 54h30" stroke="#C9D3B7" stroke-width="4.5" stroke-linecap="round"/>'
-    + '<path d="M21 12c0 12 9 14 9 20s-9 8-9 20M43 12c0 12-9 14-9 20s9 8 9 20" fill="none" stroke="#C9D3B7" stroke-width="3.5" stroke-linecap="round"/>'
-    + '<path d="M24 51h16l-8-9zM26 18h12l-6 7z" fill="#C9D3B7"/>',
   /* Weekly (seit 0.143.0): vier Blickrichtungen um einen Punkt */
   weekly: '<circle cx="32" cy="32" r="5" fill="#C9D3B7"/>'
     + '<path d="M32 10l5 9H27zM32 54l-5-9h10zM10 32l9-5v10zM54 32l-9 5V27z" fill="#C9D3B7"/>',
@@ -4878,7 +4860,6 @@ function inhaltZeichnen() {
   else if (cl.app === 'today') { el.innerHTML = tdHtml(); }
   else if (cl.app === 'impact') { el.innerHTML = imHtml(); }
   else if (cl.app === 'weekly') { el.innerHTML = wkHtml(); }
-  else if (cl.app === 'deadlines') { el.innerHTML = fuHtml(); }
   else if (cl.app === 'sos') { el.innerHTML = sosHtml(); }
   else if (cl.app === 'sammlungen') { el.innerHTML = sammlungenHtml(); }
   else if (cl.app === 'kategorien') { el.innerHTML = kategorienHtml(); }
@@ -5133,8 +5114,6 @@ function aufklappZeichnen() {
   if (olAufklapp(el)) { return; }
   /* Seit 0.154.0: neues Vorhaben */
   if (vhAufklapp(el)) { return; }
-  /* Seit 0.144.0: Fenster einer Deadline (bis 0.146.0 Follow-up) */
-  if (fuAufklapp(el)) { return; }
   /* Seit 0.124.0: der Weg zurück nach einer Wiederherstellung */
   if (clVomServerAufklapp(el)) { return; }
   /* Seit 0.120.0: die Textgröße */
@@ -5319,7 +5298,6 @@ function fussZeichnen() {
         : (cl.app === 'today') ? tdFussHtml()
         : (cl.app === 'impact') ? imFussHtml()
         : (cl.app === 'weekly') ? wkFussHtml()
-        : (cl.app === 'deadlines') ? fuFussHtml()
         : (cl.app === 'sammlungen') ? sammlungenFussHtml()
         : (cl.app === 'kategorien') ? kategorienFussHtml()
         : (cl.app === 'suchen') ? suchenFussHtml()
@@ -5386,7 +5364,6 @@ function oeffne(id) {
   if (id === 'today' && cl.app !== 'today') { cl.kal.datum = ''; cl.td.termine = false; }
   /* Das Weekly beginnt von außen immer bei CONTROL (seit 0.143.0) */
   if (id === 'weekly' && cl.app !== 'weekly') { cl.wk = wkFrisch(); }
-  if (id === 'deadlines' && cl.app !== 'deadlines') { cl.fu.sicht = 'offen'; }
   /* Fokus ist kein Blatt, sondern der Dialog (seit 0.98.1) */
   if (id === 'fokus') { fkStartenAuf(); return; }
   /* Ordner sind keine eigene Seite: ein Fenster mit ihren Apps (seit 0.35) */
@@ -5475,7 +5452,6 @@ function aufklappZu() {
   cl.auf.anzF = null;
   cl.sa.fenster = null;
   cl.tl.fenster = null;
-  cl.fu.fenster = null;
   zeichne();
 }
 
@@ -5982,8 +5958,6 @@ function agendaHtml(tag) {
   var ag = pmAgenda(is, cl.kal.erlZeigen);
   zahl += ag.zahl;
   todo = ag.html + todo;
-  /* Seit 0.147.0: Deadlines vor dem To Do — überschrittene (heute) und alles in den nächsten drei Tagen */
-  h += fuAgendaHtml(is);
   h += '<div class="gruppe ag-gr"><span>To Do</span><small>' + zahl + '</small></div>' + (todo || '<p class="leise">Nichts vorgenommen.</p>');
   /* Erledigtes zeigen/verbergen — bis 0.139.0 stand der Knopf in der Tagesansicht T */
   erlWeg += ag.weg;
@@ -25793,8 +25767,20 @@ function clNachpflegen(grund) {
   clKategorienUmstellen();   /* Beruf → Kategorie Arbeit (0.67) */
   try { pmNachpflegen(); } catch (e) { clFehlerZeigen(e, 'pmNachpflegen'); }   /* Palm-Modell: was die Workbench alt anlegt (0.80) */
   try { gwNachziehen(); } catch (e) { clFehlerZeigen(e, 'gwNachziehen'); }   /* Gewohnheiten: Wenn-dann zu Titel und Beschreibung (0.108.1) */
+  try { fuJetztUmwandeln(); } catch (e) { clFehlerZeigen(e, 'fuUmwandeln'); }   /* Deadlines werden „Geplant am“ (0.158.0) */
   ckWecken();
   return grund;
+}
+
+/* Deadlines umwandeln und, wenn etwas umgewandelt wurde, sichern und Bescheid sagen (0.158.0) */
+function fuJetztUmwandeln() {
+  var vorher = fuAlle().length;
+  if (!vorher) { return 0; }
+  var n = fuUmwandeln();
+  spaeterSichern();
+  melde(vorher + (vorher === 1 ? ' Deadline' : ' Deadlines') + ' umgewandelt' + (n ? ': ' + n + (n === 1 ? ' Aufgabe' : ' Aufgaben') + ' jetzt mit „Geplant am“.' : ' — nichts mehr offen.'), 'gut');
+  zeichne();
+  return n;
 }
 
 function spaeterSichern(aufraeumen) {
@@ -25831,7 +25817,7 @@ function abgleichStill() {
     if (b && (b.neu || b.ersetzt || b.entfernt)) { melde('Abgeglichen: ' + berichtText(b), 'gut'); }
     /* Jetzt steht der Serverstand — erst hier darf aufgeräumt werden (0.124.0) */
     if (!clNachgepflegt) { clNachpflegen('nach dem ersten Abgleich'); }
-    else if (b && (b.neu || b.ersetzt || b.entfernt)) { pmNachpflegen(); }
+    else if (b && (b.neu || b.ersetzt || b.entfernt)) { pmNachpflegen(); fuJetztUmwandeln(); }
     abgleichLaeuft = false;
     zeichne();
   }).catch(function (f) {
@@ -26368,8 +26354,8 @@ function start() {
   /* Seit 0.118.0 öffnet jeder Anker seine App: #aufgaben, #kalender, #memo, #routinen …
      — so landen die Verknüpfungen vom Startbildschirm direkt dort. */
   var clAnker = String((window.location && window.location.hash) || '').replace(/^#/, '').toLowerCase();
-  /* Seit 0.147.0: eine noch installierte Hülle followup.html öffnet Deadlines */
-  if (clAnker === 'followup') { clAnker = 'deadlines'; }
+  /* Seit 0.158.0: eine noch installierte Hülle deadlines.html (bzw. followup.html) öffnet Today */
+  if (clAnker === 'followup' || clAnker === 'deadlines') { clAnker = 'today'; }
   /* Seit 0.149.0: eine noch installierte Hülle thinklist.html öffnet Today */
   if (clAnker === 'thinklist') { clAnker = 'today'; }
   /* Seit 0.140.0 ohne Dock: ohne Anker startet CLIE auf Home */
@@ -27645,11 +27631,11 @@ function pmZeileHtml(a, opt) {
   var datum = '';
   if (o.mitDatum !== false && show.datum && d) {
     /* Seit 0.147.0 ist das Datum „geplant am“: Verpasstes rutscht still auf heute, ohne Hervorhebung.
-       Hervorgehoben wird nur noch die Deadline („bis …“). Routinen behalten ihre Markierung. */
+       Routinen behalten ihre Markierung. (Deadlines „bis …“ gibt es seit 0.158.0 nicht mehr.) */
     var still = !a.wiederholung && !erl && d < isoDatum();
     datum = '<span class="dt' + (d < isoDatum() && !erl && a.wiederholung ? ' ue' : '') + '">' + esc(pmDatumText(still ? isoDatum() : d)) + '</span>';
   }
-  var bis = erl ? '' : fuBisHtml('aufgabe', a.id);
+  var bis = '';
   /* Seit 0.154.0 auf Wunsch (Today): das Vorhaben klein unter dem Titel */
   var vhn = o.mitVh ? vhVonAufgabe(a) : null;
   if (vhn) { bis = '<span class="pm-vh">' + esc(vhn.titel) + '</span>' + bis; }
@@ -27991,7 +27977,7 @@ function pmShowOk() {
 function pmNeu(datum, zeit) {
   var d = pmIstDatum(datum) ? datum : ((cl.app === 'aufgaben' && cl.pm.tab === 'datum' && cl.pm.datum !== 'ueber') ? isoDatum() : '');
   cl.pm.fenster = { modus: 'neu', id: '', titel: '', bereich: clNeuBereich(), privat: false, datum: d,
-                    zeit: pmIstZeit(zeit) ? zeit : '', notiz: '', kontext: clNeuKontext(), deadline: '', vorhaben: '' };
+                    zeit: pmIstZeit(zeit) ? zeit : '', notiz: '', kontext: clNeuKontext(), vorhaben: '' };
   cl.aufklapp = 'pmaufgabe';
   aufklappNeu();
   var t = document.getElementById('pmTitel');
@@ -28004,7 +27990,7 @@ function pmDetails(id) {
   cl.pm.wahl = a.wiederholung ? cl.pm.wahl : id;
   cl.pm.fenster = { modus: 'details', id: a.id, titel: a.titel || '', bereich: clKategorieVon(a), privat: !!a.privat,
                     datum: a.wiederholung ? '' : pmDatum(a), zeit: a.uhrzeit || '', notiz: a.beschreibung || '',
-                    deadline: fuDeadlineDatum('aufgabe', a.id), vorhaben: vhWert(a) };
+                    vorhaben: vhWert(a) };
   cl.aufklapp = 'pmaufgabe';
   aufklappNeu();
 }
@@ -28017,7 +28003,6 @@ function pmFensterLesen() {
   var d = wert('pmDatum'); if (d !== null) { f.datum = d; }
   var z = wert('pmZeit'); if (z !== null) { f.zeit = z; }
   var n = wert('pmNotiz'); if (n !== null) { f.notiz = n; }
-  var dl = wert('pmDeadline'); if (dl !== null) { f.deadline = dl; }
   var vw = wert('pmVh'); if (vw !== null) { f.vorhaben = vw; }
   katPrivatLesen('pm', f);
   return f;
@@ -28062,7 +28047,7 @@ function pmFensterHtml() {
       + '<button type="button" class="knopf" onclick="pmRoutineDiesmal()">Auslassen / Verlegen…</button></div>'
       + '<label for="pmZeit">Erinnerung (Uhrzeit):</label><input id="pmZeit" class="eingabe zeitfeld" type="time" value="' + esc(f.zeit) + '">';
   } else {
-    /* Seit 0.147.0 „Geplant am“ — der feste Termin ist die Deadline darunter */
+    /* Seit 0.147.0 „Geplant am“ — seit 0.158.0 das einzige Datum einer Aufgabe */
     x += '<label>Geplant am — wann du dich darum kümmerst:</label><div class="wahlreihe">'
       + chip('kein', 'Kein Datum', !f.datum) + chip('heute', 'Heute', f.datum === h) + chip('morgen', 'Morgen', f.datum === tagePlus(h, 1)) + '</div>'
       + '<div class="zeitpaar"><input id="pmDatum" class="eingabe" type="date" value="' + esc(f.datum) + '" aria-label="Datum">'
@@ -28070,8 +28055,6 @@ function pmFensterHtml() {
       + '<label>Wiederholung:</label><div class="pm-zeile"><span>keine</span><button type="button" class="knopf" onclick="pmWiederholung()">Einrichten…</button></div>';
   }
   x += '<label for="pmNotiz">Notiz:</label><textarea id="pmNotiz" class="eingabe" rows="3">' + esc(f.notiz) + '</textarea>';
-  /* Seit 0.147.0: genau eine Deadline — nicht bei Routinen */
-  if (!(a && a.wiederholung)) { x += fuFeldHtml('pm', f.deadline); }
   /* Seit 0.115.0: eine Seite in OneNote — seit 0.148.0 auch als eingefügter Link */
   if (a) {
     var kn = tlLinkOk(a.onenote) ? null : pmOnKnoten(a);
@@ -28100,7 +28083,6 @@ function pmUebernehmen() {
   if (!titel) { melde('Bitte einen Titel eingeben.', 'warn'); return null; }
   if (f.datum && !pmIstDatum(f.datum)) { melde('Das Datum ist ungültig.', 'warn'); return null; }
   if (f.zeit && !pmIstZeit(f.zeit)) { melde('Die Uhrzeit ist ungültig.', 'warn'); return null; }
-  if (f.deadline && !pmIstDatum(f.deadline)) { melde('Die Deadline ist ungültig.', 'warn'); return null; }
   var a = f.id ? pmAufgabeFinden(f.id) : null;
   if (!a) {
     a = pmNeueAufgabe({ titel: titel, bereich: f.bereich, privat: f.privat, datum: f.datum, zeit: f.zeit, notiz: f.notiz,
@@ -28116,7 +28098,6 @@ function pmUebernehmen() {
     /* Seit 0.149.0: aus „Einfügen … Mehr…“ kommt der OneNote-Link mit */
     if (tlLinkOk(f.onenote)) { a.onenote = String(f.onenote).trim(); }
     vhSetzen(a, f.vorhaben);
-    fuDeadlineSchreiben('aufgabe', a, f.deadline);
     return a;
   }
   a.titel = titel.slice(0, 300);
@@ -28128,7 +28109,6 @@ function pmUebernehmen() {
     a.uhrzeit = f.datum ? (f.zeit || '') : '';
   }
   a.geaendert = jetzt();
-  if (!a.wiederholung) { fuDeadlineSchreiben('aufgabe', a, f.deadline); }
   vhSetzen(a, f.vorhaben);
   return a;
 }
@@ -29620,7 +29600,7 @@ function tlZeileHtml(d) {
   var link = tlLinkOk(d.link);
   var h = '<div class="tl-zeile' + (tlIstHeute(d) ? ' heute' : '') + '">'
     + '<button type="button" class="tl-tx" onclick="tlOeffnen(\'' + id + '\')">' + esc(d.titel || '(ohne Text)')
-    + (tlOffen(d) ? fuBisHtml('denkpunkt', d.id) : '') + '</button>'
+    + '</button>'
     + (link ? '<span class="tl-on" aria-label="mit OneNote-Seite">ON</span>' : '');
   if (tlOffen(d)) {
     h += '<button type="button" class="tl-heute' + (tlIstHeute(d) ? ' an' : '') + '" onclick="tlHeuteUm(\'' + id + '\')">Heute</button>';
@@ -29669,7 +29649,7 @@ function tlSichtUm() {
 /* ---------- Neu und Bearbeiten ---------- */
 
 function tlNeu() {
-  cl.tl.fenster = { id: '', titel: '', bereich: clNeuBereich(), link: '', deadline: '' };
+  cl.tl.fenster = { id: '', titel: '', bereich: clNeuBereich(), link: '' };
   cl.aufklapp = 'tlfenster';
   aufklappNeu();
   var t = document.getElementById('tlTitel');
@@ -29679,7 +29659,7 @@ function tlNeu() {
 function tlBearbeiten(id) {
   var d = tlFinden(id);
   if (!d) { return; }
-  cl.tl.fenster = { id: d.id, titel: d.titel || '', bereich: clKategorieVon(d), link: d.link || '', deadline: fuDeadlineDatum('denkpunkt', d.id) };
+  cl.tl.fenster = { id: d.id, titel: d.titel || '', bereich: clKategorieVon(d), link: d.link || '' };
   cl.aufklapp = 'tlfenster';
   aufklappNeu();
 }
@@ -29691,8 +29671,6 @@ function tlFensterLesen() {
   if (t && typeof t.value === 'string') { f.titel = t.value; }
   var l = document.getElementById('tlLink');
   if (l && typeof l.value === 'string') { f.link = onLinkAusText(l.value); }
-  var dl = document.getElementById('tlDeadline');
-  if (dl && typeof dl.value === 'string') { f.deadline = dl.value; }
   katPrivatLesen('tl', f);
   return f;
 }
@@ -29707,8 +29685,6 @@ function tlFensterHtml() {
     + '<label for="tlLink">OneNote-Link:</label><input id="tlLink" class="eingabe" type="text" inputmode="url" spellcheck="false" autocomplete="off" oninput="onLinkFeld(this)" value="' + esc(f.link) + '" placeholder="onenote:… oder https://…">'
     + '<div class="pm-zeile"><span class="leise">Link zur Seite aus OneNote kopieren und hier einfügen</span>'
     + '<button type="button" class="knopf" onclick="tlLinkAusFenster()">Öffnen</button></div>';
-  /* Seit 0.147.0: genau eine Deadline, wie bei der Aufgabe */
-  x += fuFeldHtml('tl', f.deadline);
   if (d && !tlOffen(d)) { x += '<p class="leise">Beendet' + (d.beendetAm ? ' am ' + esc(clKurzDatum(d.beendetAm)) : '') + '.</p>'; }
   x += '<div class="knoepfe"><button type="button" class="knopf voll" onclick="tlSpeichern()">OK</button>'
     + '<button type="button" class="knopf" onclick="tlAbbrechen()">Abbrechen</button>';
@@ -29732,12 +29708,7 @@ function tlUebernehmen() {
   var f = tlFensterLesen();
   if (!f) { return null; }
   var d = f.id ? tlFinden(f.id) : null;
-  if (f.deadline && !pmIstDatum(f.deadline)) { melde('Die Deadline ist ungültig.', 'warn'); return null; }
-  if (!d) {
-    d = tlAnlegen(f.titel, f.bereich, f.link);
-    if (d) { fuDeadlineSchreiben('denkpunkt', d, f.deadline); }
-    return d;
-  }
+  if (!d) { return tlAnlegen(f.titel, f.bereich, f.link); }
   var titel = String(f.titel || '').trim();
   if (!titel) { melde('Bitte den Denkpunkt formulieren.', 'warn'); return null; }
   var link = String(f.link || '').trim();
@@ -29746,7 +29717,6 @@ function tlUebernehmen() {
   d.link = link;
   katPrivatSchreiben(d, { bereich: f.bereich || '' });
   d.geaendert = jetzt();
-  fuDeadlineSchreiben('denkpunkt', d, f.deadline);
   return d;
 }
 
@@ -29833,16 +29803,16 @@ function tlAufklapp(el) {
 
    Der Tag zum Arbeiten — die Agenda ohne Uhrzeit-Termine, mit ◀ ▶ zu
    blättern (derselbe Tag wie im Date Book, cl.kal.datum).
-   Oben der Tag (seit 0.149.1 ohne Überschrift): ganztägige Termine,
-   Deadlines (überschritten und drei Tage voraus) und die Routinen — alles
+   Oben der Tag (seit 0.149.1 ohne Überschrift): ganztägige Termine
+   und die Routinen (Deadlines bis 0.157.0) — alles
    im gleichen Stil, das Kästchen vorne. Darunter „Daran arbeite ich
    heute…“ (bis 0.149.0 „Worklist“): die Aufgaben, die auf diesen Tag
    geplant sind (heute auch Liegengebliebenes). Kein Stern, kein Typ,
    keine Zähler. Erledigtes bleibt sichtbar, bis man es verbirgt.
    „+ Einfügen“ legt aus der Zwischenablage eine Aufgabe an — Titel und
-   OneNote-Link getrennt. „Neu“ fragt: Aufgabe, Termin oder Deadline.
-   Seit 0.150.0: Datumszeile als Kalenderblatt, Balken „Erinnerungen /
-   Deadlines …“, Symbole statt Kästchen bei Ganztägigem und Deadlines,
+   OneNote-Link getrennt. „Neu“ fragt: Aufgabe oder Termin.
+   Seit 0.150.0: Datumszeile als Kalenderblatt, Balken „Erinnerungen …“
+   (bis 0.157.0 „Erinnerungen / Deadlines …“), Symbole statt Kästchen bei Ganztägigem,
    Erledigtes mit rotem Haken statt durchgestrichen.
    Die Think List ist ausgebaut: Denkpunkte werden in To Do einzeln zu
    Aufgaben (vonDenkpunkt); die Denkpunkte selbst bleiben unverändert.
@@ -29858,14 +29828,9 @@ var TD_WOCHENTAGE = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 
 var TD_SYM_UHR = '<svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7.3" fill="none" stroke="currentColor" stroke-width="1.7"/>'
   + '<path d="M9 4.5V9l3 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
 
-/* Kleine Symbole an der Stelle des Kästchens (seit 0.150.0; Deadline seit 0.151.0 eine Zielscheibe mit Pfeil — einfarbig, kein Emoji) */
+/* Kleine Symbole an der Stelle des Kästchens (seit 0.150.0; das der Deadline entfiel mit 0.158.0) */
 var TD_SYM_KALENDER = '<svg class="td-sym" viewBox="0 0 20 20" aria-label="ganztägig"><rect x="2" y="3.5" width="16" height="14.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/>'
   + '<path d="M2 8h16M6.5 1.5v4M13.5 1.5v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
-var TD_SYM_DEADLINE = '<svg class="td-sym" viewBox="0 0 20 20" aria-label="Deadline">'
-  + '<circle cx="9" cy="11" r="7.6" fill="none" stroke="currentColor" stroke-width="1.6"/>'
-  + '<circle cx="9" cy="11" r="4.3" fill="none" stroke="currentColor" stroke-width="1.6"/>'
-  + '<circle cx="9" cy="11" r="1.6" fill="currentColor"/>'
-  + '<path d="M9 11L17.5 2.5M14 2.5h3.5V6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 /* Die Datumszeile als Kalenderblatt: Tageszahl groß, Wochentag, Monat; Pfeile rechts,
    „Heute“ springt zurück, wenn ein anderer Tag zu sehen ist. */
@@ -29904,17 +29869,15 @@ function tdHtml() {
   };
   var show = { datum: false, prio: false, kat: false };
   var alle = pmAmTag(is);
-  /* Tag: ganztägig, Deadlines, Routinen */
-  var dl = fuAm(is);
+  /* Tag: ganztägig und Routinen */
   var rout = alle.filter(function (a) { return a.wiederholung; }).filter(sichtbar).sort(nachZeit);
   var tag = t.ganztags.map(function (x) {
     return '<div class="aufg palm td-z ausf">' + TD_SYM_KALENDER
       + '<button type="button" class="tx lang" onclick="' + clGanzAufruf(is, x) + '"><span class="tt">' + esc(x.titel) + '</span></button></div>';
   }).join('')
-    + dl.map(tdDeadlineHtml).join('')
     + rout.map(function (a) { return pmZeileHtml(a, { show: show, tag: is, zeit: true, mitDatum: false, mitVh: true }); }).join('');
   /* Seit 0.150.0 wieder mit Balken — ohne Zähler */
-  h += '<div class="pm-bal td-bal">Erinnerungen / Deadlines …</div>'
+  h += '<div class="pm-bal td-bal">Erinnerungen …</div>'
     + '<div class="td-tag">' + (tag || '<p class="leise">Nichts für diesen Tag.</p>') + '</div>';
   /* Seit 0.152.0: die Uhrzeit-Termine — nur auf Wunsch (Uhr oben rechts), zwischen Erinnerungen und Arbeit */
   if (cl.td.termine && t.zeit.length) {
@@ -29936,18 +29899,6 @@ function tdErlUm() {
   zeichne();
 }
 
-/* Eine Deadline in Today und in der Agenda: Sanduhr statt Kästchen — abgehakt
-   wird die Arbeit, nicht die Deadline (seit 0.150.0); „bis TT.MM.“ rechts */
-function tdDeadlineHtml(x, ohneVh) {
-  var id = esc(x.id);
-  /* lange Titel umbrechen wie bei den Aufgaben (.ausf/.lang) statt „…“ */
-  var vhn = (ohneVh !== true && x.aufgabeId) ? vhVonAufgabe(pmAufgabeFinden(x.aufgabeId)) : null;
-  return '<div class="aufg palm td-z ausf">' + TD_SYM_DEADLINE
-    + '<button type="button" class="tx lang" onclick="fuBearbeiten(\'' + id + '\')"><span class="tt">' + esc(x.titel || '') + '</span>'
-    + (vhn ? '<span class="pm-vh">' + esc(vhn.titel) + '</span>' : '') + '</button>'
-    + '<span class="dt' + (x.datum < isoDatum() ? ' ue' : '') + '">bis ' + esc(clKurzDatum(x.datum)) + '</span></div>';
-}
-
 function tdFussHtml() {
   return '<button type="button" class="knopf voll" onclick="tdEinfuegenAuf()">+ Einfügen</button>'
     + '<button type="button" class="knopf" onclick="tdNeuAuf()">Neu</button>';
@@ -29963,7 +29914,7 @@ function tdAufklapp(el) {
   return true;
 }
 
-/* ---- Neu: Aufgabe, Termin oder Deadline — für den Tag, der gerade zu sehen ist ---- */
+/* ---- Neu: Aufgabe oder Termin — für den Tag, der gerade zu sehen ist ---- */
 function tdNeuAuf() {
   cl.aufklapp = 'tdneu';
   aufklappNeu();
@@ -29973,14 +29924,12 @@ function tdNeuHtml() {
   return '<div class="fenster"><div class="titel">Neu</div><div class="rumpf td-neu">'
     + '<button type="button" class="knopf" onclick="tdNeu(\'aufgabe\')">Aufgabe</button>'
     + '<button type="button" class="knopf" onclick="tdNeu(\'termin\')">Termin</button>'
-    + '<button type="button" class="knopf" onclick="tdNeu(\'deadline\')">Deadline</button>'
     + '<button type="button" class="knopf" onclick="aufklappZu()">Abbrechen</button></div></div>';
 }
 
 function tdNeu(art) {
   var is = clKalDatum();
   if (art === 'termin') { cl.aufklapp = ''; terminNeu(is, ''); return; }
-  if (art === 'deadline') { fuNeu(is); return; }
   pmNeu(is, '');
 }
 
@@ -30133,7 +30082,7 @@ function tdDpAuf() {
 function tdDpHtml() {
   var l = tdDpOffen();
   return '<div class="fenster"><div class="titel">Denkpunkte übernehmen</div><div class="rumpf">'
-    + '<p class="leise">Die Think List ist ausgebaut. Jeder offene Denkpunkt wird eine Aufgabe — mit Titel, Kategorie, OneNote-Link und Deadline. Der Denkpunkt selbst bleibt unverändert.</p>'
+    + '<p class="leise">Die Think List ist ausgebaut. Jeder offene Denkpunkt wird eine Aufgabe — mit Titel, Kategorie und OneNote-Link. Der Denkpunkt selbst bleibt unverändert.</p>'
     + (l.length ? l.map(function (d) {
       return '<div class="td-dp"><span>' + esc(d.titel || '(ohne Text)') + (tlLinkOk(d.link) ? ' <b>ON</b>' : '') + '</span>'
         + '<button type="button" class="knopf" onclick="tdDpUebernehmen(\'' + esc(d.id) + '\')">Übernehmen</button></div>';
@@ -30142,8 +30091,8 @@ function tdDpHtml() {
     + '<button type="button" class="knopf voll" onclick="aufklappZu()">Fertig</button></div></div></div>';
 }
 
-/* Ein Denkpunkt → eine Aufgabe. „heute“ wird „Geplant am“ heute, eine
-   Deadline wandert mit. Gibt die Aufgabe zurück (oder null). */
+/* Ein Denkpunkt → eine Aufgabe. „heute“ wird „Geplant am“ heute.
+   Gibt die Aufgabe zurück (oder null). */
 function tdDpNehmen(id) {
   var d = tlFinden(id);
   if (!d || !tlOffen(d) || tdVonDenkpunkt(id)) { return null; }
@@ -30152,11 +30101,6 @@ function tdDpNehmen(id) {
                           bereich: clKategorieVon(d), kontext: d.kontext });
   if (tlLinkOk(d.link)) { a.onenote = String(d.link).trim(); }
   a.vonDenkpunkt = d.id;
-  fuZu('denkpunkt', d.id).forEach(function (x) {
-    delete x.denkpunktId;
-    x.aufgabeId = a.id;
-    x.geaendert = jetzt();
-  });
   return a;
 }
 
@@ -30669,8 +30613,7 @@ function imFussHtml() {
    Das Memo Pad sammelt Vorhaben: die Projekte und Ziele (DB.projekte,
    DB.ziele — geteilt mit der Workbench) mit allem, was dazugehört.
    Eine Aufgabe gehört über projektId bzw. zielId zu höchstens einem
-   Vorhaben (dieselben Felder wie in der Workbench). Ihre Deadlines
-   zählen beim Vorhaben mit. Jedes Vorhaben soll eine OneNote-Seite
+   Vorhaben (dieselben Felder wie in der Workbench). Jedes Vorhaben soll eine OneNote-Seite
    haben (satz.onenote): neue nur mit Link, ältere ohne zeigen
    „OneNote fehlt“ und bieten oben das Verbinden an. Der Text bleibt,
    wie er ist — zugeklappt auf drei Zeilen, die Typ-Zeile steht im Kopf.
@@ -30716,12 +30659,6 @@ function vhAufgaben(s) {
   return (DB.aufgaben || []).filter(function (a) { return a && a[feld] === s.id && !pmIstVorlage(a); });
 }
 
-function vhDeadlines(s) {
-  var ids = {};
-  vhAufgaben(s).forEach(function (a) { ids[a.id] = true; });
-  return fuAlle().filter(function (x) { return x.aufgabeId && ids[x.aufgabeId] && fuAktiv(x) && pmIstDatum(x.datum); }).sort(fuReihe);
-}
-
 function vhLink(s) {
   var l = s && s.__satz ? s.__satz.onenote : '';
   return tlLinkOk(l) ? String(l).trim() : '';
@@ -30739,13 +30676,11 @@ function vhTypZeile(zeilen) {
   return (i < zeilen.length && MP_TYP.test(zeilen[i])) ? i : -1;
 }
 
-/* Was sich sammelt: „3 offen · Deadline 04.12. · heute geplant“ */
+/* Was sich sammelt: „3 offen · heute geplant“ */
 function vhInfoHtml(s) {
   var heute = isoDatum();
   var offen = vhAufgaben(s).filter(function (a) { return a.status !== 'erledigt' && !a.wiederholung; });
-  var dl = vhDeadlines(s)[0];
   var teile = [offen.length ? offen.length + ' offen' : 'keine offenen Aufgaben'];
-  if (dl) { teile.push(dl.datum < heute ? '<b>Deadline ' + esc(clKurzDatum(dl.datum)) + ' überschritten</b>' : 'Deadline ' + esc(clKurzDatum(dl.datum))); }
   if (offen.some(function (a) { var d = pmDatum(a); return pmIstDatum(d) && d <= heute; })) { teile.push('heute geplant'); }
   return (s.typ === 'ziel' ? 'Ziel · ' : '') + teile.join(' · ');
 }
@@ -30813,7 +30748,7 @@ function vhAufgabeNeu(id) {
   if (s && s.art === 'vorhaben') { tdEinfuegenAuf(vhSchluessel(s)); }
 }
 
-/* Die Seite eines Vorhabens: Kopf, Text (zugeklappt), Deadlines, Aufgaben */
+/* Die Seite eines Vorhabens: Kopf, Text (zugeklappt), Aufgaben */
 function vhSeiteHtml(s, textHtml, hatText) {
   var id = esc(s.id);
   var link = vhLink(s);
@@ -30829,8 +30764,6 @@ function vhSeiteHtml(s, textHtml, hatText) {
   }
   h += '<div class="vh-text' + (cl.vh.textAuf || !hatText ? '' : ' zu') + '">' + textHtml + '</div>'
     + (hatText ? '<button type="button" class="vh-mehr" onclick="vhTextUm()">' + (cl.vh.textAuf ? 'weniger ▴' : 'ganzer Text ▾') + '</button>' : '');
-  var dl = vhDeadlines(s);
-  if (dl.length) { h += '<div class="pm-bal">Deadlines</div>' + dl.map(function (x) { return tdDeadlineHtml(x, true); }).join(''); }
   var alle = vhAufgaben(s);
   var reihe = function (a) { var d = pmDatum(a); return pmIstDatum(d) ? d : '9999'; };
   var offen = alle.filter(function (a) { return a.status !== 'erledigt'; }).sort(function (x, y) {
@@ -31168,150 +31101,21 @@ function olEinlesen() {
 }
 
 /* ============================================================
-   Deadlines (seit 0.147.0; 0.144.0–0.146.0 hieß es Follow-up)
+   Deadlines — seit 0.158.0 entfernt (0.144.0–0.146.0 Follow-up, 0.147.0–0.157.0 Deadlines)
 
-   Eine Deadline ist ein zugesagter oder von außen festgelegter Termin:
-   Titel und Datum. Das Datum einer Aufgabe heißt seit 0.147.0 „geplant
-   am“ — wann man sich darum kümmert; der feste Termin ist die Deadline.
-
-   Felder: titel, datum, status 'offen' | 'erledigt', erledigtAm,
-   höchstens ein Bezug (aufgabeId ODER denkpunktId) und eine Kategorie
-   (bereich/kontext) für den Filter ▼. Eine Aufgabe und ein Denkpunkt
-   haben genau ein Feld „Deadline“ — ihr Titel ist der Titel der
-   Deadline. Deadlines ohne Bezug entstehen in der App Deadlines.
-   Die Sammlung heißt weiter „followups“: die Daten bleiben, wie sie sind.
+   Es gibt nur noch „Geplant am“. Was noch als Deadline in der Sammlung
+   „followups“ liegt — von einem Gerät mit älterem CLIE oder aus einem
+   alten Stand —, wandelt fuUmwandeln beim Aufräumen nach dem Abgleich um:
+   · an einer offenen Aufgabe: das Datum wird „Geplant am“, außer die
+     Aufgabe ist schon früher geplant — dann bleibt das frühere Datum;
+   · ohne Aufgabe (früher aus der App Deadlines) und noch nicht vorbei:
+     eine neue Aufgabe mit Titel, Kategorie und „Geplant am“ = Datum;
+   · erledigte, an einer erledigten Aufgabe oder vorbei: entfällt.
+   Danach wird die Deadline mit Grabstein entfernt, damit sie auf keinem
+   Gerät wiederkommt. Die Sammlung selbst bleibt (leer) bestehen.
    ============================================================ */
-
-cl.fu = { sicht: 'offen', fenster: null, zeichnen: false };
-
-/* Drei Tage vorher erscheint eine Deadline in der Agenda */
-var FU_VORLAUF = 3;
-
 function fuAlle() {
   return (Array.isArray(DB.followups) ? DB.followups : []).filter(function (x) { return x && typeof x === 'object' && x.id; });
-}
-
-function fuFinden(id) {
-  return fuAlle().filter(function (x) { return x.id === id; })[0] || null;
-}
-
-function fuOffen(x) { return !!x && x.status !== 'erledigt'; }
-
-/* Mischform (seit 0.150.0): abgehakt wird die Arbeit, nicht die Deadline.
-   Eine Deadline an einer Aufgabe (einem Denkpunkt) gilt, solange die Arbeit
-   offen ist — auch überschritten. Eine Deadline ohne Bezug ist eine reine
-   Erinnerung: nach ihrem Tag ist sie vorbei. Abgehakt (status) zählt weiter. */
-function fuAktiv(x) {
-  if (!fuOffen(x)) { return false; }
-  if (x.aufgabeId) { var a = pmAufgabeFinden(x.aufgabeId); if (a) { return a.status !== 'erledigt'; } }
-  if (x.denkpunktId) { var d = tlFinden(x.denkpunktId); if (d) { return tlOffen(d); } }
-  return !pmIstDatum(x.datum) || x.datum >= isoDatum();
-}
-
-function fuReihe(x, y) {
-  var a = String(x.datum || ''), b = String(y.datum || '');
-  return (a < b ? -1 : (a > b ? 1 : 0)) || String(x.titel || '').localeCompare(String(y.titel || ''), 'de');
-}
-
-/* Die Kategorie einer Deadline (seit 0.146.0): die eigene — fehlt sie bei
-   einem älteren Eintrag, die seines Bezugs. Gibt ein Objekt für clPasst. */
-function fuKatQuelle(x) {
-  if (!x) { return null; }
-  if (x.bereich) { return x; }
-  if (x.aufgabeId) { var a = pmAufgabeFinden(x.aufgabeId); if (a) { return a; } }
-  if (x.denkpunktId) { var dp = tlFinden(x.denkpunktId); if (dp) { return dp; } }
-  return x;
-}
-
-function fuPasst(x) { return clPasst(fuKatQuelle(x)); }
-
-/* Für Today und die Agenda (seit 0.147.0): alles, was ab diesem Tag in FU_VORLAUF Tagen fällig ist;
-   heute auch Überschrittenes — gefiltert wie die Aufgaben.
-   Seit 0.151.0 an jedem Montag zusätzlich alle späteren — der Wochenblick nach vorn. */
-function fuAm(tag) {
-  var heute = isoDatum();
-  var bis = tagePlus(tag, FU_VORLAUF);
-  var montag = ausIso(tag).getDay() === 1;
-  return fuAlle().filter(function (x) {
-    if (!fuAktiv(x) || !pmIstDatum(x.datum) || !fuPasst(x)) { return false; }
-    if (x.datum > bis && !montag) { return false; }
-    return tag === heute ? true : x.datum >= tag;
-  }).sort(fuReihe);
-}
-
-
-/* ---------- Der Bezug (seit 0.145.0) ----------
-   Gibt es das Ziel nicht mehr (gelöscht), gilt die Deadline als ohne Bezug. */
-function fuBezug(x) {
-  if (!x) { return null; }
-  if (x.aufgabeId) {
-    var a = pmAufgabeFinden(x.aufgabeId);
-    return a ? { art: 'aufgabe', id: a.id, zeichen: '☑', titel: pmTitel(a), zu: !a.wiederholung && a.status === 'erledigt' } : null;
-  }
-  if (x.denkpunktId) {
-    var dp = tlFinden(x.denkpunktId);
-    return dp ? { art: 'denkpunkt', id: dp.id, zeichen: '·', titel: dp.titel || '', zu: !tlOffen(dp) } : null;
-  }
-  return null;
-}
-
-
-
-/* Die offenen Deadlines einer Aufgabe oder eines Denkpunkts — früheste zuerst */
-function fuZu(art, id) {
-  var feld = art === 'aufgabe' ? 'aufgabeId' : 'denkpunktId';
-  return fuAlle().filter(function (x) { return fuOffen(x) && x[feld] === id; }).sort(fuReihe);
-}
-
-/* Die eine Deadline (seit 0.147.0). Hängen aus der Follow-up-Zeit mehrere
-   daran, gilt die früheste — die anderen bleiben in der Liste Deadlines. */
-function fuDeadline(art, id) { return fuZu(art, id)[0] || null; }
-
-function fuDeadlineDatum(art, id) {
-  var x = fuDeadline(art, id);
-  return x && pmIstDatum(x.datum) ? x.datum : '';
-}
-
-/* „bis TT.MM.“ unter Aufgabe und Denkpunkt — überschritten fett */
-function fuBisHtml(art, id) {
-  var x = fuDeadline(art, id);
-  if (!x || !pmIstDatum(x.datum)) { return ''; }
-  return '<span class="fu-bis' + (x.datum < isoDatum() ? ' ue' : '') + '">bis ' + esc(clKurzDatum(x.datum)) + '</span>';
-}
-
-/* Das Feld „Deadline“ in den Fenstern von Aufgabe (vor 'pm') und Denkpunkt (vor 'tl') */
-function fuFeldHtml(vor, datum) {
-  return '<label for="' + vor + 'Deadline">Deadline — zugesagt oder von außen festgelegt:</label>'
-    + '<div class="zeitpaar"><input id="' + vor + 'Deadline" class="eingabe" type="date" value="' + esc(datum || '') + '">'
-    + '<button type="button" class="knopf" onclick="fuFeldLeeren(\'' + vor + '\')" aria-label="Deadline entfernen">✕</button></div>';
-}
-
-function fuFeldLeeren(vor) {
-  var e = document.getElementById(vor + 'Deadline');
-  if (e) { e.value = ''; }
-  var f = vor === 'pm' ? cl.pm.fenster : cl.tl.fenster;
-  if (f) { f.deadline = ''; }
-}
-
-/* Schreibt die Deadline einer Aufgabe oder eines Denkpunkts (q).
-   datum leer: die Deadline wird entfernt. datum undefined: nichts tun. */
-function fuDeadlineSchreiben(art, q, datum) {
-  if (!q || !q.id || typeof datum !== 'string') { return; }
-  var x = fuDeadline(art, q.id);
-  if (!pmIstDatum(datum)) {
-    if (x) { fuEntfernen(x); }
-    return;
-  }
-  var titel = fuKurz(art === 'aufgabe' ? pmTitel(q) : q.titel);
-  if (!x) {
-    x = fuAnlegen(titel, datum);
-    if (!x) { return; }
-    x[art === 'aufgabe' ? 'aufgabeId' : 'denkpunktId'] = q.id;
-  }
-  x.titel = titel;
-  x.datum = datum;
-  katPrivatSchreiben(x, { bereich: clKategorieVon(q) || '' });
-  x.geaendert = jetzt();
 }
 
 function fuEntfernen(x) {
@@ -31321,210 +31125,34 @@ function fuEntfernen(x) {
   grabsteinSetzen('followups', x.id);
 }
 
-/* Zwei Zeilen im Titel einer Deadline — gekürzt am Wortende, mit „…“ */
-var FU_KURZ = 70;
-function fuKurz(t) {
-  var s = String(t || '').replace(/\s+/g, ' ').trim();
-  if (s.length <= FU_KURZ) { return s; }
-  var k = s.slice(0, FU_KURZ - 1);
-  var w = k.lastIndexOf(' ');
-  if (w > FU_KURZ / 2) { k = k.slice(0, w); }
-  return k.replace(/[\s,;:.\-–→>]+$/, '') + '…';
+/* Gibt zurück, wie viele Aufgaben dabei neu geplant oder angelegt wurden */
+function fuUmwandeln() {
+  var l = fuAlle();
+  if (!l.length) { return 0; }
+  var heute = isoDatum(), n = 0;
+  l.forEach(function (x) {
+    var datum = pmIstDatum(x.datum) ? x.datum : '';
+    var offen = x.status !== 'erledigt';
+    var a = x.aufgabeId ? pmAufgabeFinden(x.aufgabeId) : null;
+    if (offen && datum && a && !a.wiederholung && a.status !== 'erledigt') {
+      var geplant = pmDatum(a);
+      if (!pmIstDatum(geplant) || geplant > datum) {
+        a.planung = datum;
+        if (!pmIstDatum(geplant)) { a.uhrzeit = ''; }
+        a.geaendert = jetzt();
+        n++;
+      }
+    } else if (offen && !x.aufgabeId && (!datum || datum >= heute) && String(x.titel || '').trim()) {
+      var dp = x.denkpunktId ? tlFinden(x.denkpunktId) : null;
+      var quelle = x.bereich ? x : (dp || x);
+      pmNeueAufgabe({ titel: String(x.titel).trim(), bereich: clKategorieVon(quelle), datum: datum, zeit: '', notiz: '',
+                      kontext: quelle.kontext });
+      n++;
+    }
+    fuEntfernen(x);
+  });
+  return n;
 }
-
-function fuBezugLoesen() {
-  var f = fuLesen();
-  if (!f) { return; }
-  f.aufgabeId = '';
-  f.denkpunktId = '';
-  cl.fu.zeichnen = true;
-  aufklappNeu();
-}
-
-/* ---------- Eine Zeile ---------- */
-/* Seit 0.146.0 eine schlichte Tabellenzeile: Titel · Datum (TT.MM., ohne Wochentag,
-   nie „heute“) · ✓ — kein Zeichen davor, kein Bezug. Überfälliges ist fett. */
-/* Seit 0.150.0 ohne ✓ — erledigt ist eine Deadline mit ihrer Arbeit; von Hand im Fenster */
-function fuZeileHtml(x, mitDatum) {
-  var id = esc(x.id);
-  var an = fuAktiv(x);
-  var ue = an && x.datum < isoDatum();
-  var dt = mitDatum === false ? '' : '<span class="dt' + (ue ? ' ue' : '') + '">' + esc(clKurzDatum(x.datum)) + '</span>';
-  return '<div class="fu-zeile' + (an ? '' : ' erl') + '">'
-    + '<button type="button" class="fu-tx" onclick="fuBearbeiten(\'' + id + '\')">' + esc(x.titel || '') + '</button>'
-    + dt + '</div>';
-}
-
-/* ---------- Die App ---------- */
-/* Seit 0.146.0: eine Liste, aufsteigend nach Termin, ohne Zwischenüberschriften, gefiltert mit ▼ */
-function fuHtml() {
-  if (cl.fu.sicht === 'erledigt') {
-    var e = fuAlle().filter(function (x) { return !fuAktiv(x) && fuPasst(x); }).sort(fuReihe);
-    return e.length ? e.map(function (x) { return fuZeileHtml(x, true); }).join('') : '<p class="leise">Nichts erledigt oder vorbei.</p>';
-  }
-  var offen = fuAlle().filter(function (x) { return fuAktiv(x) && fuPasst(x); }).sort(fuReihe);
-  if (!offen.length) { return '<p class="leise">Keine Deadlines — „Neu“ tippen.</p>'; }
-  return offen.map(function (x) { return fuZeileHtml(x, true); }).join('');
-}
-
-function fuFussHtml() {
-  return '<button type="button" class="knopf" onclick="fuNeu()">Neu</button>'
-    + '<button type="button" class="knopf" onclick="fuSichtUm()">' + (cl.fu.sicht === 'erledigt' ? 'Offene' : 'Erledigt/vorbei…') + '</button>';
-}
-
-function fuSichtUm() {
-  cl.fu.sicht = cl.fu.sicht === 'erledigt' ? 'offen' : 'erledigt';
-  var el = document.getElementById('inhalt');
-  if (el) { el.scrollTop = 0; }
-  zeichne();
-}
-
-
-/* ---------- Neu und Bearbeiten: nur Titel und Termin ---------- */
-function fuNeu(datum) {
-  cl.fu.fenster = { id: '', titel: '', datum: pmIstDatum(datum) ? datum : isoDatum(), bereich: clNeuBereich(), aufgabeId: '', denkpunktId: '' };
-  cl.fu.zeichnen = true;
-  cl.aufklapp = 'fufenster';
-  aufklappNeu();
-  var t = document.getElementById('fuTitel');
-  if (t && t.focus) { t.focus(); }
-}
-
-function fuBearbeiten(id) {
-  var x = fuFinden(id);
-  if (!x) { return; }
-  cl.fu.fenster = { id: x.id, titel: x.titel || '', datum: x.datum || isoDatum(), bereich: clKategorieVon(fuKatQuelle(x)) || '',
-                    aufgabeId: x.aufgabeId || '', denkpunktId: x.denkpunktId || '' };
-  cl.fu.zeichnen = true;
-  cl.aufklapp = 'fufenster';
-  aufklappNeu();
-}
-
-function fuLesen() {
-  var f = cl.fu.fenster;
-  if (!f) { return null; }
-  var t = document.getElementById('fuTitel');
-  if (t && typeof t.value === 'string') { f.titel = t.value; }
-  var d = document.getElementById('fuDatum');
-  if (d && typeof d.value === 'string') { f.datum = d.value; }
-  katPrivatLesen('fu', f);
-  return f;
-}
-
-
-function fuFensterHtml() {
-  var f = cl.fu.fenster;
-  if (!f) { return ''; }
-  var x = f.id ? fuFinden(f.id) : null;
-  return '<div class="fenster"><div class="titel">' + (x ? 'Deadline' : 'Neue Deadline') + '</div><div class="rumpf">'
-    + '<label for="fuTitel">Titel:</label><textarea id="fuTitel" class="eingabe" rows="2" autocomplete="off">' + esc(f.titel) + '</textarea>'
-    + katPrivatHtml('fu', f.bereich || '', false, true)
-    /* Seit 0.147.0 nur das Datum — ohne „Morgen“ */
-    + '<label for="fuDatum">Termin — zugesagt oder von außen festgelegt:</label>'
-    + '<input id="fuDatum" class="eingabe" type="date" value="' + esc(f.datum) + '">'
-    + fuFensterBezugHtml(f)
-    + '<div class="knoepfe"><button type="button" class="knopf voll" onclick="fuSpeichern()">OK</button>'
-    + '<button type="button" class="knopf" onclick="fuAbbrechen()">Abbrechen</button>'
-    + (x ? '<button type="button" class="knopf" onclick="fuErledigtAusFenster()">' + (fuOffen(x) ? 'Erledigt' : 'Wieder offen') + '</button>'
-      /* Seit 0.150.0: löschen, wenn sie sich erledigt hat */
-      + '<button type="button" class="knopf" onclick="fuLoeschen()">Löschen</button>' : '')
-    + '</div></div></div>';
-}
-
-/* Neu gezeichnet wird nur auf Wunsch (fuNeu, fuBearbeiten, fuBezugLoesen) —
-   sonst bliebe Getipptes bei einem Abgleich im Hintergrund nicht stehen */
-function fuFensterBezugHtml(f) {
-  var b = fuBezug({ aufgabeId: f.aufgabeId, denkpunktId: f.denkpunktId });
-  if (!b) { return ''; }
-  return '<label>Bezug:</label><div class="pm-zeile"><span class="fu-bz' + (b.zu ? ' zu' : '') + '">' + b.zeichen + ' ' + esc(b.titel) + '</span>'
-    + '<button type="button" class="knopf" onclick="fuBezugLoesen()">lösen</button></div>';
-}
-
-function fuAufklapp(el) {
-  if (cl.aufklapp !== 'fufenster') { return false; }
-  if (el.innerHTML.indexOf('id="fuTitel"') >= 0 && !cl.fu.zeichnen) { return true; }
-  cl.fu.zeichnen = false;
-  el.innerHTML = fuFensterHtml();
-  return true;
-}
-
-function fuAbbrechen() {
-  cl.fu.fenster = null;
-  aufklappZu();
-}
-
-/* Eine neue Deadline — aus der App und aus den Fenstern von Aufgabe und Denkpunkt */
-function fuAnlegen(titel, datum) {
-  var t = String(titel || '').trim();
-  if (!t) { melde('Bitte einen Titel eingeben.', 'warn'); return null; }
-  if (!pmIstDatum(datum)) { melde('Bitte einen Termin wählen.', 'warn'); return null; }
-  if (!Array.isArray(DB.followups)) { DB.followups = []; }
-  var x = { id: 'fu-' + neueKennung(), titel: t.slice(0, 300), datum: datum, status: 'offen', geaendert: jetzt() };
-  DB.followups.push(x);
-  return x;
-}
-
-function fuSpeichern() {
-  var f = fuLesen();
-  if (!f) { return; }
-  var x = f.id ? fuFinden(f.id) : null;
-  if (x) {
-    var t = String(f.titel || '').trim();
-    if (!t) { melde('Bitte einen Titel eingeben.', 'warn'); return; }
-    if (!pmIstDatum(f.datum)) { melde('Bitte einen Termin wählen.', 'warn'); return; }
-    x.titel = t.slice(0, 300);
-    x.datum = f.datum;
-    x.geaendert = jetzt();
-  } else {
-    x = fuAnlegen(f.titel, f.datum);
-    if (!x) { return; }
-  }
-  /* Höchstens ein Bezug — gelöst heißt: beide Felder weg */
-  katPrivatSchreiben(x, { bereich: f.bereich || '' });
-  delete x.aufgabeId;
-  delete x.denkpunktId;
-  if (f.aufgabeId && pmAufgabeFinden(f.aufgabeId)) { x.aufgabeId = f.aufgabeId; }
-  else if (f.denkpunktId && tlFinden(f.denkpunktId)) { x.denkpunktId = f.denkpunktId; }
-  spaeterSichern();
-  cl.fu.fenster = null;
-  aufklappZu();
-  zeichne();
-}
-
-function fuErledigtAusFenster() {
-  var f = cl.fu.fenster;
-  if (!f || !f.id) { return; }
-  var x = fuFinden(f.id);
-  if (x) {
-    if (fuOffen(x)) { x.status = 'erledigt'; x.erledigtAm = isoDatum(); } else { x.status = 'offen'; delete x.erledigtAm; }
-    x.geaendert = jetzt();
-    spaeterSichern();
-  }
-  cl.fu.fenster = null;
-  aufklappZu();
-  zeichne();
-}
-
-function fuLoeschen() {
-  var f = cl.fu.fenster;
-  var x = f && f.id ? fuFinden(f.id) : null;
-  if (x) { fuEntfernen(x); spaeterSichern(); melde('Deadline gelöscht.', null); }
-  cl.fu.fenster = null;
-  aufklappZu();
-  zeichne();
-}
-
-/* ---------- Im Date Book: „Deadlines“ in der Agenda (seit 0.147.0 mit drei Tagen Vorlauf) ---------- */
-function fuAgendaHtml(tag) {
-  var l = fuAm(tag);
-  if (!l.length) { return ''; }
-  return '<div class="gruppe ag-gr"><span>Deadlines</span><small>' + l.length + '</small></div>'
-    /* Seit 0.150.0 wie in Today: Sanduhr, „bis TT.MM.“ */
-    + l.map(tdDeadlineHtml).join('');
-}
-
-
-
 
 /* ============================================================
    Weekly Perspective (seit 0.143.0)

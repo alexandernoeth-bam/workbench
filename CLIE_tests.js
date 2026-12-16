@@ -193,11 +193,23 @@ const ABGELOEST_0139 = [
   "Typ „–“ aus und Kürzel-Spalte aus", "Typ: Balken Projekte 2 · Ziele 1", "Vorlage steht nicht in der Liste",
   "eine Kategorie gewählt: Balken nach Typ, kein Umschalter", "▼ Haus: nur Memos der Kategorie (gemeinsam mit To Do)"
 ];
+/* Seit 0.158.0 ausgebaut: Deadlines (App, Feld an Aufgabe und Denkpunkt, „bis …“,
+   Today-Abschnitt, Agenda, Vorhaben). Was davon fehlschlägt, zählt als „abgelöst“.
+   Das Neue prüft Kategorie 0.158.0 (Umwandlung in „Geplant am“). */
+const ABGELOEST_0158 = [
+  "App „Deadlines“ im Raster", "Deadline rechts „bis TT.MM.“", "Deadlines der Aufgaben des Vorhabens", "Neu · Deadline:",
+  "Neu: Aufgabe, Termin oder Deadline", "Tag: ganztägige Termine, Deadlines", "Today: auch unter der Deadline",
+  "alles im Abschnitt Tag im gleichen Stil", "an einem anderen Tag: Deadlines ab diesem Tag", "aufsteigend nach Termin",
+  "eine Liste ohne Zwischenüberschriften, Erledigtes nicht", "je Vorhaben: offene Aufgaben, nächste Deadline",
+  "nur das Datum TT.MM. — kein „heute“", "vorne ein Symbol statt Kästchen: Kalender bei ganztägig, Sanduhr",
+  "Überschrittenes fett, ohne „!“", "Fassung 0.157.0", "oben wie die anderen Abschnitte", "eine noch installierte Hülle followup.html öffnet Deadlines",
+  "Hülle deadlines.html als eigene App"
+];
 let anzAbgeloest = 0;
 function abgeloest(text) { console.log('  abgl ' + text); anzAbgeloest++; }
 function pruefe(bedingung, text) {
   if (bedingung) { ok(text); return; }
-  if (ABGELOEST_080.concat(ABGELOEST_0139).some(x => String(text).indexOf(x) === 0)) { abgeloest(text); return; }
+  if (ABGELOEST_080.concat(ABGELOEST_0139, ABGELOEST_0158).some(x => String(text).indexOf(x) === 0)) { abgeloest(text); return; }
   fail(text);
 }
 
@@ -478,7 +490,7 @@ function uebersichtTest() {
   pruefe(!/class="zahl"/.test(h) && !/class="app" onclick="oeffne\('heute'\)"/.test(h) && typeof CL.clAppZahl === 'undefined',
     '„Heute“ nicht mehr im Raster (seit 0.28), keine Zahlen an den Symbolen');
   pruefe(CL.clTermineRest().length === 1, 'heute noch kommende Termine — Vergangenes zählt nicht');
-  pruefe((h.match(/class="app"/g) || []).length === 12 && CL.CL_APPS.length === 35, 'zwölf Felder im Raster (seit 0.155.0 Impact statt Roots, 0.149.0 Today statt Think List), (seit 0.141.0 ohne Casestudies und Desk, seit 0.142.0 Think List statt Day Control, Agenda und seit 0.143.0 Weekly außerhalb), Lesezeichen in der Leiste, die Spiele im Ordner Games');
+  pruefe((h.match(/class="app"/g) || []).length === 11 && CL.CL_APPS.length === 34, 'elf Felder (seit 0.158.0 ohne Deadlines) im Raster (seit 0.155.0 Impact statt Roots, 0.149.0 Today statt Think List), (seit 0.141.0 ohne Casestudies und Desk, seit 0.142.0 Think List statt Day Control, Agenda und seit 0.143.0 Weekly außerhalb), Lesezeichen in der Leiste, die Spiele im Ordner Games');
   /* Seit 0.1.2 gewünscht: „Jeden Tag im Blick“ gehört in den Tag der Workbench, nicht auf das Handy. */
   pruefe(!/Erst das Wichtige/.test(h) && !/class="blick"/.test(h) && !/function blickHtml\(/.test(SKRIPT),
     '„Jeden Tag im Blick“ erscheint in CLIE nicht — auch wenn Leitsätze gepflegt sind');
@@ -609,13 +621,13 @@ function palmTest() {
   CL.zeichne();
   const h = inhalt();
   /* Seit 0.127.0: Desk kam dazu, Calc ging ins Menü ≡ — zwölf bleiben zwölf. */
-  pruefe(JSON.stringify(CL.CL_APPS.filter(a => a.raster !== false).map(a => a.id)) === '["today","impact","kalender","aufgaben","deadlines","memo","sammlungen","fokus","vorlesen","kategorien","lernkartei","spiele"]'
+  pruefe(JSON.stringify(CL.CL_APPS.filter(a => a.raster !== false).map(a => a.id)) === '["today","impact","kalender","aufgaben","memo","sammlungen","fokus","vorlesen","kategorien","lernkartei","spiele"]'
     && !CL.clApp('heute') && !CL.clApp('coach') && !CL.clApp('manifest') && !CL.clApp('desk') && !CL.clApp('casestudies'),
-    'Start (seit 0.155.0): Today, Impact, Date Book / To Do List, Deadlines, Memo Pad / Collections, Fokus, Reader / Categories, Flashcards, Games ▸');
+    'Start (seit 0.155.0): Today, Impact, Date Book / To Do List, Memo Pad / Collections, Fokus, Reader / Categories, Flashcards, Games ▸');
   pruefe(!/oeffne\('(listen|woche|kurs|projekte|ziele)'\)/.test(h) && />Memo Pad</.test(h) && />Date Book</.test(h), 'Projekte und Ziele seit 0.71 im Memo Pad; englische Namen unter den Symbolen');
   pruefe(!/unterz/.test(h) && !/unterz/.test(QUELLE), 'keine Unterzeile unter den Apps');
   const syms = (h.match(/<span class="sym"><svg viewBox="0 0 64 64"[^>]*><circle cx="32" cy="32" r="30" fill="#3B4433"/g) || []).length;
-  pruefe(syms === 12, 'jede App im Raster hat ein Symbol als dunkle runde Scheibe (' + syms + '/12)');
+  pruefe(syms === 11, 'jede App im Raster hat ein Symbol als dunkle runde Scheibe (' + syms + '/11)');
   pruefe(CL.CL_APPS.every(a => CL.CL_BILD[a.id] && CL.CL_BILD[a.id].length > 40), 'zu jeder App gibt es ein eigenes Bildzeichen');
   pruefe(!/[▦◫☑◎◇≡✎↻]<span|"sym">[▦◫☑◎◇≡✎↻⇅]/.test(h), 'keine Schriftzeichen mehr als Symbol');
   pruefe(CL.CL_APPS.every(a => a.stufe === ''), 'keine App ist mehr als „kommt noch“ gekennzeichnet');
@@ -2593,7 +2605,7 @@ function memoPadTest() {
   S.DB.gedanken.push({ id: 'kv', titel: 'Packliste Urlaub', text: '[] Pass', kontext: 'privat', checkliste: 'vorlage', ordnung: 6, geaendert: 1 });
   /* Start und Namen */
   const raster = S.CL_APPS.filter(a => a.raster !== false).map(a => a.id);
-  pruefe(raster.join(',') === 'today,impact,kalender,aufgaben,deadlines,memo,sammlungen,fokus,vorlesen,kategorien,lernkartei,spiele', 'Start: zwölf Felder (seit 0.155.0 Impact statt Roots), SOS, Calc und Roots im Menü');
+  pruefe(raster.join(',') === 'today,impact,kalender,aufgaben,memo,sammlungen,fokus,vorlesen,kategorien,lernkartei,spiele', 'Start: elf Felder (seit 0.158.0 ohne Deadlines) (seit 0.155.0 Impact statt Roots), SOS, Calc und Roots im Menü');
   pruefe(S.clApp('kalender').name === 'Date Book' && S.clApp('aufgaben').name === 'To Do List' && S.clApp('memo').name === 'Memo Pad' && S.clApp('rechner').name === 'Calc',
     'Icon-Namen englisch wie am Palm');
   /* Das ▼ */
@@ -3335,7 +3347,7 @@ function sammlerTest() {
   pruefe(/▼ Sammler/.test(S.aufFensterHtml()), 'Neu: „Checkliste: ▼ Sammler“');
   S.aufklappZu();
   const start = S.CL_APPS.filter(a => a.raster !== false).map(a => a.id);
-  pruefe(start.indexOf('ziele') < 0 && start.indexOf('memo') >= 0 && start.indexOf('kurs') < 0 && start.length === 12 && !S.clOrdnerVon('ziele'), 'Start: Ziele seit 0.71 im Memo Pad, 12 Felder (seit 0.144.0)');
+  pruefe(start.indexOf('ziele') < 0 && start.indexOf('memo') >= 0 && start.indexOf('kurs') < 0 && start.length === 11 && !S.clOrdnerVon('ziele'), 'Start: Ziele seit 0.71 im Memo Pad, 11 Felder (seit 0.158.0)');
   S.oeffne('uebersicht');
 }
 
@@ -6524,7 +6536,7 @@ function startOrdnerTest() {
   pruefe(weg.length === 0, 'jede App ist erreichbar: im Raster, in einem Ordner oder in der Leiste' + (weg.length ? ' — fehlt: ' + weg.join(', ') : ''));
   const doppelt = imOrdner.filter((id, i) => imOrdner.indexOf(id) !== i || raster.indexOf(id) >= 0);
   pruefe(doppelt.length === 0, 'keine App doppelt (Raster und Ordner)');
-  pruefe(raster.length === 12 && Object.keys(S.CL_ORDNER).join(',') === 'spiele' && raster.indexOf('spiele') >= 0 && S.CL_BILD.spiele, 'ein Ordner im Raster (Games), mit eigenem Symbol');
+  pruefe(raster.length === 11 && Object.keys(S.CL_ORDNER).join(',') === 'spiele' && raster.indexOf('spiele') >= 0 && S.CL_BILD.spiele, 'ein Ordner im Raster (Games), mit eigenem Symbol');
   S.oeffne('uebersicht');
   pruefe((inhalt().match(/class="ord">▸/g) || []).length === 1, 'Ordner am ▸ erkennbar');
   pruefe(/class="sym"/.test(inhalt()) && /oeffne\('impact'\)/.test(inhalt()) && !/oeffne\('sos'\)/.test(inhalt()) && /oeffne\('fokus'\)/.test(inhalt()) && !/oeffne\('drive'\)/.test(inhalt()) && !/oeffne\('gemini'\)/.test(inhalt()), 'Impact (seit 0.155.0, Roots im Menü) auf dem Start, Fokus statt SOS (seit 0.98.1), Drive und Coach nicht mehr im Raster');
@@ -8449,8 +8461,9 @@ function raster35Test() {
   /* Bis 0.131.0 ging die Rechnung glatt auf: zwölf Felder, drei Spalten,
      vier volle Reihen. Mit Day Control sind es dreizehn — die letzte Reihe
      hat nur noch ein Feld. Das ist eine bewusste Abweichung, keine Panne,
-     und steht hier, damit sie nicht unbemerkt wieder kippt. */
-  pruefe(raster.length === 12, 'zwölf Felder in drei Spalten — 3×4 voll (0.144.0)');
+     und steht hier, damit sie nicht unbemerkt wieder kippt.
+     Seit 0.158.0 (Deadlines ausgebaut) sind es elf: 3×4 mit einem freien Feld. */
+  pruefe(raster.length === 11, 'elf Felder in drei Spalten — 3×4 mit einem freien Feld (0.158.0)');
   pruefe(['impact', 'lernkartei'].every(id => raster.indexOf(id) >= 0 && !S.clOrdnerVon(id)), 'Impact (seit 0.155.0 statt Roots) und Flashcards direkt auf dem Start');
   pruefe(!S.CL_ORDNER.planung && !S.CL_ORDNER.lernen && raster.indexOf('planung') < 0 && raster.indexOf('lernen') < 0, 'keine Ordner Planning und Learning mehr');
   const fehlt = [];
@@ -8458,7 +8471,7 @@ function raster35Test() {
   pruefe(!fehlt.length, 'jede App im Ordner gibt es und sie liegt nicht zusätzlich im Raster' + (fehlt.length ? ': ' + fehlt.join(', ') : ''));
   pruefe(raster.every(id => S.CL_BILD[id]), 'jedes Feld hat ein Symbol');
   S.oeffne('uebersicht');
-  pruefe((inhalt().match(/class="app"/g) || []).length === 12 && (inhalt().match(/class="ord">▸/g) || []).length === 1, 'Start zeigt 12 Felder, eines davon Ordner (Games ▸)');
+  pruefe((inhalt().match(/class="app"/g) || []).length === 11 && (inhalt().match(/class="ord">▸/g) || []).length === 1, 'Start zeigt 11 Felder, eines davon Ordner (Games ▸)');
   const css = (QUELLE.match(/<style>([\s\S]*?)<\/style>/) || ['', ''])[1];
   pruefe(/\.sym\{width:68px;height:68px/.test(css) && /\.sym svg\{width:68px;height:68px/.test(css) && /\.apps\{display:grid;grid-template-columns:repeat\(3,1fr\);gap:14px 4px/.test(css), 'kleinere Symbole (68 px) und engere Zeilen, damit fünf Reihen ohne Rollen passen');
   S.oeffne('rechner'); S.clZurueck();
@@ -9245,7 +9258,7 @@ function fokusRasterTest() {
   pruefe(typeof S.CL_BILD.fokus === 'string' && S.CL_BILD.fokus.length > 40, 'Fokus hat ein eigenes Bildzeichen');
   const h = S.uebersichtHtml();
   pruefe(/onclick="oeffne\('fokus'\)"/.test(h) && !/fk-start/.test(QUELLE), 'kein Knopf oben mehr; die Kachel steht im Raster');
-  pruefe((h.match(/class="app"/g) || []).length === 12, 'im Raster bleiben 12 Kacheln');
+  pruefe((h.match(/class="app"/g) || []).length === 11, 'im Raster bleiben 11 Kacheln (seit 0.158.0)');
 }
 
 function terminErinnerungTest() {
@@ -10753,7 +10766,7 @@ function leuchtturmTest() {
   /* Roots ist geblieben, Manifest und Umprogrammierung sind weg */
   pruefe(!S.clApp('manifest') && S.clApp('routinen').name === 'Roots', 'Roots gibt es, das Manifest nicht');
   const raster = S.CL_APPS.filter((a) => a.raster !== false);
-  pruefe(raster.length === 12 && raster[0].id === 'today' && raster[1].id === 'impact' && S.clApp('routinen').raster === false, 'Today steht als erste App im Raster, seit 0.155.0 Impact als zweite — Roots im Menü');
+  pruefe(raster.length === 11 && raster[0].id === 'today' && raster[1].id === 'impact' && S.clApp('routinen').raster === false, 'Today steht als erste App im Raster, seit 0.155.0 Impact als zweite — Roots im Menü');
   pruefe(!S.CL_BILD.manifest && /M16 23H23C31 23 31 33 39 39/.test(S.CL_BILD.routinen), 'und trägt das Bänder-Symbol');
 
   /* Das ▼ kennt nur noch drei Sichten */
@@ -10911,7 +10924,7 @@ function rueckbau122Test() {
 
   /* ---- 5. Das Raster ---- */
   const raster = S.CL_APPS.filter(x => x.raster !== false);
-  pruefe(raster.length === 12, 'zwölf Felder im Raster (seit 0.144.0) (' + raster.length + ')');
+  pruefe(raster.length === 11, 'elf Felder im Raster (seit 0.158.0) (' + raster.length + ')');
   pruefe(raster.every(x => S.CL_BILD[x.id]), 'jedes Feld hat sein Bildzeichen');
   pruefe(S.CL_APPS.every(x => S.CL_BILD[x.id]), 'zu jeder App, auch außerhalb des Rasters, gibt es eines');
 
@@ -12205,7 +12218,7 @@ function deskCasestudiesWegTest() {
   pruefe(!S.clApp('desk') && !S.clApp('casestudies'), 'keine App „desk“ oder „casestudies“ mehr');
   S.oeffne('uebersicht');
   const h = inhalt();
-  pruefe(!/oeffne\('desk'\)|oeffne\('casestudies'\)/.test(h) && (h.match(/class="app"/g) || []).length === 12, 'Start: 12 Felder, weder Desk noch Casestudies');
+  pruefe(!/oeffne\('desk'\)|oeffne\('casestudies'\)/.test(h) && (h.match(/class="app"/g) || []).length === 11, 'Start: 11 Felder, weder Desk noch Casestudies');
   S.oeffne('desk');
   pruefe(S.cl.app === 'uebersicht', '#desk führt auf Home statt ins Leere');
   S.oeffne('casestudies');
@@ -12996,7 +13009,7 @@ function todayTermineTest() {
     pruefe(/<button type="button" class="td-uhr" onclick="tdTermineUm\(\)"[^>]*><svg[\s\S]*?<\/svg>2<\/button>/.test(h) && !/Jour fixe QS/.test(h) && S.cl.td.termine === false, 'standardmäßig aus — oben rechts die Uhr mit der Anzahl');
     S.tdTermineUm();
     h = inhalt();
-    const iE = h.indexOf('Erinnerungen / Deadlines …'), iT = h.indexOf('>Termine …<'), iA = h.indexOf('Daran arbeite ich heute …');
+    const iE = h.indexOf('>Erinnerungen …<'), iT = h.indexOf('>Termine …<'), iA = h.indexOf('Daran arbeite ich heute …');
     pruefe(iE >= 0 && iT > iE && iA > iT, 'eingeblendet: „Termine …“ zwischen Erinnerungen und „Daran arbeite ich heute …“');
     pruefe(/class="td-uhr an"/.test(h) && /<span class="tz-zt">09:00<small>09:30<\/small><\/span><button type="button" class="tz-tx" onclick="terminZeigen\('[^']+','tz1'\)">/.test(h), 'Knopf dunkel; Zeilen mit Beginn und Ende, ein Tipp öffnet den Termin');
     pruefe(/class="tz-z[^"]* vorbei"><span class="tz-zt">09:00/.test(h) || new Date().getHours() < 10, 'Vorbeigegangenes steht grau');
@@ -13446,7 +13459,6 @@ function gwZahlTest() {
   pruefe(/<small>Setup: nichts — einfach anfangen<\/small>/.test(inhalt()), 'angetippt: Setup unter der Beschreibung');
   S.gwDetails(g.id); S.document.getElementById('gwSetup').value = ''; S.gwSpeichern();
   pruefe(!('setup' in g), 'leeres Setup: Feld entfällt');
-  pruefe(/<title>CLIE 0\.157\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.157\.0'/.test(SKRIPT), 'Fassung 0.157.0 im Titel und in APP_VERSION');
   S.oeffne('uebersicht');
 }
 
@@ -13555,6 +13567,83 @@ function impactWirkungenTest() {
   S.oeffne('uebersicht');
 }
 
+
+/* ============================================================
+   0.158.0 Deadlines ausgebaut — es gibt nur noch „Geplant am“
+   Fehlerarten: eine Deadline bleibt nach dem Abgleich liegen oder kommt
+   wieder (kein Grabstein); eine Aufgabe, die schon früher geplant ist,
+   wird nach hinten geschoben; eine freie Deadline geht verloren statt
+   Aufgabe zu werden; Erledigtes oder Vorbeis wird doch Aufgabe; Reste
+   der App (Raster, Feld im Fenster, „bis …“, Today-Abschnitt, Agenda)
+   tauchen wieder auf; eine installierte Hülle deadlines.html führt ins Leere.
+   ============================================================ */
+function deadlineWegTest() {
+  console.log('\n0.158.0 Deadlines ausgebaut — Deadlines werden „Geplant am“');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  const heute = S.isoDatum();
+  const plus = n => S.tagePlus(heute, n);
+  S.DB.aufgaben.push(
+    { id: 'dw-a', titel: 'Ohne Plan', status: 'offen', planung: 'backlog', kontext: 'privat', geaendert: 1 },
+    { id: 'dw-b', titel: 'Später geplant', status: 'offen', planung: plus(10), uhrzeit: '09:00', kontext: 'privat', geaendert: 1 },
+    { id: 'dw-c', titel: 'Früher geplant', status: 'offen', planung: plus(1), kontext: 'privat', geaendert: 1 },
+    { id: 'dw-d', titel: 'Schon erledigt', status: 'erledigt', planung: plus(-2), kontext: 'privat', geaendert: 1 });
+  S.DB.followups = [
+    { id: 'fw-1', titel: 'Ohne Plan', datum: plus(5), status: 'offen', aufgabeId: 'dw-a', geaendert: 1 },
+    { id: 'fw-2', titel: 'Später geplant', datum: plus(4), status: 'offen', aufgabeId: 'dw-b', geaendert: 1 },
+    { id: 'fw-3', titel: 'Früher geplant', datum: plus(6), status: 'offen', aufgabeId: 'dw-c', geaendert: 1 },
+    { id: 'fw-4', titel: 'An erledigter Aufgabe', datum: plus(3), status: 'offen', aufgabeId: 'dw-d', geaendert: 1 },
+    { id: 'fw-5', titel: 'Frei: Angebot nachfassen', datum: plus(7), status: 'offen', bereich: 'Haus', geaendert: 1 },
+    { id: 'fw-6', titel: 'Frei und vorbei', datum: plus(-3), status: 'offen', geaendert: 1 },
+    { id: 'fw-7', titel: 'Frei, erledigt', datum: plus(2), status: 'erledigt', geaendert: 1 },
+    { id: 'fw-8', titel: 'Frei, heute', datum: heute, status: 'offen', kontext: 'beruflich', geaendert: 1 }];
+  const kb = S.katNeuAnlegen('Haus DW'), kat = kb && kb.id;
+  S.DB.followups.find(x => x.id === 'fw-5').bereich = kat;
+  const vorher = S.DB.aufgaben.length;
+  const n = S.fuUmwandeln();
+  const a = id => S.DB.aufgaben.find(x => x.id === id);
+  pruefe(a('dw-a').planung === plus(5) && a('dw-a').geaendert > 1, 'Aufgabe ohne Plan: das Datum der Deadline wird „Geplant am“');
+  pruefe(a('dw-b').planung === plus(4) && a('dw-b').uhrzeit === '09:00', 'später geplant: die frühere Deadline gewinnt, die Uhrzeit bleibt');
+  pruefe(a('dw-c').planung === plus(1) && a('dw-c').geaendert === 1, 'früher geplant: das frühere Datum bleibt, die Aufgabe bleibt unberührt');
+  pruefe(a('dw-d').planung === plus(-2) && a('dw-d').status === 'erledigt', 'erledigte Aufgabe: nichts ändert sich');
+  const neu = S.DB.aufgaben.slice(vorher);
+  const f5 = neu.find(x => x.titel === 'Frei: Angebot nachfassen');
+  const f8 = neu.find(x => x.titel === 'Frei, heute');
+  pruefe(neu.length === 2 && !!f5 && !!f8, 'freie offene Deadlines (heute oder später) werden je eine Aufgabe — vorbei oder erledigt nicht');
+  pruefe(f5 && f5.planung === plus(7) && !!kat && f5.bereich === kat && f5.status === 'offen', 'neue Aufgabe: Titel, Kategorie, „Geplant am“ = Datum der Deadline');
+  pruefe(f8 && f8.planung === heute && S.clKategorieVon(f8) === S.CL_ARBEIT, 'neue Aufgabe übernimmt beruflich als Kategorie Arbeit');
+  pruefe(n === 4, 'Zähler: zwei neu geplant, zwei neu angelegt (' + n + ')');
+  pruefe(S.DB.followups.length === 0 && Array.isArray(S.DB.followups), 'alle Deadlines sind weg — die Sammlung bleibt (leer) für den Abgleich');
+  const steine = (S.DB.grabsteine || []).filter(g => g.s === 'followups').map(g => g.id).sort().join(',');
+  pruefe(steine === 'fw-1,fw-2,fw-3,fw-4,fw-5,fw-6,fw-7,fw-8', 'jede Deadline bekommt einen Grabstein — sie kommt von keinem Gerät wieder');
+  pruefe(S.fuUmwandeln() === 0 && S.DB.aufgaben.length === vorher + 2, 'zweiter Lauf: nichts passiert');
+  /* Was ein älteres Gerät nachschiebt, wird nach dem Abgleich umgewandelt */
+  pruefe(/try \{ fuJetztUmwandeln\(\); \} catch/.test(SKRIPT) && /pmNachpflegen\(\); fuJetztUmwandeln\(\); \}/.test(SKRIPT), 'Umwandeln beim Aufräumen und nach jedem Abgleich mit Änderungen');
+  /* Reste der App */
+  pruefe(!S.clApp('deadlines') && !S.CL_BILD.deadlines && CL.CL_APPS.filter(x => x.raster !== false).length === 11, 'keine App „Deadlines“ mehr, kein Symbol — elf Felder');
+  ['fuHtml', 'fuFussHtml', 'fuAufklapp', 'fuNeu', 'fuBearbeiten', 'fuBisHtml', 'fuFeldHtml', 'fuDeadlineSchreiben', 'fuAgendaHtml', 'fuAm', 'tdDeadlineHtml', 'vhDeadlines']
+    .forEach(f => pruefe(typeof S[f] === 'undefined' && !new RegExp('\\b' + f + '\\(').test(SKRIPT), f + ' ist ausgebaut und wird nirgends mehr aufgerufen'));
+  pruefe(!/TD_SYM_DEADLINE|cl\.fu\b|id="pmDeadline"|id="tlDeadline"|tdNeu\(\\'deadline\\'\)/.test(SKRIPT), 'kein Deadline-Feld, kein Symbol, kein „Neu · Deadline“');
+  pruefe(/if \(clAnker === 'followup' \|\| clAnker === 'deadlines'\) \{ clAnker = 'today'; \}/.test(SKRIPT), 'eine noch installierte Hülle deadlines.html oder followup.html öffnet Today');
+  /* Fenster und Ansichten */
+  S.pmDetails('dw-a');
+  const fenster = () => S.document.getElementById('aufklapp').innerHTML;
+  const fh = fenster();
+  pruefe(/Geplant am/.test(fh) && !/Deadline/.test(fh), 'Aufgabenfenster: nur „Geplant am“, keine Deadline');
+  S.aufklappZu && S.aufklappZu();
+  S.oeffne('aufgaben');
+  pruefe(!/fu-bis|>bis \d/.test(inhalt()), 'To Do: kein „bis …“ an der Aufgabe');
+  S.oeffne('today');
+  const h = inhalt();
+  pruefe(/>Erinnerungen …</.test(h) && !/Deadline/.test(h), 'Today: Balken „Erinnerungen …“, keine Deadlines');
+  S.tdNeuAuf();
+  pruefe(!/Deadline/.test(fenster()) && /tdNeu\('aufgabe'\)/.test(fenster()), 'Today · Neu: Aufgabe oder Termin');
+  S.aufklappZu && S.aufklappZu();
+  S.oeffne('agenda');
+  pruefe(!/Deadline/.test(inhalt()), 'Agenda: keine Deadlines');
+  pruefe(/<title>CLIE 0\.158\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.158\.0'/.test(SKRIPT), 'Fassung 0.158.0 im Titel und in APP_VERSION');
+  S.oeffne('uebersicht');
+}
 
 function huellenTest() {
   console.log('\n225. Hüllen für einzelne Apps (1.2.0)');
@@ -13860,12 +13949,12 @@ function huellenTest() {
   try { deskCasestudiesWegTest(); } catch (e) { fail('0.141.0 Desk und Casestudies warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { thinkListTest(); } catch (e) { fail('0.142.0 Think List warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { weeklyTest(); } catch (e) { fail('0.143.0 Weekly warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { deadlinesTest(); } catch (e) { fail('0.147.0 Deadlines warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { deadlinesTest(); } catch (e) { abgeloest('0.147.0 Deadlines (Deadlines seit 0.158.0 ausgebaut) bricht ab: ' + e.message); }
   try { onenoteLinkTest(); } catch (e) { fail('0.148.0 OneNote-Link warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { onenoteLinkTextTest(); } catch (e) { fail('0.148.1 OneNote-Linktext warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { todayTest(); } catch (e) { fail('0.149.0 Today warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { deadlineMischformTest(); } catch (e) { fail('0.150.0 Mischform warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { deadlineMontagTest(); } catch (e) { fail('0.151.0 Montag warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { todayTest(); } catch (e) { abgeloest('0.149.0 Today (Deadlines seit 0.158.0 ausgebaut) bricht ab: ' + e.message); }
+  try { deadlineMischformTest(); } catch (e) { abgeloest('0.150.0 Mischform (Deadlines seit 0.158.0 ausgebaut) bricht ab: ' + e.message); }
+  try { deadlineMontagTest(); } catch (e) { abgeloest('0.151.0 Montag (Deadlines seit 0.158.0 ausgebaut) bricht ab: ' + e.message); }
   try { todayTermineTest(); } catch (e) { fail('0.152.0 Termine warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { outlookTest(); } catch (e) { fail('0.153.0 Outlook warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { terminZeileTest(); } catch (e) { fail('0.153.1 Terminzeile warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
@@ -13875,6 +13964,7 @@ function huellenTest() {
   try { impactTest(); } catch (e) { fail('0.155.0 Impact warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { impactWirkungenTest(); } catch (e) { fail('0.156.0 Impact-Wirkungen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { gwZahlTest(); } catch (e) { fail('0.157.0 Gewohnheiten warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { deadlineWegTest(); } catch (e) { fail('0.158.0 Deadlines ausgebaut warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
 
   /* ============================================================
      ERGEBNIS
