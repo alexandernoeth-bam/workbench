@@ -124,9 +124,7 @@ function bestand() {
       { id: 'p-pv', name: 'PV, Speicher, Wallbox', kontext: 'privat', bereich: 'kb-haus', status: 'laufend', meilensteine: [
         { id: 'ms1', titel: 'Vertrag', datum: '2026-10-20', erreicht: true },
         { id: 'ms2', titel: 'Verkabelung', datum: plus(heute, 5), erreicht: false }], zielzustaende: [], anlagen: [], geaendert: 10 },
-      /* seit 0.52.0 (keine Deadlines mehr) trägt Carport seine nächste Frist als Meilenstein — vorher die Deadline fu1 an a1 */
-      { id: 'p-carport', name: 'Carport & Pflaster', kontext: 'privat', bereich: 'kb-haus', status: 'laufend', meilensteine: [
-        { id: 'ms-c', titel: 'Montage', datum: plus(heute, 3), erreicht: false }], geaendert: 10 },
+      { id: 'p-carport', name: 'Carport & Pflaster', kontext: 'privat', bereich: 'kb-haus', status: 'laufend', meilensteine: [], geaendert: 10 },
       { id: 'p-terr', name: 'Terrassendach', kontext: 'privat', bereich: 'kb-haus', status: 'ruht', meilensteine: [], geaendert: 10 },
       { id: 'p-smax', name: 'SMAX ALM-Support', kontext: 'beruflich', status: 'laufend', meilensteine: [], geaendert: 10 },
       { id: 'p-lauf', name: 'Laufen bis Marathon', kontext: 'privat', bereich: 'kb-gesundheit', status: 'laufend', meilensteine: [], geaendert: 10 },
@@ -289,7 +287,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const sb = mitBestand();
     sb.S.mappeOeffnen('p-carport', 'aufgaben');
     let h = inhalt(sb);
-    pruefe(/Montagetermin bestätigen/.test(h) && !/bis \d\d\.\d\d\./.test(h), 'Aufgabe — seit 0.52.0 ohne „bis …“, auch wenn in „followups“ noch eine alte Deadline liegt');
+    pruefe(/Montagetermin bestätigen/.test(h) && /bis \d\d\.\d\d\./.test(h), 'Aufgabe mit Deadline aus „followups“');
     sb.S.mappeOeffnen('p-pv', 'aufgaben');
     h = inhalt(sb);
     pruefe(/Angebot unterschreiben/.test(h.slice(h.indexOf('Erledigt'))) && !/Routine/.test(h), 'Erledigtes unten, Routinen gehören nicht in die Mappe');
@@ -1007,7 +1005,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/Jour fixe QM/.test(heute) && !/>Morgen</.test(heute), 'Heute: die Outlook-Termine von heute, nicht die von morgen');
     pruefe(!/Heute geplant/.test(heute) && !/Liegengeblieben/.test(heute) && /1 überfällige Aufgabe steht im To-Do/.test(heute) && !/Heute erledigt/.test(heute), 'Heute: keine Aufgaben (seit 0.33.0 im To-Do); Liegengebliebenes nur als Hinweis');
     pruefe(!/Routine heute/.test(heute) && !/Später ohne Datum/.test(heute), 'Heute: keine Routinen, nichts Ungeplantes');
-    pruefe(!/Deadline/.test(heute), 'Heute: keine Deadlines mehr (seit 0.52.0)');
+    pruefe(/⧗/.test(heute) || /Deadlines/.test(heute), 'Heute: Deadlines der nächsten Tage');
     sb.S.filterSetzen('privat');
     const hp = (inhalt(sb).match(/<section class="heute">[\s\S]*?<\/section>/) || [''])[0];
     pruefe(!/Beruflich heute/.test(hp) && !/Jour fixe/.test(hp), 'Filter Privat gilt auch für Heute');
@@ -1027,8 +1025,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.S.todoTab('alle');
     pruefe(/Später ohne Datum/.test(todo()) && /Heute geplant/.test(todo()) && /Routine heute/.test(todo()) && !/Heute erledigt/.test(todo()), 'To-Do „Alle“: alles Offene, mit Routinen wie in CLIE, ohne Erledigtes');
     pruefe(JSON.parse(sb.S.localStorage.getItem('mappen-pult')).todoTab === 'alle' && !sb.S.OFFEN['mappen|mp-plan'], 'die Wahl merkt sich das Gerät, nicht die workbench.json');
-    /* Landkarte — seit 0.55.0 startet sie mit „Ich“; die Projekt-Sicht ist eine Wahl je Gerät */
-    sb.S.karteArtSetzen('projekte');
+    /* Landkarte */
     const karte = (inhalt(sb).match(/<section class="wandkarte">[\s\S]*?<\/section>/) || [''])[0];
     const z = sb.S.planZeitraum();
     pruefe(z.von === '2026-12-01' && z.bis === '2027-12-01', 'Zeitraum aus „26/27“: Dezember 2026 bis November 2027');
@@ -1068,7 +1065,6 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
                     { id: 'r2', titel: 'Steuer ablegen', kontext: 'privat', status: 'offen', planung: 'backlog', wiederholung: { takt: 'woche', intervall: 1, tage: [(wt + 3) % 7] }, ab: plus(h0, -30), geaendert: 10 });
     b.outlooktermine = [{ id: 'ol1', titel: 'Jour fixe QM', datum: h0, zeit: '09:00', bis: '09:30', kontext: 'beruflich', geaendert: 1 }];
     const sb = mitBestand(b);
-    sb.S.karteArtSetzen('projekte');
     const masse = (w, hh) => { sb.S.innerWidth = w; sb.S.innerHeight = hh; return sb.S.tischMasse(); };
     [[2560, 1400], [1920, 1080], [1180, 820]].forEach(([w, hh]) => {
       const m = masse(w, hh);
@@ -1081,8 +1077,8 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(m3.schritt < m3.b && m3.schritt > 0, 'iPad quer: die Akten liegen leicht überlappend');
     masse(2560, 1400); sb.S.zeichne();
     let h = inhalt(sb);
-    const akten = [...h.matchAll(/class="aktedeckel"[^>]*onclick="(?:mappeOeffnen\('[^']+'\)|stapelHoch\('\w+','[^']+'\))"[^>]*><span class="etik">([^<]*)<\/span><\/button>/g)];
-    pruefe(akten.length >= 3 && akten.every(x => x[1].trim()) && /class="aktedeckel"[^>]*onclick="mappeOeffnen\('/.test(h), 'Akten nur mit dem Titel, ein Tippen schlägt die oberste auf (seit 0.54.0 als Stapel)');
+    const akten = [...h.matchAll(/class="aktedeckel"[^>]*onclick="mappeOeffnen\('([^']+)'\)"><span class="etik">([^<]*)<\/span><\/button>/g)];
+    pruefe(akten.length >= 3 && akten.every(x => x[2].trim()), 'Akten nur mit dem Titel, ein Tippen schlägt sie auf (seit 0.10.0 neun)');
     const svg = (h.match(/<svg width="(\d+)" height="(\d+)"/) || []);
     pruefe(Number(svg[1]) >= m1.akb - 28 - 224 - 1 && Number(svg[2]) >= Math.round(m1.h / 2) - 41, 'Landkarte in der Größe ihres Felds gezeichnet (' + svg[1] + ' × ' + svg[2] + ')');
     /* Akten anheften */
@@ -1113,23 +1109,28 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.S.aufgabeHaken('r1', h0);
     pruefe(r1.erledigtTage.indexOf(h0) < 0, '… und wieder zurück');
     /* Aufgabe öffnen und bearbeiten */
-    pruefe(!/dlPlanFenster|deadlineFenster/.test(heute), 'Today: kein Planen und Öffnen von Deadlines mehr (seit 0.52.0)');
+    pruefe(/aufgabeFenster/.test(heute) || /dlPlanFenster\(\)/.test(heute), 'Deadlines in Today: öffnen oder (seit 0.39.0) planen');
     sb.S.aufgabeFenster('', 'a1');
     const f = fenster(sb);
-    pruefe(['fTitel', 'fBereich', 'fPrivat', 'fProjekt', 'fDatum', 'fZeit', 'fNotiz', 'fOneNote'].every(id => f.indexOf('id="' + id + '"') >= 0) && f.indexOf('id="fDeadline"') < 0, 'Fenster mit allen Feldern wie in CLIE — seit 0.52.0 ohne Deadline');
-    pruefe(/value="p-carport" selected/.test(f) && !/Deadline/.test(f), 'Projekt ist vorbelegt, keine Deadline');
+    pruefe(['fTitel', 'fBereich', 'fPrivat', 'fProjekt', 'fDatum', 'fZeit', 'fNotiz', 'fDeadline', 'fOneNote'].every(id => f.indexOf('id="' + id + '"') >= 0), 'Fenster mit allen Feldern wie in CLIE');
+    pruefe(/value="p-carport" selected/.test(f) && f.indexOf('value="' + plus(h0, 3) + '"') > 0, 'Projekt und bestehende Deadline sind vorbelegt');
     sb.el('fTitel').value = '  Montagetermin   bestätigen  ';
     sb.el('fDatum').value = h0;
     sb.el('fZeit').value = '10:15';
     sb.el('fNotiz').value = 'Herr Maier';
     sb.el('fOneNote').value = 'Seite onenote:https://x/Carport#Montage';
+    sb.el('fDeadline').value = plus(h0, 6);
     const vorherProj = JSON.stringify(sb.S.ROH.projekte);
     sb.S.aufgabeOk('', 'a1');
     const a1 = sb.S.finde('aufgaben', 'a1');
     pruefe(a1.titel === 'Montagetermin bestätigen' && a1.planung === h0 && a1.uhrzeit === '10:15' && a1.beschreibung === 'Herr Maier' && a1.onenote === 'onenote:https://x/Carport#Montage' && a1.projektId === 'p-carport', 'gespeichert in der Gestalt von CLIE (planung, uhrzeit, beschreibung, onenote, projektId)');
     const fu = sb.S.liste('followups').filter(x => x.aufgabeId === 'a1');
-    pruefe(fu.length === 1 && fu[0].id === 'fu1' && fu[0].datum === plus(h0, 3) && !sb.S.OFFEN['followups|fu1'], 'die alte Deadline bleibt unberührt liegen — CLIE wandelt sie beim Abgleich um (0.52.0)');
+    pruefe(fu.length === 1 && fu[0].id === 'fu1' && fu[0].datum === plus(h0, 6) && fu[0].titel === 'Montagetermin bestätigen' && sb.S.OFFEN['followups|fu1'], 'Deadline: das bestehende Follow-up wird angepasst, kein zweites');
     pruefe(JSON.stringify(sb.S.ROH.projekte) === vorherProj && a1.geaendert > 10, 'Projekte bleiben unberührt; die Aufgabe ist als geändert markiert');
+    sb.S.aufgabeFenster('', 'a1');
+    sb.el('fDeadline').value = '';
+    sb.S.aufgabeOk('', 'a1');
+    pruefe(!sb.S.liste('followups').some(x => x.aufgabeId === 'a1') && sb.S.STEINE.some(g => g.s === 'followups' && g.id === 'fu1'), 'Deadline leeren: Follow-up entfernt, mit Grabstein');
     /* Neue Aufgabe aus Heute, zur Routine machen */
     sb.S.aufgabeFenster('', '', h0);
     pruefe(fenster(sb).indexOf('id="fDatum" type="date" value="' + h0 + '"') > 0, '„+ Aufgabe“ in Heute: auf heute geplant');
@@ -1179,7 +1180,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(anfragen.some(x => x.m === 'DELETE' && /kal-privat\/events\/ev1$/.test(x.url)), 'löschen: DELETE genau dieses Termins');
     pruefe(/function anmelden\(mitMeta, mitLesen, mitKal\)/.test(SKRIPT) && /calendar\.events/.test(SKRIPT), 'Kalenderrecht wird nur auf Wunsch angefragt (einmal von Hand)');
     const css = (QUELLE.match(/<style>[\s\S]*?<\/style>/) || [''])[0].replace(/\/\*[\s\S]*?\*\//g, '');
-    pruefe(css.split('}').filter(r => /\.(akte|aktenfeld|aktedeckel|tisch|heute|tz)\b/.test(r) && !/\.akte\.stunten/.test(r)).every(r => !/writing-mode/.test(r)) && /\.tz\{[^}]*Segoe Print/.test(css), 'Heute in Handschrift wie To-Do; kein writing-mode');
+    pruefe(css.split('}').filter(r => /\.(akte|aktenfeld|aktedeckel|tisch|heute|tz)\b/.test(r)).every(r => !/writing-mode/.test(r)) && /\.tz\{[^}]*Segoe Print/.test(css), 'Heute in Handschrift wie To-Do; kein writing-mode');
   }
 
   /* ============================================================ */
@@ -1333,8 +1334,8 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const sb = mitBestand();
     sb.S.innerWidth = 2560; sb.S.innerHeight = 1400;
     const m = sb.S.tischMasse(), L = sb.S.aktenLage(m);
-    pruefe(Math.abs(L.h / L.w - 1.414) < 0.01 && 2 * L.h + L.g <= m.h + 1 && L.untenB <= m.akb * 0.6 + 1, 'zwei Reihen A4 (' + L.w + ' × ' + L.h + '), seit 0.54.0 als Stapel');
-    pruefe(L.obenSchritt === Math.round(L.w / 4) && L.untenSchritt === L.obenSchritt && L.pinX === L.untenB + L.g && L.pinH === 2 * L.h + L.g, 'rechts neben beiden Stapeln: die Pinnwand über beide Reihen');
+    pruefe(Math.abs(L.h / L.w - 1.414) < 0.01 && 2 * L.h + L.g <= m.h + 1 && 6 * L.w + 5 * L.g <= m.akb + 1, 'Variante B: zwei Reihen A4 (' + L.w + ' × ' + L.h + '), sechs passen nebeneinander');
+    pruefe(L.pinB >= 3 * L.w && L.pinX === 3 * L.w + 3 * L.g, 'rechts neben den drei angehefteten: die Pinnwand');
     sb.S.innerWidth = 1180; sb.S.innerHeight = 820;
     const L2 = sb.S.aktenLage(sb.S.tischMasse());
     pruefe(Math.abs(L2.h / L2.w - 1.414) < 0.01 && L2.untenSchritt < L2.w, 'iPad quer: A4 bleibt, die Akten liegen überlappend');
@@ -1350,7 +1351,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const t = sb.S.mappeSatz('mp-tisch');
     pruefe(t && Array.isArray(t.zuletzt) && t.zuletzt[0].id === 'p-carport' && sb.S.OFFEN['mappen|mp-tisch'], 'gemerkt in mp-tisch — das iPad sieht dieselbe Reihenfolge');
     let h = inhalt(sb);
-    pruefe((h.match(/class="akte[^"]*" data-akte=/g) || []).length === 3 + soll && /<div class="zuletztlbl"/.test(h), 'drei angeheftete und die zuletzt genutzten auf dem Tisch, „zuletzt genutzt“ beschriftet');
+    pruefe((h.match(/class="akte" data-akte=/g) || []).length === 3 + soll && /<div class="zuletztlbl"/.test(h), 'drei angeheftete und die zuletzt genutzten auf dem Tisch, „zuletzt genutzt“ beschriftet');
     pruefe(/gerade eben|vor \d+ Min\./.test(h) && /akteAnheftenFenster\('/.test(h), 'unten: wann zuletzt genutzt, und „anheften“');
     const unten0 = z[0];
     sb.S.akteAnheftenFenster(unten0);
@@ -1411,7 +1412,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(['kb-haus', 'kb-gesundheit', 'kb-freizeit'].every(k => !/datev/.test(sb.S.farbeVon(k))), 'private Bereiche behalten ihre Farben');
     sb.S.innerWidth = 2560; sb.S.innerHeight = 1400; sb.S.filterSetzen('beruf');
     const h = inhalt(sb);
-    pruefe(/class="aktedeckel" style="background:var\(--datev-(hell|dunkel)\)"/.test(h) && /class="aktedeckel" style="background:var\(--datev-dunkel\)" onclick="(mappeOeffnen\('p-hyb'\)|stapelHoch\('\w+','p-hyb'\))"/.test(h), 'Akten der Arbeit in DATEV-Grün — auf dem Tisch, im Register und auf der Landkarte dieselbe Farbe');
+    pruefe(/class="aktedeckel" style="background:var\(--datev-(hell|dunkel)\)"/.test(h) && /class="aktedeckel" style="background:var\(--datev-dunkel\)" onclick="mappeOeffnen\('p-hyb'\)"/.test(h), 'Akten der Arbeit in DATEV-Grün — auf dem Tisch, im Register und auf der Landkarte dieselbe Farbe');
   }
 
   /* ============================================================ */
@@ -2038,7 +2039,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const an = t => S.liste('aufgaben').filter(a => a.titel === t)[0];
     pruefe(an('Maße nehmen').projektId === hb.id && an('Maße nehmen').planung === '2026-12-12' && an('Maße nehmen').uhrzeit === '10:00' && an('Maße nehmen').art === 'haupt' && an('Maße nehmen').bereich === 'kb-haus' && 'zuletztErledigt' in an('Maße nehmen'), 'Aufgabe mit Datum und Uhrzeit, Gestalt wie CLIE');
     const fu = S.liste('followups').filter(x => x.aufgabeId === an('Angebote Holz').id)[0];
-    pruefe(an('Angebote Holz').planung === '2027-01-31' && !fu, 'Frist wird „Geplant am“ — keine Deadline mehr (0.52.0)');
+    pruefe(an('Angebote Holz').planung === 'backlog' && fu && fu.datum === '2027-01-31', 'Frist als Deadline (Follow-up)');
     pruefe(an('Gießen').wiederholung && an('Gießen').wiederholung.takt === 'woche' && an('Gießen').wiederholung.tage.join() === '1,4' && an('Gießen').planung === 'backlog' && an('Gießen').ab === isoHeute(), 'Routine (Mo, Do)');
     const pv = S.finde('projekte', 'p-pv');
     pruefe(S.liste('aufgaben').filter(a => a.titel === 'Netzbetreiber anrufen').length === 1 && an('Wallbox-Förderung prüfen').projektId === 'p-pv', 'Ergänzen: vorhandene Aufgabe nicht doppelt, neue dazu');
@@ -2096,9 +2097,9 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.liste('aufgaben').push({ id: 'ar1', titel: 'Archiv-Aufgabe', projektId: pz.id, status: 'offen', planung: 'backlog', kontext: 'privat' });
     S.aufgabeFenster('', 'ar1');
     pruefe(new RegExp('<option value="' + pz.id + '" selected>').test(fenster(sb)), 'archivierte Mappe der Aufgabe steht zur Wahl (vorgewählt)');
-    sb.el('fTitel').value = 'Archiv-Aufgabe'; sb.el('fProjekt').value = pz.id; sb.el('fDatum').value = '2027-01-10'; sb.el('fZeit').value = ''; sb.el('fBereich').value = '';
+    sb.el('fTitel').value = 'Archiv-Aufgabe'; sb.el('fProjekt').value = pz.id; sb.el('fDatum').value = ''; sb.el('fDeadline').value = '2027-01-10'; sb.el('fZeit').value = ''; sb.el('fBereich').value = '';
     S.aufgabeOk('', 'ar1');
-    pruefe(S.finde('aufgaben', 'ar1').projektId === pz.id && S.finde('aufgaben', 'ar1').planung === '2027-01-10' && !S.liste('followups').some(x => x.aufgabeId === 'ar1'), 'gespeichert mit „Geplant am“ — die Mappe bleibt, keine Deadline');
+    pruefe(S.finde('aufgaben', 'ar1').projektId === pz.id && S.deadlineVon('ar1') && S.deadlineVon('ar1').datum === '2027-01-10', 'gespeichert mit Deadline — die Mappe bleibt');
   }
 
   /* ============================================================ */
@@ -2132,7 +2133,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const ueber = lab.some((a, i) => lab.some((b2, j) => i < j && a.y === b2.y && Math.abs(a.x - b2.x) < 40));
     pruefe(lab.length >= 2 && !ueber, 'Beschriftungen überdecken sich nicht (dichte Termine: nur so viele, wie Platz ist)');
     const fuTag = plus(h0, 3).slice(8, 10) + '\\.' + plus(h0, 3).slice(5, 7) + '\\.';
-    pruefe(new RegExp('Als Nächstes: <button[^>]*mappeOeffnen\\(\'p-carport\'\\)[^>]*><b>' + fuTag + '<\\/b> Carport &amp; Pflaster: Montage<').test(h) && !/Montagetermin bestätigen/.test(h), '„Als Nächstes“ mit dem nächsten Termin (seit 0.52.0 der Meilenstein, keine Deadline)');
+    pruefe(new RegExp('Als Nächstes: <button[^>]*mappeOeffnen\\(\'p-carport\'\\)[^>]*><b>' + fuTag + '<\\/b> Carport &amp; Pflaster: Montagetermin bestätigen').test(h), '„Als Nächstes“ mit dem nächsten Termin');
     pruefe(/<button type="button" class="hakte" data-akte="[^"]+"[^>]*onclick="mappeOeffnen\('/.test(h) && (h.match(/class="hakte"/g) || []).length === 6, 'sechs Akten in A4 (drei angeheftete, drei zuletzt genutzte), Ziel für Haftzettel');
     S.mappeOeffnen('p-pv');
     pruefe(/class="ordner"/.test(inhalt(sb)) && !/class="hoch/.test(inhalt(sb)) && /‹ Mappen<\/button>/.test(sb.el('leiste').innerHTML), 'Mappe aufgeschlagen: über die ganze Seite, zurück „‹ Mappen“');
@@ -2201,7 +2202,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(S.bearbHtml('p-terr', 3) === '', 'nie bearbeitet: keine Tabelle');
     /* Darstellung auf Deckel, Akte, hochkant */
     S.innerWidth = 2560; S.innerHeight = 1400; S.zeichne();
-    pruefe(/class="aktedeckel"[^>]*mappeOeffnen\('p-pv'\)"[^>]*><span class="etik">[^<]*<\/span><span class="bearb wachsend">/.test(inhalt(sb)), 'Akte: Tabelle direkt unter dem Etikett');
+    pruefe(/class="aktedeckel"[^>]*mappeOeffnen\('p-pv'\)"><span class="etik">[^<]*<\/span><span class="bearb wachsend">/.test(inhalt(sb)), 'Akte: Tabelle direkt unter dem Etikett');
     S.innerWidth = 820; S.innerHeight = 1180; S.hochSeiteSetzen('mappen'); S.zeichne();
     const hk = inhalt(sb);
     pruefe(/class="hakte"[^>]*><span class="etik">[^<]*<\/span><span class="bearb wachsend">/.test(hk), 'iPad hochkant: Akte ebenfalls mit Tabelle');
@@ -2302,11 +2303,11 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/<span class="tdtab">Today<\/span>/.test(h) && new RegExp('<span class="tdz">' + Number(h0.slice(8, 10)) + '</span>').test(h) && /· heute<\/small>/.test(h), 'Kalenderblatt: „Today“, große Tageszahl, Wochentag, „· heute“');
     pruefe(/tdGehe\(-1\)/.test(h) && /tdGehe\(1\)/.test(h) && !/tdGehe\(0\)/.test(h), '◀ ▶, aber kein „Heute“, solange heute zu sehen ist');
     const bal = [...h.matchAll(/<div class="tdbal">([^<]*)<\/div>/g)].map(x => x[1]);
-    pruefe(bal.join('|') === 'Termine', 'seit 0.52.0: nur der Balken „Termine“ (bis 0.51.0 auch „Deadlines“)');
-    const term = h;
+    pruefe(bal.join('|') === 'Termine|Deadlines', 'seit 0.33.0: nur die Balken „Termine“ und „Deadlines“');
+    const term = h.split('<div class="tdbal">Deadlines</div>')[0], dl = h.split('<div class="tdbal">Deadlines</div>')[1] || '';
     pruefe(/aria-label="ganztägig"[\s\S]*Urlaub Kollege[\s\S]*<span class="zeit">09:00<\/span><span class="tt"[^>]*>Jour fixe/.test(term), 'Termine: ganztägige zuerst, dann nach Uhrzeit — alle sichtbar');
     pruefe(!/tduhr/.test(h) && !/tdTermineUm/.test(SKRIPT), 'kein ◷-Umschalter mehr');
-    pruefe(!/Deadline/.test(h) && !/Diensthandy zurück/.test(h) && !/Weit weg/.test(h) && !/>Montage</.test(h), 'Today: alte Deadlines erscheinen nicht mehr (0.52.0)');
+    pruefe(/aria-label="Deadline"[\s\S]*Montage[\s\S]*bis /.test(dl) && /Diensthandy zurück<\/span><small class="bis ue">bis /.test(dl) && !/Weit weg/.test(dl) || (new Date().getDay() === 1 && /Weit weg/.test(dl)), 'Deadlines mit Zielscheibe, „bis TT.MM.“, Überschrittenes rot, nichts außerhalb des Vorlaufs');
     pruefe(!/Laufen/.test(h) && !/Belege ziehen/.test(h) && !/Daran arbeite/.test(h) && /überfällige Aufgabe steht im To-Do/.test(h), 'keine Aufgaben, Routinen oder Trainings in Today; Hinweis auf Überfälliges');
     const todoT = () => (inhalt(sb).match(/<section class="todo">[\s\S]*?<\/section>/) || [''])[0];
     pruefe(/Laufen<\/span><small class="tzeit">06:30<\/small>/.test(todoT()) && /Belege ziehen<\/span><small class="tzeit">19:00<\/small>/.test(todoT()) && todoT().indexOf('Laufen') < todoT().indexOf('Belege ziehen') || /Belege ziehen/.test(todoT()), 'To-Do „Heute“: Routine und Aufgabe mit Uhrzeit');
@@ -2319,8 +2320,16 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(S.tdTag() === h0 && /· heute/.test(heute()), '„Heute“ springt zurück');
     /* Neu */
     S.tdNeuFenster();
-    pruefe(/tdNeu\('aufgabe'\)/.test(fenster(sb)) && !/tdNeu\('deadline'\)/.test(fenster(sb)) && !/tdNeu\('termin'\)/.test(fenster(sb)), 'Neu: Aufgabe (Termin nur mit Kalender) — seit 0.52.0 keine Deadline');
-    S.tdGehe(1);
+    pruefe(/tdNeu\('aufgabe'\)/.test(fenster(sb)) && /tdNeu\('deadline'\)/.test(fenster(sb)) && !/tdNeu\('termin'\)/.test(fenster(sb)), 'Neu: Aufgabe, Deadline (Termin nur mit Kalender)');
+    S.tdGehe(1); S.tdNeu('deadline');
+    pruefe(fenster(sb).indexOf('id="fFuDatum" type="date" value="' + morgen + '"') > 0, 'Deadline für den sichtbaren Tag vorbelegt');
+    sb.el('fFuTitel').value = 'Formular abgeben'; sb.el('fFuDatum').value = morgen; sb.el('fBereich').value = '';
+    S.deadlineOk('');
+    const nf = S.liste('followups').filter(x => x.titel === 'Formular abgeben')[0];
+    pruefe(nf && nf.datum === morgen && nf.status === 'offen' && !nf.aufgabeId && S.OFFEN['followups|' + nf.id], 'freie Deadline in der Gestalt von CLIE');
+    pruefe(new RegExp("deadlineFenster\\('" + nf.id + "'\\)").test(heute()), 'freie Deadline öffnet ihren eigenen Dialog');
+    S.deadlineErledigt(nf.id);
+    pruefe(S.finde('followups', nf.id).status === 'erledigt' && !/Formular abgeben/.test(heute()), '„Erledigt“ nimmt sie aus Today');
     S.tdNeu('aufgabe');
     pruefe(fenster(sb).indexOf('id="fDatum" type="date" value="' + morgen + '"') > 0 && /<button type="button" class="an" onclick="aufgabeTagWahl\('morgen'\)">Morgen/.test(fenster(sb)), 'Neue Aufgabe: für den sichtbaren Tag, „Morgen“ markiert');
     S.tdGehe(0);
@@ -2333,7 +2342,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.aufgabeTagWahl('kein');
     f = fenster(sb);
     pruefe(/id="fDatum" type="date" value=""/.test(f) && /id="fZeit" type="time" value=""/.test(f) && /class="an" onclick="aufgabeTagWahl\('kein'\)">Kein Datum/.test(f), '„Kein Datum“ leert auch die Uhrzeit');
-    pruefe(/Wiederholung:<\/label><div class="fzeile"><span>keine<\/span><button[^>]*aufgabeWiederholung\(\)">Einrichten…/.test(f) && !/Deadline/.test(f) && !/aufgabeDeadlineLeeren/.test(f), 'Wiederholung „keine · Einrichten…“ wie in CLIE — seit 0.52.0 ohne Deadline');
+    pruefe(/Wiederholung:<\/label><div class="fzeile"><span>keine<\/span><button[^>]*aufgabeWiederholung\(\)">Einrichten…/.test(f) && /Deadline — zugesagt oder von außen festgelegt/.test(f) && /aufgabeDeadlineLeeren\(\)/.test(f), 'Wiederholung „keine · Einrichten…“, Deadline mit ✕ wie in CLIE');
     sb.el('fPrivat').checked = true; sb.el('fProjekt').value = ''; sb.el('fBereich').value = 'kb-haus'; sb.el('fDeadline').value = ''; sb.el('fNotiz').value = ''; sb.el('fOneNote').value = '';
     S.aufgabeOk();
     const tb = S.liste('aufgaben').filter(x => x.titel === 'Tippen bleibt')[0];
@@ -2473,7 +2482,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pv.meilensteine = []; pv.ende = plus(h0, 40);
     cp.ende = plus(h0, -2);
     const sb = mitBestand(b), S = sb.S;
-    S.innerWidth = 1600; S.innerHeight = 1000; S.karteArtSetzen('projekte');
+    S.innerWidth = 1600; S.innerHeight = 1000; S.zeichne();
     const pvp = S.finde('projekte', 'p-pv');
     pruefe(S.faelligVon(pvp).art === 'ende' && S.faelligVon(pvp).datum === plus(h0, 40), 'ohne Näheres: das Ende ist der nächste Termin der Mappe');
     pvp.meilensteine = [{ id: 'mz', titel: 'Zwischenziel', datum: plus(h0, 10), erreicht: false }];
@@ -3228,10 +3237,31 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
       { id: 'fu-f', titel: 'Steuer', datum: T(25), status: 'offen', kontext: 'privat' }];
     const sb = mitBestand(b), S = sb.S;
     S.mp.filter = 'alle';
-    /* seit 0.52.0 ausgebaut: Planen von Deadlines („Wann machst du das?“, „n geplant · zeigen“, „◎ bis …“) */
+    pruefe(S.deadlinesHeute(h0).map(x => x.id).join() === 'fu-e,fu-d', 'Today: nur fällig in ≤ 2 Tagen und Plan-Tag verstrichen (kein Wochenblick)');
+    pruefe(S.deadlinesOhnePlan().map(x => x.id).join() === 'fu-a,fu-f,fu-b', 'ohne Plan: auch weit entfernte, nicht nur 2 oder 4 Wochen');
+    pruefe(S.deadlinesGeplant().map(x => x.id).join() === 'fu-c', 'geplant: verknüpfte Aufgabe mit Tag vor der Frist');
     let h = S.heuteHtml();
-    pruefe(!/Deadline|dlPlanFenster|tdGeplantUm|Anmeldung HM|Steuer/.test(h), 'Today: keine Deadline-Frage, nichts Geplantes, keine Liste (seit 0.52.0)');
-    pruefe(!/class="frist"/.test(S.todoZeileHtml(S.finde('aufgaben', 'ta'), false, h0)), 'To-Do: kein „◎ bis …“ mehr');
+    pruefe(/<b>3 Deadlines<\/b> ohne Plan/.test(h) && /dlPlanFenster\(\)/.test(h) && !/Lebkuchen/.test(h) && !/Steuer/.test(h), 'Today fragt „3 Deadlines ohne Plan · planen …“ statt sie aufzuzählen');
+    pruefe(/1 geplant · <button[^>]*tdGeplantUm\(\)[^>]*>zeigen/.test(h) && !/Diensthandy/.test(h), '„1 geplant · zeigen“, die geplante selbst still');
+    S.tdGeplantUm(); h = S.heuteHtml();
+    pruefe(/Diensthandy zurück<\/span><small>am \d\d\.\d\d\. · bis \d\d\.\d\d\.<\/small>/.test(h), '„zeigen“: Plan-Tag und Frist');
+    S.tdGeplantUm();
+    S.dlPlanFenster();
+    let f = fenster(sb);
+    pruefe(/Wann machst du das\?/.test(f) && /id="fDp0"/.test(f) && /id="fDp2"/.test(f) && !/id="fDp3"/.test(f), 'Planen-Dialog: eine Zeile je ungeplanter Deadline');
+    S.dlPlanWahl('fu-a', T(1));
+    pruefe(/class="chip an"[^>]*>morgen</.test(fenster(sb)), 'Tag gewählt: Chip markiert');
+    sb.el('fDp2').value = T(20);
+    S.dlPlanWahl('fu-a', T(1)); S.dlPlanWahl('fu-a', T(1));
+    pruefe(S.mp.dp.wahl['fu-b'] === T(20) && S.mp.dp.wahl['fu-a'] === T(1), 'Neuzeichnen verliert kein eingetipptes Datum');
+    S.dlPlanOk();
+    const ta = S.finde('aufgaben', 'ta'), fb = S.finde('followups', 'fu-b'), nb = fb && fb.aufgabeId ? S.finde('aufgaben', fb.aufgabeId) : null;
+    pruefe(ta.planung === T(1) && S.OFFEN['aufgaben|ta'], 'verknüpfte Aufgabe bekommt den Tag');
+    pruefe(nb && nb.titel === 'Anmeldung HM' && nb.planung === T(20) && !nb.wiederholung && S.OFFEN['followups|fu-b'], 'allein stehende Deadline: neue Aufgabe mit Tag, verbunden');
+    pruefe(S.deadlinesOhnePlan().map(x => x.id).join() === 'fu-f' && /<b>1 Deadline<\/b> ohne Plan/.test(S.heuteHtml()) && !S.mp.fenster, 'danach: nur noch 1 ohne Plan, Dialog zu');
+    pruefe(/class="frist">◎ bis \d\d\.\d\d\.</.test(S.todoZeileHtml(ta, false, h0)), 'To-Do: „◎ bis …“ an der Aufgabe mit Frist');
+    S.dlPlanFenster(); sb.el('fDp0').value = T(40); S.dlPlanOk();
+    pruefe(S.finde('aufgaben', S.finde('followups', 'fu-f').aufgabeId).planung === T(25), 'Tag hinter der Frist: auf den Frist-Tag gesetzt');
     /* langer Kalendername */
     S.KAL.tag = h0; S.KAL.liste = [{ quelle: 'google', id: 'g1', titel: 'Brose Bamberg – Bamberg Baskets', zeit: '20:00', ganztags: false, kalName: 'BMA365 Bamberg Baskets Saisonplan 26/27 (BBL & EuroCup)' }];
     S.tdZustand().alle = true;
@@ -3767,13 +3797,13 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/Lebensweise<\/h2>/.test(h) && /reiterWahl\('gewohnheiten'\)/.test(h) && /reiterWahl\('vision'\)/.test(h) && /reiterWahl\('notizen'\)/.test(h) && !/reiterWahl\('aufgaben'\)/.test(h), 'Reiter Gewohnheiten · Vision · Notizen, keine Aufgaben');
     const ga = S.gwSuchen('gw-a');
     pruefe(S.gwZahl(ga) === 37 && /class="gwzahl">37<small>Tage gelebt/.test(h), 'Zahl: alle gelebten Tage (auch vor über einem Jahr), doppelte nur einmal');
-    pruefe(S.gwPause(ga) === 4 && /4 Tage ausgelassen — heute wieder anfangen, nie zweimal/.test(h), 'ausgelassen: Hinweis (seit 0.55.0 nie zweimal)');
+    pruefe(S.gwPause(ga) === 4 && /4 Tage Pause — ein Hinweis/.test(h), 'mehr als drei Tage Pause: Hinweis');
     pruefe(/Vom Teller essen · 10 Tage/.test(h) && /Verinnerlicht/.test(h), 'Verinnerlicht mit Zahl');
     pruefe(/Noch kein Bild vom Ziel/.test(h), 'Wohin: Hinweis, solange die Vision fehlt');
     /* Abhaken heute und gestern, Älteres nicht */
     S.gwTagUm('gw-a', heute); S.gwTagUm('gw-a', plus(heute, -1)); S.gwTagUm('gw-a', plus(heute, -3));
     pruefe(S.gwHat(ga, heute) && S.gwHat(ga, plus(heute, -1)) && !S.gwHat(ga, plus(heute, -3)) && S.OFFEN['kurs|gw-a'], 'heute und gestern abhakbar, älter nicht — gemerkt im Bereich „kurs“');
-    pruefe(S.gwPause(ga) === 0 && !/ausgelassen/.test(inhalt(sb)), 'nach dem Haken kein Hinweis mehr');
+    pruefe(S.gwPause(ga) === 0 && !/Tage Pause/.test(inhalt(sb)), 'nach dem Haken kein Hinweis mehr');
     pruefe(ga.bereich === 'kb-freizeit' && ga.zustand === 'ueben' && ga.rang === 1, 'CLIE-Felder bleiben');
     /* Neu mit allen Feldern */
     S.gwFenster('');
@@ -3992,310 +4022,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.rgLaden = altL;
     pruefe(/var RG_TIEFE = 3;/.test(SKRIPT) && !/function rgBilderVon/.test(SKRIPT), 'Tiefe als Konstante, alte Einebenen-Funktion entfernt');
     S.innerWidth = 800; S.innerHeight = 1000;
-  }
-
-  /* ============================================================ */
-  console.log('\n79. In TimeAssist eingebettet: Aufträge, Rückmeldungen, Rückverweis (0.51.0)');
-  {
-    /* Fehlerart: Mappen nimmt Aufträge von fremden Fenstern an oder schickt seine Meldungen an jeden; eine
-       neu angelegte oder gewählte Mappe wird nicht an TimeAssist gemeldet und bleibt unverknüpft; der
-       Rückverweis wird bei jedem Öffnen neu geschrieben (unnötiger Abgleich) oder überschreibt andere Felder;
-       ein verwaister Verweis öffnet eine leere Mappe; eingebettet erscheinen Vollbild oder die Seite „Tag“;
-       außerhalb von TimeAssist verhält sich Mappen anders als bisher. */
-    const sb = mitBestand(bestand()), S = sb.S;
-    const gesendet = [];
-    const eltern = { postMessage: (n, ziel) => gesendet.push({ n: JSON.parse(JSON.stringify(n)), ziel }) };
-    pruefe(S.EINGEBETTET === false && !S.taMelden({ typ: 'x' }), 'allein geöffnet: nicht eingebettet, keine Meldungen');
-    S.innerWidth = 820; S.innerHeight = 1180; S.zeichne();
-    pruefe(/hochSeiteSetzen\('tag'\)/.test(sb.el('leiste').innerHTML), 'allein: Seite „Tag“ wie bisher');
-    /* eingebettet */
-    S.EINGEBETTET = true; S.window.parent = eltern; S.window.location.origin = 'https://alexandernoeth-bam.github.io';
-    S.zumRegal();
-    pruefe(!/hochSeiteSetzen\('tag'\)/.test(sb.el('leiste').innerHTML) && S.hochSeite() === 'mappen' && !/Vollbild/.test(sb.el('leiste').innerHTML) && sb.el('leiste').innerHTML.indexOf(S.APP_VERSION) >= 0, 'eingebettet: nur die Akten, kein Vollbild — die Fassung bleibt sichtbar');
-    /* fremde Absender werden ignoriert */
-    S.taNachricht({ source: {}, data: { quelle: 'timeassist', auftrag: { art: 'mappe', id: 'p-pv' } } });
-    pruefe(S.mp.sicht === 'regal', 'Auftrag von einem fremden Fenster: ignoriert');
-    S.taNachricht({ source: eltern, data: { quelle: 'andere', auftrag: { art: 'mappe', id: 'p-pv' } } });
-    pruefe(S.mp.sicht === 'regal', 'Nachricht ohne Absender „timeassist“: ignoriert');
-    /* Mappe öffnen mit Verknüpfung */
-    const vorher = JSON.stringify(S.finde('projekte', 'p-pv'));
-    S.taNachricht({ source: eltern, data: { quelle: 'timeassist', auftrag: { art: 'mappe', id: 'p-pv', ta: { art: 'plan', id: 'p2', name: 'Rechenzentrum migrieren' } } } });
-    const m = S.mappeSatz('mp-p-pv');
-    pruefe(S.mp.sicht === 'ordner' && S.mp.id === 'p-pv' && m.timeassist.art === 'plan' && m.timeassist.id === 'p2' && m.timeassist.name === 'Rechenzentrum migrieren' && S.OFFEN['mappen|mp-p-pv'], 'Auftrag „mappe“: öffnet sie und vermerkt den Plan auf der Mappe');
-    pruefe(JSON.stringify(S.finde('projekte', 'p-pv')) === vorher, 'das Projekt selbst bleibt unverändert');
-    const g = gesendet.filter(x => x.n.typ === 'geoeffnet').pop();
-    pruefe(g && g.n.quelle === 'mappen' && g.n.mappe.id === 'p-pv' && g.n.mappe.name === 'PV, Speicher, Wallbox' && g.ziel === 'https://alexandernoeth-bam.github.io', 'meldet die geöffnete Mappe — nur an die eigene Adresse');
-    pruefe(/class="lbl">In TimeAssist<\/div><p class="tazeile">Plan „Rechenzentrum migrieren“<\/p>/.test(inhalt(sb)), 'Deckblatt: „In TimeAssist · Plan …“');
-    delete S.OFFEN['mappen|mp-p-pv'];
-    S.taAuftrag({ art: 'mappe', id: 'p-pv', ta: { art: 'plan', id: 'p2', name: 'Rechenzentrum migrieren' } });
-    pruefe(!S.OFFEN['mappen|mp-p-pv'], 'derselbe Verweis noch einmal: nichts wird geschrieben');
-    /* verwaist */
-    S.taAuftrag({ art: 'mappe', id: 'p-gibtsnicht' });
-    pruefe(S.mp.sicht === 'regal' && S.mp.id === '', 'verwaister Verweis: Akten statt leerer Mappe');
-    /* wählen */
-    gesendet.length = 0;
-    S.taAuftrag({ art: 'waehlen', ta: { art: 'ziel', id: 'z1', name: 'Gesund durchs Jahr' } });
-    let f = fenster(sb);
-    pruefe(/Mappe zuordnen/.test(f) && /für das Ziel „Gesund durchs Jahr“/.test(f) && /taGewaehlt\('p-carport'\)/.test(f) && /taGewaehlt\('mp-plan'\)/.test(f), 'Auftrag „waehlen“: Auswahl aus allen Mappen, auch Plan und Ziele');
-    S.taGewaehlt('p-carport');
-    const v = gesendet.filter(x => x.n.typ === 'verknuepft').pop();
-    pruefe(v && v.n.mappe.id === 'p-carport' && v.n.ta.id === 'z1' && S.mappeSatz('mp-p-carport').timeassist.art === 'ziel' && S.mp.id === 'p-carport', 'gewählt: Mappe offen, Verknüpfung gemeldet und vermerkt');
-    pruefe(/In TimeAssist<\/div><p class="tazeile">Ziel „Gesund durchs Jahr“/.test(inhalt(sb)), 'der Rückverweis steht sofort auf dem Deckblatt');
-    /* neu anlegen */
-    gesendet.length = 0;
-    S.taAuftrag({ art: 'neu', name: 'Ablage neu ordnen', ta: { art: 'plan', id: 'p4', name: 'Ablage neu ordnen' } });
-    pruefe(/Neu ins Regal/.test(fenster(sb)) && sb.el('fName').value === 'Ablage neu ordnen', 'Auftrag „neu“: Dialog mit dem Namen des Plans');
-    S.mappeNeuOk();
-    const nv = gesendet.filter(x => x.n.typ === 'verknuepft').pop();
-    const np = S.liste('projekte').filter(p => p.name === 'Ablage neu ordnen')[0];
-    pruefe(np && nv && nv.n.mappe.id === np.id && S.mappeSatz('mp-' + np.id).timeassist.id === 'p4' && S.TA_NEU === null, 'angelegt: gemeldet, vermerkt, Warten beendet');
-    /* lösen */
-    S.taAuftrag({ art: 'loesen', id: 'p-carport' });
-    pruefe(!('timeassist' in S.mappeSatz('mp-p-carport')), 'Auftrag „loesen“: Rückverweis entfernt');
-    /* Sonder-Mappe */
-    S.taAuftrag({ art: 'mappe', id: 'mp-plan', ta: { art: 'ziel', id: 'z2', name: 'Jahresziele' } });
-    pruefe(S.mappeSatz('mp-plan').timeassist.name === 'Jahresziele' && /In TimeAssist/.test(inhalt(sb)), 'auch der 12-Monats-Plan trägt den Rückverweis');
-    S.EINGEBETTET = false; S.window.parent = undefined;
-    S.mappeOeffnen('p-pv');
-    pruefe(/am iPad im Register „Mappen“/.test(inhalt(sb)), 'am PC: der Verweis sagt, wo die Mappe am iPad steckt');
-    pruefe(/window\.addEventListener\('message', taNachricht\)/.test(SKRIPT) && /e\.source !== window\.parent/.test(SKRIPT), 'Nachrichten nur vom eigenen Elternfenster');
-  }
-
-  /* ============================================================ */
-  console.log('\n80. Deadlines ausgebaut — nur noch „Geplant am“ (0.52.0, wie CLIE 0.158.0)');
-  {
-    /* Fehlerarten: Reste der Deadlines tauchen wieder auf (Feld im Aufgabenfenster, „bis …“ in To-Do und
-       Mappe, Balken in Today, „Neu · Deadline“, Planen-Dialog); Mappen schreibt doch wieder in „followups“;
-       eine alte Deadline schiebt eine Mappe nach vorn; ein Import mit Frist legt eine Deadline an statt
-       „Geplant am“; eine schon früher geplante importierte Aufgabe wird nach hinten geschoben. */
-    const h0 = isoHeute(), T = n => plus(h0, n);
-    const b = bestand();
-    b.projekte.forEach(p => { if (p.id === 'p-carport') { p.meilensteine = []; } });
-    b.followups = [{ id: 'fu1', aufgabeId: 'a1', titel: 'Montagetermin bestätigen', datum: T(1), status: 'offen', geaendert: 10 },
-                   { id: 'fu-frei', titel: 'Frei', datum: h0, status: 'offen', geaendert: 10 }];
-    const sb = mitBestand(b), S = sb.S;
-    const vorher = JSON.stringify(S.liste('followups'));
-    ['deadlineVon', 'deadlineSchreiben', 'deadlineFenster', 'deadlineOk', 'deadlineErledigt', 'deadlineLoeschen', 'deadlinesOffen', 'deadlinesHeute',
-     'deadlinesOhnePlan', 'deadlinesGeplant', 'deadlinePlanTag', 'deadlineFaellig', 'dlPlanFenster', 'dlPlanOk', 'tdGeplantUm', 'aufgabeDeadlineLeeren', 'fuKurz']
-      .forEach(n => pruefe(typeof S[n] === 'undefined' && !new RegExp('\\b' + n + '\\b').test(SKRIPT), n + ' ist ausgebaut und wird nirgends mehr genannt'));
-    pruefe(!/TD_SYM_DEADLINE|FU_VORLAUF|id="fDeadline"|tdNeu\(\\'deadline\\'\)|merken\('followups'/.test(SKRIPT), 'kein Symbol, kein Feld, kein „Neu · Deadline“ — Mappen schreibt nicht mehr in „followups“');
-    pruefe(!/\.dlfrage|\.dlplan|\.tdgeplant|small\.bis/.test(QUELLE), 'die CSS der Deadlines ist entfernt');
-    /* Pult: eine alte Deadline zählt nicht als Frist */
-    const f = S.faelligVon(S.finde('projekte', 'p-carport'));
-    pruefe(!f || f.art !== 'deadline', 'eine alte Deadline schiebt die Mappe nicht nach vorn');
-    /* Today, To-Do, Mappe, Fenster */
-    const heute = (inhalt(sb).match(/<section class="heute">[\s\S]*?<\/section>/) || [''])[0];
-    pruefe(!/Deadline|>Frei</.test(heute), 'Today: keine Deadlines, auch keine freien');
-    pruefe(!/bis \d\d\.\d\d\./.test(S.todoZeileHtml(S.finde('aufgaben', 'a1'), true, h0)), 'To-Do: kein „bis …“');
-    S.mappeOeffnen('p-carport', 'aufgaben');
-    pruefe(!/bis \d\d\.\d\d\./.test(inhalt(sb)), 'Aufgaben der Mappe: kein „bis …“');
-    S.aufgabeFenster('', 'a1');
-    pruefe(/Geplant am/.test(fenster(sb)) && !/Deadline/.test(fenster(sb)), 'Aufgabenfenster: „Geplant am“, keine Deadline');
-    sb.el('fDatum').value = T(4);
-    S.aufgabeOk('', 'a1');
-    pruefe(S.finde('aufgaben', 'a1').planung === T(4) && JSON.stringify(S.liste('followups')) === vorher, 'Speichern ändert nur die Aufgabe — alte Deadlines bleiben für CLIE liegen');
-    S.tdNeuFenster();
-    pruefe(!/deadline/i.test(fenster(sb)), 'Today · Neu: keine Deadline mehr');
-    S.fensterZu();
-    /* Import: Frist wird „Geplant am“, das frühere Datum gewinnt */
-    const pv = S.finde('projekte', 'p-pv');
-    const i1 = S.impAufgabeAnlegen({ titel: 'Nur Frist', frist: T(9) }, pv);
-    const i2 = S.impAufgabeAnlegen({ titel: 'Früher geplant', datum: T(2), uhrzeit: '08:00', frist: T(9) }, pv);
-    const i3 = S.impAufgabeAnlegen({ titel: 'Später geplant', datum: T(12), uhrzeit: '08:00', frist: T(9) }, pv);
-    pruefe(i1.planung === T(9) && i2.planung === T(2) && i2.uhrzeit === '08:00' && i3.planung === T(9) && i3.uhrzeit === '', 'Import: Frist wird „Geplant am“ — ist früher geplant, bleibt das frühere Datum (mit Uhrzeit)');
-    pruefe(!S.liste('followups').some(x => [i1.id, i2.id, i3.id].indexOf(x.aufgabeId) >= 0), 'Import legt keine Deadline mehr an');
-    pruefe(S.impAufgabeInfo({ frist: T(9) }).indexOf('geplant') === 0 && S.impAufgabeInfo({ frist: T(9) }).indexOf('bis') < 0, 'Import-Vorschau: „geplant …“ statt „bis …“');
-    /* Löschen nimmt alte Deadlines der Aufgabe mit (mit Grabstein) */
-    S.aufgabeLoeschen('a1');
-    pruefe(!S.liste('followups').some(x => x.aufgabeId === 'a1') && S.STEINE.some(g => g.s === 'followups' && g.id === 'fu1'), 'Aufgabe löschen: ihre alte Deadline geht mit, mit Grabstein');
-  }
-
-  /* ============================================================ */
-  console.log('\n81. Notiz einer Mappe auch in CLIE — Packliste am Handy abhaken (0.53.0)');
-  {
-    /* Fehlerarten: 📱 legt keine Notiz an oder eine zweite; die Notiz steht doppelt (auch im Notizblock);
-       Abhaken oder Schreiben in Mappen landet nur im Mappen-Satz und CLIE sieht es nicht; was CLIE abhakt,
-       zeigt Mappen nicht; Umbenennen, Verschieben, Löschen lassen die Notiz in CLIE verwaist zurück;
-       in CLIE gelöscht → die Seite verschwindet auch aus der Mappe (Text verloren). */
-    const sb = mitBestand(), S = sb.S;
-    const pv = S.finde('projekte', 'p-pv');
-    S.mappeOeffnen('p-pv', 'notizen');
-    S.nzNeuFenster('p-pv'); sb.el('fNzTitel').value = 'Packliste'; S.nzNeuOk('p-pv');
-    S.schreibenEnde(true);
-    const sid = S.mappeSatz('mp-p-pv').seiten[0].id;
-    let x = S.seiteSuchen(sid);
-    S.seiteTextSetzen(x, '[] Zelt\n[] Schlafsack');
-    pruefe(!x.s.clie && S.liste('gedanken').every(g => g.mappeSeite !== sid), 'neue Notiz: nur in Mappen');
-    pruefe(/nzClieUm\('/.test(S.nzWkzHtml(pv, x.s)) && !/nzClieUm/.test(S.nzWkzHtml(pv, S.seiteErste(pv))), '📱 an weiteren Notizen, nicht an der ersten (die steht schon in CLIE)');
-    S.nzClieUm(sid);
-    x = S.seiteSuchen(sid);
-    const gl = S.liste('gedanken').filter(g => g.mappeSeite === sid);
-    pruefe(gl.length === 1 && x.s.clie === gl[0].id && gl[0].titel === 'Packliste' && gl[0].text === '[] Zelt\n[] Schlafsack' && gl[0].mappeName === pv.name && S.OFFEN['gedanken|' + gl[0].id], '📱: eine Notiz in „gedanken“ mit Titel, Text, mappeSeite und mappeName');
-    const g = gl[0];
-    S.nzClieUm(sid);
-    pruefe(S.liste('gedanken').filter(n => n.mappeSeite === sid).length === 1, 'kein zweites Mal angelegt (Kästchen: zurücknehmen nur über CLIE)');
-    S.fensterZu();
-    pruefe(!S.istFreieNotiz(g) && !S.blockNotizen(false).some(n => n.id === g.id), 'nicht doppelt: nicht im Notizblock');
-    pruefe(S.seiteDatum(x.s) === 'auch in CLIE' && /📱 auch in CLIE/.test(S.nzSeiteHtml(pv, sid)), 'die Seite sagt „auch in CLIE“');
-    /* Abhaken in Mappen → in der Notiz */
-    S.mdHaken('seite', sid, 0);
-    pruefe(g.text === '[x] Zelt\n[] Schlafsack', 'Abhaken in Mappen ändert die Notiz, die CLIE zeigt');
-    /* Abhaken in CLIE (nach dem Abgleich) → Mappen zeigt es */
-    g.text = '[x] Zelt\n[x] Schlafsack\n[] Isomatte'; g.titel = 'Packliste Borkum';
-    x = S.seiteSuchen(sid);
-    pruefe(S.seiteTextVon(x) === g.text && S.seiteTitel(x.s) === 'Packliste Borkum' && /Isomatte/.test(S.nzSeiteHtml(pv, sid)), 'was CLIE abhakt oder ergänzt, zeigt die Mappe');
-    /* Schreiben im Editor */
-    S.schreibenAn('seite', sid);
-    S.ED.text = '[x] Zelt\n[] Kocher'; S.ED.imDom = false;
-    S.edSpeichern(); S.schreibenEnde(true);
-    pruefe(g.text === '[x] Zelt\n[] Kocher' && S.seiteSuchen(sid).s.text === g.text, 'Schreiben im Editor speichert in die Notiz (Abzug zieht mit)');
-    /* Umbenennen */
-    S.nzUmbenennenFenster(sid); sb.el('fNzTitel').value = 'Packliste Sylt'; S.nzUmbenennenOk(sid);
-    pruefe(g.titel === 'Packliste Sylt', 'Umbenennen gilt auch in CLIE');
-    /* Verschieben in eine andere Mappe */
-    S.nzVerschieben(sid, 'p-carport');
-    x = S.seiteSuchen(sid);
-    pruefe(x && x.p.id === 'p-carport' && x.s.clie === g.id && g.mappeName === S.finde('projekte', 'p-carport').name, 'Verschieben: Verbindung bleibt, CLIE nennt die neue Mappe');
-    /* Löschen mit Kästchen: erst in CLIE */
-    S.nzLoeschFrage(sid);
-    pruefe(/In CLIE löschen/.test(fenster(sb)), 'Löschen mit Kästchen-Zeilen: Hinweis, erst in CLIE');
-    S.nzLoeschen(sid);
-    pruefe(!!S.seiteSuchen(sid) && !!S.finde('gedanken', g.id), '… und nichts wird gelöscht');
-    /* in CLIE gelöscht: Seite bleibt mit letztem Stand, nur in Mappen */
-    S.ROH.gedanken = S.liste('gedanken').filter(n => n.id !== g.id);
-    S.ROH.grabsteine = (S.ROH.grabsteine || []).concat([{ s: 'gedanken', id: g.id, z: 1 }]);
-    x = S.seiteSuchen(sid);
-    pruefe(x && !x.s.clie && x.s.text === '[x] Zelt\n[] Kocher' && x.s.titel === 'Packliste Sylt', 'in CLIE gelöscht: die Seite bleibt mit dem letzten Stand, nur noch in Mappen');
-    S.nzLoeschen(sid);
-    pruefe(!S.seiteSuchen(sid), 'danach lässt sie sich hier löschen');
-    /* ohne Kästchen: 📱 nimmt sie aus CLIE zurück, Verschieben in den Notizblock macht sie frei */
-    S.nzNeuFenster('p-pv'); sb.el('fNzTitel').value = 'Ideen'; S.nzNeuOk('p-pv'); S.schreibenEnde(true);
-    const sid2 = S.mappeSatz('mp-p-pv').seiten.filter(q => q.titel === 'Ideen')[0].id;
-    S.seiteTextSetzen(S.seiteSuchen(sid2), 'Dachrinne prüfen');
-    S.nzClieUm(sid2);
-    const g2 = S.finde('gedanken', S.seiteSuchen(sid2).s.clie);
-    S.nzClieUm(sid2);
-    pruefe(!S.finde('gedanken', g2.id) && !S.seiteSuchen(sid2).s.clie && S.seiteSuchen(sid2).s.text === 'Dachrinne prüfen' && S.STEINE.some(t => t.s === 'gedanken' && t.id === g2.id), 'ohne Kästchen: 📱 nimmt sie aus CLIE (mit Grabstein), Text bleibt in der Mappe');
-    S.nzClieUm(sid2);
-    const g3 = S.finde('gedanken', S.seiteSuchen(sid2).s.clie);
-    S.nzVerschieben(sid2, '');
-    pruefe(!S.seiteSuchen(sid2) && g3 && !g3.mappeSeite && !g3.mappeName && S.istFreieNotiz(g3) && S.liste('gedanken').filter(n => n.titel === 'Ideen').length === 1, 'in den Notizblock: dieselbe Notiz wird frei, keine Kopie');
-    /* Mappe gelöscht: Notiz bleibt frei erhalten */
-    S.nzNeuFenster('p-pv'); sb.el('fNzTitel').value = 'Liste'; S.nzNeuOk('p-pv'); S.schreibenEnde(true);
-    const sid3 = S.mappeSatz('mp-p-pv').seiten.filter(q => q.titel === 'Liste')[0].id;
-    S.nzClieUm(sid3);
-    const g4 = S.finde('gedanken', S.seiteSuchen(sid3).s.clie);
-    S.mappeLoeschen('p-pv');
-    pruefe(g4 && S.finde('gedanken', g4.id) && !g4.mappeSeite && S.istFreieNotiz(g4), 'Mappe gelöscht: die Notiz bleibt als freie Notiz (Notizblock und CLIE)');
-  }
-
-  /* ============================================================ */
-  console.log('\n82. Akten als Stapel — jede überdeckt 3/4 der vorigen (0.54.0, Klick seit 0.55.1)');
-  {
-    /* Fehlerarten: die oberste ist nicht Akte 1 bzw. die zuletzt genutzte; eine Akte im Stapel lässt sich nicht
-       aufschlagen; der Rücken fehlt oder zeigt „tauschen“/„anheften“; die Pinnwand liegt unter einem Stapel. */
-    const sb = mitBestand(), S = sb.S;
-    S.innerWidth = 2560; S.innerHeight = 1400;
-    ['p-lauf', 'p-smax', 'p-carport'].forEach(id => { S.mappeOeffnen(id); S.zumRegal(); });
-    S.zeichne();
-    const L = S.aktenLage(S.tischMasse());
-    const oben = S.aktenIds(), zl = S.zuletztIds();
-    let h = inhalt(sb);
-    const lage = id => { const m = h.match(new RegExp('class="akte([^"]*)" data-akte="' + id + '" style="left:(\\d+)px;top:(\\d+)px;z-index:(\\d+)')); return m ? { kl: m[1], x: +m[2], y: +m[3], z: +m[4] } : null; };
-    const a1 = lage(oben[0]), a3 = lage(oben[2]);
-    pruefe(a1 && a3 && a1.kl === ' stoben' && a3.kl === ' stunten' && a3.x === 0 && a1.x === 2 * L.obenSchritt && a1.z > a3.z, 'Akten: Akte 3 ganz unten links, Akte 1 obenauf rechts — je 1/4 versetzt');
-    const z0 = lage(zl[0]), zn = lage(zl[zl.length - 1]);
-    pruefe(z0 && zn && z0.kl === ' stoben' && z0.x === (zl.length - 1) * L.untenSchritt && zn.x === 0 && z0.y === L.y2, 'zuletzt genutzt: die neueste obenauf, die älteste unten links');
-    pruefe(oben.concat(zl).every(id => new RegExp('onclick="mappeOeffnen\\(\'' + id + '\'\\)"').test(h)) && !/stapelHoch/.test(h), 'jede Akte im Stapel schlägt beim Antippen ihren Deckel auf (0.55.1)');
-    const unten = h.split('class="akte stunten"').slice(1).map(x => x.split('class="akte')[0]);
-    pruefe(unten.length === (oben.length - 1) + (zl.length - 1) && unten.every(x => !/tauschen|anheften/.test(x.split('</div>')[0])), 'Rücken ohne „tauschen“/„anheften“ — die Knöpfe nur an der obersten');
-    pruefe(/<div class="pinnwand" style="left:/.test(h) && L.pinX >= L.untenB, 'Pinnwand rechts neben den Stapeln');
-    pruefe(/\.aktenneun \.akte\.stunten \.aktedeckel \.etik\{writing-mode:vertical-rl/.test(QUELLE), 'Rücken: Titel senkrecht');
-  }
-
-  /* ============================================================ */
-  console.log('\n83. Landkarte „Ich“ und der neue 12-Monats-Plan — nie zweimal auslassen (0.55.0)');
-  {
-    /* Fehlerarten: die Landkarte startet wieder mit den Projekten oder die Wahl springt zurück; ein einzelner
-       ausgelassener Tag wird schon rot (Regel aus der 1%-Methode: erst zweimal hintereinander); heute nach einem
-       ausgelassenen gestern fehlt „nicht zweimal“; Tage vor dem Anlegen zählen als ausgelassen; ältere Tage
-       lassen sich abhaken; der Plan-Start wird ignoriert; das Paket legt Gewohnheiten doppelt an, überschreitet
-       acht in Übung, lässt den Lehrplan laufen oder setzt Gewohnheiten vor den Plan-Start. */
-    const heute = isoHeute(), T = n => plus(heute, n);
-    const b = bestand();
-    b.kurs = (b.kurs || []).concat([
-      { id: 'gw-1', typ: 'gewohnheit', titel: 'Eins anfangen', zustand: 'ueben', tage: [T(-10), T(-9), T(-6), T(-5), T(-4), T(-2)], angelegt: T(-10), rang: 1, kontext: 'privat', etappe: '1 Handeln' },
-      { id: 'gw-2', typ: 'gewohnheit', titel: 'Freier Tisch', zustand: 'ueben', tage: [T(-3)], angelegt: T(-3), rang: 2, kontext: 'privat', etappe: '2 Fokus' },
-      { id: 'gw-3', typ: 'gewohnheit', titel: 'Vom Teller essen', zustand: 'sitzt', tage: [T(-8), T(-7)], angelegt: T(-20), rang: 3, kontext: 'privat' }]);
-    const sb = mitBestand(b), S = sb.S;
-    S.innerWidth = 2560; S.innerHeight = 1400; S.zeichne();
-    let h = inhalt(sb);
-    pruefe(S.karteArt() === 'ich' && /Meine Veränderung/.test(h) && /karteArtSetzen\('projekte'\)/.test(h) && !/Linien = Lebensbereiche/.test(h), 'die Landkarte startet mit „Ich“, die Projekte sind eine Wahl');
-    S.karteArtSetzen('projekte');
-    pruefe(/Linien = Lebensbereiche/.test(inhalt(sb)) && JSON.parse(S.localStorage.getItem('mappen-pult')).karte === 'projekte' && !S.OFFEN['mappen|mp-plan'], 'Projekte gewählt: die alte Landkarte; gemerkt je Gerät');
-    S.karteArtSetzen('ich'); h = inhalt(sb);
-    const g1 = S.gwSuchen('gw-1'), g2 = S.gwSuchen('gw-2');
-    const kl = (g, d) => ' ' + S.ikZelle(g, d).match(/class="ikz ([^"]*)"/)[1] + ' ';
-    pruefe(/ x /.test(kl(g1, T(-10))) && !/ l /.test(kl(g1, T(-3))) && / l /.test(kl(g1, T(-8))) && / l /.test(kl(g1, T(-7))) && / l /.test(kl(g2, T(-2))) && / l /.test(kl(g2, T(-1))), 'ein ausgelassener Tag bleibt still, zwei hintereinander werden rot');
-    pruefe(!/ l /.test(kl(g2, T(-5))) && !/ l /.test(kl(g2, T(-4))), 'Tage vor dem Anlegen zählen nicht als ausgelassen');
-    pruefe(/ m /.test(kl(g1, T(0))) && / h /.test(kl(g1, T(0))), 'heute nach einem ausgelassenen gestern: „nicht zweimal“');
-    pruefe(/onclick="gwTagUm\('gw-1','/.test(S.ikZelle(g1, T(0))) && /onclick="gwTagUm\('gw-1','/.test(S.ikZelle(g1, T(-1))) && !/onclick/.test(S.ikZelle(g1, T(-2))), 'heute und gestern abhakbar, ältere Tage nicht');
-    S.gwTagUm('gw-1', T(-1));
-    pruefe(!/ m /.test(kl(g1, T(0))) && / x /.test(kl(g1, T(-1))), 'gestern nachgetragen: kein „nicht zweimal“ mehr');
-    S.gwTagUm('gw-1', T(-1));
-    S.gwTagUm('gw-2', T(0));
-    pruefe(S.gwHat(g2, T(0)) && S.OFFEN['kurs|gw-2'], 'Haken aus der Landkarte landet in „kurs“ — wie in CLIE');
-    pruefe(S.ikStatus(g1).t === 'gestern ausgelassen — heute nicht zweimal' && S.ikStatus(g2).t === 'heute gelebt', 'Jetzt dran: Stand je Gewohnheit');
-    g1.tage = [T(-10)];
-    pruefe(/Tage ausgelassen/.test(S.ikStatus(g1).t) && S.ikStatus(g1).k === 'rot', 'zweimal und öfter ausgelassen: rot');
-    h = inhalt(sb);
-    pruefe(/class="ikgr">1 Handeln</.test(h) && /class="ikgr">2 Fokus</.test(h) && /class="ikgr">Verinnerlicht — halten</.test(h) && (h.match(/class="ikn"/g) || []).length === 3, 'Zeilen nach Säulen (Etappe), Verinnerlichtes zum Halten darunter');
-    pruefe((h.match(/class="ikwt/g) || []).length === 56, 'acht Wochen Tag für Tag');
-    S.ikVersatz(-28);
-    pruefe(S.mp.kVersatz === -28 && /ikVersatz\(0\)/.test(inhalt(sb)), 'blättern um vier Wochen, „heute“ springt zurück');
-    S.ikVersatz(0);
-    pruefe(/Wer will ich sein\?/.test(h), 'ohne Vision: Hinweis zur Lebensweise');
-    /* Paket: Plan-Start, Lehrplan ruht, Vision, Gewohnheiten */
-    const st = T(-1);
-    const paket = { mappen: 1, plan: { start: st, lehrplanRuht: true }, lebensweise: { vision: 'Ich bin einer, der handelt.', wie: 'Handeln · Fokus · Vertrauen' },
-      gewohnheiten: [{ titel: 'Eins anfangen', wie: 'doppelt' }, { titel: 'Eine Zusage für morgen', wie: 'Abends eine Zusage', setup: 'Ein Satz genügt', etappe: '3 Vertrauen', erkennen: 'gehalten' },
-        { titel: 'G4' }, { titel: 'G5' }, { titel: 'G6' }, { titel: 'G7' }, { titel: 'G8' }, { titel: 'G9 zu viel' }] };
-    const text = JSON.stringify(paket);
-    S.importFenster(text); sb.el('fImport').value = text; S.importPruefen();
-    const f = fenster(sb);
-    pruefe(/läuft ab/.test(f) && /Lehrplan ruht/.test(f) && /Lebensweise · Vision/.test(f) && /Eine Zusage für morgen/.test(f) && /„Eins anfangen“ gibt es schon/.test(f) && /„G9 zu viel“: schon 8 Gewohnheiten/.test(f), 'Vorschau: Plan, Vision, neue Gewohnheiten; doppelte und die neunte übersprungen');
-    S.importUebernehmen();
-    const pm = S.mappeSatz('mp-plan');
-    pruefe(pm && pm.start === st && S.planZeitraum().von === st && S.planZeitraum().bis === plus(st, 0).slice(0, 0) + S.isoDatum(new Date(+st.slice(0, 4) + 1, +st.slice(5, 7) - 1, +st.slice(8, 10))), 'Plan-Start gesetzt: zwölf Monate ab da');
-    pruefe(S.lpLesen('mp-plan').ruht === true, 'Lehrplan ruht — seine To-Do-Zeile fällt weg');
-    pruefe(S.lwMappe().vision === 'Ich bin einer, der handelt.' && S.lwMappe().visionWie === 'Handeln · Fokus · Vertrauen', 'Vision und Wie in der Lebensweise');
-    const gz = S.gwAlle().filter(g => g.titel === 'Eine Zusage für morgen');
-    pruefe(gz.length === 1 && gz[0].typ === 'gewohnheit' && gz[0].zustand === 'ueben' && gz[0].beschreibung === 'Abends eine Zusage' && gz[0].setup === 'Ein Satz genügt' && gz[0].etappe === '3 Vertrauen' && gz[0].angelegt === st && Array.isArray(gz[0].tage) && S.OFFEN['kurs|' + gz[0].id], 'Gewohnheit in CLIE-Gestalt, angelegt zum Plan-Start');
-    pruefe(S.gwAlle('ueben').length === 8 && S.gwAlle().filter(g => g.titel === 'Eins anfangen').length === 1, 'höchstens acht in Übung, nichts doppelt');
-    pruefe(/Ich bin einer, der handelt\./.test(inhalt(sb)), 'die Landkarte zeigt die Vision');
-  }
-
-  /* ============================================================ */
-  console.log('\n84. Stapel: Klick trifft, keine Überblendung (0.55.1)');
-  {
-    /* Fehlerarten (gemeldet 17.12.2026): Akten im Stapel ließen sich nicht anklicken — „.akte:hover{z-index:9}“
-       holte die Akte unter dem Zeiger vor oder hinter die anderen, zwischen Drücken und Loslassen lag dann eine
-       andere darunter; die Klasse „unten“ gab es schon (margin-top 22 px) und verschob die unteren Akten — sie
-       schimmerten unter der obersten durch; ein Tippen holte die Akte nur nach oben statt den Deckel zu zeigen. */
-    const sb = mitBestand(), S = sb.S;
-    S.innerWidth = 2560; S.innerHeight = 1400; S.zeichne();
-    const h = inhalt(sb);
-    const css = (QUELLE.match(/<style>[\s\S]*?<\/style>/) || [''])[0];
-    const akten = [...h.matchAll(/<div class="akte([^"]*)" data-akte="[^"]+" style="([^"]*)"/g)];
-    pruefe(akten.length >= 4 && akten.every(a => !/\b(unten|oben)\b/.test(a[1])), 'keine Klasse „unten“/„oben“ an den Akten (die gibt es in Mappen schon)');
-    pruefe(akten.every(a => { const m = a[2].match(/z-index:(\d+);--z:(\d+)/); return m && m[1] === m[2]; }), 'jede Akte trägt ihre Ebene auch als --z');
-    pruefe(/\.aktenneun \.akte:hover\{z-index:var\(--z\) !important\}/.test(css) && css.indexOf('.aktenneun .akte:hover{z-index:var(--z) !important}') > css.indexOf('.akte:hover{z-index:9 !important}'), 'im Stapel bleibt die Akte unter dem Zeiger auf ihrer Ebene (schlägt .akte:hover)');
-    pruefe(!/\.aktenneun \.akte[^{]*:hover\{[^}]*transform/.test(css), 'kein Anheben beim Darüberfahren (die Akte liefe unter dem Zeiger weg)');
-    pruefe(!/function stapelHoch/.test(SKRIPT) && !/mp\.stapel/.test(SKRIPT), 'kein „nach oben holen“ mehr — Antippen schlägt auf');
-    const id = S.zuletztIds()[S.zuletztIds().length - 1];
-    S.mappeOeffnen(id);
-    pruefe(S.mp.id === id && S.mp.sicht !== 'regal', 'eine untere Akte im Stapel öffnet ihren Deckel');
-    pruefe(/<title>Mappen 0\.55\.1<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.55\.1'/.test(SKRIPT), 'Fassung 0.55.1 im Titel und in APP_VERSION');
+    pruefe(/<title>Mappen 0\.48\.1<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.48\.1'/.test(SKRIPT), 'Fassung 0.48.1 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
