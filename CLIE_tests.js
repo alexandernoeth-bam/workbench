@@ -13438,15 +13438,15 @@ function gwZahlTest() {
   S.oeffne('routinen');
   let h = inhalt();
   pruefe(/class="gw-zahl">37</.test(h), 'rechts die Zahl der gelebten Tage');
-  pruefe(/Abend mit Absicht: 4 Tage Pause/.test(h), 'mehr als drei Tage Pause: Hinweis');
+  pruefe(/Abend mit Absicht: 4 Tage ausgelassen — heute wieder anfangen/.test(h), 'ausgelassen: Hinweis (seit 0.160.0 nie zweimal)');
   g.tage.push(S.tagePlus(heute, -2));
   h = inhalt(); S.inhaltZeichnen(); h = inhalt();
-  pruefe(S.gwPause(g) === 1 && !/Tage Pause/.test(h), 'ein Tag Pause: kein Hinweis');
+  pruefe(S.gwPause(g) === 1 && /Abend mit Absicht: gestern ausgelassen — heute nicht zweimal/.test(h), 'ein Tag ausgelassen: schon ein Hinweis — heute nicht zweimal (0.160.0)');
   S.gwTagUm(g.id, heute);
   pruefe(S.gwPause(g) === 0, 'heute abgehakt: keine Pause');
   const neu = { id: 'gw-z2', typ: 'gewohnheit', titel: 'Laufen', beschreibung: '', zustand: 'ueben', tage: [], angelegt: S.tagePlus(heute, -3), rang: 2, kontext: 'privat' };
   S.DB.kurs.push(neu);
-  pruefe(S.gwPause(neu) === 3, 'ohne Haken: Pause ab dem Anlegen — drei Tage, noch kein Hinweis');
+  pruefe(S.gwPause(neu) === 3, 'ohne Haken: Pause ab dem Anlegen — drei Tage');
   /* Minimales Setup */
   S.gwDetails(g.id);
   let fh = S.document.getElementById('aufklapp').innerHTML;
@@ -13569,6 +13569,29 @@ function impactWirkungenTest() {
 
 
 /* ============================================================
+   0.160.0 Nie zweimal auslassen (1%-Methode, wie Mappen 0.55.0)
+   Fehlerart: CLIE schweigt nach einem ausgelassenen Tag (alte Regel: erst nach mehr als drei Tagen)
+   und sagt etwas anderes als die Landkarte in Mappen; oder es mahnt, obwohl heute schon abgehakt ist.
+   ============================================================ */
+function nieZweimalTest() {
+  console.log('\n0.160.0 Nie zweimal auslassen');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  const heute = S.isoDatum();
+  S.DB.kurs = (S.DB.kurs || []).filter(x => x.typ !== 'gewohnheit');
+  const g = { id: 'gw-nz', typ: 'gewohnheit', titel: 'Eine Zusage für morgen', zustand: 'ueben', tage: [S.tagePlus(heute, -2)], angelegt: S.tagePlus(heute, -5), rang: 1, kontext: 'privat' };
+  S.DB.kurs.push(g);
+  S.localStorage.setItem('clie-rt-sicht', 'gewohnheiten'); S.rtSichtSetzen('gewohnheiten'); S.oeffne('routinen');
+  pruefe(S.GW_PAUSE_HINWEIS === 1 && /Eine Zusage für morgen: gestern ausgelassen — heute nicht zweimal/.test(inhalt()), 'gestern ausgelassen: „heute nicht zweimal“');
+  g.tage = [S.tagePlus(heute, -4)]; S.inhaltZeichnen();
+  pruefe(/Eine Zusage für morgen: 3 Tage ausgelassen — heute wieder anfangen/.test(inhalt()), 'mehrere Tage: „heute wieder anfangen“');
+  S.gwTagUm(g.id, heute);
+  pruefe(!/ausgelassen/.test(inhalt()), 'heute abgehakt: kein Hinweis');
+  pruefe(/<title>CLIE 0\.160\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.160\.0'/.test(SKRIPT), 'Fassung 0.160.0 im Titel und in APP_VERSION');
+  S.oeffne('uebersicht');
+}
+
+/* ============================================================
    0.159.0 Notizen aus Mappen („📱 auch in CLIE“, Mappen 0.53.0)
    Fehlerarten: eine Notiz einer Mappe (z. B. Packliste) fehlt im Memo Pad oder lässt sich nicht
    abhaken; ihre Mappe wird nicht genannt; Abhaken verliert die Felder mappeSeite/mappeName, sodass
@@ -13592,7 +13615,6 @@ function mappenNotizTest() {
   hu.text = '[x] Zelt\n[] Schlafsack';
   const g = S.DB.gedanken.find(n => n.id === 'mpn-1');
   pruefe(g.text === '[x] Zelt\n[] Schlafsack' && g.mappeSeite === 'sn-1' && g.mappeName === 'Urlaub Borkum', 'Abhaken ändert den Text, mappeSeite und mappeName bleiben');
-  pruefe(/<title>CLIE 0\.159\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.159\.0'/.test(SKRIPT), 'Fassung 0.159.0 im Titel und in APP_VERSION');
   S.oeffne('uebersicht');
 }
 
@@ -13993,6 +14015,7 @@ function huellenTest() {
   try { gwZahlTest(); } catch (e) { fail('0.157.0 Gewohnheiten warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { deadlineWegTest(); } catch (e) { fail('0.158.0 Deadlines ausgebaut warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { mappenNotizTest(); } catch (e) { fail('0.159.0 Notizen aus Mappen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { nieZweimalTest(); } catch (e) { fail('0.160.0 Nie zweimal warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
 
   /* ============================================================
      ERGEBNIS

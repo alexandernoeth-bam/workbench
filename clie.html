@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.159.0</title>
+<title>CLIE 0.160.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -1380,7 +1380,7 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.159.0';
+var APP_VERSION = '0.160.0';
 var DATEINAME   = 'workbench.json';
 var IDB_NAME    = 'clie-speicher';
 var IDB_STORE   = 'handles';
@@ -16131,8 +16131,9 @@ var GW_MAX = 8;   /* seit 0.108.0: acht statt fünf, für das Programm */
 /* Seit 0.157.0 bleiben die Tage über Jahre erhalten (vorher 70): Mappen zählt daraus „Tage gelebt“
    und zeigt den Verlauf. Rund zehn Jahre, damit die Datei nicht endlos wächst. */
 var GW_TAGE_MAX = 3660;
-/* Seit 0.157.0: mehr als so viele Tage am Stück ohne Haken sind ein Hinweis — ein, zwei Tage gehören zum Leben */
-var GW_PAUSE_HINWEIS = 3;
+/* Seit 0.160.0 wie in der 1%-Methode (und in Mappen 0.55.0): nie zweimal auslassen — schon ein
+   ausgelassener Tag ist ein Hinweis („heute nicht zweimal“); 0.157.0–0.159.0 erst nach mehr als drei Tagen */
+var GW_PAUSE_HINWEIS = 1;
 var RT_SICHT_KEY = 'clie-rt-sicht';
 /* Manifest und Umprogrammierung sind seit 0.129.0 draußen — Roots ist wieder
    das, was der Name sagt: Routinen und Gewohnheiten. */
@@ -16300,9 +16301,10 @@ function gwListeHtml() {
   var l = gwAlle('ueben');
   var h = '<div class="gw-kopf"><span>Heute · ' + esc(clWt(heute) + ' ' + clKurzDatum(heute)) + '</span><span>7 Tage</span></div>';
   if (!l.length) { return h + '<p class="leise">Noch keine Regel — „Neu“ tippen. Ein Titel, darunter in einem Satz, was er im Alltag heißt.</p>'; }
-  /* 0.157.0: mehr als drei Tage Pause — ein Hinweis, kein Urteil */
-  var hinweise = l.filter(function (g) { return gwPause(g) > GW_PAUSE_HINWEIS; }).map(function (g) {
-    return '<p class="leise gw-hinweis">' + esc(gwTitel(g)) + ': ' + gwPause(g) + ' Tage Pause</p>';
+  /* 0.160.0: nie zweimal — ein Hinweis, kein Urteil */
+  var hinweise = l.filter(function (g) { return gwPause(g) >= GW_PAUSE_HINWEIS; }).map(function (g) {
+    var p = gwPause(g);
+    return '<p class="leise gw-hinweis">' + esc(gwTitel(g)) + ': ' + (p === 1 ? 'gestern ausgelassen — heute nicht zweimal' : p + ' Tage ausgelassen — heute wieder anfangen') + '</p>';
   }).join('');
   return h + l.map(function (g) { return gwZeileHtml(g, true); }).join('') + hinweise
     + '<p class="leise">Zahl rechts = Tage insgesamt gelebt. Abends in einem Rutsch abhaken. Keine Erinnerung, kein Tagesplan, kein To Do. Gestern lässt sich am Punkt nachtragen. Höchstens ' + GW_MAX + '.</p>';

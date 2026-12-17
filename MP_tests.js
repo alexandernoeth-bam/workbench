@@ -1027,7 +1027,8 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.S.todoTab('alle');
     pruefe(/Später ohne Datum/.test(todo()) && /Heute geplant/.test(todo()) && /Routine heute/.test(todo()) && !/Heute erledigt/.test(todo()), 'To-Do „Alle“: alles Offene, mit Routinen wie in CLIE, ohne Erledigtes');
     pruefe(JSON.parse(sb.S.localStorage.getItem('mappen-pult')).todoTab === 'alle' && !sb.S.OFFEN['mappen|mp-plan'], 'die Wahl merkt sich das Gerät, nicht die workbench.json');
-    /* Landkarte */
+    /* Landkarte — seit 0.55.0 startet sie mit „Ich“; die Projekt-Sicht ist eine Wahl je Gerät */
+    sb.S.karteArtSetzen('projekte');
     const karte = (inhalt(sb).match(/<section class="wandkarte">[\s\S]*?<\/section>/) || [''])[0];
     const z = sb.S.planZeitraum();
     pruefe(z.von === '2026-12-01' && z.bis === '2027-12-01', 'Zeitraum aus „26/27“: Dezember 2026 bis November 2027');
@@ -1067,6 +1068,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
                     { id: 'r2', titel: 'Steuer ablegen', kontext: 'privat', status: 'offen', planung: 'backlog', wiederholung: { takt: 'woche', intervall: 1, tage: [(wt + 3) % 7] }, ab: plus(h0, -30), geaendert: 10 });
     b.outlooktermine = [{ id: 'ol1', titel: 'Jour fixe QM', datum: h0, zeit: '09:00', bis: '09:30', kontext: 'beruflich', geaendert: 1 }];
     const sb = mitBestand(b);
+    sb.S.karteArtSetzen('projekte');
     const masse = (w, hh) => { sb.S.innerWidth = w; sb.S.innerHeight = hh; return sb.S.tischMasse(); };
     [[2560, 1400], [1920, 1080], [1180, 820]].forEach(([w, hh]) => {
       const m = masse(w, hh);
@@ -1079,8 +1081,8 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(m3.schritt < m3.b && m3.schritt > 0, 'iPad quer: die Akten liegen leicht überlappend');
     masse(2560, 1400); sb.S.zeichne();
     let h = inhalt(sb);
-    const akten = [...h.matchAll(/class="aktedeckel"[^>]*onclick="mappeOeffnen\('([^']+)'\)"><span class="etik">([^<]*)<\/span><\/button>/g)];
-    pruefe(akten.length >= 3 && akten.every(x => x[2].trim()), 'Akten nur mit dem Titel, ein Tippen schlägt sie auf (seit 0.10.0 neun)');
+    const akten = [...h.matchAll(/class="aktedeckel"[^>]*onclick="(?:mappeOeffnen\('[^']+'\)|stapelHoch\('\w+','[^']+'\))"[^>]*><span class="etik">([^<]*)<\/span><\/button>/g)];
+    pruefe(akten.length >= 3 && akten.every(x => x[1].trim()) && /class="aktedeckel"[^>]*onclick="mappeOeffnen\('/.test(h), 'Akten nur mit dem Titel, ein Tippen schlägt die oberste auf (seit 0.54.0 als Stapel)');
     const svg = (h.match(/<svg width="(\d+)" height="(\d+)"/) || []);
     pruefe(Number(svg[1]) >= m1.akb - 28 - 224 - 1 && Number(svg[2]) >= Math.round(m1.h / 2) - 41, 'Landkarte in der Größe ihres Felds gezeichnet (' + svg[1] + ' × ' + svg[2] + ')');
     /* Akten anheften */
@@ -1177,7 +1179,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(anfragen.some(x => x.m === 'DELETE' && /kal-privat\/events\/ev1$/.test(x.url)), 'löschen: DELETE genau dieses Termins');
     pruefe(/function anmelden\(mitMeta, mitLesen, mitKal\)/.test(SKRIPT) && /calendar\.events/.test(SKRIPT), 'Kalenderrecht wird nur auf Wunsch angefragt (einmal von Hand)');
     const css = (QUELLE.match(/<style>[\s\S]*?<\/style>/) || [''])[0].replace(/\/\*[\s\S]*?\*\//g, '');
-    pruefe(css.split('}').filter(r => /\.(akte|aktenfeld|aktedeckel|tisch|heute|tz)\b/.test(r)).every(r => !/writing-mode/.test(r)) && /\.tz\{[^}]*Segoe Print/.test(css), 'Heute in Handschrift wie To-Do; kein writing-mode');
+    pruefe(css.split('}').filter(r => /\.(akte|aktenfeld|aktedeckel|tisch|heute|tz)\b/.test(r) && !/\.akte\.unten/.test(r)).every(r => !/writing-mode/.test(r)) && /\.tz\{[^}]*Segoe Print/.test(css), 'Heute in Handschrift wie To-Do; kein writing-mode');
   }
 
   /* ============================================================ */
@@ -1331,8 +1333,8 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const sb = mitBestand();
     sb.S.innerWidth = 2560; sb.S.innerHeight = 1400;
     const m = sb.S.tischMasse(), L = sb.S.aktenLage(m);
-    pruefe(Math.abs(L.h / L.w - 1.414) < 0.01 && 2 * L.h + L.g <= m.h + 1 && 6 * L.w + 5 * L.g <= m.akb + 1, 'Variante B: zwei Reihen A4 (' + L.w + ' × ' + L.h + '), sechs passen nebeneinander');
-    pruefe(L.pinB >= 3 * L.w && L.pinX === 3 * L.w + 3 * L.g, 'rechts neben den drei angehefteten: die Pinnwand');
+    pruefe(Math.abs(L.h / L.w - 1.414) < 0.01 && 2 * L.h + L.g <= m.h + 1 && L.untenB <= m.akb * 0.6 + 1, 'zwei Reihen A4 (' + L.w + ' × ' + L.h + '), seit 0.54.0 als Stapel');
+    pruefe(L.obenSchritt === Math.round(L.w / 4) && L.untenSchritt === L.obenSchritt && L.pinX === L.untenB + L.g && L.pinH === 2 * L.h + L.g, 'rechts neben beiden Stapeln: die Pinnwand über beide Reihen');
     sb.S.innerWidth = 1180; sb.S.innerHeight = 820;
     const L2 = sb.S.aktenLage(sb.S.tischMasse());
     pruefe(Math.abs(L2.h / L2.w - 1.414) < 0.01 && L2.untenSchritt < L2.w, 'iPad quer: A4 bleibt, die Akten liegen überlappend');
@@ -1348,7 +1350,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const t = sb.S.mappeSatz('mp-tisch');
     pruefe(t && Array.isArray(t.zuletzt) && t.zuletzt[0].id === 'p-carport' && sb.S.OFFEN['mappen|mp-tisch'], 'gemerkt in mp-tisch — das iPad sieht dieselbe Reihenfolge');
     let h = inhalt(sb);
-    pruefe((h.match(/class="akte" data-akte=/g) || []).length === 3 + soll && /<div class="zuletztlbl"/.test(h), 'drei angeheftete und die zuletzt genutzten auf dem Tisch, „zuletzt genutzt“ beschriftet');
+    pruefe((h.match(/class="akte[^"]*" data-akte=/g) || []).length === 3 + soll && /<div class="zuletztlbl"/.test(h), 'drei angeheftete und die zuletzt genutzten auf dem Tisch, „zuletzt genutzt“ beschriftet');
     pruefe(/gerade eben|vor \d+ Min\./.test(h) && /akteAnheftenFenster\('/.test(h), 'unten: wann zuletzt genutzt, und „anheften“');
     const unten0 = z[0];
     sb.S.akteAnheftenFenster(unten0);
@@ -1409,7 +1411,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(['kb-haus', 'kb-gesundheit', 'kb-freizeit'].every(k => !/datev/.test(sb.S.farbeVon(k))), 'private Bereiche behalten ihre Farben');
     sb.S.innerWidth = 2560; sb.S.innerHeight = 1400; sb.S.filterSetzen('beruf');
     const h = inhalt(sb);
-    pruefe(/class="aktedeckel" style="background:var\(--datev-(hell|dunkel)\)"/.test(h) && /class="aktedeckel" style="background:var\(--datev-dunkel\)" onclick="mappeOeffnen\('p-hyb'\)"/.test(h), 'Akten der Arbeit in DATEV-Grün — auf dem Tisch, im Register und auf der Landkarte dieselbe Farbe');
+    pruefe(/class="aktedeckel" style="background:var\(--datev-(hell|dunkel)\)"/.test(h) && /class="aktedeckel" style="background:var\(--datev-dunkel\)" onclick="(mappeOeffnen\('p-hyb'\)|stapelHoch\('\w+','p-hyb'\))"/.test(h), 'Akten der Arbeit in DATEV-Grün — auf dem Tisch, im Register und auf der Landkarte dieselbe Farbe');
   }
 
   /* ============================================================ */
@@ -2198,7 +2200,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe((leer.match(/class="bz/g) || []).length === 12 && (leer.match(/<span class="bz[^"]*"><\/span>/g) || []).length === 11, 'neue Mappe: Raster bleibt, leere Felder warten');
     pruefe(S.bearbHtml('p-terr', 3) === '', 'nie bearbeitet: keine Tabelle');
     /* Darstellung auf Deckel, Akte, hochkant */
-    S.innerWidth = 2560; S.innerHeight = 1400; S.zeichne();
+    S.innerWidth = 2560; S.innerHeight = 1400; S.mp.stapel = { akten: 'p-pv', zuletzt: 'p-pv' }; S.zeichne();
     pruefe(/class="aktedeckel"[^>]*mappeOeffnen\('p-pv'\)"><span class="etik">[^<]*<\/span><span class="bearb wachsend">/.test(inhalt(sb)), 'Akte: Tabelle direkt unter dem Etikett');
     S.innerWidth = 820; S.innerHeight = 1180; S.hochSeiteSetzen('mappen'); S.zeichne();
     const hk = inhalt(sb);
@@ -2471,7 +2473,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pv.meilensteine = []; pv.ende = plus(h0, 40);
     cp.ende = plus(h0, -2);
     const sb = mitBestand(b), S = sb.S;
-    S.innerWidth = 1600; S.innerHeight = 1000; S.zeichne();
+    S.innerWidth = 1600; S.innerHeight = 1000; S.karteArtSetzen('projekte');
     const pvp = S.finde('projekte', 'p-pv');
     pruefe(S.faelligVon(pvp).art === 'ende' && S.faelligVon(pvp).datum === plus(h0, 40), 'ohne Näheres: das Ende ist der nächste Termin der Mappe');
     pvp.meilensteine = [{ id: 'mz', titel: 'Zwischenziel', datum: plus(h0, 10), erreicht: false }];
@@ -3765,13 +3767,13 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/Lebensweise<\/h2>/.test(h) && /reiterWahl\('gewohnheiten'\)/.test(h) && /reiterWahl\('vision'\)/.test(h) && /reiterWahl\('notizen'\)/.test(h) && !/reiterWahl\('aufgaben'\)/.test(h), 'Reiter Gewohnheiten · Vision · Notizen, keine Aufgaben');
     const ga = S.gwSuchen('gw-a');
     pruefe(S.gwZahl(ga) === 37 && /class="gwzahl">37<small>Tage gelebt/.test(h), 'Zahl: alle gelebten Tage (auch vor über einem Jahr), doppelte nur einmal');
-    pruefe(S.gwPause(ga) === 4 && /4 Tage Pause — ein Hinweis/.test(h), 'mehr als drei Tage Pause: Hinweis');
+    pruefe(S.gwPause(ga) === 4 && /4 Tage ausgelassen — heute wieder anfangen, nie zweimal/.test(h), 'ausgelassen: Hinweis (seit 0.55.0 nie zweimal)');
     pruefe(/Vom Teller essen · 10 Tage/.test(h) && /Verinnerlicht/.test(h), 'Verinnerlicht mit Zahl');
     pruefe(/Noch kein Bild vom Ziel/.test(h), 'Wohin: Hinweis, solange die Vision fehlt');
     /* Abhaken heute und gestern, Älteres nicht */
     S.gwTagUm('gw-a', heute); S.gwTagUm('gw-a', plus(heute, -1)); S.gwTagUm('gw-a', plus(heute, -3));
     pruefe(S.gwHat(ga, heute) && S.gwHat(ga, plus(heute, -1)) && !S.gwHat(ga, plus(heute, -3)) && S.OFFEN['kurs|gw-a'], 'heute und gestern abhakbar, älter nicht — gemerkt im Bereich „kurs“');
-    pruefe(S.gwPause(ga) === 0 && !/Tage Pause/.test(inhalt(sb)), 'nach dem Haken kein Hinweis mehr');
+    pruefe(S.gwPause(ga) === 0 && !/ausgelassen/.test(inhalt(sb)), 'nach dem Haken kein Hinweis mehr');
     pruefe(ga.bereich === 'kb-freizeit' && ga.zustand === 'ueben' && ga.rang === 1, 'CLIE-Felder bleiben');
     /* Neu mit allen Feldern */
     S.gwFenster('');
@@ -4185,7 +4187,100 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const g4 = S.finde('gedanken', S.seiteSuchen(sid3).s.clie);
     S.mappeLoeschen('p-pv');
     pruefe(g4 && S.finde('gedanken', g4.id) && !g4.mappeSeite && S.istFreieNotiz(g4), 'Mappe gelöscht: die Notiz bleibt als freie Notiz (Notizblock und CLIE)');
-    pruefe(/<title>Mappen 0\.53\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.53\.0'/.test(SKRIPT), 'Fassung 0.53.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n82. Akten als Stapel — jede überdeckt 3/4 der vorigen (0.54.0)');
+  {
+    /* Fehlerarten: die oberste ist nicht Akte 1 bzw. die zuletzt genutzte; eine untere öffnet sich statt nach
+       oben zu kommen; die oberste lässt sich nicht öffnen; der Rücken fehlt oder zeigt „tauschen“/„anheften“;
+       die Pinnwand liegt unter einem Stapel; nach oben holen geht verloren oder verändert die gemerkten Akten. */
+    const sb = mitBestand(), S = sb.S;
+    S.innerWidth = 2560; S.innerHeight = 1400;
+    ['p-lauf', 'p-smax', 'p-carport'].forEach(id => { S.mappeOeffnen(id); S.zumRegal(); });
+    S.zeichne();
+    const L = S.aktenLage(S.tischMasse());
+    const oben = S.aktenIds(), zl = S.zuletztIds();
+    let h = inhalt(sb);
+    const lage = id => { const m = h.match(new RegExp('class="akte([^"]*)" data-akte="' + id + '" style="left:(\\d+)px;top:(\\d+)px;z-index:(\\d+)')); return m ? { kl: m[1], x: +m[2], y: +m[3], z: +m[4] } : null; };
+    const a1 = lage(oben[0]), a3 = lage(oben[2]);
+    pruefe(a1 && a3 && a1.kl === ' oben' && a3.kl === ' unten' && a3.x === 0 && a1.x === 2 * L.obenSchritt && a1.z > a3.z, 'Akten: Akte 3 ganz unten links, Akte 1 obenauf rechts — je 1/4 versetzt');
+    const z0 = lage(zl[0]), zn = lage(zl[zl.length - 1]);
+    pruefe(z0 && zn && z0.kl === ' oben' && z0.x === (zl.length - 1) * L.untenSchritt && zn.x === 0 && z0.y === L.y2, 'zuletzt genutzt: die neueste obenauf, die älteste unten links');
+    pruefe(new RegExp('onclick="mappeOeffnen\\(\'' + oben[0] + '\'\\)"').test(h) && new RegExp('onclick="stapelHoch\\(\'akten\',\'' + oben[2] + '\'\\)"').test(h), 'oberste öffnet, untere kommt nach oben');
+    const unten = h.split('class="akte unten"').slice(1).map(x => x.split('class="akte')[0]);
+    pruefe(unten.length === (oben.length - 1) + (zl.length - 1) && unten.every(x => !/tauschen|anheften/.test(x.split('</div>')[0])), 'Rücken ohne „tauschen“/„anheften“ — die Knöpfe nur an der obersten');
+    const tischVor = JSON.stringify(S.mappeSatz('mp-tisch'));
+    S.stapelHoch('akten', oben[2]);
+    h = inhalt(sb);
+    pruefe(JSON.stringify(S.mappeSatz('mp-tisch')) === tischVor, 'nach oben holen ändert den gemerkten Tisch nicht (nur auf diesem Gerät)');
+    const neu3 = lage(oben[2]);
+    pruefe(neu3.kl === ' oben' && neu3.x === 2 * L.obenSchritt && /Akte 3/.test(h.split('data-akte="' + oben[2] + '"')[1].slice(0, 200)) && JSON.stringify(S.aktenIds()) === JSON.stringify(oben), 'nach oben geholt: liegt oben, heißt weiter „Akte 3“, die gemerkten Akten bleiben');
+    pruefe(/<div class="pinnwand" style="left:/.test(h) && L.pinX >= L.untenB, 'Pinnwand rechts neben den Stapeln');
+    pruefe(/\.aktenneun \.akte\.unten \.aktedeckel \.etik\{writing-mode:vertical-rl/.test(QUELLE) && /\.aktenneun \.akte\.unten:hover\{transform:translateY/.test(QUELLE), 'Rücken: Titel senkrecht; Maus darüber hebt die Akte an');
+  }
+
+  /* ============================================================ */
+  console.log('\n83. Landkarte „Ich“ und der neue 12-Monats-Plan — nie zweimal auslassen (0.55.0)');
+  {
+    /* Fehlerarten: die Landkarte startet wieder mit den Projekten oder die Wahl springt zurück; ein einzelner
+       ausgelassener Tag wird schon rot (Regel aus der 1%-Methode: erst zweimal hintereinander); heute nach einem
+       ausgelassenen gestern fehlt „nicht zweimal“; Tage vor dem Anlegen zählen als ausgelassen; ältere Tage
+       lassen sich abhaken; der Plan-Start wird ignoriert; das Paket legt Gewohnheiten doppelt an, überschreitet
+       acht in Übung, lässt den Lehrplan laufen oder setzt Gewohnheiten vor den Plan-Start. */
+    const heute = isoHeute(), T = n => plus(heute, n);
+    const b = bestand();
+    b.kurs = (b.kurs || []).concat([
+      { id: 'gw-1', typ: 'gewohnheit', titel: 'Eins anfangen', zustand: 'ueben', tage: [T(-10), T(-9), T(-6), T(-5), T(-4), T(-2)], angelegt: T(-10), rang: 1, kontext: 'privat', etappe: '1 Handeln' },
+      { id: 'gw-2', typ: 'gewohnheit', titel: 'Freier Tisch', zustand: 'ueben', tage: [T(-3)], angelegt: T(-3), rang: 2, kontext: 'privat', etappe: '2 Fokus' },
+      { id: 'gw-3', typ: 'gewohnheit', titel: 'Vom Teller essen', zustand: 'sitzt', tage: [T(-8), T(-7)], angelegt: T(-20), rang: 3, kontext: 'privat' }]);
+    const sb = mitBestand(b), S = sb.S;
+    S.innerWidth = 2560; S.innerHeight = 1400; S.zeichne();
+    let h = inhalt(sb);
+    pruefe(S.karteArt() === 'ich' && /Meine Veränderung/.test(h) && /karteArtSetzen\('projekte'\)/.test(h) && !/Linien = Lebensbereiche/.test(h), 'die Landkarte startet mit „Ich“, die Projekte sind eine Wahl');
+    S.karteArtSetzen('projekte');
+    pruefe(/Linien = Lebensbereiche/.test(inhalt(sb)) && JSON.parse(S.localStorage.getItem('mappen-pult')).karte === 'projekte' && !S.OFFEN['mappen|mp-plan'], 'Projekte gewählt: die alte Landkarte; gemerkt je Gerät');
+    S.karteArtSetzen('ich'); h = inhalt(sb);
+    const g1 = S.gwSuchen('gw-1'), g2 = S.gwSuchen('gw-2');
+    const kl = (g, d) => ' ' + S.ikZelle(g, d).match(/class="ikz ([^"]*)"/)[1] + ' ';
+    pruefe(/ x /.test(kl(g1, T(-10))) && !/ l /.test(kl(g1, T(-3))) && / l /.test(kl(g1, T(-8))) && / l /.test(kl(g1, T(-7))) && / l /.test(kl(g2, T(-2))) && / l /.test(kl(g2, T(-1))), 'ein ausgelassener Tag bleibt still, zwei hintereinander werden rot');
+    pruefe(!/ l /.test(kl(g2, T(-5))) && !/ l /.test(kl(g2, T(-4))), 'Tage vor dem Anlegen zählen nicht als ausgelassen');
+    pruefe(/ m /.test(kl(g1, T(0))) && / h /.test(kl(g1, T(0))), 'heute nach einem ausgelassenen gestern: „nicht zweimal“');
+    pruefe(/onclick="gwTagUm\('gw-1','/.test(S.ikZelle(g1, T(0))) && /onclick="gwTagUm\('gw-1','/.test(S.ikZelle(g1, T(-1))) && !/onclick/.test(S.ikZelle(g1, T(-2))), 'heute und gestern abhakbar, ältere Tage nicht');
+    S.gwTagUm('gw-1', T(-1));
+    pruefe(!/ m /.test(kl(g1, T(0))) && / x /.test(kl(g1, T(-1))), 'gestern nachgetragen: kein „nicht zweimal“ mehr');
+    S.gwTagUm('gw-1', T(-1));
+    S.gwTagUm('gw-2', T(0));
+    pruefe(S.gwHat(g2, T(0)) && S.OFFEN['kurs|gw-2'], 'Haken aus der Landkarte landet in „kurs“ — wie in CLIE');
+    pruefe(S.ikStatus(g1).t === 'gestern ausgelassen — heute nicht zweimal' && S.ikStatus(g2).t === 'heute gelebt', 'Jetzt dran: Stand je Gewohnheit');
+    g1.tage = [T(-10)];
+    pruefe(/Tage ausgelassen/.test(S.ikStatus(g1).t) && S.ikStatus(g1).k === 'rot', 'zweimal und öfter ausgelassen: rot');
+    h = inhalt(sb);
+    pruefe(/class="ikgr">1 Handeln</.test(h) && /class="ikgr">2 Fokus</.test(h) && /class="ikgr">Verinnerlicht — halten</.test(h) && (h.match(/class="ikn"/g) || []).length === 3, 'Zeilen nach Säulen (Etappe), Verinnerlichtes zum Halten darunter');
+    pruefe((h.match(/class="ikwt/g) || []).length === 56, 'acht Wochen Tag für Tag');
+    S.ikVersatz(-28);
+    pruefe(S.mp.kVersatz === -28 && /ikVersatz\(0\)/.test(inhalt(sb)), 'blättern um vier Wochen, „heute“ springt zurück');
+    S.ikVersatz(0);
+    pruefe(/Wer will ich sein\?/.test(h), 'ohne Vision: Hinweis zur Lebensweise');
+    /* Paket: Plan-Start, Lehrplan ruht, Vision, Gewohnheiten */
+    const st = T(-1);
+    const paket = { mappen: 1, plan: { start: st, lehrplanRuht: true }, lebensweise: { vision: 'Ich bin einer, der handelt.', wie: 'Handeln · Fokus · Vertrauen' },
+      gewohnheiten: [{ titel: 'Eins anfangen', wie: 'doppelt' }, { titel: 'Eine Zusage für morgen', wie: 'Abends eine Zusage', setup: 'Ein Satz genügt', etappe: '3 Vertrauen', erkennen: 'gehalten' },
+        { titel: 'G4' }, { titel: 'G5' }, { titel: 'G6' }, { titel: 'G7' }, { titel: 'G8' }, { titel: 'G9 zu viel' }] };
+    const text = JSON.stringify(paket);
+    S.importFenster(text); sb.el('fImport').value = text; S.importPruefen();
+    const f = fenster(sb);
+    pruefe(/läuft ab/.test(f) && /Lehrplan ruht/.test(f) && /Lebensweise · Vision/.test(f) && /Eine Zusage für morgen/.test(f) && /„Eins anfangen“ gibt es schon/.test(f) && /„G9 zu viel“: schon 8 Gewohnheiten/.test(f), 'Vorschau: Plan, Vision, neue Gewohnheiten; doppelte und die neunte übersprungen');
+    S.importUebernehmen();
+    const pm = S.mappeSatz('mp-plan');
+    pruefe(pm && pm.start === st && S.planZeitraum().von === st && S.planZeitraum().bis === plus(st, 0).slice(0, 0) + S.isoDatum(new Date(+st.slice(0, 4) + 1, +st.slice(5, 7) - 1, +st.slice(8, 10))), 'Plan-Start gesetzt: zwölf Monate ab da');
+    pruefe(S.lpLesen('mp-plan').ruht === true, 'Lehrplan ruht — seine To-Do-Zeile fällt weg');
+    pruefe(S.lwMappe().vision === 'Ich bin einer, der handelt.' && S.lwMappe().visionWie === 'Handeln · Fokus · Vertrauen', 'Vision und Wie in der Lebensweise');
+    const gz = S.gwAlle().filter(g => g.titel === 'Eine Zusage für morgen');
+    pruefe(gz.length === 1 && gz[0].typ === 'gewohnheit' && gz[0].zustand === 'ueben' && gz[0].beschreibung === 'Abends eine Zusage' && gz[0].setup === 'Ein Satz genügt' && gz[0].etappe === '3 Vertrauen' && gz[0].angelegt === st && Array.isArray(gz[0].tage) && S.OFFEN['kurs|' + gz[0].id], 'Gewohnheit in CLIE-Gestalt, angelegt zum Plan-Start');
+    pruefe(S.gwAlle('ueben').length === 8 && S.gwAlle().filter(g => g.titel === 'Eins anfangen').length === 1, 'höchstens acht in Übung, nichts doppelt');
+    pruefe(/Ich bin einer, der handelt\./.test(inhalt(sb)), 'die Landkarte zeigt die Vision');
+    pruefe(/<title>Mappen 0\.55\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.55\.0'/.test(SKRIPT), 'Fassung 0.55.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
