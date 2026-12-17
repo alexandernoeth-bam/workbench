@@ -124,7 +124,9 @@ function bestand() {
       { id: 'p-pv', name: 'PV, Speicher, Wallbox', kontext: 'privat', bereich: 'kb-haus', status: 'laufend', meilensteine: [
         { id: 'ms1', titel: 'Vertrag', datum: '2026-10-20', erreicht: true },
         { id: 'ms2', titel: 'Verkabelung', datum: plus(heute, 5), erreicht: false }], zielzustaende: [], anlagen: [], geaendert: 10 },
-      { id: 'p-carport', name: 'Carport & Pflaster', kontext: 'privat', bereich: 'kb-haus', status: 'laufend', meilensteine: [], geaendert: 10 },
+      /* seit 0.52.0 (keine Deadlines mehr) trägt Carport seine nächste Frist als Meilenstein — vorher die Deadline fu1 an a1 */
+      { id: 'p-carport', name: 'Carport & Pflaster', kontext: 'privat', bereich: 'kb-haus', status: 'laufend', meilensteine: [
+        { id: 'ms-c', titel: 'Montage', datum: plus(heute, 3), erreicht: false }], geaendert: 10 },
       { id: 'p-terr', name: 'Terrassendach', kontext: 'privat', bereich: 'kb-haus', status: 'ruht', meilensteine: [], geaendert: 10 },
       { id: 'p-smax', name: 'SMAX ALM-Support', kontext: 'beruflich', status: 'laufend', meilensteine: [], geaendert: 10 },
       { id: 'p-lauf', name: 'Laufen bis Marathon', kontext: 'privat', bereich: 'kb-gesundheit', status: 'laufend', meilensteine: [], geaendert: 10 },
@@ -287,7 +289,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const sb = mitBestand();
     sb.S.mappeOeffnen('p-carport', 'aufgaben');
     let h = inhalt(sb);
-    pruefe(/Montagetermin bestätigen/.test(h) && /bis \d\d\.\d\d\./.test(h), 'Aufgabe mit Deadline aus „followups“');
+    pruefe(/Montagetermin bestätigen/.test(h) && !/bis \d\d\.\d\d\./.test(h), 'Aufgabe — seit 0.52.0 ohne „bis …“, auch wenn in „followups“ noch eine alte Deadline liegt');
     sb.S.mappeOeffnen('p-pv', 'aufgaben');
     h = inhalt(sb);
     pruefe(/Angebot unterschreiben/.test(h.slice(h.indexOf('Erledigt'))) && !/Routine/.test(h), 'Erledigtes unten, Routinen gehören nicht in die Mappe');
@@ -1005,7 +1007,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/Jour fixe QM/.test(heute) && !/>Morgen</.test(heute), 'Heute: die Outlook-Termine von heute, nicht die von morgen');
     pruefe(!/Heute geplant/.test(heute) && !/Liegengeblieben/.test(heute) && /1 überfällige Aufgabe steht im To-Do/.test(heute) && !/Heute erledigt/.test(heute), 'Heute: keine Aufgaben (seit 0.33.0 im To-Do); Liegengebliebenes nur als Hinweis');
     pruefe(!/Routine heute/.test(heute) && !/Später ohne Datum/.test(heute), 'Heute: keine Routinen, nichts Ungeplantes');
-    pruefe(/⧗/.test(heute) || /Deadlines/.test(heute), 'Heute: Deadlines der nächsten Tage');
+    pruefe(!/Deadline/.test(heute), 'Heute: keine Deadlines mehr (seit 0.52.0)');
     sb.S.filterSetzen('privat');
     const hp = (inhalt(sb).match(/<section class="heute">[\s\S]*?<\/section>/) || [''])[0];
     pruefe(!/Beruflich heute/.test(hp) && !/Jour fixe/.test(hp), 'Filter Privat gilt auch für Heute');
@@ -1109,28 +1111,23 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.S.aufgabeHaken('r1', h0);
     pruefe(r1.erledigtTage.indexOf(h0) < 0, '… und wieder zurück');
     /* Aufgabe öffnen und bearbeiten */
-    pruefe(/aufgabeFenster/.test(heute) || /dlPlanFenster\(\)/.test(heute), 'Deadlines in Today: öffnen oder (seit 0.39.0) planen');
+    pruefe(!/dlPlanFenster|deadlineFenster/.test(heute), 'Today: kein Planen und Öffnen von Deadlines mehr (seit 0.52.0)');
     sb.S.aufgabeFenster('', 'a1');
     const f = fenster(sb);
-    pruefe(['fTitel', 'fBereich', 'fPrivat', 'fProjekt', 'fDatum', 'fZeit', 'fNotiz', 'fDeadline', 'fOneNote'].every(id => f.indexOf('id="' + id + '"') >= 0), 'Fenster mit allen Feldern wie in CLIE');
-    pruefe(/value="p-carport" selected/.test(f) && f.indexOf('value="' + plus(h0, 3) + '"') > 0, 'Projekt und bestehende Deadline sind vorbelegt');
+    pruefe(['fTitel', 'fBereich', 'fPrivat', 'fProjekt', 'fDatum', 'fZeit', 'fNotiz', 'fOneNote'].every(id => f.indexOf('id="' + id + '"') >= 0) && f.indexOf('id="fDeadline"') < 0, 'Fenster mit allen Feldern wie in CLIE — seit 0.52.0 ohne Deadline');
+    pruefe(/value="p-carport" selected/.test(f) && !/Deadline/.test(f), 'Projekt ist vorbelegt, keine Deadline');
     sb.el('fTitel').value = '  Montagetermin   bestätigen  ';
     sb.el('fDatum').value = h0;
     sb.el('fZeit').value = '10:15';
     sb.el('fNotiz').value = 'Herr Maier';
     sb.el('fOneNote').value = 'Seite onenote:https://x/Carport#Montage';
-    sb.el('fDeadline').value = plus(h0, 6);
     const vorherProj = JSON.stringify(sb.S.ROH.projekte);
     sb.S.aufgabeOk('', 'a1');
     const a1 = sb.S.finde('aufgaben', 'a1');
     pruefe(a1.titel === 'Montagetermin bestätigen' && a1.planung === h0 && a1.uhrzeit === '10:15' && a1.beschreibung === 'Herr Maier' && a1.onenote === 'onenote:https://x/Carport#Montage' && a1.projektId === 'p-carport', 'gespeichert in der Gestalt von CLIE (planung, uhrzeit, beschreibung, onenote, projektId)');
     const fu = sb.S.liste('followups').filter(x => x.aufgabeId === 'a1');
-    pruefe(fu.length === 1 && fu[0].id === 'fu1' && fu[0].datum === plus(h0, 6) && fu[0].titel === 'Montagetermin bestätigen' && sb.S.OFFEN['followups|fu1'], 'Deadline: das bestehende Follow-up wird angepasst, kein zweites');
+    pruefe(fu.length === 1 && fu[0].id === 'fu1' && fu[0].datum === plus(h0, 3) && !sb.S.OFFEN['followups|fu1'], 'die alte Deadline bleibt unberührt liegen — CLIE wandelt sie beim Abgleich um (0.52.0)');
     pruefe(JSON.stringify(sb.S.ROH.projekte) === vorherProj && a1.geaendert > 10, 'Projekte bleiben unberührt; die Aufgabe ist als geändert markiert');
-    sb.S.aufgabeFenster('', 'a1');
-    sb.el('fDeadline').value = '';
-    sb.S.aufgabeOk('', 'a1');
-    pruefe(!sb.S.liste('followups').some(x => x.aufgabeId === 'a1') && sb.S.STEINE.some(g => g.s === 'followups' && g.id === 'fu1'), 'Deadline leeren: Follow-up entfernt, mit Grabstein');
     /* Neue Aufgabe aus Heute, zur Routine machen */
     sb.S.aufgabeFenster('', '', h0);
     pruefe(fenster(sb).indexOf('id="fDatum" type="date" value="' + h0 + '"') > 0, '„+ Aufgabe“ in Heute: auf heute geplant');
@@ -2039,7 +2036,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const an = t => S.liste('aufgaben').filter(a => a.titel === t)[0];
     pruefe(an('Maße nehmen').projektId === hb.id && an('Maße nehmen').planung === '2026-12-12' && an('Maße nehmen').uhrzeit === '10:00' && an('Maße nehmen').art === 'haupt' && an('Maße nehmen').bereich === 'kb-haus' && 'zuletztErledigt' in an('Maße nehmen'), 'Aufgabe mit Datum und Uhrzeit, Gestalt wie CLIE');
     const fu = S.liste('followups').filter(x => x.aufgabeId === an('Angebote Holz').id)[0];
-    pruefe(an('Angebote Holz').planung === 'backlog' && fu && fu.datum === '2027-01-31', 'Frist als Deadline (Follow-up)');
+    pruefe(an('Angebote Holz').planung === '2027-01-31' && !fu, 'Frist wird „Geplant am“ — keine Deadline mehr (0.52.0)');
     pruefe(an('Gießen').wiederholung && an('Gießen').wiederholung.takt === 'woche' && an('Gießen').wiederholung.tage.join() === '1,4' && an('Gießen').planung === 'backlog' && an('Gießen').ab === isoHeute(), 'Routine (Mo, Do)');
     const pv = S.finde('projekte', 'p-pv');
     pruefe(S.liste('aufgaben').filter(a => a.titel === 'Netzbetreiber anrufen').length === 1 && an('Wallbox-Förderung prüfen').projektId === 'p-pv', 'Ergänzen: vorhandene Aufgabe nicht doppelt, neue dazu');
@@ -2097,9 +2094,9 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.liste('aufgaben').push({ id: 'ar1', titel: 'Archiv-Aufgabe', projektId: pz.id, status: 'offen', planung: 'backlog', kontext: 'privat' });
     S.aufgabeFenster('', 'ar1');
     pruefe(new RegExp('<option value="' + pz.id + '" selected>').test(fenster(sb)), 'archivierte Mappe der Aufgabe steht zur Wahl (vorgewählt)');
-    sb.el('fTitel').value = 'Archiv-Aufgabe'; sb.el('fProjekt').value = pz.id; sb.el('fDatum').value = ''; sb.el('fDeadline').value = '2027-01-10'; sb.el('fZeit').value = ''; sb.el('fBereich').value = '';
+    sb.el('fTitel').value = 'Archiv-Aufgabe'; sb.el('fProjekt').value = pz.id; sb.el('fDatum').value = '2027-01-10'; sb.el('fZeit').value = ''; sb.el('fBereich').value = '';
     S.aufgabeOk('', 'ar1');
-    pruefe(S.finde('aufgaben', 'ar1').projektId === pz.id && S.deadlineVon('ar1') && S.deadlineVon('ar1').datum === '2027-01-10', 'gespeichert mit Deadline — die Mappe bleibt');
+    pruefe(S.finde('aufgaben', 'ar1').projektId === pz.id && S.finde('aufgaben', 'ar1').planung === '2027-01-10' && !S.liste('followups').some(x => x.aufgabeId === 'ar1'), 'gespeichert mit „Geplant am“ — die Mappe bleibt, keine Deadline');
   }
 
   /* ============================================================ */
@@ -2133,7 +2130,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const ueber = lab.some((a, i) => lab.some((b2, j) => i < j && a.y === b2.y && Math.abs(a.x - b2.x) < 40));
     pruefe(lab.length >= 2 && !ueber, 'Beschriftungen überdecken sich nicht (dichte Termine: nur so viele, wie Platz ist)');
     const fuTag = plus(h0, 3).slice(8, 10) + '\\.' + plus(h0, 3).slice(5, 7) + '\\.';
-    pruefe(new RegExp('Als Nächstes: <button[^>]*mappeOeffnen\\(\'p-carport\'\\)[^>]*><b>' + fuTag + '<\\/b> Carport &amp; Pflaster: Montagetermin bestätigen').test(h), '„Als Nächstes“ mit dem nächsten Termin');
+    pruefe(new RegExp('Als Nächstes: <button[^>]*mappeOeffnen\\(\'p-carport\'\\)[^>]*><b>' + fuTag + '<\\/b> Carport &amp; Pflaster: Montage<').test(h) && !/Montagetermin bestätigen/.test(h), '„Als Nächstes“ mit dem nächsten Termin (seit 0.52.0 der Meilenstein, keine Deadline)');
     pruefe(/<button type="button" class="hakte" data-akte="[^"]+"[^>]*onclick="mappeOeffnen\('/.test(h) && (h.match(/class="hakte"/g) || []).length === 6, 'sechs Akten in A4 (drei angeheftete, drei zuletzt genutzte), Ziel für Haftzettel');
     S.mappeOeffnen('p-pv');
     pruefe(/class="ordner"/.test(inhalt(sb)) && !/class="hoch/.test(inhalt(sb)) && /‹ Mappen<\/button>/.test(sb.el('leiste').innerHTML), 'Mappe aufgeschlagen: über die ganze Seite, zurück „‹ Mappen“');
@@ -2303,11 +2300,11 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/<span class="tdtab">Today<\/span>/.test(h) && new RegExp('<span class="tdz">' + Number(h0.slice(8, 10)) + '</span>').test(h) && /· heute<\/small>/.test(h), 'Kalenderblatt: „Today“, große Tageszahl, Wochentag, „· heute“');
     pruefe(/tdGehe\(-1\)/.test(h) && /tdGehe\(1\)/.test(h) && !/tdGehe\(0\)/.test(h), '◀ ▶, aber kein „Heute“, solange heute zu sehen ist');
     const bal = [...h.matchAll(/<div class="tdbal">([^<]*)<\/div>/g)].map(x => x[1]);
-    pruefe(bal.join('|') === 'Termine|Deadlines', 'seit 0.33.0: nur die Balken „Termine“ und „Deadlines“');
-    const term = h.split('<div class="tdbal">Deadlines</div>')[0], dl = h.split('<div class="tdbal">Deadlines</div>')[1] || '';
+    pruefe(bal.join('|') === 'Termine', 'seit 0.52.0: nur der Balken „Termine“ (bis 0.51.0 auch „Deadlines“)');
+    const term = h;
     pruefe(/aria-label="ganztägig"[\s\S]*Urlaub Kollege[\s\S]*<span class="zeit">09:00<\/span><span class="tt"[^>]*>Jour fixe/.test(term), 'Termine: ganztägige zuerst, dann nach Uhrzeit — alle sichtbar');
     pruefe(!/tduhr/.test(h) && !/tdTermineUm/.test(SKRIPT), 'kein ◷-Umschalter mehr');
-    pruefe(/aria-label="Deadline"[\s\S]*Montage[\s\S]*bis /.test(dl) && /Diensthandy zurück<\/span><small class="bis ue">bis /.test(dl) && !/Weit weg/.test(dl) || (new Date().getDay() === 1 && /Weit weg/.test(dl)), 'Deadlines mit Zielscheibe, „bis TT.MM.“, Überschrittenes rot, nichts außerhalb des Vorlaufs');
+    pruefe(!/Deadline/.test(h) && !/Diensthandy zurück/.test(h) && !/Weit weg/.test(h) && !/>Montage</.test(h), 'Today: alte Deadlines erscheinen nicht mehr (0.52.0)');
     pruefe(!/Laufen/.test(h) && !/Belege ziehen/.test(h) && !/Daran arbeite/.test(h) && /überfällige Aufgabe steht im To-Do/.test(h), 'keine Aufgaben, Routinen oder Trainings in Today; Hinweis auf Überfälliges');
     const todoT = () => (inhalt(sb).match(/<section class="todo">[\s\S]*?<\/section>/) || [''])[0];
     pruefe(/Laufen<\/span><small class="tzeit">06:30<\/small>/.test(todoT()) && /Belege ziehen<\/span><small class="tzeit">19:00<\/small>/.test(todoT()) && todoT().indexOf('Laufen') < todoT().indexOf('Belege ziehen') || /Belege ziehen/.test(todoT()), 'To-Do „Heute“: Routine und Aufgabe mit Uhrzeit');
@@ -2320,16 +2317,8 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(S.tdTag() === h0 && /· heute/.test(heute()), '„Heute“ springt zurück');
     /* Neu */
     S.tdNeuFenster();
-    pruefe(/tdNeu\('aufgabe'\)/.test(fenster(sb)) && /tdNeu\('deadline'\)/.test(fenster(sb)) && !/tdNeu\('termin'\)/.test(fenster(sb)), 'Neu: Aufgabe, Deadline (Termin nur mit Kalender)');
-    S.tdGehe(1); S.tdNeu('deadline');
-    pruefe(fenster(sb).indexOf('id="fFuDatum" type="date" value="' + morgen + '"') > 0, 'Deadline für den sichtbaren Tag vorbelegt');
-    sb.el('fFuTitel').value = 'Formular abgeben'; sb.el('fFuDatum').value = morgen; sb.el('fBereich').value = '';
-    S.deadlineOk('');
-    const nf = S.liste('followups').filter(x => x.titel === 'Formular abgeben')[0];
-    pruefe(nf && nf.datum === morgen && nf.status === 'offen' && !nf.aufgabeId && S.OFFEN['followups|' + nf.id], 'freie Deadline in der Gestalt von CLIE');
-    pruefe(new RegExp("deadlineFenster\\('" + nf.id + "'\\)").test(heute()), 'freie Deadline öffnet ihren eigenen Dialog');
-    S.deadlineErledigt(nf.id);
-    pruefe(S.finde('followups', nf.id).status === 'erledigt' && !/Formular abgeben/.test(heute()), '„Erledigt“ nimmt sie aus Today');
+    pruefe(/tdNeu\('aufgabe'\)/.test(fenster(sb)) && !/tdNeu\('deadline'\)/.test(fenster(sb)) && !/tdNeu\('termin'\)/.test(fenster(sb)), 'Neu: Aufgabe (Termin nur mit Kalender) — seit 0.52.0 keine Deadline');
+    S.tdGehe(1);
     S.tdNeu('aufgabe');
     pruefe(fenster(sb).indexOf('id="fDatum" type="date" value="' + morgen + '"') > 0 && /<button type="button" class="an" onclick="aufgabeTagWahl\('morgen'\)">Morgen/.test(fenster(sb)), 'Neue Aufgabe: für den sichtbaren Tag, „Morgen“ markiert');
     S.tdGehe(0);
@@ -2342,7 +2331,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.aufgabeTagWahl('kein');
     f = fenster(sb);
     pruefe(/id="fDatum" type="date" value=""/.test(f) && /id="fZeit" type="time" value=""/.test(f) && /class="an" onclick="aufgabeTagWahl\('kein'\)">Kein Datum/.test(f), '„Kein Datum“ leert auch die Uhrzeit');
-    pruefe(/Wiederholung:<\/label><div class="fzeile"><span>keine<\/span><button[^>]*aufgabeWiederholung\(\)">Einrichten…/.test(f) && /Deadline — zugesagt oder von außen festgelegt/.test(f) && /aufgabeDeadlineLeeren\(\)/.test(f), 'Wiederholung „keine · Einrichten…“, Deadline mit ✕ wie in CLIE');
+    pruefe(/Wiederholung:<\/label><div class="fzeile"><span>keine<\/span><button[^>]*aufgabeWiederholung\(\)">Einrichten…/.test(f) && !/Deadline/.test(f) && !/aufgabeDeadlineLeeren/.test(f), 'Wiederholung „keine · Einrichten…“ wie in CLIE — seit 0.52.0 ohne Deadline');
     sb.el('fPrivat').checked = true; sb.el('fProjekt').value = ''; sb.el('fBereich').value = 'kb-haus'; sb.el('fDeadline').value = ''; sb.el('fNotiz').value = ''; sb.el('fOneNote').value = '';
     S.aufgabeOk();
     const tb = S.liste('aufgaben').filter(x => x.titel === 'Tippen bleibt')[0];
@@ -3237,31 +3226,10 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
       { id: 'fu-f', titel: 'Steuer', datum: T(25), status: 'offen', kontext: 'privat' }];
     const sb = mitBestand(b), S = sb.S;
     S.mp.filter = 'alle';
-    pruefe(S.deadlinesHeute(h0).map(x => x.id).join() === 'fu-e,fu-d', 'Today: nur fällig in ≤ 2 Tagen und Plan-Tag verstrichen (kein Wochenblick)');
-    pruefe(S.deadlinesOhnePlan().map(x => x.id).join() === 'fu-a,fu-f,fu-b', 'ohne Plan: auch weit entfernte, nicht nur 2 oder 4 Wochen');
-    pruefe(S.deadlinesGeplant().map(x => x.id).join() === 'fu-c', 'geplant: verknüpfte Aufgabe mit Tag vor der Frist');
+    /* seit 0.52.0 ausgebaut: Planen von Deadlines („Wann machst du das?“, „n geplant · zeigen“, „◎ bis …“) */
     let h = S.heuteHtml();
-    pruefe(/<b>3 Deadlines<\/b> ohne Plan/.test(h) && /dlPlanFenster\(\)/.test(h) && !/Lebkuchen/.test(h) && !/Steuer/.test(h), 'Today fragt „3 Deadlines ohne Plan · planen …“ statt sie aufzuzählen');
-    pruefe(/1 geplant · <button[^>]*tdGeplantUm\(\)[^>]*>zeigen/.test(h) && !/Diensthandy/.test(h), '„1 geplant · zeigen“, die geplante selbst still');
-    S.tdGeplantUm(); h = S.heuteHtml();
-    pruefe(/Diensthandy zurück<\/span><small>am \d\d\.\d\d\. · bis \d\d\.\d\d\.<\/small>/.test(h), '„zeigen“: Plan-Tag und Frist');
-    S.tdGeplantUm();
-    S.dlPlanFenster();
-    let f = fenster(sb);
-    pruefe(/Wann machst du das\?/.test(f) && /id="fDp0"/.test(f) && /id="fDp2"/.test(f) && !/id="fDp3"/.test(f), 'Planen-Dialog: eine Zeile je ungeplanter Deadline');
-    S.dlPlanWahl('fu-a', T(1));
-    pruefe(/class="chip an"[^>]*>morgen</.test(fenster(sb)), 'Tag gewählt: Chip markiert');
-    sb.el('fDp2').value = T(20);
-    S.dlPlanWahl('fu-a', T(1)); S.dlPlanWahl('fu-a', T(1));
-    pruefe(S.mp.dp.wahl['fu-b'] === T(20) && S.mp.dp.wahl['fu-a'] === T(1), 'Neuzeichnen verliert kein eingetipptes Datum');
-    S.dlPlanOk();
-    const ta = S.finde('aufgaben', 'ta'), fb = S.finde('followups', 'fu-b'), nb = fb && fb.aufgabeId ? S.finde('aufgaben', fb.aufgabeId) : null;
-    pruefe(ta.planung === T(1) && S.OFFEN['aufgaben|ta'], 'verknüpfte Aufgabe bekommt den Tag');
-    pruefe(nb && nb.titel === 'Anmeldung HM' && nb.planung === T(20) && !nb.wiederholung && S.OFFEN['followups|fu-b'], 'allein stehende Deadline: neue Aufgabe mit Tag, verbunden');
-    pruefe(S.deadlinesOhnePlan().map(x => x.id).join() === 'fu-f' && /<b>1 Deadline<\/b> ohne Plan/.test(S.heuteHtml()) && !S.mp.fenster, 'danach: nur noch 1 ohne Plan, Dialog zu');
-    pruefe(/class="frist">◎ bis \d\d\.\d\d\.</.test(S.todoZeileHtml(ta, false, h0)), 'To-Do: „◎ bis …“ an der Aufgabe mit Frist');
-    S.dlPlanFenster(); sb.el('fDp0').value = T(40); S.dlPlanOk();
-    pruefe(S.finde('aufgaben', S.finde('followups', 'fu-f').aufgabeId).planung === T(25), 'Tag hinter der Frist: auf den Frist-Tag gesetzt');
+    pruefe(!/Deadline|dlPlanFenster|tdGeplantUm|Anmeldung HM|Steuer/.test(h), 'Today: keine Deadline-Frage, nichts Geplantes, keine Liste (seit 0.52.0)');
+    pruefe(!/class="frist"/.test(S.todoZeileHtml(S.finde('aufgaben', 'ta'), false, h0)), 'To-Do: kein „◎ bis …“ mehr');
     /* langer Kalendername */
     S.KAL.tag = h0; S.KAL.liste = [{ quelle: 'google', id: 'g1', titel: 'Brose Bamberg – Bamberg Baskets', zeit: '20:00', ganztags: false, kalName: 'BMA365 Bamberg Baskets Saisonplan 26/27 (BBL & EuroCup)' }];
     S.tdZustand().alle = true;
@@ -4022,9 +3990,136 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.rgLaden = altL;
     pruefe(/var RG_TIEFE = 3;/.test(SKRIPT) && !/function rgBilderVon/.test(SKRIPT), 'Tiefe als Konstante, alte Einebenen-Funktion entfernt');
     S.innerWidth = 800; S.innerHeight = 1000;
-    pruefe(/<title>Mappen 0\.48\.1<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.48\.1'/.test(SKRIPT), 'Fassung 0.48.1 im Titel und in APP_VERSION');
   }
 
+  /* ============================================================ */
+  console.log('\n80. Deadlines ausgebaut — nur noch „Geplant am“ (0.52.0, wie CLIE 0.158.0)');
+  {
+    /* Fehlerarten: Reste der Deadlines tauchen wieder auf (Feld im Aufgabenfenster, „bis …“ in To-Do und
+       Mappe, Balken in Today, „Neu · Deadline“, Planen-Dialog); Mappen schreibt doch wieder in „followups“;
+       eine alte Deadline schiebt eine Mappe nach vorn; ein Import mit Frist legt eine Deadline an statt
+       „Geplant am“; eine schon früher geplante importierte Aufgabe wird nach hinten geschoben. */
+    const h0 = isoHeute(), T = n => plus(h0, n);
+    const b = bestand();
+    b.projekte.forEach(p => { if (p.id === 'p-carport') { p.meilensteine = []; } });
+    b.followups = [{ id: 'fu1', aufgabeId: 'a1', titel: 'Montagetermin bestätigen', datum: T(1), status: 'offen', geaendert: 10 },
+                   { id: 'fu-frei', titel: 'Frei', datum: h0, status: 'offen', geaendert: 10 }];
+    const sb = mitBestand(b), S = sb.S;
+    const vorher = JSON.stringify(S.liste('followups'));
+    ['deadlineVon', 'deadlineSchreiben', 'deadlineFenster', 'deadlineOk', 'deadlineErledigt', 'deadlineLoeschen', 'deadlinesOffen', 'deadlinesHeute',
+     'deadlinesOhnePlan', 'deadlinesGeplant', 'deadlinePlanTag', 'deadlineFaellig', 'dlPlanFenster', 'dlPlanOk', 'tdGeplantUm', 'aufgabeDeadlineLeeren', 'fuKurz']
+      .forEach(n => pruefe(typeof S[n] === 'undefined' && !new RegExp('\\b' + n + '\\b').test(SKRIPT), n + ' ist ausgebaut und wird nirgends mehr genannt'));
+    pruefe(!/TD_SYM_DEADLINE|FU_VORLAUF|id="fDeadline"|tdNeu\(\\'deadline\\'\)|merken\('followups'/.test(SKRIPT), 'kein Symbol, kein Feld, kein „Neu · Deadline“ — Mappen schreibt nicht mehr in „followups“');
+    pruefe(!/\.dlfrage|\.dlplan|\.tdgeplant|small\.bis/.test(QUELLE), 'die CSS der Deadlines ist entfernt');
+    /* Pult: eine alte Deadline zählt nicht als Frist */
+    const f = S.faelligVon(S.finde('projekte', 'p-carport'));
+    pruefe(!f || f.art !== 'deadline', 'eine alte Deadline schiebt die Mappe nicht nach vorn');
+    /* Today, To-Do, Mappe, Fenster */
+    const heute = (inhalt(sb).match(/<section class="heute">[\s\S]*?<\/section>/) || [''])[0];
+    pruefe(!/Deadline|>Frei</.test(heute), 'Today: keine Deadlines, auch keine freien');
+    pruefe(!/bis \d\d\.\d\d\./.test(S.todoZeileHtml(S.finde('aufgaben', 'a1'), true, h0)), 'To-Do: kein „bis …“');
+    S.mappeOeffnen('p-carport', 'aufgaben');
+    pruefe(!/bis \d\d\.\d\d\./.test(inhalt(sb)), 'Aufgaben der Mappe: kein „bis …“');
+    S.aufgabeFenster('', 'a1');
+    pruefe(/Geplant am/.test(fenster(sb)) && !/Deadline/.test(fenster(sb)), 'Aufgabenfenster: „Geplant am“, keine Deadline');
+    sb.el('fDatum').value = T(4);
+    S.aufgabeOk('', 'a1');
+    pruefe(S.finde('aufgaben', 'a1').planung === T(4) && JSON.stringify(S.liste('followups')) === vorher, 'Speichern ändert nur die Aufgabe — alte Deadlines bleiben für CLIE liegen');
+    S.tdNeuFenster();
+    pruefe(!/deadline/i.test(fenster(sb)), 'Today · Neu: keine Deadline mehr');
+    S.fensterZu();
+    /* Import: Frist wird „Geplant am“, das frühere Datum gewinnt */
+    const pv = S.finde('projekte', 'p-pv');
+    const i1 = S.impAufgabeAnlegen({ titel: 'Nur Frist', frist: T(9) }, pv);
+    const i2 = S.impAufgabeAnlegen({ titel: 'Früher geplant', datum: T(2), uhrzeit: '08:00', frist: T(9) }, pv);
+    const i3 = S.impAufgabeAnlegen({ titel: 'Später geplant', datum: T(12), uhrzeit: '08:00', frist: T(9) }, pv);
+    pruefe(i1.planung === T(9) && i2.planung === T(2) && i2.uhrzeit === '08:00' && i3.planung === T(9) && i3.uhrzeit === '', 'Import: Frist wird „Geplant am“ — ist früher geplant, bleibt das frühere Datum (mit Uhrzeit)');
+    pruefe(!S.liste('followups').some(x => [i1.id, i2.id, i3.id].indexOf(x.aufgabeId) >= 0), 'Import legt keine Deadline mehr an');
+    pruefe(S.impAufgabeInfo({ frist: T(9) }).indexOf('geplant') === 0 && S.impAufgabeInfo({ frist: T(9) }).indexOf('bis') < 0, 'Import-Vorschau: „geplant …“ statt „bis …“');
+    /* Löschen nimmt alte Deadlines der Aufgabe mit (mit Grabstein) */
+    S.aufgabeLoeschen('a1');
+    pruefe(!S.liste('followups').some(x => x.aufgabeId === 'a1') && S.STEINE.some(g => g.s === 'followups' && g.id === 'fu1'), 'Aufgabe löschen: ihre alte Deadline geht mit, mit Grabstein');
+  }
+
+  /* ============================================================ */
+  console.log('\n81. Notiz einer Mappe auch in CLIE — Packliste am Handy abhaken (0.53.0)');
+  {
+    /* Fehlerarten: 📱 legt keine Notiz an oder eine zweite; die Notiz steht doppelt (auch im Notizblock);
+       Abhaken oder Schreiben in Mappen landet nur im Mappen-Satz und CLIE sieht es nicht; was CLIE abhakt,
+       zeigt Mappen nicht; Umbenennen, Verschieben, Löschen lassen die Notiz in CLIE verwaist zurück;
+       in CLIE gelöscht → die Seite verschwindet auch aus der Mappe (Text verloren). */
+    const sb = mitBestand(), S = sb.S;
+    const pv = S.finde('projekte', 'p-pv');
+    S.mappeOeffnen('p-pv', 'notizen');
+    S.nzNeuFenster('p-pv'); sb.el('fNzTitel').value = 'Packliste'; S.nzNeuOk('p-pv');
+    S.schreibenEnde(true);
+    const sid = S.mappeSatz('mp-p-pv').seiten[0].id;
+    let x = S.seiteSuchen(sid);
+    S.seiteTextSetzen(x, '[] Zelt\n[] Schlafsack');
+    pruefe(!x.s.clie && S.liste('gedanken').every(g => g.mappeSeite !== sid), 'neue Notiz: nur in Mappen');
+    pruefe(/nzClieUm\('/.test(S.nzWkzHtml(pv, x.s)) && !/nzClieUm/.test(S.nzWkzHtml(pv, S.seiteErste(pv))), '📱 an weiteren Notizen, nicht an der ersten (die steht schon in CLIE)');
+    S.nzClieUm(sid);
+    x = S.seiteSuchen(sid);
+    const gl = S.liste('gedanken').filter(g => g.mappeSeite === sid);
+    pruefe(gl.length === 1 && x.s.clie === gl[0].id && gl[0].titel === 'Packliste' && gl[0].text === '[] Zelt\n[] Schlafsack' && gl[0].mappeName === pv.name && S.OFFEN['gedanken|' + gl[0].id], '📱: eine Notiz in „gedanken“ mit Titel, Text, mappeSeite und mappeName');
+    const g = gl[0];
+    S.nzClieUm(sid);
+    pruefe(S.liste('gedanken').filter(n => n.mappeSeite === sid).length === 1, 'kein zweites Mal angelegt (Kästchen: zurücknehmen nur über CLIE)');
+    S.fensterZu();
+    pruefe(!S.istFreieNotiz(g) && !S.blockNotizen(false).some(n => n.id === g.id), 'nicht doppelt: nicht im Notizblock');
+    pruefe(S.seiteDatum(x.s) === 'auch in CLIE' && /📱 auch in CLIE/.test(S.nzSeiteHtml(pv, sid)), 'die Seite sagt „auch in CLIE“');
+    /* Abhaken in Mappen → in der Notiz */
+    S.mdHaken('seite', sid, 0);
+    pruefe(g.text === '[x] Zelt\n[] Schlafsack', 'Abhaken in Mappen ändert die Notiz, die CLIE zeigt');
+    /* Abhaken in CLIE (nach dem Abgleich) → Mappen zeigt es */
+    g.text = '[x] Zelt\n[x] Schlafsack\n[] Isomatte'; g.titel = 'Packliste Borkum';
+    x = S.seiteSuchen(sid);
+    pruefe(S.seiteTextVon(x) === g.text && S.seiteTitel(x.s) === 'Packliste Borkum' && /Isomatte/.test(S.nzSeiteHtml(pv, sid)), 'was CLIE abhakt oder ergänzt, zeigt die Mappe');
+    /* Schreiben im Editor */
+    S.schreibenAn('seite', sid);
+    S.ED.text = '[x] Zelt\n[] Kocher'; S.ED.imDom = false;
+    S.edSpeichern(); S.schreibenEnde(true);
+    pruefe(g.text === '[x] Zelt\n[] Kocher' && S.seiteSuchen(sid).s.text === g.text, 'Schreiben im Editor speichert in die Notiz (Abzug zieht mit)');
+    /* Umbenennen */
+    S.nzUmbenennenFenster(sid); sb.el('fNzTitel').value = 'Packliste Sylt'; S.nzUmbenennenOk(sid);
+    pruefe(g.titel === 'Packliste Sylt', 'Umbenennen gilt auch in CLIE');
+    /* Verschieben in eine andere Mappe */
+    S.nzVerschieben(sid, 'p-carport');
+    x = S.seiteSuchen(sid);
+    pruefe(x && x.p.id === 'p-carport' && x.s.clie === g.id && g.mappeName === S.finde('projekte', 'p-carport').name, 'Verschieben: Verbindung bleibt, CLIE nennt die neue Mappe');
+    /* Löschen mit Kästchen: erst in CLIE */
+    S.nzLoeschFrage(sid);
+    pruefe(/In CLIE löschen/.test(fenster(sb)), 'Löschen mit Kästchen-Zeilen: Hinweis, erst in CLIE');
+    S.nzLoeschen(sid);
+    pruefe(!!S.seiteSuchen(sid) && !!S.finde('gedanken', g.id), '… und nichts wird gelöscht');
+    /* in CLIE gelöscht: Seite bleibt mit letztem Stand, nur in Mappen */
+    S.ROH.gedanken = S.liste('gedanken').filter(n => n.id !== g.id);
+    S.ROH.grabsteine = (S.ROH.grabsteine || []).concat([{ s: 'gedanken', id: g.id, z: 1 }]);
+    x = S.seiteSuchen(sid);
+    pruefe(x && !x.s.clie && x.s.text === '[x] Zelt\n[] Kocher' && x.s.titel === 'Packliste Sylt', 'in CLIE gelöscht: die Seite bleibt mit dem letzten Stand, nur noch in Mappen');
+    S.nzLoeschen(sid);
+    pruefe(!S.seiteSuchen(sid), 'danach lässt sie sich hier löschen');
+    /* ohne Kästchen: 📱 nimmt sie aus CLIE zurück, Verschieben in den Notizblock macht sie frei */
+    S.nzNeuFenster('p-pv'); sb.el('fNzTitel').value = 'Ideen'; S.nzNeuOk('p-pv'); S.schreibenEnde(true);
+    const sid2 = S.mappeSatz('mp-p-pv').seiten.filter(q => q.titel === 'Ideen')[0].id;
+    S.seiteTextSetzen(S.seiteSuchen(sid2), 'Dachrinne prüfen');
+    S.nzClieUm(sid2);
+    const g2 = S.finde('gedanken', S.seiteSuchen(sid2).s.clie);
+    S.nzClieUm(sid2);
+    pruefe(!S.finde('gedanken', g2.id) && !S.seiteSuchen(sid2).s.clie && S.seiteSuchen(sid2).s.text === 'Dachrinne prüfen' && S.STEINE.some(t => t.s === 'gedanken' && t.id === g2.id), 'ohne Kästchen: 📱 nimmt sie aus CLIE (mit Grabstein), Text bleibt in der Mappe');
+    S.nzClieUm(sid2);
+    const g3 = S.finde('gedanken', S.seiteSuchen(sid2).s.clie);
+    S.nzVerschieben(sid2, '');
+    pruefe(!S.seiteSuchen(sid2) && g3 && !g3.mappeSeite && !g3.mappeName && S.istFreieNotiz(g3) && S.liste('gedanken').filter(n => n.titel === 'Ideen').length === 1, 'in den Notizblock: dieselbe Notiz wird frei, keine Kopie');
+    /* Mappe gelöscht: Notiz bleibt frei erhalten */
+    S.nzNeuFenster('p-pv'); sb.el('fNzTitel').value = 'Liste'; S.nzNeuOk('p-pv'); S.schreibenEnde(true);
+    const sid3 = S.mappeSatz('mp-p-pv').seiten.filter(q => q.titel === 'Liste')[0].id;
+    S.nzClieUm(sid3);
+    const g4 = S.finde('gedanken', S.seiteSuchen(sid3).s.clie);
+    S.mappeLoeschen('p-pv');
+    pruefe(g4 && S.finde('gedanken', g4.id) && !g4.mappeSeite && S.istFreieNotiz(g4), 'Mappe gelöscht: die Notiz bleibt als freie Notiz (Notizblock und CLIE)');
+    pruefe(/<title>Mappen 0\.60\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.60\.0'/.test(SKRIPT), 'Fassung 0.60.0 im Titel und in APP_VERSION');
+  }
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
   process.exit(anzFail ? 1 : 0);
 })();
