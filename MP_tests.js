@@ -1179,7 +1179,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(anfragen.some(x => x.m === 'DELETE' && /kal-privat\/events\/ev1$/.test(x.url)), 'löschen: DELETE genau dieses Termins');
     pruefe(/function anmelden\(mitMeta, mitLesen, mitKal\)/.test(SKRIPT) && /calendar\.events/.test(SKRIPT), 'Kalenderrecht wird nur auf Wunsch angefragt (einmal von Hand)');
     const css = (QUELLE.match(/<style>[\s\S]*?<\/style>/) || [''])[0].replace(/\/\*[\s\S]*?\*\//g, '');
-    pruefe(css.split('}').filter(r => /\.(akte|aktenfeld|aktedeckel|tisch|heute|tz)\b/.test(r) && !/\.akte\.unten/.test(r)).every(r => !/writing-mode/.test(r)) && /\.tz\{[^}]*Segoe Print/.test(css), 'Heute in Handschrift wie To-Do; kein writing-mode');
+    pruefe(css.split('}').filter(r => /\.(akte|aktenfeld|aktedeckel|tisch|heute|tz)\b/.test(r) && !/\.akte\.stunten/.test(r)).every(r => !/writing-mode/.test(r)) && /\.tz\{[^}]*Segoe Print/.test(css), 'Heute in Handschrift wie To-Do; kein writing-mode');
   }
 
   /* ============================================================ */
@@ -2200,8 +2200,8 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe((leer.match(/class="bz/g) || []).length === 12 && (leer.match(/<span class="bz[^"]*"><\/span>/g) || []).length === 11, 'neue Mappe: Raster bleibt, leere Felder warten');
     pruefe(S.bearbHtml('p-terr', 3) === '', 'nie bearbeitet: keine Tabelle');
     /* Darstellung auf Deckel, Akte, hochkant */
-    S.innerWidth = 2560; S.innerHeight = 1400; S.mp.stapel = { akten: 'p-pv', zuletzt: 'p-pv' }; S.zeichne();
-    pruefe(/class="aktedeckel"[^>]*mappeOeffnen\('p-pv'\)"><span class="etik">[^<]*<\/span><span class="bearb wachsend">/.test(inhalt(sb)), 'Akte: Tabelle direkt unter dem Etikett');
+    S.innerWidth = 2560; S.innerHeight = 1400; S.zeichne();
+    pruefe(/class="aktedeckel"[^>]*mappeOeffnen\('p-pv'\)"[^>]*><span class="etik">[^<]*<\/span><span class="bearb wachsend">/.test(inhalt(sb)), 'Akte: Tabelle direkt unter dem Etikett');
     S.innerWidth = 820; S.innerHeight = 1180; S.hochSeiteSetzen('mappen'); S.zeichne();
     const hk = inhalt(sb);
     pruefe(/class="hakte"[^>]*><span class="etik">[^<]*<\/span><span class="bearb wachsend">/.test(hk), 'iPad hochkant: Akte ebenfalls mit Tabelle');
@@ -4190,11 +4190,10 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
   }
 
   /* ============================================================ */
-  console.log('\n82. Akten als Stapel — jede überdeckt 3/4 der vorigen (0.54.0)');
+  console.log('\n82. Akten als Stapel — jede überdeckt 3/4 der vorigen (0.54.0, Klick seit 0.55.1)');
   {
-    /* Fehlerarten: die oberste ist nicht Akte 1 bzw. die zuletzt genutzte; eine untere öffnet sich statt nach
-       oben zu kommen; die oberste lässt sich nicht öffnen; der Rücken fehlt oder zeigt „tauschen“/„anheften“;
-       die Pinnwand liegt unter einem Stapel; nach oben holen geht verloren oder verändert die gemerkten Akten. */
+    /* Fehlerarten: die oberste ist nicht Akte 1 bzw. die zuletzt genutzte; eine Akte im Stapel lässt sich nicht
+       aufschlagen; der Rücken fehlt oder zeigt „tauschen“/„anheften“; die Pinnwand liegt unter einem Stapel. */
     const sb = mitBestand(), S = sb.S;
     S.innerWidth = 2560; S.innerHeight = 1400;
     ['p-lauf', 'p-smax', 'p-carport'].forEach(id => { S.mappeOeffnen(id); S.zumRegal(); });
@@ -4204,20 +4203,14 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     let h = inhalt(sb);
     const lage = id => { const m = h.match(new RegExp('class="akte([^"]*)" data-akte="' + id + '" style="left:(\\d+)px;top:(\\d+)px;z-index:(\\d+)')); return m ? { kl: m[1], x: +m[2], y: +m[3], z: +m[4] } : null; };
     const a1 = lage(oben[0]), a3 = lage(oben[2]);
-    pruefe(a1 && a3 && a1.kl === ' oben' && a3.kl === ' unten' && a3.x === 0 && a1.x === 2 * L.obenSchritt && a1.z > a3.z, 'Akten: Akte 3 ganz unten links, Akte 1 obenauf rechts — je 1/4 versetzt');
+    pruefe(a1 && a3 && a1.kl === ' stoben' && a3.kl === ' stunten' && a3.x === 0 && a1.x === 2 * L.obenSchritt && a1.z > a3.z, 'Akten: Akte 3 ganz unten links, Akte 1 obenauf rechts — je 1/4 versetzt');
     const z0 = lage(zl[0]), zn = lage(zl[zl.length - 1]);
-    pruefe(z0 && zn && z0.kl === ' oben' && z0.x === (zl.length - 1) * L.untenSchritt && zn.x === 0 && z0.y === L.y2, 'zuletzt genutzt: die neueste obenauf, die älteste unten links');
-    pruefe(new RegExp('onclick="mappeOeffnen\\(\'' + oben[0] + '\'\\)"').test(h) && new RegExp('onclick="stapelHoch\\(\'akten\',\'' + oben[2] + '\'\\)"').test(h), 'oberste öffnet, untere kommt nach oben');
-    const unten = h.split('class="akte unten"').slice(1).map(x => x.split('class="akte')[0]);
+    pruefe(z0 && zn && z0.kl === ' stoben' && z0.x === (zl.length - 1) * L.untenSchritt && zn.x === 0 && z0.y === L.y2, 'zuletzt genutzt: die neueste obenauf, die älteste unten links');
+    pruefe(oben.concat(zl).every(id => new RegExp('onclick="mappeOeffnen\\(\'' + id + '\'\\)"').test(h)) && !/stapelHoch/.test(h), 'jede Akte im Stapel schlägt beim Antippen ihren Deckel auf (0.55.1)');
+    const unten = h.split('class="akte stunten"').slice(1).map(x => x.split('class="akte')[0]);
     pruefe(unten.length === (oben.length - 1) + (zl.length - 1) && unten.every(x => !/tauschen|anheften/.test(x.split('</div>')[0])), 'Rücken ohne „tauschen“/„anheften“ — die Knöpfe nur an der obersten');
-    const tischVor = JSON.stringify(S.mappeSatz('mp-tisch'));
-    S.stapelHoch('akten', oben[2]);
-    h = inhalt(sb);
-    pruefe(JSON.stringify(S.mappeSatz('mp-tisch')) === tischVor, 'nach oben holen ändert den gemerkten Tisch nicht (nur auf diesem Gerät)');
-    const neu3 = lage(oben[2]);
-    pruefe(neu3.kl === ' oben' && neu3.x === 2 * L.obenSchritt && /Akte 3/.test(h.split('data-akte="' + oben[2] + '"')[1].slice(0, 200)) && JSON.stringify(S.aktenIds()) === JSON.stringify(oben), 'nach oben geholt: liegt oben, heißt weiter „Akte 3“, die gemerkten Akten bleiben');
     pruefe(/<div class="pinnwand" style="left:/.test(h) && L.pinX >= L.untenB, 'Pinnwand rechts neben den Stapeln');
-    pruefe(/\.aktenneun \.akte\.unten \.aktedeckel \.etik\{writing-mode:vertical-rl/.test(QUELLE) && /\.aktenneun \.akte\.unten:hover\{transform:translateY/.test(QUELLE), 'Rücken: Titel senkrecht; Maus darüber hebt die Akte an');
+    pruefe(/\.aktenneun \.akte\.stunten \.aktedeckel \.etik\{writing-mode:vertical-rl/.test(QUELLE), 'Rücken: Titel senkrecht');
   }
 
   /* ============================================================ */
@@ -4280,7 +4273,29 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(gz.length === 1 && gz[0].typ === 'gewohnheit' && gz[0].zustand === 'ueben' && gz[0].beschreibung === 'Abends eine Zusage' && gz[0].setup === 'Ein Satz genügt' && gz[0].etappe === '3 Vertrauen' && gz[0].angelegt === st && Array.isArray(gz[0].tage) && S.OFFEN['kurs|' + gz[0].id], 'Gewohnheit in CLIE-Gestalt, angelegt zum Plan-Start');
     pruefe(S.gwAlle('ueben').length === 8 && S.gwAlle().filter(g => g.titel === 'Eins anfangen').length === 1, 'höchstens acht in Übung, nichts doppelt');
     pruefe(/Ich bin einer, der handelt\./.test(inhalt(sb)), 'die Landkarte zeigt die Vision');
-    pruefe(/<title>Mappen 0\.55\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.55\.0'/.test(SKRIPT), 'Fassung 0.55.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n84. Stapel: Klick trifft, keine Überblendung (0.55.1)');
+  {
+    /* Fehlerarten (gemeldet 17.12.2026): Akten im Stapel ließen sich nicht anklicken — „.akte:hover{z-index:9}“
+       holte die Akte unter dem Zeiger vor oder hinter die anderen, zwischen Drücken und Loslassen lag dann eine
+       andere darunter; die Klasse „unten“ gab es schon (margin-top 22 px) und verschob die unteren Akten — sie
+       schimmerten unter der obersten durch; ein Tippen holte die Akte nur nach oben statt den Deckel zu zeigen. */
+    const sb = mitBestand(), S = sb.S;
+    S.innerWidth = 2560; S.innerHeight = 1400; S.zeichne();
+    const h = inhalt(sb);
+    const css = (QUELLE.match(/<style>[\s\S]*?<\/style>/) || [''])[0];
+    const akten = [...h.matchAll(/<div class="akte([^"]*)" data-akte="[^"]+" style="([^"]*)"/g)];
+    pruefe(akten.length >= 4 && akten.every(a => !/\b(unten|oben)\b/.test(a[1])), 'keine Klasse „unten“/„oben“ an den Akten (die gibt es in Mappen schon)');
+    pruefe(akten.every(a => { const m = a[2].match(/z-index:(\d+);--z:(\d+)/); return m && m[1] === m[2]; }), 'jede Akte trägt ihre Ebene auch als --z');
+    pruefe(/\.aktenneun \.akte:hover\{z-index:var\(--z\) !important\}/.test(css) && css.indexOf('.aktenneun .akte:hover{z-index:var(--z) !important}') > css.indexOf('.akte:hover{z-index:9 !important}'), 'im Stapel bleibt die Akte unter dem Zeiger auf ihrer Ebene (schlägt .akte:hover)');
+    pruefe(!/\.aktenneun \.akte[^{]*:hover\{[^}]*transform/.test(css), 'kein Anheben beim Darüberfahren (die Akte liefe unter dem Zeiger weg)');
+    pruefe(!/function stapelHoch/.test(SKRIPT) && !/mp\.stapel/.test(SKRIPT), 'kein „nach oben holen“ mehr — Antippen schlägt auf');
+    const id = S.zuletztIds()[S.zuletztIds().length - 1];
+    S.mappeOeffnen(id);
+    pruefe(S.mp.id === id && S.mp.sicht !== 'regal', 'eine untere Akte im Stapel öffnet ihren Deckel');
+    pruefe(/<title>Mappen 0\.55\.1<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.55\.1'/.test(SKRIPT), 'Fassung 0.55.1 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');

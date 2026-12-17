@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.55.0</title>
+<title>Mappen 0.55.1</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -309,13 +309,16 @@ button.ikz{cursor:pointer}button.ikz:hover{background:rgba(79,122,90,.12)}
 .akte .aktedeckel .etik{display:block;background:var(--papier);padding:12px 16px;border-radius:2px;box-shadow:0 1px 2px rgba(0,0,0,.15);font:600 19px/1.25 Georgia,serif;color:var(--tinte);overflow-wrap:anywhere}
 .aktenneun .akte .aktedeckel .etik{font-size:var(--af9,19px);padding:10px 12px}
 .aktenneun .akte .aktedeckel{padding:32px 12px 12px}
-/* 0.54.0: Stapel — von den unteren bleibt links ein Rücken mit dem Titel */
-.aktenneun .akte{transition:transform .16s ease}
+/* 0.54.0: Stapel — von den unteren bleibt links ein Rücken mit dem Titel.
+   0.55.1: kein Anheben beim Darüberfahren mehr (die Akte lief unter dem Zeiger weg und flackerte) — nur heller */
 .aktenneun .akte .aktedeckel{box-shadow:-4px 0 9px rgba(0,0,0,.28),0 3px 8px rgba(0,0,0,.22)}
-.aktenneun .akte.unten:hover{transform:translateY(-10px)}
-.aktenneun .akte.unten .aktedeckel{padding:32px 0 12px 8px;align-items:flex-start}
-.aktenneun .akte.unten .aktedeckel .etik{writing-mode:vertical-rl;transform:rotate(180deg);font-size:14px;line-height:1.15;padding:8px 5px;max-height:100%;max-width:calc(var(--ab9) / 4 - 14px);overflow:hidden}
-.aktenneun .akte.unten .bearb{display:none}
+/* 0.55.1: im Stapel bleibt jede Akte auf ihrer Ebene — „.akte:hover{z-index:9}“ ließ sie unter dem Zeiger
+   vor- oder hinter die anderen springen; zwischen Drücken und Loslassen lag dann eine andere darunter, der Klick ging verloren */
+.aktenneun .akte:hover{z-index:var(--z) !important}
+.aktenneun .akte.stunten .aktedeckel:hover,.aktenneun .akte.stoben .aktedeckel:hover{filter:brightness(1.08)}
+.aktenneun .akte.stunten .aktedeckel{padding:32px 0 12px 8px;align-items:flex-start}
+.aktenneun .akte.stunten .aktedeckel .etik{writing-mode:vertical-rl;transform:rotate(180deg);font-size:14px;line-height:1.15;padding:8px 5px;max-height:100%;max-width:calc(var(--ab9) / 4 - 14px);overflow:hidden}
+.aktenneun .akte.stunten .bearb{display:none}
 .bearb{display:block;margin-top:10px;background:var(--papier);border-radius:2px;box-shadow:0 1px 2px rgba(0,0,0,.15);padding:6px 10px 6px;color:var(--tinte)}
 .bearb .bkopf{display:block;font:600 10px "Segoe UI",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--leise);padding-bottom:3px}
 .bearb .bgitter{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid #8a7d66}
@@ -962,7 +965,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.55.0';
+var APP_VERSION = '0.55.1';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -1006,7 +1009,7 @@ var ZUSTAENDE = [['laufend', 'läuft'], ['ruht', 'ruht']];
 var ROH = {};          /* die workbench.json, wie zuletzt geholt — mit den eigenen Änderungen darin */
 var OFFEN = {};        /* 's|id' → true: hier geändert, noch nicht hochgeladen */
 var STEINE = [];       /* hier gelöscht, noch nicht hochgeladen: { s, id, z } */
-var mp = { kVersatz: 0, stapel: { akten: '', zuletzt: '' }, sicht: 'regal', id: '', reiter: 'deckblatt', jahr: '', filter: 'privat', fenster: null, neuArt: 'projekt', loeschFrage: '', todoWahl: '', blockId: '', blockSuche: '' };
+var mp = { kVersatz: 0, sicht: 'regal', id: '', reiter: 'deckblatt', jahr: '', filter: 'privat', fenster: null, neuArt: 'projekt', loeschFrage: '', todoWahl: '', blockId: '', blockSuche: '' };
 var sync = { token: '', ablauf: 0, rechte: '', dateiId: '', stand: '', laeuft: false, fehler: '', zuletzt: 0, uhr: null, klient: null };
 /* Inhalt der Ablage (0.2.0): je Drive-Ordner die zuletzt geholte Liste; pfad = geöffnete Unterordner */
 var ablage = { cache: {}, laedt: {}, fehler: {}, pfad: [], fuer: '', ansicht: 'liste', bilder: {}, einzeln: {} };
@@ -2468,29 +2471,22 @@ function aktenLage(m) {
   return { w: w, h: hh, g: g, y2: hh + g, obenSchritt: schritt, untenSchritt: schritt, untenB: untenB,
            pinX: untenB + g, pinB: Math.max(0, m.akb - untenB - g), pinH: 2 * hh + g, schrift: Math.max(13, Math.min(19, Math.round(w / 15))) };
 }
-/* Reihenfolge im Stapel: die letzte liegt obenauf. Start: Akte 1 bzw. die zuletzt genutzte obenauf;
-   ein Klick auf eine untere holt sie nach oben (nur auf diesem Gerät, bis zum nächsten Neuladen). */
-function stapelReihe(ids, art) {
-  var l = ids.slice().reverse(), oben = mp.stapel ? mp.stapel[art] : '';
-  if (oben && l.indexOf(oben) >= 0) { l.splice(l.indexOf(oben), 1); l.push(oben); }
-  return l;
-}
-function stapelHoch(art, id) {
-  if (!mp.stapel) { mp.stapel = { akten: '', zuletzt: '' }; }
-  mp.stapel[art] = String(id || '');
-  zeichne();
-}
+/* Reihenfolge im Stapel: die letzte liegt obenauf — Akte 1 bzw. die zuletzt genutzte.
+   0.55.1: Jede Akte im Stapel schlägt beim Antippen gleich ihren Deckel auf (vorher holte ein Tippen
+   auf einen Rücken die Akte nur nach oben). */
+function stapelReihe(ids) { return ids.slice().reverse(); }
 function akteHtml(e, x, y, z, kopf, knopf, unten, art) {
-  var klick = unten ? 'stapelHoch(\'' + art + '\',\'' + esc(e.id) + '\')' : 'mappeOeffnen(\'' + esc(e.id) + '\')';
-  return '<div class="akte' + (unten ? ' unten' : (art ? ' oben' : '')) + '" data-akte="' + esc(e.id) + '" style="left:' + Math.round(x) + 'px;top:' + Math.round(y) + 'px;z-index:' + z + '"><div class="pin"><span>' + esc(kopf) + '</span>'
-    + (unten ? '' : knopf) + '</div><button type="button" class="aktedeckel" style="background:' + e.farbe + '" onclick="' + klick + '"' + (unten ? ' title="' + esc(e.name) + ' — nach oben holen"' : '') + '><span class="etik">' + esc(e.name) + '</span>' + bearbHtml(e.id, 0) + '</button></div>';
+  /* 0.55.1: eigene Klassen stunten/stoben — „unten“ gibt es in Mappen schon (Abstand 22 px, Raster) */
+  var klick = 'mappeOeffnen(\'' + esc(e.id) + '\')';
+  return '<div class="akte' + (unten ? ' stunten' : (art ? ' stoben' : '')) + '" data-akte="' + esc(e.id) + '" style="left:' + Math.round(x) + 'px;top:' + Math.round(y) + 'px;z-index:' + z + ';--z:' + z + '"><div class="pin"><span>' + esc(kopf) + '</span>'
+    + (unten ? '' : knopf) + '</div><button type="button" class="aktedeckel" style="background:' + e.farbe + '" onclick="' + klick + '"' + (unten ? ' title="' + esc(e.name) + ' — aufschlagen"' : '') + '><span class="etik">' + esc(e.name) + '</span>' + bearbHtml(e.id, 0) + '</button></div>';
 }
 function aktenHtml(blaetter, m) {
   var alle = alleEintraege(blaetter), L = aktenLage(m);
   var e = function (id) { return alle.filter(function (x) { return x.id === id; })[0]; };
   var h = '<div class="aktenneun" style="--ab9:' + L.w + 'px;--ah9:' + L.h + 'px;--af9:' + L.schrift + 'px;--bf9:' + bearbSchrift(L.w) + 'px">';
   var oben = aktenIds(blaetter), zl = zuletztIds(blaetter);
-  var ro = stapelReihe(oben, 'akten'), ru = stapelReihe(zl, 'zuletzt');
+  var ro = stapelReihe(oben), ru = stapelReihe(zl);
   ro.forEach(function (id, k) {
     var i = oben.indexOf(id);
     h += akteHtml(e(id), k * L.obenSchritt, 0, k + 1, 'Akte ' + (i + 1), '<button type="button" onclick="akteTauschen(' + i + ')">tauschen</button>', k < ro.length - 1, 'akten');
