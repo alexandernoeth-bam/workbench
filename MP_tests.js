@@ -4106,7 +4106,86 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     /* Löschen nimmt alte Deadlines der Aufgabe mit (mit Grabstein) */
     S.aufgabeLoeschen('a1');
     pruefe(!S.liste('followups').some(x => x.aufgabeId === 'a1') && S.STEINE.some(g => g.s === 'followups' && g.id === 'fu1'), 'Aufgabe löschen: ihre alte Deadline geht mit, mit Grabstein');
-    pruefe(/<title>Mappen 0\.52\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.52\.0'/.test(SKRIPT), 'Fassung 0.52.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n81. Notiz einer Mappe auch in CLIE — Packliste am Handy abhaken (0.53.0)');
+  {
+    /* Fehlerarten: 📱 legt keine Notiz an oder eine zweite; die Notiz steht doppelt (auch im Notizblock);
+       Abhaken oder Schreiben in Mappen landet nur im Mappen-Satz und CLIE sieht es nicht; was CLIE abhakt,
+       zeigt Mappen nicht; Umbenennen, Verschieben, Löschen lassen die Notiz in CLIE verwaist zurück;
+       in CLIE gelöscht → die Seite verschwindet auch aus der Mappe (Text verloren). */
+    const sb = mitBestand(), S = sb.S;
+    const pv = S.finde('projekte', 'p-pv');
+    S.mappeOeffnen('p-pv', 'notizen');
+    S.nzNeuFenster('p-pv'); sb.el('fNzTitel').value = 'Packliste'; S.nzNeuOk('p-pv');
+    S.schreibenEnde(true);
+    const sid = S.mappeSatz('mp-p-pv').seiten[0].id;
+    let x = S.seiteSuchen(sid);
+    S.seiteTextSetzen(x, '[] Zelt\n[] Schlafsack');
+    pruefe(!x.s.clie && S.liste('gedanken').every(g => g.mappeSeite !== sid), 'neue Notiz: nur in Mappen');
+    pruefe(/nzClieUm\('/.test(S.nzWkzHtml(pv, x.s)) && !/nzClieUm/.test(S.nzWkzHtml(pv, S.seiteErste(pv))), '📱 an weiteren Notizen, nicht an der ersten (die steht schon in CLIE)');
+    S.nzClieUm(sid);
+    x = S.seiteSuchen(sid);
+    const gl = S.liste('gedanken').filter(g => g.mappeSeite === sid);
+    pruefe(gl.length === 1 && x.s.clie === gl[0].id && gl[0].titel === 'Packliste' && gl[0].text === '[] Zelt\n[] Schlafsack' && gl[0].mappeName === pv.name && S.OFFEN['gedanken|' + gl[0].id], '📱: eine Notiz in „gedanken“ mit Titel, Text, mappeSeite und mappeName');
+    const g = gl[0];
+    S.nzClieUm(sid);
+    pruefe(S.liste('gedanken').filter(n => n.mappeSeite === sid).length === 1, 'kein zweites Mal angelegt (Kästchen: zurücknehmen nur über CLIE)');
+    S.fensterZu();
+    pruefe(!S.istFreieNotiz(g) && !S.blockNotizen(false).some(n => n.id === g.id), 'nicht doppelt: nicht im Notizblock');
+    pruefe(S.seiteDatum(x.s) === 'auch in CLIE' && /📱 auch in CLIE/.test(S.nzSeiteHtml(pv, sid)), 'die Seite sagt „auch in CLIE“');
+    /* Abhaken in Mappen → in der Notiz */
+    S.mdHaken('seite', sid, 0);
+    pruefe(g.text === '[x] Zelt\n[] Schlafsack', 'Abhaken in Mappen ändert die Notiz, die CLIE zeigt');
+    /* Abhaken in CLIE (nach dem Abgleich) → Mappen zeigt es */
+    g.text = '[x] Zelt\n[x] Schlafsack\n[] Isomatte'; g.titel = 'Packliste Borkum';
+    x = S.seiteSuchen(sid);
+    pruefe(S.seiteTextVon(x) === g.text && S.seiteTitel(x.s) === 'Packliste Borkum' && /Isomatte/.test(S.nzSeiteHtml(pv, sid)), 'was CLIE abhakt oder ergänzt, zeigt die Mappe');
+    /* Schreiben im Editor */
+    S.schreibenAn('seite', sid);
+    S.ED.text = '[x] Zelt\n[] Kocher'; S.ED.imDom = false;
+    S.edSpeichern(); S.schreibenEnde(true);
+    pruefe(g.text === '[x] Zelt\n[] Kocher' && S.seiteSuchen(sid).s.text === g.text, 'Schreiben im Editor speichert in die Notiz (Abzug zieht mit)');
+    /* Umbenennen */
+    S.nzUmbenennenFenster(sid); sb.el('fNzTitel').value = 'Packliste Sylt'; S.nzUmbenennenOk(sid);
+    pruefe(g.titel === 'Packliste Sylt', 'Umbenennen gilt auch in CLIE');
+    /* Verschieben in eine andere Mappe */
+    S.nzVerschieben(sid, 'p-carport');
+    x = S.seiteSuchen(sid);
+    pruefe(x && x.p.id === 'p-carport' && x.s.clie === g.id && g.mappeName === S.finde('projekte', 'p-carport').name, 'Verschieben: Verbindung bleibt, CLIE nennt die neue Mappe');
+    /* Löschen mit Kästchen: erst in CLIE */
+    S.nzLoeschFrage(sid);
+    pruefe(/In CLIE löschen/.test(fenster(sb)), 'Löschen mit Kästchen-Zeilen: Hinweis, erst in CLIE');
+    S.nzLoeschen(sid);
+    pruefe(!!S.seiteSuchen(sid) && !!S.finde('gedanken', g.id), '… und nichts wird gelöscht');
+    /* in CLIE gelöscht: Seite bleibt mit letztem Stand, nur in Mappen */
+    S.ROH.gedanken = S.liste('gedanken').filter(n => n.id !== g.id);
+    S.ROH.grabsteine = (S.ROH.grabsteine || []).concat([{ s: 'gedanken', id: g.id, z: 1 }]);
+    x = S.seiteSuchen(sid);
+    pruefe(x && !x.s.clie && x.s.text === '[x] Zelt\n[] Kocher' && x.s.titel === 'Packliste Sylt', 'in CLIE gelöscht: die Seite bleibt mit dem letzten Stand, nur noch in Mappen');
+    S.nzLoeschen(sid);
+    pruefe(!S.seiteSuchen(sid), 'danach lässt sie sich hier löschen');
+    /* ohne Kästchen: 📱 nimmt sie aus CLIE zurück, Verschieben in den Notizblock macht sie frei */
+    S.nzNeuFenster('p-pv'); sb.el('fNzTitel').value = 'Ideen'; S.nzNeuOk('p-pv'); S.schreibenEnde(true);
+    const sid2 = S.mappeSatz('mp-p-pv').seiten.filter(q => q.titel === 'Ideen')[0].id;
+    S.seiteTextSetzen(S.seiteSuchen(sid2), 'Dachrinne prüfen');
+    S.nzClieUm(sid2);
+    const g2 = S.finde('gedanken', S.seiteSuchen(sid2).s.clie);
+    S.nzClieUm(sid2);
+    pruefe(!S.finde('gedanken', g2.id) && !S.seiteSuchen(sid2).s.clie && S.seiteSuchen(sid2).s.text === 'Dachrinne prüfen' && S.STEINE.some(t => t.s === 'gedanken' && t.id === g2.id), 'ohne Kästchen: 📱 nimmt sie aus CLIE (mit Grabstein), Text bleibt in der Mappe');
+    S.nzClieUm(sid2);
+    const g3 = S.finde('gedanken', S.seiteSuchen(sid2).s.clie);
+    S.nzVerschieben(sid2, '');
+    pruefe(!S.seiteSuchen(sid2) && g3 && !g3.mappeSeite && !g3.mappeName && S.istFreieNotiz(g3) && S.liste('gedanken').filter(n => n.titel === 'Ideen').length === 1, 'in den Notizblock: dieselbe Notiz wird frei, keine Kopie');
+    /* Mappe gelöscht: Notiz bleibt frei erhalten */
+    S.nzNeuFenster('p-pv'); sb.el('fNzTitel').value = 'Liste'; S.nzNeuOk('p-pv'); S.schreibenEnde(true);
+    const sid3 = S.mappeSatz('mp-p-pv').seiten.filter(q => q.titel === 'Liste')[0].id;
+    S.nzClieUm(sid3);
+    const g4 = S.finde('gedanken', S.seiteSuchen(sid3).s.clie);
+    S.mappeLoeschen('p-pv');
+    pruefe(g4 && S.finde('gedanken', g4.id) && !g4.mappeSeite && S.istFreieNotiz(g4), 'Mappe gelöscht: die Notiz bleibt als freie Notiz (Notizblock und CLIE)');
+    pruefe(/<title>Mappen 0\.53\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.53\.0'/.test(SKRIPT), 'Fassung 0.53.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');

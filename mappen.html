@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.52.0</title>
+<title>Mappen 0.53.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -563,6 +563,7 @@ section.heute.zziel,section.todo.zziel{outline:4px solid #fff59d;outline-offset:
 @media (hover:none){.nzwkz{opacity:1}}
 .nzk-b{border:1px solid #cbbfa8;border-radius:4px;min-width:22px;height:21px;display:inline-flex;align-items:center;justify-content:center;font-size:11.5px;background:#fff;cursor:pointer;padding:0 3px;color:var(--tinte)}
 .nzk-b.stern.an{color:#c48a00;border-color:#e0c26a}
+.nzk-b.clie.an{background:#e3f0ea;border-color:#6aa58a}
 .nzk-b.rot{color:#b71c1c}
 .nzk.zieht .nzblatt{transform:rotate(-3deg);box-shadow:0 10px 18px rgba(0,0,0,.35);border-color:#1f565f}
 .nzk.ziel .nzblatt,.nzz.ziel{outline:2px dashed #1f565f;outline-offset:3px}
@@ -917,7 +918,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.52.0';
+var APP_VERSION = '0.53.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -1436,7 +1437,7 @@ function sonderLoeschen(id) {
   liste('mappen').forEach(function (m) { if (m && m.planId === id) { delete m.planId; merken('mappen', m); } });
   /* 0.42.0: Aufgaben bleiben (lose), Verweise auf Notizen der Mappe fallen weg */
   liste('aufgaben').forEach(function (a) { if (a && a.mappeId === id) { delete a.mappeId; merken('aufgaben', a); } });
-  seitenWeitere(mappeSatz(id)).forEach(function (sx) { verweiseUmhaengen('seite', sx.id, null); });
+  seitenWeitere(mappeSatz(id)).forEach(function (sx) { verweiseUmhaengen('seite', sx.id, null); seiteClieFreigeben(sx); });
   entfernen('mappen', id);
   fensterZu();
   if (mp.id === id) { zumRegal(); } else { zeichne(); }
@@ -2950,7 +2951,81 @@ function seiteAnhaengen(p, text) {
    Titel und ★ der ersten stehen ebenfalls im Mappen-Satz (ersteTitel, ersteSchluessel). */
 var ERSTE_SEITE = 'erste-';
 var NZZ = null;
-function seitenWeitere(m) { return m && Array.isArray(m.seiten) ? m.seiten.filter(function (s) { return s && s.id; }) : []; }
+function seitenWeitere(m) {
+  var l = m && Array.isArray(m.seiten) ? m.seiten.filter(function (s) { return s && s.id; }) : [];
+  l.forEach(seiteCliePflegen);
+  return l;
+}
+/* ---------- Notizen einer Mappe auch in CLIE (0.53.0) ----------
+   Eine weitere Notiz kann „auch in CLIE“ stehen (📱) — etwa eine Packliste, die man am Handy abhakt.
+   Dann liegt ihr Text in „gedanken“ (wie jede Notiz, die CLIE kennt), mit mappeSeite = Kennung der
+   Seite und mappeName = Name der Mappe. Die Seite behält s.clie = Kennung der Notiz und einen Abzug
+   von Text und Titel: gilt ist immer die Notiz. Im Notizblock steht sie nicht (sie gehört zur Mappe).
+   Wird die Notiz in CLIE gelöscht, bleibt die Seite mit dem letzten Stand in der Mappe (nur in Mappen). */
+function istBegraben(sm, id) {
+  var g = function (x) { return x && x.s === sm && x.id === id; };
+  return STEINE.some(g) || (Array.isArray(ROH.grabsteine) && ROH.grabsteine.some(g));
+}
+function seiteClieNotiz(s) {
+  if (!s || !s.clie) { return null; }
+  var g = finde('gedanken', s.clie);
+  return g && g.mappeSeite === s.id ? g : null;
+}
+/* Abzug nachziehen — nur im Speicher; gespeichert wird er mit der nächsten Änderung der Mappe */
+function seiteCliePflegen(s) {
+  if (!s.clie) { return; }
+  var g = seiteClieNotiz(s);
+  if (g) {
+    s.text = String(g.text || '');
+    if (String(g.titel || '').trim()) { s.titel = String(g.titel).trim(); }
+  } else if (istBegraben('gedanken', s.clie)) {
+    delete s.clie;
+  }
+}
+/* Mappe gelöscht: eine Notiz, die auch in CLIE steht, bleibt als freie Notiz (Notizblock und CLIE) */
+function seiteClieFreigeben(s) {
+  var g = seiteClieNotiz(s);
+  if (!g) { return; }
+  delete g.mappeSeite; delete g.mappeName;
+  merken('gedanken', g);
+}
+function seiteTraegerName(m) {
+  if (!m) { return 'Mappe'; }
+  var p = m.projektId ? finde('projekte', m.projektId) : null;
+  return String((p ? p.name : (istSonderId(m.id) ? sonderMappe(m.id).name : m.name)) || 'Mappe');
+}
+function nzClieUm(sid) {
+  var x = seiteSuchen(sid);
+  if (!x || x.erste || istArchiviert(x.p)) { return; }
+  if (SCHREIBT) { schreibenEnde(true); x = seiteSuchen(sid); if (!x) { return; } }
+  var g = seiteClieNotiz(x.s);
+  if (!g) {
+    var beruf = x.p.sonder ? sonderMappe(x.p.id).kontext === 'beruflich' : istBeruflich(x.p);
+    g = { id: neueKennung(), titel: seiteTitel(x.s), text: String(x.s.text || ''), kontext: beruf ? 'beruflich' : 'privat',
+          ordnung: naechsteOrdnung(), mappeSeite: x.s.id, mappeName: seiteTraegerName(x.m) };
+    bereichSchreiben(g, x.p.sonder ? '' : (projektBereich(x.p) || ''));
+    merken('gedanken', g);
+    x.s.clie = g.id;
+    x.s.geaendert = jetzt();
+    merken('mappen', x.m);
+    melde('„' + seiteTitel(x.s) + '“ steht jetzt auch in CLIE (Memo Pad) — dort abhaken.');
+    zeichne();
+    return;
+  }
+  /* zurück nur in Mappen — Kästchen-Zeilen können in CLIE eingeplant sein, das räumt nur CLIE auf */
+  if (!notizDarfWeg(g)) {
+    fensterAuf('<h3>In CLIE löschen</h3><p class="hinweis">„' + esc(seiteTitel(x.s)) + '“ hat Kästchen-Zeilen, die in CLIE eingeplant sein können. Bitte in CLIE im Memo Pad löschen — die Notiz bleibt dann mit dem letzten Stand hier in der Mappe.</p>'
+      + '<div class="knopfreihe"><button type="button" class="knopf" onclick="fensterZu()">OK</button></div>');
+    return;
+  }
+  x.s.text = String(g.text || '');
+  delete x.s.clie;
+  x.s.geaendert = jetzt();
+  merken('mappen', x.m);
+  entfernen('gedanken', g.id);
+  melde('„' + seiteTitel(x.s) + '“ steht nur noch in Mappen.');
+  zeichne();
+}
 function seiteErste(p) {
   var m = mappeLesen(p);
   return { id: ERSTE_SEITE + p.id, erste: true, titel: String(m.ersteTitel || '').trim() || 'Notizen', text: seiteText(p), geaendert: 0, schluessel: !!m.ersteSchluessel };
@@ -2986,9 +3061,11 @@ function seiteTitel(s) { return String((s && s.titel) || '').trim() || '(ohne Ti
 function seiteTextVon(x) { return x.erste ? seiteText(x.p) : String(x.s.text || ''); }
 function seiteTextSetzen(x, text) {
   if (x.erste) { x.p.flaeche = text; merken('projekte', x.p); return; }
+  var g = seiteClieNotiz(x.s);
+  if (g) { g.text = text; g.mappeName = seiteTraegerName(x.m); merken('gedanken', g); x.s.text = text; return; }
   x.s.text = text; x.s.geaendert = jetzt(); merken('mappen', x.m);
 }
-function seiteDatum(s) { return s.erste ? 'auch in CLIE' : (Number(s.geaendert) ? kurzDatum(isoDatum(new Date(Number(s.geaendert)))) : ''); }
+function seiteDatum(s) { return (s.erste || s.clie) ? 'auch in CLIE' : (Number(s.geaendert) ? kurzDatum(isoDatum(new Date(Number(s.geaendert)))) : ''); }
 /* Aufgaben, die auf eine Notiz zeigen */
 function seiteAufgaben(sid) {
   return liste('aufgaben').filter(function (a) { return a && a.id && verweiseVon(a).some(function (v) { return v.art === 'seite' && v.id === sid; }); });
@@ -3030,6 +3107,7 @@ function nzWkzHtml(p, s) {
   return k('nzStern', '★', s.schluessel ? 'Schlüsselnotiz — zurücknehmen' : 'als Schlüsselnotiz markieren', ' stern' + (s.schluessel ? ' an' : ''))
     + k('nzDeckelUm', '📎', geheftet ? 'vom Aktendeckel nehmen' : 'an den Aktendeckel heften', ' heft' + (geheftet ? ' an' : ''))
     + k('nzUmbenennenFenster', '✎', 'umbenennen')
+    + (s.erste ? '' : k('nzClieUm', '📱', s.clie ? 'auch in CLIE — nur noch in Mappen …' : 'auch in CLIE zeigen (am Handy abhaken)', ' clie' + (s.clie ? ' an' : '')))
     + (s.erste ? '' : k('nzVerschiebenFenster', '↗', 'verschieben nach …') + k('nzLoeschFrage', '🗑', 'löschen …', ' rot'));
 }
 function nzGriffHtml(p, s, offen) {
@@ -3060,8 +3138,8 @@ function nzUebersichtHtml(p) {
     ? '<div class="nzliste">' + l.map(function (s) { return nzZeileHtml(p, s, offen); }).join('') + '</div>'
     : '<div class="nzraster">' + l.map(function (s) { return nzKarteHtml(p, s, offen); }).join('') + '</div>');
   h += notizenHtml(m, p.id);
-  if (p.sonder) { return h + '<p class="hinweis">Diese Notizen gibt es nur in Mappen (nicht in CLIE).</p>'; }
-  return h + '<p class="hinweis">Die erste Notiz ist dieselbe Seite wie die Projektseite in CLIE (Memo Pad); weitere Notizen gibt es nur in Mappen.' + spiegelVerweisHtml('projekt', p.id) + '</p>';
+  if (p.sonder) { return h + '<p class="hinweis">Diese Notizen gibt es nur in Mappen — außer mit 📱 „auch in CLIE“.</p>'; }
+  return h + '<p class="hinweis">Die erste Notiz ist dieselbe Seite wie die Projektseite in CLIE (Memo Pad); weitere Notizen gibt es nur in Mappen — außer mit 📱 „auch in CLIE“.' + spiegelVerweisHtml('projekt', p.id) + '</p>';
 }
 function nzSeiteHtml(p, sid) {
   var x = seiteSuchen(sid), offen = !istArchiviert(p), l = seitenVon(p);
@@ -3075,6 +3153,7 @@ function nzSeiteHtml(p, sid) {
       + (offen ? '<button type="button" class="knopf nzbl" onclick="nzNeuFenster(\'' + esc(p.id) + '\')">+ Notiz</button>' : '') + '</div>')
     + '<div class="nztitelz"><h3 class="nztitel">' + esc(seiteTitel(x.s)) + '</h3>' + (offen ? '<span class="nzwkz2">' + nzWkzHtml(p, x.s) + '</span>' : '') + '</div>'
     + '<div class="meta">' + (x.erste ? 'auch in CLIE (Memo Pad)' + spiegelVerweisHtml('projekt', p.id)
+      : x.s.clie ? '📱 auch in CLIE (Memo Pad) — dort abhaken' + spiegelVerweisHtml('seite', sid)
       : (Number(x.s.geaendert) ? 'zuletzt geändert ' + esc(wannText(Number(x.s.geaendert))) : 'nur in Mappen') + spiegelVerweisHtml('seite', sid))
     + (auf.length ? ' · 📎 an ' + (auf.length === 1 ? 'Aufgabe „' + esc(auf[0].titel || '') + '“' : auf.length + ' Aufgaben') : '') + '</div>';
   h += schreibFeldHtml(x.erste ? 'projekt' : 'seite', x.erste ? p.id : sid, seiteTextVon(x), offen, '');
@@ -3092,7 +3171,7 @@ function nzNeuFenster(pid) {
   var p = nzTraeger(pid);
   if (!p || istArchiviert(p)) { return; }
   fensterAuf('<h3>Neue Notiz</h3><label for="fNzTitel">Titel</label><input id="fNzTitel" type="text" maxlength="200" placeholder="z. B. Fragen an den Elektriker">'
-    + '<p class="hinweis">Die Notiz liegt in „' + esc(p.name) + '“ — nur in Mappen, nicht in CLIE.</p>' + knopfreihe('nzNeuOk(\'' + esc(pid) + '\')'));
+    + '<p class="hinweis">Die Notiz liegt in „' + esc(p.name) + '“ — nur in Mappen. Mit 📱 steht sie auch in CLIE.</p>' + knopfreihe('nzNeuOk(\'' + esc(pid) + '\')'));
 }
 function nzNeuOk(pid) {
   var p = nzTraeger(pid), e = document.getElementById('fNzTitel');
@@ -3119,7 +3198,11 @@ function nzUmbenennenOk(sid) {
   if (!x) { fensterZu(); return; }
   var t = String(e && typeof e.value === 'string' ? e.value : '').trim().slice(0, 200);
   if (x.erste) { var m = mappeZumAendern(x.p); m.ersteTitel = t; merken('mappen', m); }
-  else { x.s.titel = t; x.s.geaendert = jetzt(); merken('mappen', x.m); }
+  else {
+    x.s.titel = t; x.s.geaendert = jetzt(); merken('mappen', x.m);
+    var gt = seiteClieNotiz(x.s);
+    if (gt) { gt.titel = t; merken('gedanken', gt); }
+  }
   fensterZu();
   zeichne();
 }
@@ -3133,6 +3216,12 @@ function nzStern(sid) {
 function nzLoeschFrage(sid) {
   var x = seiteSuchen(sid);
   if (!x || x.erste) { return; }
+  var gl = seiteClieNotiz(x.s);
+  if (gl && !notizDarfWeg(gl)) {
+    fensterAuf('<h3>In CLIE löschen</h3><p class="hinweis">„' + esc(seiteTitel(x.s)) + '“ steht auch in CLIE und hat Kästchen-Zeilen, die dort eingeplant sein können. Bitte erst in CLIE im Memo Pad löschen — danach lässt sich die Notiz hier löschen.</p>'
+      + '<div class="knopfreihe"><button type="button" class="knopf" onclick="fensterZu()">OK</button></div>');
+    return;
+  }
   var n = seiteAufgaben(sid).length;
   fensterAuf('<h3>Notiz löschen?</h3><p class="hinweis">„' + esc(seiteTitel(x.s)) + '“ wird gelöscht.'
     + (n ? ' ' + (n === 1 ? '1 Aufgabe verweist' : n + ' Aufgaben verweisen') + ' darauf, der Verweis fällt weg.' : '') + '</p>'
@@ -3150,7 +3239,10 @@ function nzHerausnehmen(x) {
 function nzLoeschen(sid) {
   var x = seiteSuchen(sid);
   if (!x || x.erste) { fensterZu(); return; }
+  var gl = seiteClieNotiz(x.s);
+  if (gl && !notizDarfWeg(gl)) { fensterZu(); return; }
   nzHerausnehmen(x);
+  if (gl) { entfernen('gedanken', gl.id); }
   verweiseUmhaengen('seite', sid, null);
   fensterZu();
   melde('„' + seiteTitel(x.s) + '“ gelöscht.');
@@ -3177,7 +3269,17 @@ function nzVerschieben(sid, pid) {
     if (!Array.isArray(mz.seiten)) { mz.seiten = []; }
     mz.seiten.push(x.s);
     merken('mappen', mz);
+    var gv = seiteClieNotiz(x.s);
+    if (gv) { gv.mappeName = seiteTraegerName(mz); merken('gedanken', gv); }
     melde('„' + seiteTitel(x.s) + '“ liegt jetzt in „' + q.name + '“.');
+  } else if (seiteClieNotiz(x.s)) {
+    /* steht schon in CLIE: die Notiz wird einfach frei */
+    var gf = seiteClieNotiz(x.s);
+    nzHerausnehmen(x);
+    delete gf.mappeSeite; delete gf.mappeName;
+    merken('gedanken', gf);
+    verweiseUmhaengen('seite', sid, { art: 'notiz', id: gf.id });
+    melde('„' + seiteTitel(x.s) + '“ liegt jetzt im Notizblock.');
   } else {
     nzHerausnehmen(x);
     var beruf = x.p.sonder ? sonderMappe(x.p.id).kontext === 'beruflich' : istBeruflich(x.p);
@@ -3323,7 +3425,7 @@ function notizPasst(g) {
   var beruf = g.kontext === 'beruflich' || istArbeit(g.bereich);
   return mp.filter === 'beruf' ? beruf : !beruf;
 }
-function istFreieNotiz(g) { return !!(g && g.id && !g.kompass && !g.checkliste && g.istVorlage !== true); }
+function istFreieNotiz(g) { return !!(g && g.id && !g.kompass && !g.checkliste && g.istVorlage !== true && !g.mappeSeite); }
 /* 0.36.0: Archiv — g.archiviert (ISO-Datum) an der Notiz; archivierte stehen nur in der Archiv-Sicht (neueste zuerst) */
 function notizArchiviert(g) { return !!(g && istDatum(g.archiviert)); }
 function blockNotizen(archiv) {
@@ -3953,7 +4055,7 @@ var ED_UHR = null;
 function schreibtGerade(art, id) { return !!(SCHREIBT && SCHREIBT.art === art && SCHREIBT.id === id); }
 function schreibSatz() {
   if (!SCHREIBT) { return null; }
-  if (SCHREIBT.art === 'seite') { var x = seiteSuchen(SCHREIBT.id); return x && !x.erste ? x.s : null; }
+  if (SCHREIBT.art === 'seite') { var x = seiteSuchen(SCHREIBT.id); return x && !x.erste ? (seiteClieNotiz(x.s) || x.s) : null; }
   return SCHREIBT.art === 'projekt' ? finde('projekte', SCHREIBT.id) : finde('gedanken', SCHREIBT.id);
 }
 function edLeisteHtml() {
@@ -4018,7 +4120,12 @@ function edSpeichern() {
     /* den Bereich nur anfassen, wenn er geändert wurde — ein Bereich, den Mappen nicht kennt, bleibt */
     if (typeof bereich === 'string' && bereich !== notizBereich(satz)) { bereichSchreiben(satz, bereich); neu = true; }
   }
-  if (neu && SCHREIBT.art === 'seite') { var xs = seiteSuchen(SCHREIBT.id); satz.geaendert = jetzt(); if (xs) { merken('mappen', xs.m); } }
+  if (neu && SCHREIBT.art === 'seite') {
+    var xs = seiteSuchen(SCHREIBT.id);
+    /* 0.53.0: steht die Notiz auch in CLIE, wird dort gespeichert (der Abzug in der Seite zieht mit) */
+    if (xs && satz !== xs.s) { satz.mappeName = seiteTraegerName(xs.m); merken('gedanken', satz); xs.s.text = satz.text; }
+    else { satz.geaendert = jetzt(); if (xs) { merken('mappen', xs.m); } }
+  }
   else if (neu) { merken(SCHREIBT.art === 'projekt' ? 'projekte' : 'gedanken', satz); }
   var st = document.getElementById('edStand');
   if (st) { st.textContent = '✓ gespeichert'; }
@@ -7592,7 +7699,7 @@ function mappeLoeschen(pid) {
   var m = mappeVon(p), key = deckelSchluessel(mappeLesen(p));
   liste('aufgaben').forEach(function (a) { if (a && a.projektId === pid) { a.projektId = null; merken('aufgaben', a); } });
   verweiseUmhaengen('mappe', pid, null);
-  seitenVon(p).forEach(function (sx) { verweiseUmhaengen('seite', sx.id, null); });
+  seitenVon(p).forEach(function (sx) { verweiseUmhaengen('seite', sx.id, null); seiteClieFreigeben(sx); });
   mappeZettel(key).forEach(function (z) {
     var n = zettelListe().length;
     delete z.mappe; delete z.an; delete z.ax; delete z.ay;

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.158.0</title>
+<title>CLIE 0.159.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -1380,7 +1380,7 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.158.0';
+var APP_VERSION = '0.159.0';
 var DATEINAME   = 'workbench.json';
 var IDB_NAME    = 'clie-speicher';
 var IDB_STORE   = 'handles';
@@ -8282,10 +8282,17 @@ function memoGezeigt(x) {
   return !x.fertig && !(cl.memo.aktiv && memoRuht(x));
 }
 
+/* Seit 0.159.0: Notizen, die zu einer Mappe gehören (Mappen 0.53.0, „📱 auch in CLIE“ — etwa eine
+   Packliste), nennen ihre Mappe. Text und Kästchen sind ganz normale Notiz; Mappen zeigt sie in der Mappe. */
+function memoMappeName(s) {
+  var g = s && s.art === 'notiz' ? s.__satz : null;
+  return g && g.mappeSeite && String(g.mappeName || '').trim() ? String(g.mappeName).trim() : '';
+}
+
 function memoZeileHtml(x, nr) {
-  var ruht = memoRuht(x);
+  var ruht = memoRuht(x), mappe = memoMappeName(x.s);
   return prZeile(x.s, null, '<button type="button" class="memo-zeile' + (x.fertig ? ' fertig' : '') + '" onclick="memoEintragOeffnen(\'' + esc(x.s.id) + '\')">'
-    + '<span class="mz nr">' + (nr ? nr + '.' : '') + '</span><span class="tx">' + esc(x.s.titel) + (ruht ? ' <small class="leise">· ruht</small>' : '') + '</span>'
+    + '<span class="mz nr">' + (nr ? nr + '.' : '') + '</span><span class="tx">' + esc(x.s.titel) + (mappe ? ' <small class="leise">· 📁 ' + esc(mappe) + '</small>' : '') + (ruht ? ' <small class="leise">· ruht</small>' : '') + '</span>'
     + '<span class="mz art">' + MEMO_ZEICHEN[x.art] + '</span></button>');
 }
 
@@ -28455,9 +28462,9 @@ function pmMemoListeHtml() {
     var g = schluessel(s);
     var kopf = (gruppe && g !== letzte) ? '<div class="pm-bal">' + esc(nachKat ? pmKatName(g) : PM_GRUPPEN[k]) + '<small>' + zahl[g] + '</small></div>' : '';
     letzte = g;
-    var aus = pmIstAusgeblendet(s);
+    var aus = pmIstAusgeblendet(s), mappe = memoMappeName(s);
     return kopf + prZeile(s, null, '<button type="button" class="memo-zeile pm' + (gew ? ' gewaehlt' : '') + (aus ? ' aus' : '') + '" onclick="pmMemoTipp(\'' + esc(s.id) + '\')">'
-      + (((gruppe && !nachKat) || !pmSpalte()) ? '' : '<span class="mz kz">' + k + '</span>') + '<span class="tx">' + esc(s.titel) + '</span>'
+      + (((gruppe && !nachKat) || !pmSpalte()) ? '' : '<span class="mz kz">' + k + '</span>') + '<span class="tx">' + esc(s.titel) + (mappe ? ' <small class="leise">· 📁 ' + esc(mappe) + '</small>' : '') + '</span>'
       + (aus ? '<small class="pm-ausgebl">ausgebl.</small>' : '') + '</button>');
   }).join('');
 }

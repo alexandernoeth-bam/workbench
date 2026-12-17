@@ -13569,6 +13569,34 @@ function impactWirkungenTest() {
 
 
 /* ============================================================
+   0.159.0 Notizen aus Mappen („📱 auch in CLIE“, Mappen 0.53.0)
+   Fehlerarten: eine Notiz einer Mappe (z. B. Packliste) fehlt im Memo Pad oder lässt sich nicht
+   abhaken; ihre Mappe wird nicht genannt; Abhaken verliert die Felder mappeSeite/mappeName, sodass
+   die Notiz in Mappen aus der Mappe fällt.
+   ============================================================ */
+function mappenNotizTest() {
+  console.log('\n0.159.0 Notizen aus Mappen — im Memo Pad, mit Mappe, abhakbar');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  S.DB.gedanken.push({ id: 'mpn-1', titel: 'Packliste', text: '[] Zelt\n[] Schlafsack', kontext: 'privat', ordnung: 1,
+                       mappeSeite: 'sn-1', mappeName: 'Urlaub Borkum', geaendert: 1 });
+  S.oeffne('memo');
+  const h = inhalt();
+  pruefe(/Packliste <small class="leise">· 📁 Urlaub Borkum<\/small>/.test(h), 'Memo Pad: die Notiz steht da und nennt ihre Mappe');
+  pruefe(S.memoMappeName(S.kpSeiteFinden('mpn-1')) === 'Urlaub Borkum', 'memoMappeName liest den Namen der Mappe');
+  pruefe(S.memoMappeName({ art: 'notiz', __satz: { mappeName: 'X' } }) === '', 'ohne mappeSeite kein Mappenname (freie Notiz)');
+  S.pmMemoTipp('mpn-1');
+  pruefe(/Zelt/.test(inhalt() + S.document.getElementById('aufklapp').innerHTML), 'antippen öffnet die Packliste mit ihren Punkten');
+  /* Abhaken über die Hülle schreibt in denselben Satz — die Felder der Mappe bleiben */
+  const hu = S.kpSeiteFinden('mpn-1');
+  hu.text = '[x] Zelt\n[] Schlafsack';
+  const g = S.DB.gedanken.find(n => n.id === 'mpn-1');
+  pruefe(g.text === '[x] Zelt\n[] Schlafsack' && g.mappeSeite === 'sn-1' && g.mappeName === 'Urlaub Borkum', 'Abhaken ändert den Text, mappeSeite und mappeName bleiben');
+  pruefe(/<title>CLIE 0\.159\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.159\.0'/.test(SKRIPT), 'Fassung 0.159.0 im Titel und in APP_VERSION');
+  S.oeffne('uebersicht');
+}
+
+/* ============================================================
    0.158.0 Deadlines ausgebaut — es gibt nur noch „Geplant am“
    Fehlerarten: eine Deadline bleibt nach dem Abgleich liegen oder kommt
    wieder (kein Grabstein); eine Aufgabe, die schon früher geplant ist,
@@ -13641,7 +13669,6 @@ function deadlineWegTest() {
   S.aufklappZu && S.aufklappZu();
   S.oeffne('agenda');
   pruefe(!/Deadline/.test(inhalt()), 'Agenda: keine Deadlines');
-  pruefe(/<title>CLIE 0\.158\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.158\.0'/.test(SKRIPT), 'Fassung 0.158.0 im Titel und in APP_VERSION');
   S.oeffne('uebersicht');
 }
 
@@ -13965,6 +13992,7 @@ function huellenTest() {
   try { impactWirkungenTest(); } catch (e) { fail('0.156.0 Impact-Wirkungen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { gwZahlTest(); } catch (e) { fail('0.157.0 Gewohnheiten warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { deadlineWegTest(); } catch (e) { fail('0.158.0 Deadlines ausgebaut warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { mappenNotizTest(); } catch (e) { fail('0.159.0 Notizen aus Mappen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
 
   /* ============================================================
      ERGEBNIS
