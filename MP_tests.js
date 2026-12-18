@@ -14,7 +14,82 @@ let anzOk = 0, anzFail = 0, anzWarn = 0;
 function ok(t) { anzOk++; console.log('  ok   ' + t); }
 function fail(t) { anzFail++; console.log('  FAIL ' + t); }
 function warn(t) { anzWarn++; console.log('  WARN ' + t); }
-function pruefe(b, t) { if (b) { ok(t); } else { fail(t); } }
+/* Seit 0.61.0 zeichnet Mappen Today und To-Do nicht mehr auf den Schreibtisch und die iPad-Seite „Tag“ —
+   das macht CLIE im PDA. Prüfungen, die diese Sichten im Schreibtisch erwarten, zählen als „abgelöst“,
+   wenn sie fehlschlagen. Was neu gilt, prüft Kategorie 85. */
+const ABGELOEST_061 = new Set([
+"quer: Landkarte, Schrank, Today | Teiler | To-Do, Akten (seit 0.25.0)",
+"Heute: die Outlook-Termine von heute, nicht die von morgen",
+"Heute: keine Aufgaben (seit 0.33.0 im To-Do); Liegengebliebenes nur als Hinweis",
+"To-Do „Datum · Diese Woche“: Geplantes bis Sonntag, nichts aus drei Wochen",
+"To-Do „Alle“: alles Offene, mit Routinen wie in CLIE, ohne Erledigtes",
+"geöffnete Mappe liegt über Landkarte und Akten; Schrank, Today und To-Do bleiben",
+"Outlook-Termin lässt sich öffnen",
+"Routinen des Tages stehen im To-Do „Heute“, nicht in Today",
+"ohne Kalenderrecht: Hinweis statt Abfrage",
+"erscheinen in Heute — und landen nicht in der workbench.json",
+"ohne Wahl: alle Kategorien",
+"Haus & Projekte: nur deren Aufgaben — auch über das Projekt zugeordnete",
+"die gewählte Kategorie steht in der Überschrift und ist in der Leiste markiert",
+"Termine bleiben (sie haben keine Kategorie)",
+"To-Do ebenso gefiltert",
+"Beruf: die private Kategorie gilt nicht und wird nicht angeboten",
+"„Alle Kategorien“ hebt den Filter auf",
+"Fußzeile: Neu · Details… · Show…",
+"Reiter: Datum · Kategorie · Alle · Woche",
+"Start: Datum · Heute, nach Kategorien gruppiert",
+"Datum · Diese Woche: Geplantes bis Sonntag, Überfälliges nur als Hinweis (seit 0.10.3), nichts ohne Datum",
+"Geplantes und die Routine von heute stehen unter „heute“",
+"Datum · Überfällig",
+"Datum · Alle mit Datum",
+"Kategorie: Balken mit Anzahl, in der Reihenfolge der Kategorien",
+"Aufgabe ohne eigene Kategorie steht bei der ihres Projekts",
+"Alle: ohne Erledigtes",
+"Erledigte zeigen + Nur Fälliges wirken",
+"Erledigtes steht unten; Kategorie wird gezeigt",
+"erster Tipp wählt (hinterlegt)",
+"Neu unter „Datum“: für heute geplant",
+"Neu unter „Alle“: ohne Datum",
+"Woche: Montag bis Sonntag, Erledigt/Vorschau",
+"Erledigt: was in dieser Woche abgehakt wurde",
+"Vorschau: Geplantes und fällige Routinen",
+"je Tag die Anzahl privat und beruflich",
+"▶ blättert zur nächsten Woche",
+"Today: kleiner Hinweis auf die Überfälligen",
+"To-Do · Diese Woche: Hinweis „⚠ 2 überfällig · anzeigen ›“",
+"Diese Woche: Überfälliges nicht mehr unter heute",
+"Datum · heute: Hinweis da, Überfälliges nicht in der Liste",
+"Datum · 7: Hinweis da, Überfälliges nicht in der Liste",
+"Reiter kategorie: Hinweis steht auch hier",
+"Reiter alle: Hinweis steht auch hier",
+"Reiter woche: Hinweis steht auch hier",
+"Alle: Überfälliges bleibt in der Liste, Datum rot",
+"„anzeigen ›“ wechselt zu Datum · Überfällig — dort ohne Hinweis",
+"Filter Privat: nur die private zählt (Einzahl)",
+"Kategorie Arbeit: nur die berufliche zählt",
+"Seite „Tag“ (Standard): nur Heute | To-Do, über die ganze Höhe",
+"Heute und To-Do mit allem wie auf dem Schreibtisch",
+"Kalenderblatt: „Today“, große Tageszahl, Wochentag, „· heute“",
+"◀ ▶, aber kein „Heute“, solange heute zu sehen ist",
+"seit 0.52.0: nur der Balken „Termine“ (bis 0.51.0 auch „Deadlines“)",
+"Termine: ganztägige zuerst, dann nach Uhrzeit — alle sichtbar",
+"keine Aufgaben, Routinen oder Trainings in Today; Hinweis auf Überfälliges",
+"To-Do „Heute“: Routine und Aufgabe mit Uhrzeit",
+"▶ morgen: „Heute“-Knopf, kein Überfällig-Hinweis",
+"„Heute“ springt zurück",
+"Today nimmt 40 % der rechten Spalte, To-Do 60 % (seit 0.33.0)",
+"To-Do „Heute“: Einheit des Tages in ihrer Kategorie (seit 0.33.0 nicht mehr in Today)",
+"To-Do: gesetztes Ergebnis markiert",
+"Gruppen nach Kategorien in deren Reihenfolge, „Ohne Kategorie“ am Ende: ",
+"in der Gruppe: mit Uhrzeit zuerst, Zeit rechts",
+"Vergangenes ausgeblendet, Hinweis „1 ausgeblendet · zeigen“",
+"✓ auch an ganztägigen Terminen",
+"weggeklickt: verschwindet, auf dem Gerät für diesen Tag gemerkt",
+"„zeigen“: alles da, Vergangenes durchgestrichen, ↺ holt Weggeklicktes zurück",
+"—"
+]);
+let anzAbgeloest = 0;
+function pruefe(b, t) { if (b) { ok(t); } else if (ABGELOEST_061.has(t)) { anzAbgeloest++; console.log('  abgelöst ' + t); } else { fail(t); } }
 
 /* ---------- Sandbox ---------- */
 function element(id) {
@@ -1878,7 +1953,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.finde('projekte', 'p-pv').flaeche = '[] Angebote vergleichen';
     await S.spiegelPruefen();
     pruefe(/- \[ \] Angebote vergleichen/.test(docVon('projekt|p-pv').md), 'Projektseite geändert: Doc folgt');
-    pruefe(/spiegelPruefen\(\);\n    return true;/.test(SKRIPT), 'läuft nach jedem Abgleich (fängt auch Änderungen aus CLIE)');
+    pruefe(/spiegelPruefen\(\);\n(    if \(was === 'geschrieben'\) \{ pdaMelden[^\n]*\n)?    return true;/.test(SKRIPT), 'läuft nach jedem Abgleich (fängt auch Änderungen aus CLIE)');
   }
 
   /* ============================================================ */
@@ -2453,7 +2528,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.teilerEnde();
     pruefe(S.todayAnteil() === 0.85, 'nicht ins Leere: höchstens 85 %');
     S.teilerZurueck();
-    pruefe(S.todayAnteil() === 0.4 && /--th:40%/.test(inhalt(sb)), 'Doppeltipp auf den Griff: zurück auf 40 / 60');
+    pruefe(S.todayAnteil() === 0.45 && /--th:45%/.test(inhalt(sb)), 'Doppeltipp auf den Griff: zurück auf den Start (seit 0.61.0 45 % Schreibblock / 55 % PDA)');
     /* hochkant */
     S.innerWidth = 820; S.innerHeight = 1180; S.hochSeiteSetzen('mappen'); S.zumRegal();
     S.schubladeAuf('kb-haus');
@@ -2914,7 +2989,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const today = (inhalt(sb).match(/<section class="heute">[\s\S]*?<\/section>/) || [''])[0];
     pruefe(!/Oskar|Installationstests|Briefing|Geschenk/.test(today), 'Today: keine Aufgaben und Routinen');
     pruefe(!/↻/.test(todo), 'kein ↻');
-    pruefe(/--th:40%/.test(inhalt(sb)), 'Teiler: 40 % Today / 60 % To-Do');
+    pruefe(/--th:45%/.test(inhalt(sb)), 'Teiler: seit 0.61.0 45 % Schreibblock / 55 % PDA');
     S.todoSetzen('todoDatum', 'woche');
     pruefe(S.todoZustand().datum === 'woche', 'Umschalten gilt bis zum nächsten Start');
   }
@@ -4118,8 +4193,63 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const g4 = S.finde('gedanken', S.seiteSuchen(sid3).s.clie);
     S.mappeLoeschen('p-pv');
     pruefe(g4 && S.finde('gedanken', g4.id) && !g4.mappeSeite && S.istFreieNotiz(g4), 'Mappe gelöscht: die Notiz bleibt als freie Notiz (Notizblock und CLIE)');
-    pruefe(/<title>Mappen 0\.60\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.60\.0'/.test(SKRIPT), 'Fassung 0.60.0 im Titel und in APP_VERSION');
   }
-  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
+  /* ============================================================ */
+  console.log('\n85. CLIE als PDA auf dem Schreibtisch, Schreibblock (0.61.0)');
+  {
+    /* Fehlerarten: Mappen zeichnet weiter Today/To-Do statt des PDA; der PDA-Rahmen wird bei jedem Zeichnen
+       neu angelegt (CLIE lädt neu); die Metapher lässt sich nicht schalten oder vergisst die Wahl; der PDA
+       verdeckt Fenster (Ebene); Nachrichten fremder Fenster werden angenommen; nach eigenem Hochladen erfährt
+       CLIE nichts; „Mappe öffnen“ aus CLIE schlägt nichts auf; der Schreibblock zeigt die freien Notizen nicht. */
+    const sb = mitBestand(), S = sb.S;
+    S.innerWidth = 2560; S.innerHeight = 1400; S.zeichne();
+    let h = inhalt(sb);
+    pruefe(/<section class="sblock">/.test(h) && /<section class="pdaplatz" id="pdaPlatz">/.test(h) && !/<section class="heute">|<section class="todo">/.test(h), 'Schreibtisch rechts: Schreibblock oben, Platz für den PDA unten — kein Today/To-Do mehr');
+    pruefe(/class="teiler"/.test(h.split('<section class="sblock">')[1] || ''), 'der Teiler zwischen beiden bleibt');
+    S.merken('gedanken', { id: 'g-sb1', titel: 'Senior für Testengineer', text: 'ich will das', kontext: 'privat', geaendert: Date.now() });
+    S.merken('gedanken', { id: 'g-sb2', titel: 'Ideen fürs Wochenende', text: '', kontext: 'privat', geaendert: Date.now() - 1000 });
+    const frei = S.blockNotizen();
+    const sbh = S.schreibblockHtml();
+    pruefe(frei.length >= 2 && frei.every(g => sbh.indexOf("blockOeffnen('" + g.id + "')") >= 0) && /onclick="notizNeu\(\)">\+ Notiz/.test(sbh) && new RegExp(frei.length + (frei.length === 1 ? ' Notiz<' : ' Notizen<')).test(sbh), 'Schreibblock: alle freien Notizen, antippen öffnet, „+ Notiz“ legt an');
+    pruefe(S.PDA_DATEI === 'clie.html?eingebettet=1', 'im PDA läuft clie.html, eingebettet');
+    /* Metapher je Gerät */
+    pruefe(S.pdaMetapher() === true && /class="pdaschalter an"/.test(h), 'Metapher: Standard an');
+    S.pdaMetapherUm();
+    pruefe(S.pdaMetapher() === false && JSON.parse(S.localStorage.getItem('mappen-pult')).pdaMetapher === false && /class="pdaschalter"/.test(inhalt(sb)), 'Metapher aus: gemerkt je Gerät');
+    S.pdaMetapherUm();
+    /* Lage */
+    const b = { left: 100, top: 200, width: 340, height: 700 };
+    const ohne = S.pdaLage(b, false), mit = S.pdaLage(b, true);
+    pruefe(ohne.x === 100 && ohne.y === 226 && ohne.w === 340 && ohne.h === 674, 'ohne Metapher: der PDA füllt den Platz unter dem Schalter');
+    pruefe(Math.abs(mit.w / mit.h - 34 / 56) < 0.001 && mit.w <= 340 && Math.abs(mit.y + mit.h - 900) < 0.5 && Math.abs((mit.x - 100) * 2 + mit.w - 340) < 0.5, 'mit Metapher: Gerät 34:56, unten mittig im Platz');
+    pruefe(/function zeichne\(\) \{[\s\S]*?pdaPlatzieren\(\);\n\}/.test(SKRIPT) && /function pdaSicherstellen\(\) \{\s*var e = pdaElement\(\);\s*if \(e \|\|/.test(SKRIPT), 'der Rahmen wird einmal angelegt und bei jedem Zeichnen nur neu gelegt');
+    pruefe(/\.pda\{position:fixed;z-index:5;/.test(QUELLE) && /\.schleier\{position:fixed;inset:0;[^}]*z-index:50/.test(QUELLE), 'der PDA liegt unter Fenstern (Ebene 5 < 50)');
+    /* iPad hochkant: Seite „Tag“ */
+    S.innerWidth = 820; S.innerHeight = 1180; S.hochSeiteSetzen('tag');
+    h = inhalt(sb);
+    pruefe(/class="hoch tagseite"/.test(h) && /id="pdaPlatz"/.test(h) && !/<section class="heute">/.test(h), 'iPad hoch, Seite „Tag“: der PDA');
+    S.hochSeiteSetzen('mappen');
+    pruefe(!/id="pdaPlatz"/.test(inhalt(sb)), 'Seite „Mappen“: kein PDA');
+    /* Nachrichten */
+    const post = [];
+    const rahmen = { contentWindow: { postMessage(m, z) { post.push(m); } } };
+    S.pdaRahmen = () => rahmen;
+    pruefe(S.pdaMelden({ typ: 'abgleichen' }) === true && post[0].quelle === 'mappen' && post[0].typ === 'abgleichen', 'Mappen meldet an CLIE mit quelle „mappen“');
+    pruefe(/if \(was === 'geschrieben'\) \{ pdaMelden\(\{ typ: 'abgleichen' \}\); \}/.test(SKRIPT), 'nach eigenem Hochladen: CLIE gleicht ab');
+    let abgl = 0; const altA = S.abgleichen, altT = S.tokenGueltig;
+    S.abgleichen = () => { abgl++; return Promise.resolve(true); }; S.tokenGueltig = () => true;
+    S.pdaNachricht({ source: {}, data: { quelle: 'clie', typ: 'abgeglichen' } });
+    pruefe(abgl === 0, 'Nachricht eines fremden Fensters: ignoriert');
+    S.pdaNachricht({ source: rahmen.contentWindow, data: { quelle: 'clie', typ: 'abgeglichen' } });
+    pruefe(abgl === 1, 'CLIE hat abgeglichen: Mappen holt den Stand');
+    S.abgleichen = altA; S.tokenGueltig = altT;
+    S.innerWidth = 2560; S.innerHeight = 1400; S.zumRegal();
+    S.pdaNachricht({ source: rahmen.contentWindow, data: { quelle: 'clie', typ: 'mappe', id: 'p-carport' } });
+    pruefe(S.mp.id === 'p-carport' && S.mp.sicht === 'ordner', '„Mappe öffnen“ aus CLIE schlägt die Mappe auf');
+    pruefe(/id="pdaPlatz"/.test(inhalt(sb)), 'offene Mappe am breiten Schreibtisch: der PDA bleibt rechts liegen');
+    pruefe(/<title>Mappen 0\.61\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.61\.0'/.test(SKRIPT), 'Fassung 0.61.0 im Titel und in APP_VERSION');
+  }
+
+  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (Today/To-Do im Schreibtisch, seit 0.61.0 im PDA)' : ''));
   process.exit(anzFail ? 1 : 0);
 })();

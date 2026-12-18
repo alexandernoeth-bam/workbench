@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.60.0</title>
+<title>Mappen 0.61.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -322,6 +322,37 @@ main{max-width:900px;margin:0 auto;padding:20px 22px 40px}
 .tisch > .trechts{grid-column:3;grid-row:1 / 3}
 .trechts{display:flex;flex-direction:column;min-height:0}
 .trechts > .heute{flex:0 0 calc(var(--th,40%) - 7px);min-height:0}
+/* 0.61.0: Schreibblock oben, PDA unten */
+.trechts > .sblock{flex:0 0 calc(var(--th,40%) - 7px);min-height:0}
+.trechts > .pdaplatz{flex:1 1 0;min-height:0}
+.sblock{display:flex;flex-direction:column;background:#fffdf6;border-radius:3px;box-shadow:0 3px 8px rgba(0,0,0,.3);overflow:hidden;position:relative;border-top:12px solid #3b342c}
+.sbkopf{display:flex;align-items:center;gap:8px;padding:6px 10px 4px 40px;font:600 11px "Segoe UI",sans-serif;letter-spacing:.08em;color:#8a7d66;text-transform:uppercase}
+.sbkopf b{font-weight:600;color:#5b5143}.sbkopf span{flex:1;text-transform:none;letter-spacing:0;font-weight:400}
+.sbkopf button{border:1px solid #cdbfa5;background:#fff;border-radius:10px;padding:1px 9px;font:12px "Segoe UI",sans-serif;color:#5b5143;cursor:pointer;text-transform:none;letter-spacing:0}
+.sbzeilen{flex:1;overflow:auto;padding:0 10px 8px 40px;background-image:repeating-linear-gradient(transparent 0 25px,#c9d9e6 25px 26px);position:relative}
+.sblock::before{content:"";position:absolute;left:28px;top:0;bottom:0;border-left:1.5px solid #e2a0a0;z-index:1}
+.sbzeilen button{display:flex;align-items:baseline;gap:8px;width:100%;height:26px;border:0;background:none;padding:0;text-align:left;cursor:pointer;font:16px/26px var(--hand,"Segoe Print","Comic Sans MS",cursive);color:#23324a}
+.sbzeilen button span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sbzeilen button small{font:11px "Segoe UI",sans-serif;color:#8a7d66}
+.sbzeilen p{margin:0;font:15px/26px var(--hand,"Segoe Print","Comic Sans MS",cursive);color:#8a7d66}
+.pdaplatz{position:relative}
+.hoch .hmitte.hpda{display:flex}.hoch .hmitte.hpda > .pdaplatz{flex:1;min-width:0}
+.pdaschalter{position:absolute;right:0;top:0;z-index:6;white-space:nowrap;display:flex;align-items:center;gap:6px;border:0;background:rgba(0,0,0,.25);color:#f3e9d4;border-radius:11px;padding:2px 8px 2px 4px;font:12px "Segoe UI",sans-serif;cursor:pointer}
+.pdaschalter i{width:24px;height:14px;border-radius:7px;background:#6b6155;position:relative}
+.pdaschalter i::after{content:"";position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:#efe6cf}
+.pdaschalter.an i{background:#4f8a4a}.pdaschalter.an i::after{left:12px}
+.pda{position:fixed;z-index:5;margin-top:0;display:none;flex-direction:column;border-radius:4px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.25);background:#c9d3b7}
+.pda .pdamarke,.pda .pdatasten{display:none}
+.pda .pdaglas{flex:1;min-height:0;display:flex}
+.pda iframe{flex:1;width:100%;height:100%;border:0;background:#c9d3b7}
+.pda.metapher{background:linear-gradient(160deg,#4a4f57,#2b2e33 40%);border-radius:22px 22px 30px 30px;padding:16px 14px 0;box-shadow:0 10px 22px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12)}
+.pda.metapher .pdamarke{display:block;color:#c7ccd3;font:600 10px "Segoe UI",sans-serif;letter-spacing:.3em;text-align:center;margin-bottom:7px}
+.pda.metapher .pdamarke b{color:#9fb7ff;letter-spacing:.2em}
+.pda.metapher .pdaglas{background:#14161a;border-radius:6px;padding:5px}
+.pda.metapher iframe{border-radius:2px}
+.pda.metapher .pdatasten{display:flex;height:48px;justify-content:center;align-items:center;gap:12px}
+.pda.metapher .pdatasten span{width:30px;height:17px;border-radius:9px;background:#3a3e45;box-shadow:inset 0 1px 2px rgba(0,0,0,.6)}
+.pda.metapher .pdatasten span.m{width:40px;height:24px;border-radius:12px;background:#454a52}
 .trechts > .todo{flex:1 1 0;min-height:0}
 .teiler{flex:0 0 14px;cursor:row-resize;display:flex;align-items:center;justify-content:center;touch-action:none}
 .teiler span{width:64px;height:6px;border-radius:3px;background:rgba(255,255,255,.55);box-shadow:0 0 0 1px rgba(0,0,0,.25)}
@@ -917,7 +948,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.60.0';
+var APP_VERSION = '0.61.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -1712,6 +1743,7 @@ function abgleichen(versuch) {
     if (konflikte) { melde(konflikte + (konflikte === 1 ? ' Änderung war' : ' Änderungen waren') + ' auf einem anderen Gerät jünger — dort gilt der neuere Stand.', 'warn'); }
     zeichne();
     spiegelPruefen();
+    if (was === 'geschrieben') { pdaMelden({ typ: 'abgleichen' }); }   /* 0.61.0: CLIE im PDA holt den neuen Stand */
     return true;
   }).catch(function (f) {
     sync.fehler = f ? f.message : 'unbekannter Fehler';
@@ -2164,13 +2196,15 @@ function afAufgeraeumt(id) {
 /* Today | To-Do: Anteil von Today an der Höhe der rechten Spalte, zum Ziehen (nur dieses Gerät) */
 var TEILER = null;
 /* 0.33.0: Start 40 % Today / 60 % To-Do — eigener Schlüssel, damit die alte Höhe (60 % Today) nicht mehr gilt */
-var TODAY_STD = 0.4;
+var TODAY_STD = 0.45;   /* seit 0.61.0 der Anteil des Schreibblocks über dem PDA */
 function todayAnteil() { var a = Number(pultLesen().tdAnteil); return a >= 0.2 && a <= 0.85 ? a : TODAY_STD; }
 function teilerZurueck() { var v = pultLesen(); delete v.tdAnteil; pultSchreiben(v); zeichne(); }
+/* 0.61.0: rechts liegen oben der Schreibblock (freie Notizen) und unten der PDA — CLIE selbst.
+   Today und To-Do zeichnet Mappen hier nicht mehr; das macht CLIE im PDA. */
 function rechtsHtml() {
-  return '<div class="trechts" style="--th:' + Math.round(todayAnteil() * 1000) / 10 + '%"><section class="heute">' + heuteHtml() + '</section>'
+  return '<div class="trechts" style="--th:' + Math.round(todayAnteil() * 1000) / 10 + '%"><section class="sblock">' + schreibblockHtml() + '</section>'
     + '<div class="teiler" onpointerdown="teilerStart(event)" ondblclick="teilerZurueck()" title="Ziehen verteilt die Höhe · Doppeltipp: 40 / 60" role="separator" aria-orientation="horizontal" aria-label="Today und To-Do: Höhe verteilen"><span></span></div>'
-    + '<section class="todo">' + todoHtml() + '</section></div>';
+    + '<section class="pdaplatz" id="pdaPlatz">' + pdaSchalterHtml() + '</section></div>';
 }
 function teilerStart(ev) {
   var r = ev && ev.target && ev.target.closest ? ev.target.closest('.trechts') : null;
@@ -2184,6 +2218,7 @@ function teilerZiehen(ev) {
   a = Math.max(0.2, Math.min(0.85, a));
   TEILER.anteil = a;
   TEILER.el.style.setProperty('--th', Math.round(a * 1000) / 10 + '%');
+  pdaPlatzieren();
 }
 function teilerEnde() {
   if (!TEILER) { return; }
@@ -2251,7 +2286,7 @@ function hochHtml(blaetter) {
   var kopf = document.getElementById('leiste'), kh = kopf && kopf.offsetHeight ? kopf.offsetHeight : 64;
   var frei = Math.max(560, H - kh - 70);
   if (hochSeite() === 'tag') {
-    return '<div class="hoch tagseite"><div class="hmitte" style="height:' + frei + 'px"><section class="heute">' + heuteHtml() + '</section><section class="todo">' + todoHtml() + '</section></div>'
+    return '<div class="hoch tagseite"><div class="hmitte hpda" style="height:' + frei + 'px"><section class="pdaplatz" id="pdaPlatz">' + pdaSchalterHtml() + '</section></div>'
       + '<div class="hpunkte" aria-hidden="true">● ○</div></div>';
   }
   var alle = alleEintraege(blaetter), e = function (id) { return alle.filter(function (x) { return x.id === id; })[0]; };
@@ -7518,6 +7553,7 @@ function zeichne() {
   zettelFokusNachher(zettelVorher);
   fensterZeichnen();
   standZeichnen();
+  pdaPlatzieren();
 }
 
 var meldeUhr = null;
@@ -8906,6 +8942,94 @@ function zurueckInsRegal(pid) {
 /* ============================================================
    Start
    ============================================================ */
+/* ============================================================
+   PDA auf dem Schreibtisch (0.61.0)
+   Unten rechts (am iPad hochkant: die Seite „Tag“) liegt CLIE selbst — dieselbe clie.html wie am
+   Pixel, eingebettet mit ?eingebettet=1. Der Rahmen (#pda) hängt einmal am Body und bleibt bestehen;
+   zeichne() erneuert nur den Platzhalter #pdaPlatz, über den der Rahmen gelegt wird. So lädt CLIE
+   nicht bei jedem Zeichnen neu.
+   Metapher an: CLIE im Gehäuse eines Clié. Aus: nur der Bildschirm, so groß wie der Platz. Je Gerät.
+   Nachrichten (nur vom eigenen Rahmen, quelle „clie“): „abgeglichen“ → Mappen gleicht ab;
+   „mappe“ → Mappe aufschlagen. Mappen schickt nach eigenem Hochladen „abgleichen“.
+   ============================================================ */
+var PDA_DATEI = 'clie.html?eingebettet=1';
+function pdaMetapher() { return pultLesen().pdaMetapher !== false; }
+function pdaMetapherUm() { var v = pultLesen(); v.pdaMetapher = !pdaMetapher(); pultSchreiben(v); zeichne(); }
+function pdaSchalterHtml() {
+  return '<button type="button" class="pdaschalter' + (pdaMetapher() ? ' an' : '') + '" onclick="pdaMetapherUm()" title="Metapher an/aus: CLIE im Clié-Gehäuse oder nur der Bildschirm">'
+    + '<i></i>Metapher</button>';
+}
+function pdaElement() { return document.getElementById('pda'); }
+function pdaRahmen() { var e = pdaElement(); return e && e.querySelector ? e.querySelector('iframe') : null; }
+function pdaSicherstellen() {
+  var e = pdaElement();
+  if (e || !document.createElement || !document.body || !document.body.appendChild) { return e; }
+  e = document.createElement('div');
+  e.id = 'pda';
+  e.className = 'pda';
+  e.innerHTML = '<div class="pdamarke"><b>SONY</b> · CLIÉ</div><div class="pdaglas"><iframe title="CLIE" src="' + PDA_DATEI + '" allow="clipboard-read; clipboard-write"></iframe></div>'
+    + '<div class="pdatasten" aria-hidden="true"><span></span><span></span><span class="m"></span><span></span><span></span></div>';
+  document.body.appendChild(e);
+  return e;
+}
+/* Rahmen über den Platzhalter legen — mit Metapher als Gerät im Seitenverhältnis 34:56, unten mittig */
+function pdaLage(b, mitGehaeuse) {
+  if (!mitGehaeuse) { return { x: b.left, y: b.top + 26, w: b.width, h: b.height - 26 }; }
+  var h = Math.min(b.height - 28, (b.width - 8) * 56 / 34), w = h * 34 / 56;
+  return { x: b.left + (b.width - w) / 2, y: b.top + b.height - h, w: w, h: h };
+}
+function pdaPlatzieren() {
+  var platz = document.getElementById('pdaPlatz');
+  if (!platz || !platz.getBoundingClientRect) { var alt = pdaElement(); if (alt && alt.style) { alt.style.display = 'none'; } return; }
+  var e = pdaSicherstellen();
+  if (!e || !e.style) { return; }
+  var b = platz.getBoundingClientRect();
+  if (!b || b.width < 80 || b.height < 120) { e.style.display = 'none'; return; }
+  var an = pdaMetapher(), l = pdaLage(b, an);
+  e.className = 'pda' + (an ? ' metapher' : '');
+  e.style.display = 'flex';
+  e.style.left = Math.round(l.x) + 'px'; e.style.top = Math.round(l.y) + 'px';
+  e.style.width = Math.round(l.w) + 'px'; e.style.height = Math.round(l.h) + 'px';
+  /* der Schalter sitzt gleich über dem Gerät (ohne Metapher: oben rechts im Platz, über der Fläche) */
+  var sch = platz.querySelector ? platz.querySelector('.pdaschalter') : null;
+  if (sch && sch.style) { sch.style.top = Math.max(0, Math.round(l.y - b.top - 26)) + 'px'; sch.style.right = Math.max(0, Math.round(b.left + b.width - l.x - l.w)) + 'px'; }
+}
+function pdaZiel() {
+  var o = '';
+  try { o = String(window.location.origin || ''); } catch (e) { o = ''; }
+  return (!o || o === 'null' || o.indexOf('file:') === 0) ? '*' : o;
+}
+function pdaMelden(n) {
+  var f = pdaRahmen();
+  if (!f || !f.contentWindow || !n) { return false; }
+  var m = { quelle: 'mappen' };
+  Object.keys(n).forEach(function (k) { m[k] = n[k]; });
+  try { f.contentWindow.postMessage(m, pdaZiel()); return true; } catch (e) { return false; }
+}
+function pdaNachricht(ev) {
+  var f = pdaRahmen();
+  if (!ev || !f || ev.source !== f.contentWindow) { return; }
+  var d = ev.data;
+  if (!d || typeof d !== 'object' || d.quelle !== 'clie') { return; }
+  if (d.typ === 'abgeglichen') { if (tokenGueltig() && !sync.laeuft) { abgleichen(); } return; }
+  if (d.typ === 'mappe' && d.id) {
+    var id = String(d.id);
+    if (finde('projekte', id) || mappeSatz(id)) { mappeOeffnen(id); }
+    else { melde('Diese Mappe gibt es hier nicht.', 'warn'); }
+  }
+}
+
+/* ---------- Schreibblock (0.61.0): die freien Notizen oben rechts auf dem Schreibtisch ---------- */
+function schreibblockHtml() {
+  var l = blockNotizen();
+  return '<div class="sbkopf"><b>Schreibblock</b><span>' + l.length + (l.length === 1 ? ' Notiz' : ' Notizen') + '</span>'
+    + '<button type="button" onclick="notizNeu()">+ Notiz</button><button type="button" onclick="blockOeffnen(\'\')">alle</button></div>'
+    + '<div class="sbzeilen">' + (l.length ? l.slice(0, 40).map(function (g) {
+      return '<button type="button" onclick="blockOeffnen(\'' + esc(g.id) + '\')"><span>' + esc(notizTitel(g)) + '</span>'
+        + (g.geaendert ? '<small>' + esc(wannText(Number(g.geaendert))) + '</small>' : '') + '</button>';
+    }).join('') : '<p>Noch leer — „+ Notiz“ fängt eine an.</p>') + '</div>';
+}
+
 function start() {
   if (document.addEventListener) { document.addEventListener('pointerdown', wischStart, true); document.addEventListener('pointerup', wischEnde, true); }
   lokalLaden();
@@ -8926,6 +9050,9 @@ function start() {
   document.addEventListener('pointermove', teilerZiehen);
   document.addEventListener('pointerup', teilerEnde);
   window.addEventListener('resize', groesseGeaendert);
+  window.addEventListener('resize', pdaPlatzieren);
+  window.addEventListener('scroll', pdaPlatzieren, true);
+  window.addEventListener('message', pdaNachricht);
   window.addEventListener('orientationchange', groesseGeaendert);
   document.addEventListener('fullscreenchange', zeichne);
   document.addEventListener('paste', onEinfuegen);

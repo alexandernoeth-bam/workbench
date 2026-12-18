@@ -13569,6 +13569,53 @@ function impactWirkungenTest() {
 
 
 /* ============================================================
+   0.161.0 CLIE als PDA in Mappen (eingebettet)
+   Fehlerarten: CLIE meldet sich auch am Pixel bei einem Elternfenster; eingebettet erfährt Mappen nichts
+   vom Abgleich; Nachrichten fremder Fenster werden angenommen; „Mappe öffnen“ fehlt oder erscheint am Pixel;
+   eingebettet legt CLIE Einträge in den Verlauf von Mappen.
+   ============================================================ */
+function pdaTest() {
+  console.log('\n0.161.0 CLIE als PDA in Mappen');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  pruefe(S.CL_EINGEBETTET === false && S.clMappenMelden({ typ: 'x' }) === false, 'nicht eingebettet (Pixel): CLIE meldet nichts');
+  pruefe(/var CL_EINGEBETTET = \(function \(\) \{\s*try \{ return window\.parent !== window && \/\[\?&\]eingebettet=1/.test(SKRIPT), 'eingebettet nur mit eigenem Elternfenster und ?eingebettet=1');
+  const post = [];
+  const eltern = { postMessage(m, ziel) { post.push({ m, ziel }); } };
+  S.CL_EINGEBETTET = true; S.parent = eltern;
+  pruefe(S.clMappenMelden({ typ: 'abgeglichen' }) === true && post.length === 1 && post[0].m.quelle === 'clie' && post[0].m.typ === 'abgeglichen', 'eingebettet: Meldung an Mappen mit quelle „clie“');
+  pruefe(/clMappenMelden\(\{ typ: 'abgeglichen' \}\);/.test(SKRIPT.split('function abgleichStill')[1].split('function abgleichJetzt')[0]), 'nach jedem erfolgreichen Abgleich: „abgeglichen“');
+  /* Nachrichten */
+  let geplant = 0; const altPlanen = S.abgleichPlanen, altToken = S.tokenGueltig;
+  S.abgleichPlanen = () => { geplant++; }; S.tokenGueltig = () => true;
+  S.clMappenNachricht({ source: {}, data: { quelle: 'mappen', typ: 'abgleichen' } });
+  pruefe(geplant === 0, 'Nachricht eines fremden Fensters: ignoriert');
+  S.clMappenNachricht({ source: eltern, data: { quelle: 'andere', typ: 'abgleichen' } });
+  pruefe(geplant === 0, 'Nachricht ohne quelle „mappen“: ignoriert');
+  S.clMappenNachricht({ source: eltern, data: { quelle: 'mappen', typ: 'abgleichen' } });
+  pruefe(geplant === 1, 'Mappen bittet um Abgleich: CLIE gleicht ab');
+  S.clMappenNachricht({ source: eltern, data: { quelle: 'mappen', typ: 'oeffne', app: 'aufgaben' } });
+  pruefe(S.cl.app === 'aufgaben', 'Mappen kann eine App öffnen');
+  S.abgleichPlanen = altPlanen; S.tokenGueltig = altToken;
+  /* Mappe öffnen aus dem Aufgabenfenster */
+  const a = S.pmNeueAufgabe({ titel: 'Montage planen', bereich: '', datum: S.isoDatum(), zeit: '', notiz: '' });
+  a.projektId = 'p-carport';
+  S.pmDetails(a.id);
+  const f = S.document.getElementById('aufklapp').innerHTML;
+  pruefe(/onclick="clMappeOeffnen\('p-carport'\)">Mappe öffnen</.test(f), 'Aufgabenfenster eingebettet: „Mappe öffnen“');
+  post.length = 0;
+  S.clMappeOeffnen('p-carport');
+  pruefe(post.length === 1 && post[0].m.typ === 'mappe' && post[0].m.id === 'p-carport', '„Mappe öffnen“ bittet Mappen, die Mappe aufzuschlagen');
+  S.CL_EINGEBETTET = false;
+  S.pmDetails(a.id);
+  pruefe(!/Mappe öffnen/.test(S.document.getElementById('aufklapp').innerHTML), 'am Pixel kein „Mappe öffnen“');
+  S.aufklappZu();
+  pruefe(/function zurueckScharf\(\) \{\s*if \(CL_EINGEBETTET\) \{ return; \}/.test(SKRIPT), 'eingebettet: kein Eintrag in den Verlauf');
+  pruefe(/<title>CLIE 0\.161\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.161\.0'/.test(SKRIPT), 'Fassung 0.161.0 im Titel und in APP_VERSION');
+  S.oeffne('uebersicht');
+}
+
+/* ============================================================
    0.160.0 Nie zweimal auslassen (1%-Methode, wie Mappen 0.55.0)
    Fehlerart: CLIE schweigt nach einem ausgelassenen Tag (alte Regel: erst nach mehr als drei Tagen)
    und sagt etwas anderes als die Landkarte in Mappen; oder es mahnt, obwohl heute schon abgehakt ist.
@@ -13587,7 +13634,6 @@ function nieZweimalTest() {
   pruefe(/Eine Zusage für morgen: 3 Tage ausgelassen — heute wieder anfangen/.test(inhalt()), 'mehrere Tage: „heute wieder anfangen“');
   S.gwTagUm(g.id, heute);
   pruefe(!/ausgelassen/.test(inhalt()), 'heute abgehakt: kein Hinweis');
-  pruefe(/<title>CLIE 0\.160\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.160\.0'/.test(SKRIPT), 'Fassung 0.160.0 im Titel und in APP_VERSION');
   S.oeffne('uebersicht');
 }
 
@@ -14016,6 +14062,7 @@ function huellenTest() {
   try { deadlineWegTest(); } catch (e) { fail('0.158.0 Deadlines ausgebaut warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { mappenNotizTest(); } catch (e) { fail('0.159.0 Notizen aus Mappen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { nieZweimalTest(); } catch (e) { fail('0.160.0 Nie zweimal warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { pdaTest(); } catch (e) { fail('0.161.0 PDA warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
 
   /* ============================================================
      ERGEBNIS

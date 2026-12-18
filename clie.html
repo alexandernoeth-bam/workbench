@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.160.0</title>
+<title>CLIE 0.161.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -1380,7 +1380,41 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.160.0';
+var APP_VERSION = '0.161.0';
+
+/* ---------- Seit 0.161.0: CLIE als PDA auf dem Schreibtisch von Mappen ----------
+   Mappen lädt diese Datei mit ?eingebettet=1 in einen Rahmen. Dann — und nur dann — gilt:
+   · nach jedem Abgleich meldet CLIE „abgeglichen“, damit Mappen den Stand holt;
+   · bittet Mappen um einen Abgleich (es hat selbst etwas hochgeladen), gleicht CLIE ab;
+   · im Aufgabenfenster bittet „Mappe öffnen“ Mappen, die Mappe der Aufgabe aufzuschlagen;
+   · CLIE legt keine Einträge in den Verlauf (die Zurück-Taste gehört Mappen).
+   Angenommen werden nur Nachrichten des eigenen Elternfensters. Am Pixel ändert sich nichts. */
+var CL_EINGEBETTET = (function () {
+  try { return window.parent !== window && /[?&]eingebettet=1(&|$)/.test(String(window.location.search || '')); } catch (e) { return false; }
+})();
+function clMappenZiel() {
+  var o = '';
+  try { o = String(window.location.origin || ''); } catch (e) { o = ''; }
+  return (!o || o === 'null' || o.indexOf('file:') === 0) ? '*' : o;
+}
+function clMappenMelden(n) {
+  if (!CL_EINGEBETTET || !n) { return false; }
+  var m = { quelle: 'clie' };
+  Object.keys(n).forEach(function (k) { m[k] = n[k]; });
+  try { window.parent.postMessage(m, clMappenZiel()); return true; } catch (e) { return false; }
+}
+function clMappenNachricht(e) {
+  if (!CL_EINGEBETTET || !e || e.source !== window.parent) { return; }
+  var d = e.data;
+  if (!d || typeof d !== 'object' || d.quelle !== 'mappen') { return; }
+  if (d.typ === 'abgleichen') { if (tokenGueltig()) { abgleichPlanen(true); } return; }
+  if (d.typ === 'oeffne' && typeof d.app === 'string' && clApp(d.app)) { oeffne(d.app); }
+}
+function clMappeOeffnen(id) {
+  if (!id) { return; }
+  aufklappZu();
+  clMappenMelden({ typ: 'mappe', id: String(id) });
+}
 var DATEINAME   = 'workbench.json';
 var IDB_NAME    = 'clie-speicher';
 var IDB_STORE   = 'handles';
@@ -25829,6 +25863,7 @@ function abgleichStill() {
     else if (b && (b.neu || b.ersetzt || b.entfernt)) { pmNachpflegen(); fuJetztUmwandeln(); }
     abgleichLaeuft = false;
     zeichne();
+    clMappenMelden({ typ: 'abgeglichen' });   /* 0.161.0: Mappen holt den neuen Stand */
   }).catch(function (f) {
     abgleichFehler = f ? f.message : 'unbekannter Fehler';
     clDriveKennungVerwerfen(f);
@@ -26067,6 +26102,7 @@ function tasteGlobal(e) {
 var ZURUECK_MARKE = { clie: 'zurueck' };
 
 function zurueckScharf() {
+  if (CL_EINGEBETTET) { return; }   /* 0.161.0: eingebettet gehört der Verlauf Mappen */
   try { window.history.pushState(ZURUECK_MARKE, ''); } catch (e) { /* ohne Verlauf bleibt nur die Übersicht */ }
 }
 
@@ -26310,6 +26346,10 @@ function start() {
   });
   document.addEventListener('keydown', tasteGlobal);
   window.addEventListener('popstate', zurueckGedrueckt);
+  if (CL_EINGEBETTET) {
+    window.addEventListener('message', clMappenNachricht);
+    if (document.body && document.body.classList) { document.body.classList.add('eingebettet'); }
+  }
   zurueckScharf();
   zeichne();
   clTokenHolen();
@@ -28074,7 +28114,9 @@ function pmFensterHtml() {
   }
   return x + '<div class="knoepfe"><button type="button" class="knopf voll" onclick="pmSpeichern()">OK</button>'
     + '<button type="button" class="knopf" onclick="aufklappZu()">Abbrechen</button>'
-    + (a ? '<button type="button" class="knopf" onclick="pmLoeschenFragen()">Löschen…</button>' : '') + '</div></div></div>';
+    + (a ? '<button type="button" class="knopf" onclick="pmLoeschenFragen()">Löschen…</button>' : '')
+    + (CL_EINGEBETTET && a && a.projektId ? '<button type="button" class="knopf" onclick="clMappeOeffnen(\'' + esc(a.projektId) + '\')">Mappe öffnen</button>' : '')
+    + '</div></div></div>';
 }
 
 /* Kreis und Sichtbarkeit aus dem Fenster an die Aufgabe.
