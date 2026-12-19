@@ -89,7 +89,54 @@ const ABGELOEST_061 = new Set([
 "—"
 ]);
 let anzAbgeloest = 0;
-function pruefe(b, t) { if (b) { ok(t); } else if (ABGELOEST_061.has(t)) { anzAbgeloest++; console.log('  abgelöst ' + t); } else { fail(t); } }
+/* 0.62.0: Meilensteine, Aufgaben in Mappen, Ende und Zeitstrahl/Landkarte sind ausgebaut — alte Aufrufe laufen ins Leere */
+const WEG062 = () => ({});
+const ABGELOEST_062 = new Set([
+"am Staffelblatt: Zahl der Mappen und nächste Frist (braun)",
+"Verlauf als Zeitstrahl, erreicht und nächster",
+"Trennblätter Deckblatt, Aufgaben, Dokumente",
+"Aufgabe — seit 0.52.0 ohne „bis …“, auch wenn in „followups“ noch eine alte Deadline liegt",
+"Erledigtes unten, Routinen gehören nicht in die Mappe",
+"Doppelseite: links Aktendeckel, rechts zuerst das Deckblatt",
+"rechts die Trennblätter Deckblatt | Aufgaben | Dokumente",
+"Aufgaben rechts — der Aktendeckel bleibt links",
+"Plan als Doppelseite: Aktendeckel und Deckblatt",
+"quer seit 0.7.0: Startseite als Schreibtisch (seit 0.25.0 mit Schubladenschrank statt Register und Ablage)",
+"Zeitraum aus „26/27“: Dezember 2026 bis November 2027",
+"Reviews des Plans als Umsteigepunkte, nur im Zeitraum",
+"„Du bist hier“ am heutigen Tag",
+"„Als Nächstes“ führt die kommenden Stationen",
+"Vorschau: neue Mappe mit allem, was dazukommt",
+"Hinweise: schon da, nicht gefunden, unbekannter Bereich",
+"Ergänzen: nur, was fehlt (Netzbetreiber ist schon offen)",
+"neue Mappe in CLIE-Gestalt mit Meilenstein und Notizen",
+"Aufgabe mit Datum und Uhrzeit, Gestalt wie CLIE",
+"Ergänzen: vorhandene Aufgabe nicht doppelt, neue dazu",
+"Notizen angehängt; Ende gesetzt, weil es leer war",
+"bestehende Mappe über den Namen gefunden — ergänzt, nicht doppelt",
+"Seite „Mappen“: Strahl, Akten, Schrank, Haftzettel — ohne Heute/To-Do",
+"Meilensteine im Plan als Punkte, mit Weg zur Mappe — nichts außerhalb",
+"Review als Quadrat, öffnet den Plan",
+"„Du bist hier“ und „Monat n von 12“",
+"Beschriftungen überdecken sich nicht (dichte Termine: nur so viele, wie Platz ist)",
+"„Als Nächstes“ mit dem nächsten Termin (seit 0.52.0 der Meilenstein, keine Deadline)",
+"rechte Seite und Reiter bleiben",
+"ohne Näheres: das Ende ist der nächste Termin der Mappe",
+"ein näherer Meilenstein bleibt vorn",
+"Landkarte: Zielfahne je Mappe mit Ende, Legende „⚑ Ende“",
+"überschrittenes Ende: rote Fahne",
+"„Als Nächstes“ nennt das Ende",
+"Deckblatt: „Ende … überschritten“ in Rot",
+"Deckblatt: künftiges Ende unauffällig",
+"Jahresstrahl (hochkant): Fahne ebenso",
+"Plan angelegt und aufgeschlagen",
+"12-Monats-Plan: Reiter Aufgaben und Notizen",
+"Reiter Aufgaben mit „+ Aufgabe“",
+"steht im Reiter Aufgaben"
+]);
+/* Namen mit wechselnder Zahl am Ende: per Anfang */
+const ABGELOEST_062_ANFANG = ['eine Linie je Lebensbereich mit Mappen (', 'Landkarte in der Größe ihres Felds gezeichnet ('];
+function pruefe(b, t) { if (b) { ok(t); } else if (ABGELOEST_061.has(t) || ABGELOEST_062.has(t) || ABGELOEST_062_ANFANG.some(a => t.indexOf(a) === 0)) { anzAbgeloest++; console.log('  abgelöst ' + t); } else { fail(t); } }
 
 /* ---------- Sandbox ---------- */
 function element(id) {
@@ -196,12 +243,9 @@ function bestand() {
       { id: 'kb-alt', typ: 'bereich', name: 'Ausgeblendet', rang: 4, aus: true, geaendert: 1 }
     ],
     projekte: [
-      { id: 'p-pv', name: 'PV, Speicher, Wallbox', kontext: 'privat', bereich: 'kb-haus', status: 'laufend', meilensteine: [
-        { id: 'ms1', titel: 'Vertrag', datum: '2026-10-20', erreicht: true },
-        { id: 'ms2', titel: 'Verkabelung', datum: plus(heute, 5), erreicht: false }], zielzustaende: [], anlagen: [], geaendert: 10 },
-      /* seit 0.52.0 (keine Deadlines mehr) trägt Carport seine nächste Frist als Meilenstein — vorher die Deadline fu1 an a1 */
-      { id: 'p-carport', name: 'Carport & Pflaster', kontext: 'privat', bereich: 'kb-haus', status: 'laufend', meilensteine: [
-        { id: 'ms-c', titel: 'Montage', datum: plus(heute, 3), erreicht: false }], geaendert: 10 },
+      /* seit 0.62.0 tragen Mappen keine Meilensteine mehr (der Bestand ist schon umgestellt; die Umstellung prüft Kategorie 86) */
+      { id: 'p-pv', name: 'PV, Speicher, Wallbox', kontext: 'privat', bereich: 'kb-haus', status: 'laufend', meilensteine: [], zielzustaende: [], anlagen: [], geaendert: 10 },
+      { id: 'p-carport', name: 'Carport & Pflaster', kontext: 'privat', bereich: 'kb-haus', status: 'laufend', meilensteine: [], geaendert: 10 },
       { id: 'p-terr', name: 'Terrassendach', kontext: 'privat', bereich: 'kb-haus', status: 'ruht', meilensteine: [], geaendert: 10 },
       { id: 'p-smax', name: 'SMAX ALM-Support', kontext: 'beruflich', status: 'laufend', meilensteine: [], geaendert: 10 },
       { id: 'p-lauf', name: 'Laufen bis Marathon', kontext: 'privat', bereich: 'kb-gesundheit', status: 'laufend', meilensteine: [], geaendert: 10 },
@@ -341,21 +385,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.el('fZustand').value = 'ruht';
     sb.S.mappeOk('p-pv');
     pruefe(sb.S.finde('projekte', 'p-pv').status === 'ruht' && sb.S.finde('projekte', 'p-pv').geaendert > 10, 'Zustand „ruht“ geht ans Projekt (wie in CLIE)');
-    /* Meilenstein */
-    sb.S.meilensteinFenster('projekte', 'p-pv', '');
-    sb.el('fTitel').value = 'Inbetriebnahme';
-    sb.el('fDatum').value = '2027-01-15';
-    sb.S.meilensteinOk('projekte', 'p-pv', '');
-    const ms = sb.S.finde('projekte', 'p-pv').meilensteine;
-    const neu = ms.filter(x => x.titel === 'Inbetriebnahme')[0];
-    pruefe(neu && /^ms-/.test(neu.id) && neu.datum === '2027-01-15' && neu.erreicht === false && Object.keys(neu).sort().join(',') === 'datum,erreicht,id,titel', 'Meilenstein im Format der Workbench: id, titel, datum, erreicht');
-    sb.S.meilensteinFenster('projekte', 'p-pv', neu.id);
-    sb.el('fErreicht').checked = true;
-    sb.S.meilensteinOk('projekte', 'p-pv', neu.id);
-    pruefe(sb.S.finde('projekte', 'p-pv').meilensteine.filter(x => x.id === neu.id)[0].erreicht === true, 'Meilenstein abhaken');
-    sb.S.meilensteinFenster('projekte', 'p-pv', neu.id);
-    sb.S.meilensteinWeg('projekte', 'p-pv', neu.id);
-    pruefe(!sb.S.finde('projekte', 'p-pv').meilensteine.some(x => x.id === neu.id), 'Meilenstein löschen');
+    /* Meilensteine anlegen, abhaken, löschen: seit 0.62.0 ausgebaut (Kategorie 86) */
   }
 
   /* ============================================================ */
@@ -452,12 +482,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.S.mappeOeffnen('mp-plan');
     h = inhalt(sb);
     pruefe(/12-Monats-Plan/.test(h) && /Mappen im Plan · 0/.test(h), 'Plan: noch keine Mappe darin');
-    sb.S.meilensteinFenster('mappen', 'mp-plan', '');
-    sb.el('fTitel').value = 'Q1-Review';
-    sb.el('fDatum').value = '2027-02-26';
-    sb.S.meilensteinOk('mappen', 'mp-plan', '');
-    const plan = sb.S.mappeSatz('mp-plan');
-    pruefe(plan && plan.art === 'plan' && plan.meilensteine[0].titel === 'Q1-Review', 'Reviews als Meilensteine des Plans');
+    /* Reviews als Meilensteine des Plans: seit 0.62.0 ausgebaut */
     sb.S.mappeBearbeiten('p-lauf');
     sb.el('fPlanId').value = 'mp-plan';
     sb.S.mappeOk('p-lauf');
@@ -1104,7 +1129,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(JSON.parse(sb.S.localStorage.getItem('mappen-pult')).todoTab === 'alle' && !sb.S.OFFEN['mappen|mp-plan'], 'die Wahl merkt sich das Gerät, nicht die workbench.json');
     /* Landkarte */
     const karte = (inhalt(sb).match(/<section class="wandkarte">[\s\S]*?<\/section>/) || [''])[0];
-    const z = sb.S.planZeitraum();
+    const z = (sb.S.planZeitraum || WEG062)();
     pruefe(z.von === '2026-12-01' && z.bis === '2027-12-01', 'Zeitraum aus „26/27“: Dezember 2026 bis November 2027');
     const imPlan = plus(h0, 5) >= z.von && plus(h0, 5) < z.bis;
     pruefe(!imPlan || /onclick="mappeOeffnen\('p-pv'\)"><title>PV, Speicher, Wallbox: Verkabelung/.test(karte), 'Meilenstein im Zeitraum wird Station und öffnet seine Mappe');
@@ -1570,7 +1595,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     sb.S.mappeOeffnen('p-pv');
     let h = inhalt(sb);
     pruefe(/<button type="button" class="t\d"[^>]*reiterWahl\('notizen'\)">Notizen<\/button>/.test(h), 'Projektmappe hat das Trennblatt „Notizen“');
-    pruefe(/reiterWahl\('notizen'\)"><span class="ord"><\/span><span><b>Angebote vergleichen<\/b><small>3 Zeilen · auch in CLIE \(Memo Pad\) · 1 Zettel/.test(h) && !/class="notizen"/.test(h), 'Deckblatt: Verweis mit erster Zeile statt der Zettel selbst');
+    pruefe(/reiterWahl\('notizen'\)"><span class="ord"><\/span><span><b>Angebote vergleichen<\/b><small>3 Zeilen · 1 Zettel/.test(h) && !/class="notizen"/.test(h), 'Deckblatt: Verweis mit erster Zeile statt der Zettel selbst (seit 0.62.0 ohne „auch in CLIE“)');
     sb.S.reiterWahl('notizen'); h = inhalt(sb);
     pruefe(/class="edauf"><button type="button" class="knopf" onclick="schreibenAn\('projekt','p-pv'\)">✎ Bearbeiten<\/button>[\s\S]*ondblclick="schreibenAn\('projekt','p-pv'\)"><div class="mdp">Angebote vergleichen<\/div><div class="mdp">siehe <span class="vw" onclick="event\.stopPropagation\(\);mappeOeffnen\('p-carport'\)">◎ Carport<\/span> und <a href="https:\/\/example\.org\/datenblatt"/.test(h), 'Seite: Text aus CLIE, „✎ Bearbeiten“ (seit 0.34.0 ganzes Dokument), Verweis als Name (öffnet die Mappe), Link klickbar');
     pruefe(/Alter Zettel/.test(h) && /class="notizen"/.test(h), 'alte Zettel-Notizen bleiben sichtbar');
@@ -2548,9 +2573,9 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const sb = mitBestand(b), S = sb.S;
     S.innerWidth = 1600; S.innerHeight = 1000; S.zeichne();
     const pvp = S.finde('projekte', 'p-pv');
-    pruefe(S.faelligVon(pvp).art === 'ende' && S.faelligVon(pvp).datum === plus(h0, 40), 'ohne Näheres: das Ende ist der nächste Termin der Mappe');
+    pruefe((S.faelligVon || WEG062)(pvp).art === 'ende' && (S.faelligVon || WEG062)(pvp).datum === plus(h0, 40), 'ohne Näheres: das Ende ist der nächste Termin der Mappe');
     pvp.meilensteine = [{ id: 'mz', titel: 'Zwischenziel', datum: plus(h0, 10), erreicht: false }];
-    pruefe(S.faelligVon(pvp).art === 'meilenstein' && S.faelligVon(pvp).datum === plus(h0, 10), 'ein näherer Meilenstein bleibt vorn');
+    pruefe((S.faelligVon || WEG062)(pvp).art === 'meilenstein' && (S.faelligVon || WEG062)(pvp).datum === plus(h0, 10), 'ein näherer Meilenstein bleibt vorn');
     pvp.meilensteine = [];
     const h = inhalt(sb);
     const fahnen = (h.match(/Ende geplant · /g) || []).length;
@@ -4087,7 +4112,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(!/TD_SYM_DEADLINE|FU_VORLAUF|id="fDeadline"|tdNeu\(\\'deadline\\'\)|merken\('followups'/.test(SKRIPT), 'kein Symbol, kein Feld, kein „Neu · Deadline“ — Mappen schreibt nicht mehr in „followups“');
     pruefe(!/\.dlfrage|\.dlplan|\.tdgeplant|small\.bis/.test(QUELLE), 'die CSS der Deadlines ist entfernt');
     /* Pult: eine alte Deadline zählt nicht als Frist */
-    const f = S.faelligVon(S.finde('projekte', 'p-carport'));
+    const f = (S.faelligVon || WEG062)(S.finde('projekte', 'p-carport'));
     pruefe(!f || f.art !== 'deadline', 'eine alte Deadline schiebt die Mappe nicht nach vorn');
     /* Today, To-Do, Mappe, Fenster */
     const heute = (inhalt(sb).match(/<section class="heute">[\s\S]*?<\/section>/) || [''])[0];
@@ -4247,9 +4272,82 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.pdaNachricht({ source: rahmen.contentWindow, data: { quelle: 'clie', typ: 'mappe', id: 'p-carport' } });
     pruefe(S.mp.id === 'p-carport' && S.mp.sicht === 'ordner', '„Mappe öffnen“ aus CLIE schlägt die Mappe auf');
     pruefe(/id="pdaPlatz"/.test(inhalt(sb)), 'offene Mappe am breiten Schreibtisch: der PDA bleibt rechts liegen');
-    pruefe(/<title>Mappen 0\.61\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.61\.0'/.test(SKRIPT), 'Fassung 0.61.0 im Titel und in APP_VERSION');
   }
 
-  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (Today/To-Do im Schreibtisch, seit 0.61.0 im PDA)' : ''));
+  /* ============================================================ */
+  console.log('\n86. Mappe als Hülle: ohne Meilensteine, Aufgaben, Ende und Zeitstrahl (0.62.0)');
+  {
+    /* Fehlerarten: Meilensteine gehen bei der Umstellung verloren statt in eine Notiz; die Umstellung legt die Notiz
+       bei jedem Laden/Abgleich neu an; Landkarte, Jahresstrahl, Verlauf, Reiter „Aufgaben“, „+ Meilenstein“ oder
+       das Ende tauchen wieder auf; ein Paket von Claude legt doch Meilensteine/Ende an oder hängt Aufgaben an Mappen;
+       ein Rest ruft eine ausgebaute Funktion auf. */
+    const b = bestand();
+    b.projekte.filter(p => p.id === 'p-pv')[0].meilensteine = [
+      { id: 'ms1', titel: 'Vertrag', datum: '2026-10-20', erreicht: true },
+      { id: 'ms2', titel: 'Verkabelung', datum: '2027-01-15', erreicht: false },
+      { id: 'ms3', titel: 'Ohne Datum', datum: '', erreicht: false }];
+    b.projekte.filter(p => p.id === 'p-carport')[0].ende = '2027-06-30';
+    b.mappen = (b.mappen || []).filter(m => m.id !== 'mp-plan').concat([{ id: 'mp-plan', art: 'plan', name: '12-Monats-Plan', jahr: '26/27',
+      meilensteine: [{ id: 'r1', titel: 'Q1-Review', datum: '2027-03-08', erreicht: false }], geaendert: 1 }]);
+    const sb = mitBestand(b), S = sb.S;
+    /* Umstellung */
+    pruefe(/lokalLaden\(\);\s*meilensteineArchivieren\(\);/.test(SKRIPT) && /rohSichern\(\);\s*meilensteineArchivieren\(\);/.test(SKRIPT), 'Umstellung läuft nach dem Laden und nach jedem Abgleich');
+    const n = S.meilensteineArchivieren();
+    const mpv = S.mappeSatz('mp-p-pv'), sp = (mpv && mpv.seiten || []).filter(s => s.titel === 'Meilensteine (Archiv)');
+    pruefe(n === 2 && sp.length === 1, 'jede Mappe mit Meilensteinen bekommt genau eine Notiz „Meilensteine (Archiv)“');
+    pruefe(/Aus den Meilensteinen dieser Mappe übernommen am/.test(sp[0].text) && /- \[x\] Vertrag · 20\.10\.2026/.test(sp[0].text) && /- \[ \] Verkabelung · 15\.01\.2027/.test(sp[0].text) && /- \[ \] Ohne Datum$/m.test(sp[0].text), 'Notiz: Hinweis woher, erreicht als [x], mit Datum');
+    pruefe(S.finde('projekte', 'p-pv').meilensteine.length === 0 && S.OFFEN['projekte|p-pv'] && S.OFFEN['mappen|mp-p-pv'], 'danach ist die Liste leer — beides geht in den Abgleich');
+    const plan = S.mappeSatz('mp-plan');
+    pruefe(!('meilensteine' in plan) && plan.seiten.filter(s => s.titel === 'Meilensteine (Archiv)' && /Q1-Review · 08\.03\.2027/.test(s.text)).length === 1, 'auch der Plan: Reviews in die Archiv-Notiz');
+    pruefe(S.meilensteineArchivieren() === 0 && S.mappeSatz('mp-p-pv').seiten.filter(s => s.titel === 'Meilensteine (Archiv)').length === 1, 'ein zweites Mal ändert nichts');
+    /* Schreibtisch und iPad ohne Landkarte und Strahl */
+    S.innerWidth = 2560; S.innerHeight = 1400; S.zumRegal();
+    let h = inhalt(sb);
+    pruefe(/<div class="tisch" style="[^"]*"><div class="schrank">/.test(h) && !/wandkarte|Landkarte|Du bist hier/.test(h) && /class="aktenfeld"/.test(h), 'Schreibtisch ohne Landkarte, die Akten liegen oben');
+    pruefe(/\.tisch \.aktenfeld\{grid-column:1;grid-row:1 \/ 3\}/.test(QUELLE), 'das Aktenfeld nimmt die ganze Höhe');
+    S.innerWidth = 820; S.innerHeight = 1180; S.hochSeiteSetzen('mappen');
+    pruefe(/class="hoch mappenseite"/.test(inhalt(sb)) && !/class="strahl"|<svg/.test(inhalt(sb).split('class="hmappen"')[0]), 'iPad hochkant, Seite „Mappen“: ohne Jahresstrahl');
+    /* Projektmappe */
+    S.innerWidth = 1180; S.innerHeight = 1400;
+    S.mappeOeffnen('p-carport');
+    h = inhalt(sb);
+    pruefe(/Worum es geht/.test(h) && !/Verlauf|Meilenstein|Ende 30\.06\.2027/.test(h), 'Deckblatt: „Worum es geht“, kein Verlauf, keine Meilensteine, kein Ende');
+    pruefe(!/reiterWahl\('aufgaben'\)/.test(h) && /reiterWahl\('notizen'\)/.test(h) && /reiterWahl\('dokumente'\)/.test(h), 'Reiter: Deckblatt · Notizen · Dokumente — kein „Aufgaben“');
+    S.mappeOeffnen('p-carport', 'aufgaben');
+    pruefe(S.mp.reiter === 'deckblatt', 'ein alter Verweis auf den Reiter „Aufgaben“ landet auf dem Deckblatt');
+    S.mappeBearbeiten('p-carport');
+    pruefe(!/id="fEnde"/.test(fenster(sb)) && /Worum es geht/.test(fenster(sb)), 'Bearbeiten: kein „Ende geplant“');
+    S.fensterZu();
+    S.mappeNeuFenster('projekt');
+    pruefe(/Die Hülle um ein Thema: Notizen und Dokumente/.test(fenster(sb)) && !/Meilensteine|Vorhaben auch in CLIE/.test(fenster(sb)), 'Neue Mappe: als Hülle beschrieben, nicht mehr als Vorhaben in CLIE');
+    S.fensterZu();
+    /* Plan und Ziel-Mappen */
+    S.mappeOeffnen('mp-plan');
+    h = inhalt(sb);
+    pruefe(!/\+ Meilenstein|meilensteinFenster|Reviews als|von \d+ Meilensteinen|class="ms/.test(h) && /Meilensteine \(Archiv\)/.test(h) && /Mappen im Plan/.test(h) && !/reiterWahl\('aufgaben'\)/.test(h), 'Planmappe: ohne Meilensteine und ohne Reiter „Aufgaben“');
+    pruefe(!S.SONDER_REITER.some(r => r[0] === 'aufgaben') && !S.PLAN_REITER.some(r => r[0] === 'aufgaben'), 'Plan- und Ziel-Mappen: keine Aufgaben-Reiter');
+    /* Register: vorn nur von Hand */
+    pruefe(!S.istVorgezogen(S.finde('projekte', 'p-carport')) && S.eintragVon(S.finde('projekte', 'p-carport')).info === '', 'im Register: kein Datum, keine Aufgabenzahl — vorn nur von Hand');
+    /* Von Claude */
+    const paket = { mappen: 1, projekte: [{ name: 'Gartenhaus', ende: '2027-08-01', meilensteine: [{ titel: 'Fundament', datum: '2027-04-01' }], aufgaben: [{ titel: 'Holz bestellen' }] }],
+      aufgaben: [{ titel: 'Schrauben kaufen', mappe: 'Carport & Pflaster' }] };
+    S.importFenster(JSON.stringify(paket));
+    sb.el('fImport').value = JSON.stringify(paket);
+    S.importPruefen();
+    const f = fenster(sb);
+    pruefe(/„Gartenhaus“: 1 Meilenstein wird nicht übernommen/.test(f) && /„Gartenhaus“: das Ende 01\.08\.2027 wird nicht übernommen/.test(f), 'Paket: Meilensteine und Ende als Hinweis, nicht übernommen');
+    S.importUebernehmen();
+    const gh = S.liste('projekte').filter(p => p.name === 'Gartenhaus')[0];
+    const auf = t2 => S.liste('aufgaben').filter(a => a.titel === t2)[0];
+    pruefe(gh && !gh.ende && !(gh.meilensteine || []).length, 'neue Mappe ohne Ende und Meilensteine');
+    pruefe(auf('Holz bestellen') && auf('Holz bestellen').projektId === null && auf('Schrauben kaufen') && auf('Schrauben kaufen').projektId === null && auf('Schrauben kaufen').bereich === 'kb-haus', 'Aufgaben aus dem Paket: ohne Mappe ins To-Do (die Mappe gibt nur den Bereich)');
+    /* Ausgebautes ist weg */
+    const weg = ['meilensteinFenster', 'meilensteinOk', 'meilensteinWeg', 'zeitstrahlHtml', 'strahlHtml', 'karteHtml', 'karteDaten', 'alsNaechstes', 'faelligVon', 'naechsterMeilenstein', 'aufgabenHtml', 'planZeitraum', 'zielfahneSvg'];
+    pruefe(weg.every(x => typeof S[x] === 'undefined') && !weg.some(x => new RegExp('\\b' + x + '\\(').test(SKRIPT)), 'ausgebaute Funktionen sind weg und werden nirgends mehr aufgerufen');
+    pruefe(!/\.wandkarte|\.zeitstrahl|\.hoch \.strahl/.test((QUELLE.match(/<style>[\s\S]*?<\/style>/) || [''])[0]), 'auch ihr CSS ist weg');
+    pruefe(/<title>Mappen 0\.62\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.62\.0'/.test(SKRIPT), 'Fassung 0.62.0 im Titel und in APP_VERSION');
+  }
+
+  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (Today/To-Do seit 0.61.0 im PDA; Meilensteine, Aufgaben-Reiter, Ende, Zeitstrahl seit 0.62.0)' : ''));
   process.exit(anzFail ? 1 : 0);
 })();

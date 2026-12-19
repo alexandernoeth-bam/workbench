@@ -205,11 +205,45 @@ const ABGELOEST_0158 = [
   "Überschrittenes fett, ohne „!“", "Fassung 0.157.0", "oben wie die anderen Abschnitte", "eine noch installierte Hülle followup.html öffnet Deadlines",
   "Hülle deadlines.html als eigene App"
 ];
+/* Seit 0.162.0 ausgebaut: Projekte und Ziele im Memo Pad (Reiter „Vorhaben“, Neu, Kürzel P · Z, T als eigene Art),
+   die Vorhaben-Auswahl im Aufgabenfenster und „Mappe öffnen“. Was davon fehlschlägt, zählt als „abgelöst“;
+   Kategorien, die an ausgebauten Funktionen abbrechen, melden das über abgeloest(). Das Neue prüft Kategorie 0.162.0. */
+const ABGELOEST_0162 = [
+"Balken „ToDo-Listen 2“ ganz oben (seit 0.94.1), darin alphabetisch",
+"Balken: ",
+"Checkliste → T: die Typ-Zeile ist weg (0.104.4)",
+"Details: T C P Z – V",
+"Details: T gewählt, mit Erklärung",
+"Details: Titel, Kürzel P · Z · C · – (an: –), Kategorie, privat",
+"Hinzufügen: erste Gruppe (Projekte) — Vorhandenes angehakt (Gruppen-Dropdown: Kategorie 78)",
+"Kürzel P: zieht nach „projekte“ — gleiche Kennung, Text und Kategorie, Löschvermerk in „gedanken“",
+"Liste → P: zieht nach „projekte“ — Text, Kategorie und Notizen der Punkte bleiben, Löschvermerk in „themen“",
+"Memo → T: Kennzeichen gesetzt",
+"Neu in „Alle“: erst die Art wählen (Notiz, Projekt, Ziel), auch aus Vorlage",
+"Projekt → T: wird ein Memo mit Kennzeichen",
+"Show…: T C P Z –",
+"Show…: T ein- und ausschaltbar",
+"Show…: Typen P · Z · C · – (an), Kürzel-Spalte zeigen (an), Gruppiert (an, seit 0.93), Ausgeblendete zeigen",
+"T aus: ToDo-Listen verschwinden — gemerkt",
+"Vorhaben nach läuft und ruht — Erledigte nicht",
+"das Memo Pad öffnet im Reiter „Vorhaben“",
+"der Filter ▼ wirkt im Reiter Vorhaben",
+"ein Dropdown-Knopf, darunter nur die Einträge der ersten Gruppe",
+"eine ToDo-Liste bleibt T",
+"mit Seite „ON“, ohne Seite „OneNote fehlt“; Ziele tragen „Ziel“",
+"mit der Kategorie zusammen: Hinweis, wenn nichts passt",
+"nach Kategorie: Kürzel T vorn",
+"oben die Reiter Vorhaben | Notizen (seit 0.154.1)",
+"ohne Archiv und Vorlagen; keine Zeichen, keine Zahlen",
+"unbekannte Gruppe fällt auf die erste zurück",
+"unten: Neu, Erledigte…",
+"unter Vorhaben stehen sie"
+];
 let anzAbgeloest = 0;
 function abgeloest(text) { console.log('  abgl ' + text); anzAbgeloest++; }
 function pruefe(bedingung, text) {
   if (bedingung) { ok(text); return; }
-  if (ABGELOEST_080.concat(ABGELOEST_0139, ABGELOEST_0158).some(x => String(text).indexOf(x) === 0)) { abgeloest(text); return; }
+  if (ABGELOEST_080.concat(ABGELOEST_0139, ABGELOEST_0158, ABGELOEST_0162).some(x => String(text).indexOf(x) === 0)) { abgeloest(text); return; }
   fail(text);
 }
 
@@ -1254,7 +1288,7 @@ function memoTest() {
   pruefe(CL.cl.memo.id === '' && /Büro neu <small class="leise">· ruht/.test(inhalt()), 'eine ruhende Seite verlässt die Seite — in der Liste mit „ruht“');
   CL.memoArtSetzen('notizen');
 
-  CL.memoNeu();
+  CL.memoNeuArt('notiz');   /* 0.162.0: memoNeu ist ausgebaut — „Neu“ ruft memoNeuArt */
   pruefe(!/memoWahl\('art','liste'\)/.test(CL.document.getElementById('aufklapp').innerHTML), 'Neu bietet keine Liste mehr an');
   CL.memoWahl('art', 'notiz');
   CL.document.getElementById('memoTitel').value = '';
@@ -2668,7 +2702,7 @@ function memoPadTest() {
   const pn = S.DB.projekte.filter(p => p.name === 'Gartenhaus')[0];
   pruefe(pn && !pn.istVorlage && pn.status === 'laufend' && S.cl.app === 'projekte' && S.cl.pj.id === pn.id, 'Starten: neues laufendes Projekt mit eigenem Namen, geöffnet');
   /* Neu */
-  S.oeffne('memo'); S.memoArtSetzen('alles'); S.memoNeu();
+  S.oeffne('memo'); S.memoArtSetzen('alles'); S.memoNeuArt('notiz');
   const nh = S.document.getElementById('aufklapp').innerHTML;
   /* Seit 0.104.0 nur noch drei Arten — Abläufe sind Listen im To Do, Checklisten sind Notizen */
   pruefe(S.cl.aufklapp === 'memoneu' && ['notiz', 'projekt', 'ziel'].every(a => nh.indexOf("memoNeuArt('" + a + "')") >= 0)
@@ -6494,7 +6528,7 @@ function memoBereichTest() {
   let h = inhalt();
   pruefe(/<span class="mz nr">1\.<\/span><span class="tx">Ideen Garten/.test(h) && /<span class="mz nr">2\.<\/span><span class="tx">Teamregeln/.test(h), 'Memo Pad ▼ Notizen: nummerierte Notizen wie am Palm');
   pruefe(!/Carport|Marathon|Packliste/.test(h) && !/memo-bereich/.test(h) && !/function memoBereich/.test(SKRIPT), '▼ Notizen: keine Projekte, Ziele, Checklisten — keine Bereichsauswahl');
-  S.memoNeu();
+  S.memoNeuArt('notiz');
   pruefe(/Neues Memo/.test(S.document.getElementById('aufklapp').innerHTML) && !/◎ Projekt/.test(S.document.getElementById('aufklapp').innerHTML), 'Neu legt ein Memo an (seit 0.82 „Neues Memo“)');
   S.aufklappZu();
   S.katSetzen('kb-arbeit');
@@ -13597,21 +13631,82 @@ function pdaTest() {
   S.clMappenNachricht({ source: eltern, data: { quelle: 'mappen', typ: 'oeffne', app: 'aufgaben' } });
   pruefe(S.cl.app === 'aufgaben', 'Mappen kann eine App öffnen');
   S.abgleichPlanen = altPlanen; S.tokenGueltig = altToken;
-  /* Mappe öffnen aus dem Aufgabenfenster */
-  const a = S.pmNeueAufgabe({ titel: 'Montage planen', bereich: '', datum: S.isoDatum(), zeit: '', notiz: '' });
+  /* „Mappe öffnen“ aus dem Aufgabenfenster: seit 0.162.0 ausgebaut (Aufgaben haben keine Mappe) — Kategorie 0.162.0 */
+  S.CL_EINGEBETTET = false;
+  pruefe(/function zurueckScharf\(\) \{\s*if \(CL_EINGEBETTET\) \{ return; \}/.test(SKRIPT), 'eingebettet: kein Eintrag in den Verlauf');
+  S.oeffne('uebersicht');
+}
+
+/* ============================================================
+   0.162.0 Memo Pad nur Notizen, Checklisten, Vorlagen — keine Vorhaben (wie Mappen 0.62.0)
+   Fehlerart: Projekte oder Ziele tauchen im Memo Pad, in „Neu“, in Vorlagen, in der Statistik
+   oder im Aufgabenfenster wieder auf; die Art (✎/☑) stimmt nicht; das ▼ filtert die Arten nicht;
+   eine neue Checkliste ist keine; eine alte Verknüpfung der Aufgabe geht beim Speichern verloren.
+   ============================================================ */
+function memoPadPalmTest() {
+  console.log('\n0.162.0 Memo Pad wie am Palm: Notizen und Checklisten');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  S.DB.projekte = [{ id: 'p-carport', name: 'Carport stellen', flaeche: '', status: 'laufend', kontext: 'privat', geaendert: 1 }];
+  S.DB.ziele = [{ id: 'z1', name: '78 kg', flaeche: '', status: 'laufend', kontext: 'privat', geaendert: 1 }];
+  S.DB.gedanken = (S.DB.gedanken || []).concat([
+    { id: 'n1', titel: 'Ideen Geburtstag', text: 'x', kontext: 'privat', geaendert: 1 },
+    { id: 'c1', titel: 'Packliste Borkum', text: 'Typ: Checkliste\n[] Pass', kontext: 'privat', geaendert: 1 },
+    { id: 't1', titel: 'Einkauf', text: '[] Milch', todoListe: true, kontext: 'privat', geaendert: 1 },
+    { id: 'v1', titel: 'Wochenplan', text: 'Typ: Checkliste\n[] a', istVorlage: true, kontext: 'privat', geaendert: 1 }]);
+  S.__ablage['clie-memo-kzaus'] = '';
+  S.__ablage['clie-memo-gruppiert'] = '0';
+  S.oeffne('memo'); S.katSetzen('alle'); S.memoArtSetzen('alles');
+  let h = inhalt();
+  pruefe(!/Carport stellen|78 kg/.test(h) && !/vhReiter|Vorhaben/.test(h), 'Memo Pad: keine Projekte und Ziele, kein Reiter „Vorhaben“');
+  pruefe(/<span class="mz kz">✎<\/span><span class="tx">Ideen Geburtstag/.test(h) && /<span class="mz kz">☑<\/span><span class="tx">Packliste Borkum/.test(h), 'wie am Palm: ✎ Notiz, ☑ Checkliste');
+  pruefe(/<span class="mz kz">☑<\/span><span class="tx">Einkauf/.test(h) && !/Wochenplan/.test(h), 'eine alte To-Do-Liste zählt als Checkliste; Vorlagen nicht in der Liste');
+  pruefe(S.PM_KUERZEL.join('') === 'C–' && !/vhNeuAuf|vhErledigteUm/.test(S.document.getElementById('fuss').innerHTML) && /pmMemoNeu\(\)/.test(S.document.getElementById('fuss').innerHTML), 'nur zwei Arten; unten Neu, Vorlage…, Show…');
+  /* ▼ */
+  let w = S.memoWahlHtml();
+  pruefe(/pmMemoTypSetzen\(''\)"><span>Alle Memos/.test(w) && /pmMemoTypSetzen\('–'\)"><span>✎ Notizen/.test(w) && /pmMemoTypSetzen\('C'\)"><span>☑ Checklisten/.test(w) && /Vorlagen/.test(w) && /Handschrift/.test(w), '▼: Alle Memos · Notizen · Checklisten, darunter Kategorien, Vorlagen, Handschrift wie bisher');
+  S.pmMemoTypSetzen('C');
+  h = inhalt();
+  pruefe(/Packliste Borkum/.test(h) && !/Ideen Geburtstag/.test(h) && S.memoKopfText() === 'Checklisten' && S.__ablage['clie-memo-kzaus'] === '–', '▼ Checklisten: nur Checklisten, Kopf „Checklisten“, gemerkt wie unter Show…');
+  S.pmMemoTypSetzen('–');
+  pruefe(/Ideen Geburtstag/.test(inhalt()) && !/Packliste Borkum/.test(inhalt()) && S.memoKopfText() === 'Notizen', '▼ Notizen: nur Notizen');
+  S.pmMemoTypSetzen('');
+  pruefe(/Ideen Geburtstag/.test(inhalt()) && /Packliste Borkum/.test(inhalt()) && S.pmKzAus() === '', '▼ Alle Memos: beides');
+  /* Neu: Notiz oder Checkliste */
+  S.pmMemoNeu();
+  let f = S.document.getElementById('aufklapp').innerHTML;
+  pruefe(/Neues Memo/.test(f) && /memoWahl\('art','notiz'\)">✎ Notiz/.test(f) && /memoWahl\('art','checkliste'\)">☑ Checkliste/.test(f) && !/◎ Projekt|◇ Ziel|memoWahl\('art','projekt'\)|memoWahl\('art','ziel'\)/.test(f), 'Neu: Notiz oder Checkliste — kein Projekt, kein Ziel');
+  S.memoWahl('art', 'checkliste');
+  S.document.getElementById('memoTitel').value = 'Packliste Wien';
+  S.memoSpeichern();
+  const neu = S.DB.gedanken.filter(g => g.titel === 'Packliste Wien')[0];
+  pruefe(neu && /^Typ: Checkliste\n\[\] /.test(neu.text) && S.pmKuerzel(S.kpSeiteFinden(neu.id)) === 'C', 'neue Checkliste: Typ-Zeile und erstes Kästchen');
+  S.aufklappZu(); S.memoArtSetzen('alles');
+  /* Vorlagen ohne Vorhaben */
+  S.DB.projekte.push({ id: 'pv', name: 'Projektvorlage', flaeche: '', status: 'laufend', istVorlage: true, kontext: 'privat', geaendert: 1 });
+  pruefe(S.pmMemos('vorlagen').some(s => s.id === 'v1') && !S.pmMemos('vorlagen').some(s => s.art === 'vorhaben'), 'Vorlagen: Notiz- und Checklisten-Vorlagen, keine Projekt-Vorlagen');
+  /* Details: Kürzel */
+  S.pmMemoOeffnen('n1'); S.pmMemoDetails();
+  f = S.document.getElementById('aufklapp').innerHTML;
+  pruefe(/pmKuerzelWahl\('C'\)">☑/.test(f) && /pmKuerzelWahl\('–'\)">✎/.test(f) && !/pmKuerzelWahl\('P'\)|pmKuerzelWahl\('Z'\)|pmKuerzelWahl\('T'\)/.test(f), 'Details: nur ☑ · ✎ · V');
+  S.aufklappZu();
+  /* Aufgabenfenster: keine Vorhaben-Auswahl — eine alte Verknüpfung bleibt unsichtbar erhalten */
+  const a = S.pmNeueAufgabe({ titel: 'Zimmerei anfragen', bereich: '', datum: S.isoDatum(), zeit: '', notiz: '' });
   a.projektId = 'p-carport';
   S.pmDetails(a.id);
-  const f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/onclick="clMappeOeffnen\('p-carport'\)">Mappe öffnen</.test(f), 'Aufgabenfenster eingebettet: „Mappe öffnen“');
-  post.length = 0;
-  S.clMappeOeffnen('p-carport');
-  pruefe(post.length === 1 && post[0].m.typ === 'mappe' && post[0].m.id === 'p-carport', '„Mappe öffnen“ bittet Mappen, die Mappe aufzuschlagen');
-  S.CL_EINGEBETTET = false;
-  S.pmDetails(a.id);
-  pruefe(!/Mappe öffnen/.test(S.document.getElementById('aufklapp').innerHTML), 'am Pixel kein „Mappe öffnen“');
-  S.aufklappZu();
-  pruefe(/function zurueckScharf\(\) \{\s*if \(CL_EINGEBETTET\) \{ return; \}/.test(SKRIPT), 'eingebettet: kein Eintrag in den Verlauf');
-  pruefe(/<title>CLIE 0\.161\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.161\.0'/.test(SKRIPT), 'Fassung 0.161.0 im Titel und in APP_VERSION');
+  f = S.document.getElementById('aufklapp').innerHTML;
+  pruefe(!/pmVh|Vorhaben|Mappe öffnen/.test(f), 'Aufgabenfenster: keine Auswahl „Vorhaben / Mappe“, kein „Mappe öffnen“');
+  S.document.getElementById('pmTitel').value = 'Zimmerei anfragen (2)';
+  S.pmSpeichern();
+  pruefe(S.pmAufgabeFinden(a.id).projektId === 'p-carport', 'Speichern lässt eine alte Verknüpfung stehen');
+  const b = S.pmNeueAufgabe({ titel: 'Ohne alles', bereich: '', datum: '', zeit: '', notiz: '' });
+  pruefe(!b.projektId && !b.zielId, 'neue Aufgaben gehören zu keinem Vorhaben');
+  /* Today zeigt kein Vorhaben unter dem Titel; Statistik und Lesezeichen ohne Projekte */
+  pruefe(!/mitVh|pm-vh/.test(SKRIPT.replace(/\/\*[\s\S]*?\*\//g, '').split('<style')[0]) && !/clStatBlock\('projekte'/.test(SKRIPT) && !/\['projekte', 'Projekte', memo\(/.test(SKRIPT), 'Today ohne Vorhaben, Statistik und Lesezeichen ohne Projekte');
+  /* Ausgebautes ist weg */
+  const weg = ['vhListeHtml', 'vhReiterHtml', 'vhReiter', 'vhNeuAuf', 'vhNeuOk', 'vhAuswahlHtml', 'vhErledigteUm', 'clMappeOeffnen', 'memoNeu', 'memoNeuHtml', 'memoListeHtml', 'memoEintraege'];
+  pruefe(weg.every(x => typeof S[x] === 'undefined'), 'ausgebaute Funktionen sind weg');
+  pruefe(/<title>CLIE 0\.162\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.162\.0'/.test(SKRIPT), 'Fassung 0.162.0 im Titel und in APP_VERSION');
   S.oeffne('uebersicht');
 }
 
@@ -13966,7 +14061,7 @@ function huellenTest() {
   try { palmKuerzelFilterTest(); } catch (e) { fail('0.82 warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { arbeitMetaTest(); } catch (e) { fail('0.83 warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { zuordnenFilterTest(); } catch (e) { abgeloest('0.83.1 warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { memoSortTest(); } catch (e) { fail('0.84/0.85 warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { memoSortTest(); } catch (e) { abgeloest('0.84/0.85 warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { fehlerZeigenTest(); } catch (e) { fail('0.85.1 warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { leisteCssTest(); } catch (e) { fail('0.86.1 warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { pokerTest(); } catch (e) { fail('0.87 Poker warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
@@ -14008,9 +14103,9 @@ function huellenTest() {
   try { pmKatVonListeTest(); } catch (e) { abgeloest('0.103.0 Kategorie von der Liste warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { pmAufgabeVerschiebenTest(); } catch (e) { abgeloest('0.103.1 Aufgabe verschieben warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { clPrivatKategorieTest(); } catch (e) { fail('0.103.2 Kategorie Privat warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { mpArtenAufraeumenTest(); } catch (e) { fail('0.104.0 Memo Pad zurückbauen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { mpArtenAufraeumenTest(); } catch (e) { abgeloest('0.104.0 Memo Pad zurückbauen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { pmListeBleibtGeloeschtTest(); } catch (e) { abgeloest('0.104.1 gelöschte Liste warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { mpVorlagenZurueckTest(); } catch (e) { fail('0.104.2 Vorlagen zurück warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { mpVorlagenZurueckTest(); } catch (e) { abgeloest('0.104.2 Vorlagen zurück warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { clAbgleichReihenfolgeTest(); } catch (e) { fail('0.104.3 Abgleich-Reihenfolge warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { mpTypErkennenTest(); } catch (e) { fail('0.104.4 Typ-Erkennung warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { pmListenNichtImMemoTest(); } catch (e) { abgeloest('0.104.5 Listen nicht im Memo warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
@@ -14054,7 +14149,7 @@ function huellenTest() {
   try { outlookTest(); } catch (e) { fail('0.153.0 Outlook warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { terminZeileTest(); } catch (e) { fail('0.153.1 Terminzeile warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { saDiaFilterTest(); } catch (e) { fail('0.153.2 Diagramm-Filter warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { vorhabenTest(); } catch (e) { fail('0.154.0 Vorhaben warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { vorhabenTest(); } catch (e) { abgeloest('0.154.0 Vorhaben warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { vorhabenNotizenTest(); } catch (e) { fail('0.154.1 Notizen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { impactTest(); } catch (e) { fail('0.155.0 Impact warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { impactWirkungenTest(); } catch (e) { fail('0.156.0 Impact-Wirkungen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
@@ -14063,10 +14158,11 @@ function huellenTest() {
   try { mappenNotizTest(); } catch (e) { fail('0.159.0 Notizen aus Mappen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { nieZweimalTest(); } catch (e) { fail('0.160.0 Nie zweimal warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { pdaTest(); } catch (e) { fail('0.161.0 PDA warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { memoPadPalmTest(); } catch (e) { fail('0.162.0 Memo Pad warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
 
   /* ============================================================
      ERGEBNIS
      ============================================================ */
-  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (ausgebaute Teile, seit 0.80 und 0.139.0 bis 0.142.0)' : ''));
+  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (ausgebaute Teile, seit 0.80, 0.139.0 bis 0.142.0, 0.158.0 und 0.162.0)' : ''));
   process.exit(anzFail ? 1 : 0);
 })();

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.161.0</title>
+<title>CLIE 0.162.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -1380,13 +1380,13 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.161.0';
+var APP_VERSION = '0.162.0';
 
 /* ---------- Seit 0.161.0: CLIE als PDA auf dem Schreibtisch von Mappen ----------
    Mappen lädt diese Datei mit ?eingebettet=1 in einen Rahmen. Dann — und nur dann — gilt:
    · nach jedem Abgleich meldet CLIE „abgeglichen“, damit Mappen den Stand holt;
    · bittet Mappen um einen Abgleich (es hat selbst etwas hochgeladen), gleicht CLIE ab;
-   · im Aufgabenfenster bittet „Mappe öffnen“ Mappen, die Mappe der Aufgabe aufzuschlagen;
+   · („Mappe öffnen“ im Aufgabenfenster gab es nur in 0.161.0 — seit 0.162.0 haben Aufgaben keine Mappe);
    · CLIE legt keine Einträge in den Verlauf (die Zurück-Taste gehört Mappen).
    Angenommen werden nur Nachrichten des eigenen Elternfensters. Am Pixel ändert sich nichts. */
 var CL_EINGEBETTET = (function () {
@@ -1409,11 +1409,6 @@ function clMappenNachricht(e) {
   if (!d || typeof d !== 'object' || d.quelle !== 'mappen') { return; }
   if (d.typ === 'abgleichen') { if (tokenGueltig()) { abgleichPlanen(true); } return; }
   if (d.typ === 'oeffne' && typeof d.app === 'string' && clApp(d.app)) { oeffne(d.app); }
-}
-function clMappeOeffnen(id) {
-  if (!id) { return; }
-  aufklappZu();
-  clMappenMelden({ typ: 'mappe', id: String(id) });
 }
 var DATEINAME   = 'workbench.json';
 var IDB_NAME    = 'clie-speicher';
@@ -4711,7 +4706,6 @@ function clStatBlock(id, name, zeilen) {
 function statistikHtml() {
   var heute = isoDatum();
   var au = clStatAufgaben();
-  var vorhaben = clSeitenAktiv('vorhaben', '');
   var rt = rtAlle();
   var rtPause = rt.filter(function (a) { return a.pausiert; }).length;
   var rtOffen = clRoutinenAm(heute).filter(function (a) { return !a.pausiert && !istErledigtAn(a, heute); }).length;
@@ -4723,10 +4717,7 @@ function statistikHtml() {
       ['Termine geholt', String(termineZahl())]])
     + clStatBlock('aufgaben', 'Aufgaben', [
       ['offen · davon eingeplant', au.offen + ' · ' + au.geplant],
-      ['Listen · Projekte · Ziele', clSeitenAktiv('liste', '').length + ' · '
-        + vorhaben.filter(function (s) { return s.typ !== 'ziel'; }).length + ' · '
-        + vorhaben.filter(function (s) { return s.typ === 'ziel'; }).length]])
-    + clStatBlock('projekte', 'Projekte', [['Offen', String(pjAlle().filter(function (x) { return x.zustand !== 'erledigt'; }).length)]])
+      ['Listen', String(clSeitenAktiv('liste', '').length)]])   /* 0.162.0: ohne Projekte und Ziele */
     + clStatBlock('memo', 'Notizen', [['Notizen', String(memoNotizen().length)]])
     + clStatBlock('checklisten', 'Checklisten', [
       ['Vorlagen · laufend · erledigt', clsAlle('vorlage').length + ' · ' + clsAlle('lauf').length + ' · ' + clsAlle('fertig').length]])
@@ -5146,8 +5137,6 @@ function aufklappZeichnen() {
   if (tdAufklapp(el)) { return; }
   /* Seit 0.153.0: Termine aus Outlook einlesen */
   if (olAufklapp(el)) { return; }
-  /* Seit 0.154.0: neues Vorhaben */
-  if (vhAufklapp(el)) { return; }
   /* Seit 0.124.0: der Weg zurück nach einer Wiederherstellung */
   if (clVomServerAufklapp(el)) { return; }
   /* Seit 0.120.0: die Textgröße */
@@ -5194,8 +5183,6 @@ function aufklappZeichnen() {
     el.innerHTML = gwFensterHtml();
   } else if (cl.aufklapp === 'handschrift') {
     el.innerHTML = hsFensterHtml();
-  } else if (cl.aufklapp === 'memoneu') {
-    el.innerHTML = memoNeuHtml();
   } else if (cl.aufklapp === 'memovorlage') {
     if (el.innerHTML.indexOf('memoVorlageName') >= 0) { return; }
     el.innerHTML = memoVorlageHtml();
@@ -8267,7 +8254,7 @@ function memoNotizen() {
 
 /* Seit 0.104.0 ohne Abläufe und Checklisten: Abläufe sind Listen im To Do,
    Checklisten sind schlichte Notizen mit Kästchen-Zeilen */
-var MEMO_ARTEN = [['alles', 'Alle'], ['notizen', 'Notizen'], ['projekte', 'Projekte'], ['ziele', 'Ziele']];
+var MEMO_ARTEN = [['alles', 'Alle'], ['notizen', 'Notizen']];   /* 0.162.0: ohne Projekte und Ziele */
 var MEMO_SICHT_KEY = 'clie-memo-sicht';
 /* Seit 0.71.2: „Show active“ im ▼ — nur Laufendes (Ruhendes und Abgeschlossenes aus) */
 var MEMO_AKTIV_KEY = 'clie-memo-aktiv';
@@ -8276,45 +8263,10 @@ var MEMO_ZEICHEN = { notiz: '✎', projekt: '◎', ziel: '◇' };
 function memoIstVorlage(s) { return !!(s && s.__satz && s.__satz.istVorlage === true); }
 
 /* Einträge einer Art: { art, s, fertig } — ohne Vorlagen */
-function memoEintraege(sicht) {
-  var aus = [];
-  var dazu = function (art, s, fertig) { aus.push({ art: art, s: s, fertig: fertig }); };
-  kpSeitenAlle().forEach(function (s) {
-    if (!clPasst(s) || memoIstVorlage(s)) { return; }
-    if (s.art === 'notiz' && !aufIstCheckliste(s)) { dazu('notiz', s, false); return; }
-    if (s.art === 'vorhaben') { dazu(s.typ === 'ziel' ? 'ziel' : 'projekt', s, s.zustand === 'erledigt'); return; }
-    /* Seit 0.104.0 stehen Checklisten und Abläufe nicht mehr im Memo Pad — sie werden
-       beim Start umgewandelt und erscheinen danach als Notizen */
-  });
-  var art = { notizen: 'notiz', projekte: 'projekt', ziele: 'ziel' }[sicht];
-  var l = art ? aus.filter(function (x) { return x.art === art; }) : aus;
-  var rang = function (x) { return Number(x.s.__satz && x.s.__satz.ordnung) || 0; };
-  return l.sort(function (a, b) {
-    return art ? (rang(a) - rang(b)) : String(a.s.titel).localeCompare(String(b.s.titel), 'de');
-  });
-}
 
 /* Alle Vorlagen, nach Art */
-function memoVorlagen() {
-  var aus = [];
-  kpSeitenAlle().forEach(function (s) {
-    if (!clPasst(s)) { return; }
-    if (aufIstCheckliste(s) && ckZustand(s) === 'vorlage') { aus.push({ art: ckArt(s) === 'aufgaben' ? 'ablauf' : 'checkliste', s: s }); return; }
-    if (memoIstVorlage(s)) { aus.push({ art: s.art === 'vorhaben' ? (s.typ === 'ziel' ? 'ziel' : 'projekt') : 'notiz', s: s }); }
-  });
-  return aus;
-}
 
-/* Ruht der Eintrag? Notizen ruhen nie */
-function memoRuht(x) {
-  if (x.art === 'notiz') { return false; }
-  return (x.art === 'projekt' || x.art === 'ziel') ? x.s.zustand === 'ruht' : ckZustand(x.s) === 'ruht';
-}
 
-/* Was die Liste zeigt: mit „Show active“ nur Laufendes */
-function memoGezeigt(x) {
-  return !x.fertig && !(cl.memo.aktiv && memoRuht(x));
-}
 
 /* Seit 0.159.0: Notizen, die zu einer Mappe gehören (Mappen 0.53.0, „📱 auch in CLIE“ — etwa eine
    Packliste), nennen ihre Mappe. Text und Kästchen sind ganz normale Notiz; Mappen zeigt sie in der Mappe. */
@@ -8323,40 +8275,8 @@ function memoMappeName(s) {
   return g && g.mappeSeite && String(g.mappeName || '').trim() ? String(g.mappeName).trim() : '';
 }
 
-function memoZeileHtml(x, nr) {
-  var ruht = memoRuht(x), mappe = memoMappeName(x.s);
-  return prZeile(x.s, null, '<button type="button" class="memo-zeile' + (x.fertig ? ' fertig' : '') + '" onclick="memoEintragOeffnen(\'' + esc(x.s.id) + '\')">'
-    + '<span class="mz nr">' + (nr ? nr + '.' : '') + '</span><span class="tx">' + esc(x.s.titel) + (mappe ? ' <small class="leise">· 📁 ' + esc(mappe) + '</small>' : '') + (ruht ? ' <small class="leise">· ruht</small>' : '') + '</span>'
-    + '<span class="mz art">' + MEMO_ZEICHEN[x.art] + '</span></button>');
-}
 
-function memoListeHtml() {
-  var sicht = cl.memo.sicht;
-  var h = clFilter() !== 'alle' ? '<button type="button" class="memo-filter leise" onclick="katSetzen(\'alle\')">Nur Kategorie „' + esc(katName(cl.filter)) + '“ · alle zeigen</button>' : '';
-  if (sicht === 'vorlagen') {
-    var v = memoVorlagen();
-    if (!v.length) { return h + '<p class="leise">Noch keine Vorlage. Jeder Eintrag lässt sich über Menu ≡ „Save as template…“ als Vorlage speichern.</p>'; }
-    [['ablauf', 'Abläufe'], ['checkliste', 'Checklisten'], ['projekt', 'Projekte'], ['notiz', 'Notizen'], ['ziel', 'Ziele']].forEach(function (g) {
-      var l = v.filter(function (x) { return x.art === g[0]; });
-      if (l.length) { h += '<div class="gruppe">' + g[1] + '</div>' + l.map(function (x) { return memoZeileHtml(x, 0); }).join(''); }
-    });
-    return h + '<p class="leise">Antippen: starten oder bearbeiten.</p>';
-  }
-  var alle = memoEintraege(sicht);
-  var l = alle.filter(memoGezeigt);
-  var fertig = cl.memo.aktiv ? [] : alle.filter(function (x) { return x.fertig; });
-  if (!l.length && !fertig.length) {
-    return h + '<p class="leise">' + (alle.length ? 'Nichts Laufendes — im ▼ „Show active“ abhaken zeigt alles.' : 'Noch nichts — „Neu“ tippen.') + '</p>';
-  }
-  h += l.map(function (x, i) { return memoZeileHtml(x, i + 1); }).join('');
-  if (fertig.length) {
-    h += '<button type="button" class="gruppe klick" onclick="memoFertigeUm()"><span>Abgeschlossene' + (cl.memo.fertige ? '' : '…') + '</span><small>' + fertig.length + '</small></button>'
-      + (cl.memo.fertige ? fertig.map(function (x) { return memoZeileHtml(x, 0); }).join('') : '');
-  }
-  return h;
-}
 
-function memoFertigeUm() { cl.memo.fertige = !cl.memo.fertige; inhaltZeichnen(); }
 
 /* Ein Eintrag öffnet dort, wo er bearbeitet wird; eine Vorlage fragt erst */
 function memoEintragOeffnen(id) {
@@ -8457,20 +8377,11 @@ function memoVorlageBearbeiten() {
 
 /* ---- Neu: in der gewählten Art, bei „Alle“ erst die Art wählen ---- */
 
-function memoNeuHtml() {
-  return '<div class="fenster"><div class="titel">Neu</div><div class="rumpf">'
-    + [['notiz', '✎ Notiz'], ['projekt', '◎ Projekt'], ['ziel', '◇ Ziel']].map(function (a) {
-      return '<button type="button" class="wahl" onclick="memoNeuArt(\'' + a[0] + '\')">' + a[1] + '</button>';
-    }).join('')
-    + '<button type="button" class="wahl" onclick="memoArtSetzen(\'vorlagen\')">Aus Vorlage …</button>'
-    + '<div class="knoepfe"><button type="button" class="knopf" onclick="aufklappZu()">Abbrechen</button></div></div></div>';
-}
 
 function memoNeuArt(art) {
   cl.aufklapp = '';
-  if (art === 'projekt') { pjNeu(); return; }
-  if (art === 'ziel') { ziNeu(); return; }
-  cl.memo.fenster = { modus: 'neu', art: 'notiz', titel: '', kontext: clNeuKontext(), bereich: clNeuBereich(), privat: false };
+  /* Seit 0.162.0: Notiz oder Checkliste — vorgewählt nach der Art im ▼ */
+  cl.memo.fenster = { modus: 'neu', art: (art === 'checkliste' || pmMemoTyp() === 'C') ? 'checkliste' : 'notiz', titel: '', kontext: clNeuKontext(), bereich: clNeuBereich(), privat: false };
   cl.aufklapp = 'memo';
   aufklappNeu();
 }
@@ -9280,12 +9191,6 @@ function memoDetails() {
   aufklappNeu();
 }
 
-function memoNeu() {
-  var art = { notizen: 'notiz', projekte: 'projekt', ablaeufe: 'ablauf', checklisten: 'checkliste', ziele: 'ziel' }[cl.memo.sicht];
-  if (art) { memoNeuArt(art); return; }
-  cl.aufklapp = 'memoneu';
-  aufklappNeu();
-}
 
 function memoFensterLesen() {
   var f = cl.memo.fenster;
@@ -9327,6 +9232,7 @@ function memoFensterHtml() {
   }
   /* Seit 0.43 nur Notizen — Projekte und Ziele legt die App „Projekte“ an */
   var h = '<div class="fenster"><div class="titel">' + (f.modus === 'neu' ? 'Neues Memo' : 'Details') + '</div><div class="rumpf">';
+  if (f.modus === 'neu') { h += '<label>Art:</label>' + memoWahlReihe('art', [['notiz', '✎ Notiz'], ['checkliste', '☑ Checkliste']], f.art); }
   h += '<label for="memoTitel">Name:</label><input id="memoTitel" class="eingabe" type="text" autocomplete="off" value="' + esc(f.titel) + '">'
      + katPrivatHtml('memo', f.bereich, f.privat);
   if (s && s.art === 'vorhaben') {
@@ -9370,9 +9276,10 @@ function memoSpeichern() {
   var titel = String(f.titel || '').trim();
   if (!titel) { melde('Bitte einen Namen eingeben.', 'warn'); return; }
   if (f.modus === 'neu') {
-    var art = (f.art === 'projekt' || f.art === 'ziel') ? 'vorhaben' : f.art;
-    var s = kpSeiteAnlegen(art, titel, f.kontext, f.art === 'ziel' ? 'ziel' : '');
+    /* Seit 0.162.0 nur Notizen — eine Checkliste ist eine Notiz mit der Zeile „Typ: Checkliste“ und einem ersten Kästchen */
+    var s = kpSeiteAnlegen('notiz', titel, f.kontext, '');
     if (!s) { melde('Das Memo ließ sich nicht anlegen.', 'warn'); return; }
+    if (f.art === 'checkliste') { s.text = 'Typ: Checkliste\n[] '; }
     katPrivatSchreiben(s.__satz, f);
     s.__satz.angelegt = isoDatum();
     spaeterSichern();
@@ -10035,8 +9942,15 @@ function memoWahlHtml() {
   };
   var hs = cl.memo.art;
   var normal = !hs && cl.memo.sicht !== 'vorlagen' && cl.memo.sicht !== 'archiv';
-  /* Seit 0.80 wie am Palm: Kategorien, dann Vorlagen und Archiv */
+  /* Seit 0.80 wie am Palm: Kategorien, dann Vorlagen und Archiv.
+     Seit 0.162.0 oben die beiden Arten des Memo Pad — dieselbe Wahl wie „Typen zeigen“ unter Show… */
+  var typ = pmMemoTyp();
+  var typKnopf = function (t, text) {
+    return '<button type="button"' + (normal && typ === t ? ' class="an"' : '') + ' onclick="pmMemoTypSetzen(\'' + t + '\')"><span>' + text + '</span></button>';
+  };
   return '<div class="aufklapp liste-aufklapp todo-wahl" style="top:49px;right:6px">'
+    + typKnopf('', 'Alle Memos') + typKnopf('–', '✎ Notizen') + typKnopf('C', '☑ Checklisten')
+    + '<div class="trenn"></div>'
     + katFilterHtml('pmMemoKat', normal ? clFilter() : '')
     + '<div class="trenn"></div>'
     + knopf('vorlagen', 'Vorlagen', '', !hs && cl.memo.sicht === 'vorlagen')
@@ -10057,6 +9971,8 @@ function memoKopfText() {
   if (cl.memo.sicht === 'vorlagen') { return 'Vorlagen'; }
   /* Seit 0.80: Archiv, sonst die Kategorie */
   if (cl.memo.sicht === 'archiv') { return 'Archiv'; }
+  /* Seit 0.162.0: nur eine Art gewählt und alle Kategorien — dann heißt das ▼ wie die Art */
+  if (clFilter() === 'alle' && pmMemoTyp()) { return PM_GRUPPEN[pmMemoTyp()]; }
   return katName(clFilter());
 }
 
@@ -23131,8 +23047,7 @@ function lzNeuGruppen() {
     return seiten.filter(pruef).map(function (s) { return [art, s.id, clSeitenZeichen(s), s.titel]; });
   };
   return [
-    ['projekte', 'Projekte', memo(function (s) { return s.art === 'vorhaben' && s.typ !== 'ziel'; }, 'projekt')],
-    ['ziele', 'Ziele', memo(function (s) { return s.art === 'vorhaben' && s.typ === 'ziel'; }, 'ziel')],
+    /* 0.162.0: ohne Projekte und Ziele */
     ['notizen', 'Notizen', memo(function (s) { return s.art !== 'vorhaben'; }, 'flaeche')],
     ['listen', 'Listen', aufWaehlbar(true).filter(function (s) { return s.art === 'liste'; }).map(function (s) { return ['liste', s.id, '≡', s.titel]; })],
     ['checklisten', 'Checklisten', clsAlle('vorlage').concat(clsAlle('lauf')).map(function (g) { return ['flaeche', g.id, '☑', g.titel]; })],
@@ -27222,7 +27137,10 @@ var PM_DATUM = [['woche', 'Diese Woche'], ['heute', 'Heute'], ['7', 'Nächste 7 
    Seit 0.94.1 in dieser Reihenfolge — für Balken, Sortierung, Show… und Details */
 /* Seit 0.104.4 ohne „A“ (Abläufe gibt es nicht mehr), dafür „C“ für Checklisten —
    die erkennt CLIE an der Typ-Zeile im Text */
-var PM_KUERZEL = ['T', 'C', 'P', 'Z', '–'];
+/* Seit 0.162.0 nur noch zwei Arten im Memo Pad: C Checkliste, – Notiz (dazu V Vorlage). In der Liste
+   stehen sie als Zeichen wie am Palm: ☑ und ✎ */
+var PM_KUERZEL = ['C', '–'];
+var PM_ZEICHEN = { C: '☑', '–': '✎', V: 'V' };
 
 /* ---------- Grundlagen ---------- */
 
@@ -27685,9 +27603,6 @@ function pmZeileHtml(a, opt) {
     datum = '<span class="dt' + (d < isoDatum() && !erl && a.wiederholung ? ' ue' : '') + '">' + esc(pmDatumText(still ? isoDatum() : d)) + '</span>';
   }
   var bis = '';
-  /* Seit 0.154.0 auf Wunsch (Today): das Vorhaben klein unter dem Titel */
-  var vhn = o.mitVh ? vhVonAufgabe(a) : null;
-  if (vhn) { bis = '<span class="pm-vh">' + esc(vhn.titel) + '</span>' + bis; }
   var html = '<div class="aufg palm pm' + (erl ? ' erl' : '') + (gew ? ' gewaehlt' : '') + (lang ? ' ausf' : '') + '" id="pmA' + id + '">'
     + clKastenHtml(erl, 'pmHaken(\'' + id + '\'' + (tag ? ',\'' + esc(tag) + '\'' : '') + ')')
     + '<button type="button" class="tx' + (lang ? ' lang' : '') + '" onclick="' + (tag ? 'pmDetails' : 'pmTippen') + '(\'' + id + '\')"><span class="tt">'
@@ -28052,7 +27967,6 @@ function pmFensterLesen() {
   var d = wert('pmDatum'); if (d !== null) { f.datum = d; }
   var z = wert('pmZeit'); if (z !== null) { f.zeit = z; }
   var n = wert('pmNotiz'); if (n !== null) { f.notiz = n; }
-  var vw = wert('pmVh'); if (vw !== null) { f.vorhaben = vw; }
   katPrivatLesen('pm', f);
   return f;
 }
@@ -28087,7 +28001,6 @@ function pmFensterHtml() {
   /* Seit 0.139.0 ohne Priorität, Kreis, Liste und Memo: die Kategorie wählst du immer selbst */
   x += katPrivatHtml('pm', f.bereich || '', f.privat);
   /* Seit 0.154.0: zu welchem Vorhaben die Aufgabe gehört (höchstens eins) */
-  x += vhAuswahlHtml(f.vorhaben || '');
   if (a && a.wiederholung) {
     x += '<label>Wiederholung:</label><div class="pm-zeile"><span>' + esc(kpFrequenz(a.wiederholung)) + (pmDatum(a) ? ' · nächste ' + esc(pmDatumText(pmDatum(a))) : '') + '</span>'
       + '<button type="button" class="knopf" onclick="pmWiederholung()">Ändern…</button></div>'
@@ -28115,7 +28028,6 @@ function pmFensterHtml() {
   return x + '<div class="knoepfe"><button type="button" class="knopf voll" onclick="pmSpeichern()">OK</button>'
     + '<button type="button" class="knopf" onclick="aufklappZu()">Abbrechen</button>'
     + (a ? '<button type="button" class="knopf" onclick="pmLoeschenFragen()">Löschen…</button>' : '')
-    + (CL_EINGEBETTET && a && a.projektId ? '<button type="button" class="knopf" onclick="clMappeOeffnen(\'' + esc(a.projektId) + '\')">Mappe öffnen</button>' : '')
     + '</div></div></div>';
 }
 
@@ -28225,7 +28137,7 @@ function pmZuordnenHtml() {
   /* Kein Archiv; vorgefiltert nach Arbeit oder Privat — nach dem Kalender des Termins */
   var arbeit = t.kontext === 'beruflich';
   var alle = kpSeitenAlle().filter(function (s) {
-    if (pmIstVorlage(s) || ckIstKorb(s) || pmArchiviert(s) || prPrivatVerborgen(s, null)) { return false; }
+    if (pmIstVorlage(s) || ckIstKorb(s) || pmArchiviert(s) || prPrivatVerborgen(s, null) || s.art === 'vorhaben') { return false; }
     return cl.pm.zuAlle || clIstArbeit(clKategorieVon(s)) === arbeit;
   });
   alle.sort(function (x, y) {
@@ -28234,7 +28146,7 @@ function pmZuordnenHtml() {
   return '<div class="fenster"><div class="titel">Memo zuordnen</div><div class="rumpf">'
     + '<p class="leise">„' + esc(t.titel) + '“ wird mit dem ganzen Memo verknüpft — der Google-Termin bleibt, wie er ist.</p>'
     + (alle.length ? alle.map(function (s) {
-      return '<button type="button" class="wahl" onclick="pmTerminZuordnen(\'' + esc(s.id) + '\')"><b>' + pmKuerzel(s) + '</b> ' + esc(s.titel) + '</button>';
+      return '<button type="button" class="wahl" onclick="pmTerminZuordnen(\'' + esc(s.id) + '\')"><b>' + (PM_ZEICHEN[pmKuerzel(s)] || '✎') + '</b> ' + esc(s.titel) + '</button>';
     }).join('') : '<p class="leise">Kein passendes Memo.</p>')
     + '<div class="knoepfe">' + (cl.pm.zuAlle ? '' : '<button type="button" class="knopf" onclick="pmZuordnenAlle()">' + (arbeit ? 'Auch Privates…' : 'Auch Arbeit…') + '</button>')
     + '<button type="button" class="knopf" onclick="pmZuordnenZurueck()">Abbrechen</button></div></div></div>';
@@ -28316,7 +28228,8 @@ function pmKuerzel(s) {
   if (!s) { return '–'; }
   if (s.art === 'vorhaben') { return s.typ === 'ziel' ? 'Z' : 'P'; }
   var x = s.__satz || {};
-  if (s.art === 'notiz' && x.todoListe === true) { return 'T'; }
+  /* Seit 0.162.0: eine alte To-Do-Liste (T) zählt als Checkliste */
+  if (s.art === 'notiz' && x.todoListe === true) { return 'C'; }
   /* Seit 0.104.4 steht der Typ als Zeile im Text, nicht mehr als Feld am Satz */
   if (s.art === 'notiz' && mpTypVon(s) === 'Checkliste') { return 'C'; }
   return '–';
@@ -28345,10 +28258,10 @@ function pmMemos(sicht) {
     if (s.art === 'liste') { return false; }
     if (!clPasst(s)) { return false; }
     var v = pmIstVorlage(s);
+    /* Seit 0.162.0 auch keine Projekt- oder Ziel-Vorlagen mehr */
+    if (s.art === 'vorhaben') { return false; }
     if (sicht === 'vorlagen') { return v; }
     if (v) { return false; }
-    /* Seit 0.154.1: Projekte und Ziele stehen im Reiter „Vorhaben“ (auch die erledigten) — hier nur Notizen */
-    if (s.art === 'vorhaben') { return false; }
     if (!sicht && pmKzAus().indexOf(pmKuerzel(s)) >= 0) { return false; }
     if (!sicht && pmIstAusgeblendet(s) && !pmAusgeblZeigen()) { return false; }
     return (sicht === 'archiv') === pmArchiviert(s);
@@ -28368,13 +28281,27 @@ function pmMemos(sicht) {
 
 var PM_KZAUS_KEY = 'clie-memo-kzaus';
 var PM_GRUPPE_KEY = 'clie-memo-gruppiert';
-var PM_GRUPPEN = { P: 'Projekte', Z: 'Ziele', C: 'Checklisten', T: 'ToDo-Listen', '–': 'Sonstiges' };
+var PM_GRUPPEN = { C: 'Checklisten', '–': 'Notizen' };
 
 /* Die ausgeschalteten Kürzel, etwa „–“ oder „Z–“ */
 function pmKzAus() {
   var k = '';
   try { k = window.localStorage.getItem(PM_KZAUS_KEY) || ''; } catch (e) { k = ''; }
   return PM_KUERZEL.filter(function (x) { return k.indexOf(x) >= 0; }).join('');
+}
+
+/* Seit 0.162.0 im ▼: nur Notizen, nur Checklisten oder alle — über die ausgeschalteten Kürzel.
+   '' = alle, '–' = nur Notizen, 'C' = nur Checklisten */
+function pmMemoTyp() {
+  var aus = pmKzAus();
+  if (aus === 'C') { return '–'; }
+  if (aus === '–') { return 'C'; }
+  return '';
+}
+function pmMemoTypSetzen(t) {
+  var aus = t === '–' ? 'C' : (t === 'C' ? '–' : '');
+  try { window.localStorage.setItem(PM_KZAUS_KEY, aus); } catch (e) { /* nur für jetzt */ }
+  memoArtSetzen('alles');
 }
 
 /* Seit 0.93: Balken sind Standard („Gruppiert“ unter Show… schaltet sie ab) */
@@ -28449,7 +28376,7 @@ function pmMShowHtml() {
   var haken = function (id, an, text) { return '<label class="haken"><input id="' + id + '" type="checkbox"' + (an ? ' checked' : '') + '> ' + text + '</label>'; };
   return '<div class="fenster"><div class="titel">Show</div><div class="rumpf">'
     + '<label>Typen zeigen:</label><div class="wahlreihe pm-kz">' + PM_KUERZEL.map(function (k) {
-      return '<button type="button"' + (f.kzaus.indexOf(k) < 0 ? ' class="an"' : '') + ' onclick="pmMShowKz(\'' + k + '\')" aria-label="' + PM_GRUPPEN[k] + '">' + k + '</button>';
+      return '<button type="button"' + (f.kzaus.indexOf(k) < 0 ? ' class="an"' : '') + ' onclick="pmMShowKz(\'' + k + '\')" aria-label="' + PM_GRUPPEN[k] + '">' + PM_ZEICHEN[k] + ' ' + PM_GRUPPEN[k] + '</button>';
     }).join('') + '</div>'
     + haken('pmMsSpalte', f.spalte, 'Kürzel-Spalte zeigen')
     + haken('pmMsGruppe', f.gruppiert, 'Gruppiert (Balken nach Typ oder Kategorie)')
@@ -28483,10 +28410,10 @@ function pmMemoSicht() { return (cl.memo.sicht === 'vorlagen' || cl.memo.sicht =
 
 function pmMemoListeHtml() {
   var sicht = pmMemoSicht();
-  /* Seit 0.154.0: oben die Reiter Vorhaben | Memos — Vorhaben ist Standard */
-  if (!sicht && cl.vh.reiter === 'vorhaben') { return vhListeHtml(); }
+  /* Seit 0.162.0 nur noch Notizen und Checklisten — die Vorhaben (Projekte, Ziele) sind aus CLIE heraus;
+     eine Mappe lebt in Mappen, ihre Notizen kommen über „📱 auch in CLIE“ */
   var l = pmMemos(sicht);
-  var h = sicht ? '' : vhReiterHtml();
+  var h = '';
   if (!l.length) {
     if (!sicht && pmKzAus()) { return h + '<p class="leise">Nichts zu zeigen — ausgeschaltet: ' + pmKzAus().split('').join(' ') + '.</p>'; }
     return h + '<p class="leise">' + (sicht === 'vorlagen' ? 'Noch keine Vorlage — im Memo Menü ≡ „Als Vorlage speichern“.'
@@ -28508,7 +28435,7 @@ function pmMemoListeHtml() {
     letzte = g;
     var aus = pmIstAusgeblendet(s), mappe = memoMappeName(s);
     return kopf + prZeile(s, null, '<button type="button" class="memo-zeile pm' + (gew ? ' gewaehlt' : '') + (aus ? ' aus' : '') + '" onclick="pmMemoTipp(\'' + esc(s.id) + '\')">'
-      + (((gruppe && !nachKat) || !pmSpalte()) ? '' : '<span class="mz kz">' + k + '</span>') + '<span class="tx">' + esc(s.titel) + (mappe ? ' <small class="leise">· 📁 ' + esc(mappe) + '</small>' : '') + '</span>'
+      + (((gruppe && !nachKat) || !pmSpalte()) ? '' : '<span class="mz kz">' + PM_ZEICHEN[k] + '</span>') + '<span class="tx">' + esc(s.titel) + (mappe ? ' <small class="leise">· 📁 ' + esc(mappe) + '</small>' : '') + '</span>'
       + (aus ? '<small class="pm-ausgebl">ausgebl.</small>' : '') + '</button>');
   }).join('');
 }
@@ -28620,10 +28547,6 @@ function pmMemoHtml() {
 function pmMemoFussHtml() {
   var s = cl.memo.id ? kpSeiteFinden(cl.memo.id) : null;
   var sicht = pmMemoSicht();
-  if (!s && !sicht && cl.vh.reiter === 'vorhaben') {
-    return '<button type="button" class="knopf" onclick="vhNeuAuf()">Neu</button>'
-      + '<button type="button" class="knopf' + (cl.vh.erledigte ? ' voll' : '') + '" onclick="vhErledigteUm()">Erledigte…</button>';
-  }
   if (!s) {
     if (sicht === 'archiv') {
       return '<button type="button" class="knopf" onclick="pmArchivUm(\'\')">Zurückholen</button>'
@@ -29060,8 +28983,8 @@ function pmMemoFensterHtml() {
     + '<label for="pmMTitel">Titel:</label><input id="pmMTitel" class="eingabe" type="text" autocomplete="off" value="' + esc(f.titel) + '">'
     /* Seit 0.93: V = Vorlage — nicht in der Liste, nur unter „Vorlage…“ */
     + '<label>Kürzel:</label><div class="wahlreihe pm-kz">' + PM_KUERZEL.concat(['V']).map(function (k) {
-      return '<button type="button"' + (f.k === k ? ' class="an"' : '') + (ckIstKorb(s) && k !== '–' ? ' disabled' : '') + ' onclick="pmKuerzelWahl(\'' + k + '\')">' + k + '</button>';
-    }).join('') + '</div><p class="leise">T ToDo-Liste · A Ablauf · P Projekt · Z Ziel · – alles andere · V Vorlage</p>'
+      return '<button type="button"' + (f.k === k ? ' class="an"' : '') + (ckIstKorb(s) && k !== '–' ? ' disabled' : '') + ' onclick="pmKuerzelWahl(\'' + k + '\')">' + PM_ZEICHEN[k] + '</button>';
+    }).join('') + '</div><p class="leise">☑ Checkliste · ✎ Notiz · V Vorlage</p>'
     + katPrivatHtml('pmM', f.bereich || '', f.privat)
     + '<label class="haken"><input id="pmMAus" type="checkbox"' + (f.ausgeblendet ? ' checked' : '') + '> ausblenden <small class="leise">(nicht in der Liste)</small></label>';
   /* Seit 0.154.0: die OneNote-Seite des Vorhabens */
@@ -29125,14 +29048,11 @@ function pmKuerzelSetzen(s, k) {
   /* Seit 0.80.1: auch eine alte Liste wird P, Z oder C (zieht um wie eine Notiz) — nur der Sammler nicht */
   if (ckIstKorb(s)) { melde('Der Sammler bleibt, wie er ist.', null); return s; }
   var x = s.__satz;
-  if (s.art === 'notiz' && (k === 'C' || k === '–' || k === 'T')) {
-    /* Seit 0.104.4 steht der Typ im Text — „C“ setzt die Zeile, die anderen nehmen sie weg */
+  if (s.art === 'notiz') {
+    /* Seit 0.104.4 steht der Typ im Text — „C“ setzt die Zeile, „–“ nimmt sie weg */
     if (k === 'C') {
       delete x.todoListe;
       mpTypSetzen(s, 'Checkliste');
-    } else if (k === 'T') {
-      x.todoListe = true;
-      mpTypSetzen(s, '');
     } else {
       delete x.todoListe;
       mpTypSetzen(s, '');
@@ -29141,14 +29061,13 @@ function pmKuerzelSetzen(s, k) {
     return s;
   }
   var von = kpSammlungVon(s);
-  var n = (k === 'P' || k === 'Z') ? kpSeiteAnlegen('vorhaben', s.titel, s.kontext || 'privat', k === 'Z' ? 'ziel' : '')
-                                    : kpSeiteAnlegen('notiz', s.titel, s.kontext || 'privat', '');
+  /* Seit 0.162.0 wird alles andere (eine alte Liste) zur Notiz — Projekte und Ziele gibt es in CLIE nicht mehr */
+  var n = kpSeiteAnlegen('notiz', s.titel, s.kontext || 'privat', '');
   if (!n) { return s; }
   var ny = n.__satz;
   var ziel = kpSammlungVon(n);
   n.text = s.text;
   ['bereich', 'privat', 'termine', 'archiv', 'ordnung', 'zusatz', 'ausgeblendet'].forEach(function (f) { if (x[f] !== undefined) { ny[f] = x[f]; } else { delete ny[f]; } });
-  if (k === 'T') { ny.todoListe = true; }
   if (k === '–' && x.checkliste) { ny.checkliste = (x.checkliste === 'fertig') ? 'fertig' : 'lauf'; }
   /* Seit 0.104.4: der Typ reist als Zeile im Text mit, nicht als Feld */
   mpTypSetzen(n, k === 'C' ? 'Checkliste' : (k === 'P' ? 'Projekt' : (k === 'Z' ? 'Ziel' : '')));
@@ -29926,7 +29845,7 @@ function tdHtml() {
     return '<div class="aufg palm td-z ausf">' + TD_SYM_KALENDER
       + '<button type="button" class="tx lang" onclick="' + clGanzAufruf(is, x) + '"><span class="tt">' + esc(x.titel) + '</span></button></div>';
   }).join('')
-    + rout.map(function (a) { return pmZeileHtml(a, { show: show, tag: is, zeit: true, mitDatum: false, mitVh: true }); }).join('');
+    + rout.map(function (a) { return pmZeileHtml(a, { show: show, tag: is, zeit: true, mitDatum: false }); }).join('');
   /* Seit 0.150.0 wieder mit Balken — ohne Zähler */
   h += '<div class="pm-bal td-bal">Erinnerungen …</div>'
     + '<div class="td-tag">' + (tag || '<p class="leise">Nichts für diesen Tag.</p>') + '</div>';
@@ -29937,7 +29856,7 @@ function tdHtml() {
   /* Was auf diesen Tag geplant ist — Balken wie die Gruppen im To Do */
   var work = alle.filter(function (a) { return !a.wiederholung; }).filter(sichtbar).sort(nachZeit);
   h += '<div class="pm-bal td-bal">Daran arbeite ich ' + esc(heute ? 'heute' : 'am ' + clWt(is) + ' ' + clKurzDatum(is)) + ' …</div>'
-    + (work.length ? work.map(function (a) { return pmZeileHtml(a, { show: show, tag: is, zeit: true, mitDatum: false, mitVh: true }); }).join('')
+    + (work.length ? work.map(function (a) { return pmZeileHtml(a, { show: show, tag: is, zeit: true, mitDatum: false }); }).join('')
       : '<p class="leise">Nichts geplant — „+ Einfügen“ oder „Neu“.</p>');
   if (weg) {
     h += '<button type="button" class="erl-knopf" onclick="tdErlUm()">' + (cl.td.erlWeg ? weg + ' erledigt · zeigen' : 'Erledigtes verbergen') + '</button>';
@@ -30670,11 +30589,10 @@ function imFussHtml() {
    wie er ist — zugeklappt auf drei Zeilen, die Typ-Zeile steht im Kopf.
    ============================================================ */
 
-cl.vh = { reiter: 'vorhaben', textAuf: false, erlAuf: false, erledigte: false, neu: null };
+/* Seit 0.162.0 ohne die Liste der Vorhaben und ohne Auswahl im Aufgabenfenster — übrig sind die
+   Helfer für alte Verknüpfungen (projektId/zielId bleiben unsichtbar in den Daten) */
+cl.vh = { textAuf: false, erlAuf: false };
 
-function vhAlle() {
-  return kpSeitenAlle().filter(function (s) { return s && s.art === 'vorhaben' && !pmIstVorlage(s); });
-}
 
 /* 'p:id' bzw. 'z:id' — wie die Workbench Vorhaben unterscheidet */
 function vhSchluessel(s) { return (s.typ === 'ziel' ? 'z:' : 'p:') + s.id; }
@@ -30728,46 +30646,11 @@ function vhTypZeile(zeilen) {
 }
 
 /* Was sich sammelt: „3 offen · heute geplant“ */
-function vhInfoHtml(s) {
-  var heute = isoDatum();
-  var offen = vhAufgaben(s).filter(function (a) { return a.status !== 'erledigt' && !a.wiederholung; });
-  var teile = [offen.length ? offen.length + ' offen' : 'keine offenen Aufgaben'];
-  if (offen.some(function (a) { var d = pmDatum(a); return pmIstDatum(d) && d <= heute; })) { teile.push('heute geplant'); }
-  return (s.typ === 'ziel' ? 'Ziel · ' : '') + teile.join(' · ');
-}
 
-function vhReiterHtml() {
-  return '<div class="pm-tabs vh-tabs">' + [['vorhaben', 'Vorhaben'], ['memos', 'Notizen']].map(function (t) {
-    return '<button type="button"' + (cl.vh.reiter === t[0] ? ' class="an"' : '') + ' onclick="vhReiter(\'' + t[0] + '\')">' + t[1] + '</button>';
-  }).join('') + '</div>';
-}
 
-function vhReiter(r) {
-  cl.vh.reiter = r === 'memos' ? 'memos' : 'vorhaben';
-  cl.memo.id = '';
-  zeichne();
-}
 
-function vhErledigteUm() { cl.vh.erledigte = !cl.vh.erledigte; zeichne(); }
 
-function vhZeileHtml(s) {
-  var id = esc(s.id);
-  return '<div class="vh-zeile"><button type="button" class="vh-tx" onclick="pmMemoOeffnen(\'' + id + '\')">' + esc(s.titel)
-    + '<small>' + vhInfoHtml(s) + '</small></button>'
-    + (vhLink(s) ? '<button type="button" class="pm-on" onclick="vhOneNote(\'' + id + '\')" aria-label="In OneNote öffnen">ON</button>' : '<span class="vh-fehlt">OneNote fehlt</span>')
-    + '</div>';
-}
 
-function vhListeHtml() {
-  var h = vhReiterHtml();
-  var l = vhAlle().filter(function (s) { return clPasst(s); }).sort(function (a, b) { return String(a.titel).localeCompare(String(b.titel), 'de'); });
-  var gruppe = function (z, name) {
-    var g = l.filter(function (s) { return s.zustand === z; });
-    return g.length ? '<div class="pm-bal">' + name + '</div>' + g.map(vhZeileHtml).join('') : '';
-  };
-  var x = gruppe('laeuft', 'läuft') + gruppe('ruht', 'ruht') + (cl.vh.erledigte ? gruppe('erledigt', 'erledigt') : '');
-  return h + (x || '<p class="leise">Noch kein Vorhaben — „Neu“ tippen und eine OneNote-Seite einfügen.</p>');
-}
 
 function vhTextUm() { cl.vh.textAuf = !cl.vh.textAuf; inhaltZeichnen(); }
 function vhErlUm() { cl.vh.erlAuf = !cl.vh.erlAuf; inhaltZeichnen(); }
@@ -30833,99 +30716,14 @@ function vhSeiteHtml(s, textHtml, hatText) {
 }
 
 /* Auswahl im Aufgabenfenster: laufende und ruhende Vorhaben (und das aktuelle) */
-function vhAuswahlHtml(wert) {
-  var l = vhAlle().filter(function (s) { return s.zustand !== 'erledigt' || vhSchluessel(s) === wert; })
-    .sort(function (a, b) { return String(a.titel).localeCompare(String(b.titel), 'de'); });
-  return '<label for="pmVh">Vorhaben:</label><select id="pmVh" class="eingabe"><option value="">– keins –</option>'
-    + l.map(function (s) {
-      var w = vhSchluessel(s);
-      return '<option value="' + esc(w) + '"' + (w === wert ? ' selected' : '') + '>' + esc(s.titel) + (s.typ === 'ziel' ? ' (Ziel)' : '') + '</option>';
-    }).join('') + '</select>';
-}
 
 /* ---- Neues Vorhaben: nur mit OneNote-Seite ---- */
-function vhNeuAuf() {
-  cl.vh.neu = { text: '', titel: '', link: '', typ: 'projekt', bereich: clNeuBereich() };
-  cl.aufklapp = 'vhneu';
-  aufklappNeu();
-  try {
-    if (navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
-      navigator.clipboard.readText().then(function (t) {
-        var e = document.getElementById('vhText');
-        if (cl.aufklapp !== 'vhneu' || !e || !t || String(e.value || '').trim()) { return; }
-        e.value = t;
-        vhTextNeu();
-      }).catch(function () { /* von Hand einfügen */ });
-    }
-  } catch (e) { /* ohne Zwischenablage */ }
-}
 
-function vhAufklapp(el) {
-  if (cl.aufklapp !== 'vhneu') { return false; }
-  if (el.innerHTML.indexOf('id="vhText"') >= 0) { return true; }
-  el.innerHTML = vhNeuHtml();
-  return true;
-}
 
-function vhNeuHtml() {
-  var f = cl.vh.neu || { text: '', titel: '', link: '', typ: 'projekt', bereich: '' };
-  return '<div class="fenster"><div class="titel">Neues Vorhaben</div><div class="rumpf">'
-    + '<label for="vhText">In OneNote „Link zur Seite kopieren“ und hier einfügen:</label>'
-    + '<textarea id="vhText" class="eingabe" rows="3" spellcheck="false" oninput="vhTextNeu()">' + esc(f.text) + '</textarea>'
-    + '<label for="vhTitel">Titel:</label><input id="vhTitel" class="eingabe" type="text" autocomplete="off" value="' + esc(f.titel) + '">'
-    + '<label for="vhLinkN">OneNote-Seite:</label><input id="vhLinkN" class="eingabe" type="text" inputmode="url" spellcheck="false" autocomplete="off" oninput="onLinkFeld(this)" placeholder="onenote:… oder https://…" value="' + esc(f.link) + '">'
-    + '<label>Typ:</label><div class="wahlreihe">' + [['projekt', 'Projekt'], ['ziel', 'Ziel']].map(function (t) {
-      return '<button type="button"' + (f.typ === t[0] ? ' class="an"' : '') + ' onclick="vhNeuTyp(\'' + t[0] + '\')">' + t[1] + '</button>';
-    }).join('') + '</div>'
-    + katPrivatHtml('vhN', f.bereich || '', false, true)
-    + '<div class="knoepfe"><button type="button" class="knopf voll" onclick="vhNeuOk()">OK</button>'
-    + '<button type="button" class="knopf" onclick="aufklappZu()">Abbrechen</button></div></div></div>';
-}
 
-function vhTextNeu() {
-  var e = document.getElementById('vhText');
-  if (!e || typeof e.value !== 'string') { return; }
-  var z = tdZerlegen(e.value);
-  var t = document.getElementById('vhTitel');
-  var l = document.getElementById('vhLinkN');
-  if (t) { t.value = z.titel; }
-  if (l) { l.value = z.link; }
-}
 
-function vhNeuLesen() {
-  var f = cl.vh.neu || { text: '', titel: '', link: '', typ: 'projekt', bereich: '' };
-  var wert = function (id) { var e = document.getElementById(id); return (e && typeof e.value === 'string') ? e.value : null; };
-  var x = wert('vhText'); if (x !== null) { f.text = x; }
-  x = wert('vhTitel'); if (x !== null) { f.titel = x; }
-  x = wert('vhLinkN'); if (x !== null) { f.link = onLinkAusText(x); }
-  katPrivatLesen('vhN', f);
-  cl.vh.neu = f;
-  return f;
-}
 
-function vhNeuTyp(t) {
-  var f = vhNeuLesen();
-  f.typ = t === 'ziel' ? 'ziel' : 'projekt';
-  aufklappNeu();
-}
 
-function vhNeuOk() {
-  var f = vhNeuLesen();
-  var titel = String(f.titel || '').replace(/\s+/g, ' ').trim();
-  if (!titel) { melde('Bitte einen Titel — oder oben den Link aus OneNote einfügen.', 'warn'); return; }
-  if (!tlLinkOk(f.link)) { melde('Ein Vorhaben braucht seine OneNote-Seite: in OneNote „Link zur Seite kopieren“ und einfügen.', 'warn'); return; }
-  var kontext = clIstArbeit(f.bereich) ? 'beruflich' : (f.bereich ? 'privat' : clNeuKontext());
-  var s = kpSeiteAnlegen('vorhaben', titel, kontext, f.typ === 'ziel' ? 'ziel' : '');
-  if (!s) { melde('Das Vorhaben ließ sich nicht anlegen.', 'warn'); return; }
-  s.__satz.onenote = f.link;
-  katPrivatSchreiben(s.__satz, { bereich: f.bereich || '' });
-  s.__satz.angelegt = isoDatum();
-  spaeterSichern();
-  cl.vh.neu = null;
-  cl.vh.textAuf = false;
-  aufklappZu();
-  pmMemoOeffnen(s.id);
-}
 
 /* ============================================================
    Outlook-Termine (seit 0.153.0)
