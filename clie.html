@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.162.0</title>
+<title>CLIE 0.163.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -765,6 +765,19 @@ ul.sos-p{margin:6px 0 0;padding-left:22px;line-height:1.45}ul.sos-p li{margin-bo
 .sa-tab td{border-bottom:2px dotted var(--px-zart);padding:5px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Seit 0.47.1 sortieren die Spaltenköpfe */
 .sa-tab th.sort{cursor:pointer}
+/* 0.163.0 Bildfeld */
+.sa-tab .sa-bildsp{padding:2px 2px;text-align:center;vertical-align:middle}
+.sa-mini{display:block;width:1.9em;height:2.4em;object-fit:cover;border-radius:2px;box-shadow:0 1px 2px rgba(0,0,0,.35);margin:0 auto}
+.sa-mini.leer{background:repeating-linear-gradient(45deg,#e4e0d8 0 4px,#efebe4 4px 8px);box-shadow:none;border:1px dashed #bbb;box-sizing:border-box}
+.sa-bildfeld{margin:2px 0 6px}
+.sa-bildzeile{display:flex;gap:10px;align-items:flex-end}
+.sa-bildgross{border:0;padding:0;background:none;cursor:zoom-in}
+.sa-bildgross img{display:block;max-width:140px;max-height:190px;border-radius:3px;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.sa-bildknoepfe{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.sa-bildzeile .sa-bildknoepfe{flex-direction:column;align-items:flex-start}
+.sa-bildleer{display:block;width:100%;border:2px dashed var(--px-zart,#999);border-radius:6px;background:none;padding:14px;font:inherit;color:inherit;cursor:pointer}
+.sa-bildvoll{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;font-size:16px}
+.sa-bildvoll img{max-width:94vw;max-height:84vh;object-fit:contain}
 .sa-pfeil{font-weight:400}
 .sa-tab.sa-vier{font-size:17.5px}
 /* Kopf der Sammlung steht fest, nur die Einträge scrollen (seit 0.14) */
@@ -1380,7 +1393,7 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.162.0';
+var APP_VERSION = '0.163.0';
 
 /* ---------- Seit 0.161.0: CLIE als PDA auf dem Schreibtisch von Mappen ----------
    Mappen lädt diese Datei mit ?eingebettet=1 in einen Rahmen. Dann — und nur dann — gilt:
@@ -12277,7 +12290,7 @@ cl.sa = { id: '', ansicht: 'tabelle', fenster: null, wahl: {}, suche: '' };
 
 var SA_FILTER_KEY = 'clie-sa-filter';
 var SA_TYPEN = [['text', 'Text'], ['betrag', 'Betrag'], ['zahl', 'Zahl'], ['formel', 'Formel'], ['auswahl', 'Auswahl'],
-                ['datum', 'Datum'], ['bewertung', 'Bewertung'], ['janein', 'Ja/Nein'], ['link', 'Link']];
+                ['datum', 'Datum'], ['bewertung', 'Bewertung'], ['janein', 'Ja/Nein'], ['link', 'Link'], ['bild', 'Bild']];
 var SA_SUMMEN = [['', 'nichts'], ['summe', 'Summe'], ['schnitt', 'Ø'], ['min', 'Min'], ['max', 'Max'], ['anzahl', 'Anzahl']];
 var SA_BEDINGUNGEN = [['gleich', 'ist'], ['ungleich', 'ist nicht'], ['enthaelt', 'enthält'], ['leer', 'ist leer'],
                       ['nichtleer', 'ist nicht leer'], ['ja', 'ist ja'], ['nein', 'ist nein'],
@@ -12546,6 +12559,7 @@ function saWertText(f, w) {
   if (f.typ === 'datum') { return saDatumText(w); }
   if (f.typ === 'bewertung') { return w ? saSterne(Number(w)) : ''; }
   if (f.typ === 'janein') { return w ? 'ja' : 'nein'; }
+  if (f.typ === 'bild') { return ''; }   /* 0.163.0: Bilder sind kein Text */
   return String(w);
 }
 
@@ -12895,6 +12909,7 @@ function saVergleich(f, w, wert) {
 function saSuchTreffer(s, d, q) {
   if (!q) { return true; }
   return (s.felder || []).some(function (f) {
+    if (saIstBild(f)) { return false; }
     var roh = saRoh(s, d, f);
     if (roh === null || roh === undefined || roh === '') { return false; }
     return (String(roh) + ' ' + saWertText(f, roh)).toLowerCase().indexOf(q) >= 0;
@@ -13303,6 +13318,9 @@ var SA_SPALTEN_MAX = 4;
 function saSpalten(s) {
   var sp = (s.felder || []).filter(function (f) { return f.spalte; }).slice(0, SA_SPALTEN_MAX);
   if (!sp.length && s.felder && s.felder.length) { sp = [s.felder[0]]; }
+  /* Seit 0.163.0 steht ein Bild als Spalte ganz vorn — klein, als Hilfe beim Wiedererkennen */
+  sp = sp.filter(saIstBild).concat(sp.filter(function (f) { return !saIstBild(f); }));
+  if (sp.length === 1 && saIstBild(sp[0]) && s.felder.length > 1) { sp = sp.concat((s.felder || []).filter(function (f) { return !saIstBild(f); }).slice(0, 1)); }
   if (s.art === 'abos' && saFeld(s, (s.rollen || {}).betrag)) {
     sp = sp.slice(0, SA_SPALTEN_MAX - 1).concat([{ id: '_mon', name: '/Mon', typ: 'betrag', summe: '', virtuell: true }]);
   }
@@ -13341,11 +13359,11 @@ function saZeichenProZeile(spalten) {
 
 function saSpaltenBreiten(s, sp, l) {
   /* Zeichen-Spalten sind genau ein Zeichen breit (seit 0.97.6); der Rest teilt sich den Platz */
-  if (sp.some(function (f) { return f.zeichen; })) {
-    var ohne = sp.filter(function (f) { return !f.zeichen; });
+  if (sp.some(function (f) { return f.zeichen || saIstBild(f); })) {
+    var ohne = sp.filter(function (f) { return !f.zeichen && !saIstBild(f); });
     var pr = saSpaltenBreiten(s, ohne, l);
     var k = 0;
-    return sp.map(function (f) { return f.zeichen ? 'ZEICHEN' : pr[k++]; });
+    return sp.map(function (f) { return f.zeichen ? 'ZEICHEN' : (saIstBild(f) ? 'BILD' : pr[k++]); });
   }
   var platz = saZeichenProZeile(sp.length);
   var bedarf = sp.map(function (f) {
@@ -13384,6 +13402,7 @@ function saSpaltenBreiten(s, sp, l) {
 
 function saColgroup(breiten) {
   return '<colgroup>' + breiten.map(function (b) {
+    if (b === 'BILD') { return '<col style="width:2.4em">'; }
     return b === 'ZEICHEN' ? '<col style="width:1.3em">' : '<col style="width:' + b + '%">';
   }).join('') + '</colgroup>';
 }
@@ -13396,9 +13415,13 @@ function saSportAlsSpalte(s) {
 function saRechts(f) { return f.typ === 'betrag' || f.typ === 'zahl' || f.typ === 'bewertung' || f.typ === 'formel'; }
 
 function saSummenZeile(s, sp, l, klasse, titel) {
+  /* Der Titel steht in der ersten Textspalte — nicht im schmalen Bild (seit 0.163.0) */
+  var erste = 0;
+  while (erste < sp.length - 1 && saIstBild(sp[erste])) { erste++; }
   var werte = sp.map(function (f, i) {
     if (f.zeichen) { return '<td class="zeichen"></td>'; }
-    if (i === 0) { return '<td>' + esc(titel) + '</td>'; }
+    if (saIstBild(f)) { return '<td class="sa-bildsp"></td>'; }
+    if (i === erste) { return '<td>' + esc(titel) + '</td>'; }
     var art = f.summe || '';
     if (f.id === '_mon') { art = ''; }
     var n = art ? saAuswerten(art, l.map(function (d) { return saRoh(s, d, f); })) : null;
@@ -13422,6 +13445,7 @@ function saTabelleHtml(s) {
     + '<table class="' + klasse + ' sa-kopf">' + cols + '<tr>' + (cl.sa.waehlen ? '<th class="sa-kas"></th>' : '') + sp.map(function (f) {
         /* Zeichen-Spalte: keine Überschrift, nicht sortierbar (seit 0.97.6) */
         if (f.zeichen) { return '<th class="zeichen"></th>'; }
+        if (saIstBild(f)) { return '<th class="sa-bildsp"></th>'; }
         /* Seit 0.47.1 sortiert ein Tipp auf die Überschrift, ein zweiter dreht um */
         var so = s.sort || {};
         var aktiv = saFeld(s, so.feld) ? so.feld : ((s.felder || [])[0] || {}).id;
@@ -13436,6 +13460,10 @@ function saTabelleHtml(s) {
     var klick = cl.sa.waehlen ? 'saWahlTippen' : 'saEintrag';
     return '<tr class="sa-z' + (gew ? ' an' : '') + '" onclick="' + klick + '(\'' + esc(d.id) + '\')">' + vorne + sp.map(function (f) {
       if (f.zeichen) { return '<td class="zeichen">' + esc(saZelle(s, f, d)) + '</td>'; }
+      if (saIstBild(f)) {
+        var bw = (d.werte || {})[f.id];
+        return '<td class="sa-bildsp">' + (saBildWertOk(bw) ? '<img class="sa-mini" src="' + esc(bw.mini) + '" alt="">' : '<span class="sa-mini leer"></span>') + '</td>';
+      }
       if (f.typ === 'link' && saLinkGueltig((d.werte || {})[f.id])) {
         return '<td class=""><button type="button" class="sa-link" onclick="event.stopPropagation();saLinkOeffnen(\'' + esc(d.id) + '\',\'' + esc(f.id) + '\')">'
           + esc(saZelle(s, f, d)) + '</button></td>';
@@ -13833,6 +13861,7 @@ function saWahlLoeschen() {
   ids.forEach(function (id) {
     var d = saSatzFinden(id);
     if (!d) { return; }
+    saBilderVonEintragWeg(saFinden(d.sammlung), d);   /* 0.163.0 */
     DB.datensaetze = (DB.datensaetze || []).filter(function (x) { return x !== d; });
     grabsteinSetzen('datensaetze', d.id);
     n++;
@@ -15000,6 +15029,291 @@ function saKnoepfe(innen) {
   return '<div class="knoepfe">' + innen + '</div></div></div>';
 }
 
+/* ---- Bildfeld (seit 0.163.0) ----
+   Ein Feld „Bild“ je Sammlung — als Hilfe beim Wiedererkennen (Buchcover, Geschenkideen).
+   Im Eintrag steht { datei, mini, b, h } (warte: solange noch nicht hochgeladen):
+   · mini: ein kleines JPEG (höchstens 160 px) direkt im Eintrag — die Liste zeigt es auch ohne Netz;
+   · datei: das große Bild (höchstens 1600 px) als JPEG auf Drive im Ordner „CLIE Bilder“.
+   Das große Bild gehört NICHT in die workbench.json (jedes Gerät gleicht sie ganz ab).
+   Bis zum Hochladen liegt es auf diesem Gerät (IndexedDB) in einer Warteschlange; gelöschte
+   Bilder werden auf Drive mitgelöscht, notfalls beim nächsten Abgleich. */
+var SA_BILD_GROSS = 1600;
+var SA_BILD_MINI = 160;
+var SA_BILD_ORDNER_NAME = 'CLIE Bilder';
+var SA_BILD_ORDNER_KEY = 'clie-bild-ordner';
+var SA_BILD_WARTEN_KEY = 'clie-bild-warten';
+var SA_BILD_WEG_KEY = 'clie-bild-weg';
+var SA_BILD_SPEICHER = {};   /* falls es keine IndexedDB gibt: nur für jetzt */
+var SA_BILD_URL = {};        /* große Bilder, schon geladen: Drive-Kennung → Adresse */
+var saBildLaeuft = false;
+
+function saIstBild(f) { return !!f && f.typ === 'bild'; }
+function saBildFeldVon(s) { return ((s && s.felder) || []).filter(saIstBild)[0] || null; }
+function saBildWertOk(v) { return !!v && typeof v === 'object' && /^data:image\//.test(String(v.mini || '')); }
+
+function saLsLesen(k) { try { var x = JSON.parse(window.localStorage.getItem(k) || '[]'); return Array.isArray(x) ? x : []; } catch (e) { return []; } }
+function saLsSchreiben(k, l) { try { window.localStorage.setItem(k, JSON.stringify(l)); } catch (e) { /* nur für jetzt */ } }
+
+/* Großes Bild bis zum Hochladen ablegen / lesen / wegwerfen */
+function saBildAblegen(k, daten) {
+  if (!idbDa()) { SA_BILD_SPEICHER[k] = daten; return Promise.resolve(true); }
+  return idbSchreiben(k, daten).catch(function () { SA_BILD_SPEICHER[k] = daten; return true; });
+}
+function saBildHolen(k) {
+  if (SA_BILD_SPEICHER[k]) { return Promise.resolve(SA_BILD_SPEICHER[k]); }
+  if (!idbDa()) { return Promise.resolve(null); }
+  return idbLesen(k).catch(function () { return null; });
+}
+function saBildWegwerfen(k) {
+  delete SA_BILD_SPEICHER[k];
+  if (idbDa()) { idbLoeschen(k).catch(function () { /* egal */ }); }
+}
+
+/* Ein Bild aus einem Eintrag nehmen: Drive-Datei (später) löschen, Wartendes vergessen */
+function saBildWeg(v) {
+  if (!v || typeof v !== 'object') { return; }
+  if (v.warte) {
+    saLsSchreiben(SA_BILD_WARTEN_KEY, saLsLesen(SA_BILD_WARTEN_KEY).filter(function (e) { return e.k !== v.warte; }));
+    saBildWegwerfen(v.warte);
+  }
+  if (v.datei) {
+    var weg = saLsLesen(SA_BILD_WEG_KEY);
+    if (weg.indexOf(v.datei) < 0) { weg.push(v.datei); }
+    saLsSchreiben(SA_BILD_WEG_KEY, weg);
+  }
+}
+/* Alle Bilder eines Eintrags (beim Löschen des Eintrags oder der Sammlung) */
+function saBilderVonEintragWeg(s, d) {
+  (s ? s.felder || [] : []).forEach(function (f) { if (saIstBild(f)) { saBildWeg((d.werte || {})[f.id]); } });
+}
+
+/* Foto verkleinern: groß (1600 px) und mini (160 px), beides JPEG */
+function saBildRechnen(bild, max, q) {
+  var b = bild.naturalWidth || bild.width, h = bild.naturalHeight || bild.height;
+  var f = Math.min(1, max / Math.max(b, h));
+  var c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(b * f));
+  c.height = Math.max(1, Math.round(h * f));
+  var ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.drawImage(bild, 0, 0, c.width, c.height);
+  return { url: c.toDataURL('image/jpeg', q), b: c.width, h: c.height };
+}
+function saBildVerkleinern(datei) {
+  return new Promise(function (fertig, fehler) {
+    var adr = URL.createObjectURL(datei);
+    var bild = document.createElement('img');
+    bild.onload = function () {
+      try {
+        var g = saBildRechnen(bild, SA_BILD_GROSS, 0.82);
+        var m = saBildRechnen(bild, SA_BILD_MINI, 0.7);
+        URL.revokeObjectURL(adr);
+        fertig({ gross: g.url, mini: m.url, b: g.b, h: g.h });
+      } catch (e) { URL.revokeObjectURL(adr); fehler(e); }
+    };
+    bild.onerror = function () { URL.revokeObjectURL(adr); fehler(new Error('Das Bild ließ sich nicht lesen.')); };
+    bild.src = adr;
+  });
+}
+
+/* Was das Eintragsfenster gerade zeigt: neu gewählt, entfernt oder das gespeicherte */
+function saBildAktuell(f, fe) {
+  var w = f && f.bild;
+  if (w && w.feld === fe.id) { return w.leer ? null : w; }
+  var d = (f && f.id) ? saSatzFinden(f.id) : null;
+  var v = d ? (d.werte || {})[fe.id] : null;
+  return saBildWertOk(v) ? v : null;
+}
+function saBildFeldInnen(fe) {
+  var f = cl.sa.fenster;
+  var v = saBildAktuell(f, fe);
+  var knoepfe = '<div class="sa-bildknoepfe">'
+    + '<button type="button" class="knopf" onclick="saBildAuswahl(\'kamera\')">📷 Kamera</button>'
+    + '<button type="button" class="knopf" onclick="saBildAuswahl(\'galerie\')">🖼 Galerie</button>'
+    + (v ? '<button type="button" class="knopf" onclick="saBildEntfernen()">Entfernen</button>' : '') + '</div>';
+  if (!v) {
+    return '<button type="button" class="sa-bildleer" onclick="saBildAuswahl(\'galerie\')">＋ Bild hinzufügen</button>' + knoepfe;
+  }
+  return '<div class="sa-bildzeile"><button type="button" class="sa-bildgross" onclick="saBildZeigen()" aria-label="Bild groß ansehen">'
+    + '<img src="' + esc(v.mini) + '" alt=""></button>' + knoepfe + '</div>'
+    + (v.warte || v.gross ? '<p class="leise">Wird beim nächsten Abgleich auf Drive gesichert.</p>' : '');
+}
+function saBildEingabeHtml(fe) {
+  return '<label>' + esc(fe.name) + ':</label><div id="saBildFeld" class="sa-bildfeld">' + saBildFeldInnen(fe) + '</div>'
+    + '<input id="saBildKamera" class="lk-datei" type="file" accept="image/*" capture="environment" onchange="saBildGewaehlt(this)">'
+    + '<input id="saBildGalerie" class="lk-datei" type="file" accept="image/*" onchange="saBildGewaehlt(this)">';
+}
+function saBildNeuZeichnen() {
+  var s = cl.sa.id ? saFinden(cl.sa.id) : null;
+  var fe = saBildFeldVon(s);
+  var el = document.getElementById('saBildFeld');
+  if (el && fe) { el.innerHTML = saBildFeldInnen(fe); }
+}
+function saBildAuswahl(wie) {
+  var el = document.getElementById(wie === 'kamera' ? 'saBildKamera' : 'saBildGalerie');
+  if (el && el.click) { el.click(); }
+}
+function saBildGewaehlt(input) {
+  var datei = input && input.files && input.files[0];
+  if (!datei) { return; }
+  var s = cl.sa.id ? saFinden(cl.sa.id) : null;
+  var fe = saBildFeldVon(s);
+  if (!fe || !cl.sa.fenster) { return; }
+  input.value = '';
+  saBildVerkleinern(datei).then(function (r) {
+    if (!cl.sa.fenster) { return; }
+    cl.sa.fenster.bild = { feld: fe.id, gross: r.gross, mini: r.mini, b: r.b, h: r.h };
+    saBildNeuZeichnen();
+  }).catch(function (e) { melde((e && e.message) || 'Das Bild ließ sich nicht lesen.', 'warn'); });
+}
+function saBildEntfernen() {
+  var s = cl.sa.id ? saFinden(cl.sa.id) : null;
+  var fe = saBildFeldVon(s);
+  if (!fe || !cl.sa.fenster) { return; }
+  cl.sa.fenster.bild = { feld: fe.id, leer: true };
+  saBildNeuZeichnen();
+}
+
+/* Beim Speichern des Eintrags: Bild übernehmen. Gibt den neuen Wert zurück (null = keins). */
+function saBildSpeichern(s, d) {
+  var fe = saBildFeldVon(s);
+  var f = cl.sa.fenster;
+  if (!fe) { return; }
+  var alt = (d.werte || {})[fe.id];
+  var w = f && f.bild && f.bild.feld === fe.id ? f.bild : null;
+  if (!w) {
+    if (saBildWertOk(alt)) { d.werte[fe.id] = alt; }
+    return;
+  }
+  if (saBildWertOk(alt)) { saBildWeg(alt); }
+  if (w.leer) { delete d.werte[fe.id]; return; }
+  var k = 'bild:' + d.id + ':' + fe.id + ':' + jetzt();
+  d.werte[fe.id] = { datei: '', mini: w.mini, b: w.b, h: w.h, warte: k };
+  saBildAblegen(k, w.gross);
+  var l = saLsLesen(SA_BILD_WARTEN_KEY).filter(function (e) { return !(e.d === d.id && e.f === fe.id); });
+  l.push({ d: d.id, f: fe.id, k: k });
+  saLsSchreiben(SA_BILD_WARTEN_KEY, l);
+  window.setTimeout(saBilderNachladen, 0);
+}
+
+/* ---- Drive: Ordner, Hochladen, Löschen ---- */
+function saBildOrdner() {
+  var gemerkt = '';
+  try { gemerkt = window.localStorage.getItem(SA_BILD_ORDNER_KEY) || ''; } catch (e) { gemerkt = ''; }
+  if (gemerkt) { return Promise.resolve(gemerkt); }
+  var q = "name='" + SA_BILD_ORDNER_NAME + "' and mimeType='application/vnd.google-apps.folder' and trashed=false";
+  return window.fetch('https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent(q) + '&fields=' + encodeURIComponent('files(id)') + '&pageSize=5',
+    { headers: driveKopf() })
+    .then(antwortPruefen).then(function (a) { return a.json(); })
+    .then(function (r) {
+      var da = r && r.files && r.files[0];
+      if (da) { return da.id; }
+      return window.fetch('https://www.googleapis.com/drive/v3/files?fields=id', {
+        method: 'POST', headers: driveKopf({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ name: SA_BILD_ORDNER_NAME, mimeType: 'application/vnd.google-apps.folder' })
+      }).then(antwortPruefen).then(function (a) { return a.json(); }).then(function (x) { return x.id; });
+    })
+    .then(function (id) { try { window.localStorage.setItem(SA_BILD_ORDNER_KEY, id); } catch (e) { /* egal */ } return id; });
+}
+function saBildBlob(daten) {
+  var teile = String(daten).split(',');
+  var bin = window.atob(teile[1] || '');
+  var a = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) { a[i] = bin.charCodeAt(i); }
+  return new Blob([a], { type: 'image/jpeg' });
+}
+function saBildHochladen(daten, name) {
+  return saBildOrdner().then(function (ordner) {
+    var grenze = 'clie' + neueKennung();
+    var meta = JSON.stringify({ name: name, mimeType: 'image/jpeg', parents: [ordner] });
+    var body = new Blob(['--' + grenze + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + meta + '\r\n--' + grenze + '\r\nContent-Type: image/jpeg\r\n\r\n',
+      saBildBlob(daten), '\r\n--' + grenze + '--'], { type: 'multipart/related; boundary=' + grenze });
+    return window.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', {
+      method: 'POST', headers: driveKopf({ 'Content-Type': 'multipart/related; boundary=' + grenze }), body: body
+    });
+  }).then(antwortPruefen).then(function (a) { return a.json(); }).then(function (x) { return x.id; });
+}
+function saBildDriveLoeschen(id) {
+  return window.fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id), { method: 'DELETE', headers: driveKopf() })
+    .then(function (a) { return a.ok || a.status === 404; });
+}
+/* Warteschlangen abarbeiten — nach dem Speichern und nach jedem Abgleich */
+function saBilderNachladen() {
+  if (saBildLaeuft || !tokenGueltig()) { return Promise.resolve(0); }
+  saBildLaeuft = true;
+  var n = 0;
+  var weg = saLsLesen(SA_BILD_WEG_KEY);
+  var kette = Promise.resolve();
+  weg.forEach(function (id) {
+    kette = kette.then(function () { return saBildDriveLoeschen(id); }).then(function (ok) {
+      if (ok) { saLsSchreiben(SA_BILD_WEG_KEY, saLsLesen(SA_BILD_WEG_KEY).filter(function (x) { return x !== id; })); }
+    }).catch(function () { /* beim nächsten Mal */ });
+  });
+  saLsLesen(SA_BILD_WARTEN_KEY).forEach(function (e) {
+    kette = kette.then(function () { return saBildHolen(e.k); }).then(function (daten) {
+      var d = saSatzFinden(e.d);
+      var v = d ? (d.werte || {})[e.f] : null;
+      if (!daten || !v || v.warte !== e.k) {
+        saLsSchreiben(SA_BILD_WARTEN_KEY, saLsLesen(SA_BILD_WARTEN_KEY).filter(function (x) { return x.k !== e.k; }));
+        saBildWegwerfen(e.k);
+        return null;
+      }
+      var s = saFinden(d.sammlung);
+      var name = ((s && s.name) || 'Bild') + ' · ' + isoDatum() + '.jpg';
+      return saBildHochladen(daten, name).then(function (id) {
+        var d2 = saSatzFinden(e.d);
+        var v2 = d2 ? (d2.werte || {})[e.f] : null;
+        if (v2 && v2.warte === e.k) {
+          v2.datei = id;
+          delete v2.warte;
+          d2.geaendert = jetzt();
+          n++;
+        } else {
+          saBildDriveLoeschen(id).catch(function () { /* egal */ });
+        }
+        saLsSchreiben(SA_BILD_WARTEN_KEY, saLsLesen(SA_BILD_WARTEN_KEY).filter(function (x) { return x.k !== e.k; }));
+        saBildWegwerfen(e.k);
+      });
+    }).catch(function () { /* bleibt in der Warteschlange */ });
+  });
+  return kette.then(function () {
+    saBildLaeuft = false;
+    if (n) { spaeterSichern(); }
+    return n;
+  });
+}
+
+/* Groß ansehen: erst das kleine, dann das große (vom Gerät, wenn es noch wartet, sonst von Drive) */
+function saBildZeigen() {
+  var s = cl.sa.id ? saFinden(cl.sa.id) : null;
+  var fe = saBildFeldVon(s);
+  var v = fe ? saBildAktuell(cl.sa.fenster, fe) : null;
+  if (!v) { return; }
+  var alt = document.getElementById('saBildVoll');
+  if (alt && alt.parentNode) { alt.parentNode.removeChild(alt); }
+  var el = document.createElement('div');
+  el.id = 'saBildVoll';
+  el.className = 'sa-bildvoll';
+  el.setAttribute('onclick', 'saBildVollZu()');
+  el.innerHTML = '<img id="saBildVollImg" src="' + esc(v.gross || v.mini) + '" alt=""><span>Tippen schließt</span>';
+  document.body.appendChild(el);
+  var setzen = function (adr) { var i = document.getElementById('saBildVollImg'); if (i && adr) { i.src = adr; } };
+  if (v.gross) { return; }
+  if (v.warte) { saBildHolen(v.warte).then(setzen); return; }
+  if (v.datei && SA_BILD_URL[v.datei]) { setzen(SA_BILD_URL[v.datei]); return; }
+  if (v.datei && tokenGueltig()) {
+    window.fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(v.datei) + '?alt=media', { headers: driveKopf() })
+      .then(antwortPruefen).then(function (a) { return a.blob(); })
+      .then(function (b) { SA_BILD_URL[v.datei] = URL.createObjectURL(b); setzen(SA_BILD_URL[v.datei]); })
+      .catch(function () { /* bleibt das kleine */ });
+  }
+}
+function saBildVollZu() {
+  var el = document.getElementById('saBildVoll');
+  if (el && el.parentNode) { el.parentNode.removeChild(el); }
+}
+
 function saEingabeHtml(f, w) {
   var id = 'saF_' + f.id;
   var wert = (w === null || w === undefined) ? '' : w;
@@ -15099,7 +15413,10 @@ function saFensterHtml() {
     var e = kopf(d ? s.name : 'Neu · ' + s.name);
     /* Beim Eintragen steht der erste Absatz der Info oben (seit 0.46) */
     if (!d && saInfoText(s)) { e += '<div class="sa-infohinweis">ⓘ ' + esc(saInfoText(s).split(/\n\s*\n/)[0]).replace(/\n/g, '<br>') + '</div>'; }
+    /* Seit 0.163.0: das Bild steht oben, egal wo es in der Feldliste steht */
+    if (saBildFeldVon(s)) { e += saBildEingabeHtml(saBildFeldVon(s)); }
     (s.felder || []).forEach(function (fe) {
+      if (saIstBild(fe)) { return; }
       if (fe.typ === 'formel') {
         /* Formeln tippt man nicht ein — sie werden gerechnet */
         if (d) { e += reihe('→ ' + fe.name, saWertText(fe, saRoh(s, d, fe)) || '—'); }
@@ -15131,7 +15448,11 @@ function saFensterHtml() {
     var spalten = (s.felder || []).filter(function (y) { return y.spalte && y !== fe2; }).length;
     var g = kopf(fe2 ? 'Feld „' + fe2.name + '“' : 'Neues Feld')
       + '<label for="saFeldName">Name:</label><input id="saFeldName" class="eingabe" type="text" autocomplete="off" value="' + esc(x.name) + '">'
-      + '<label for="saFeldTyp">Typ:</label><select id="saFeldTyp" class="eingabe">' + SA_TYPEN.map(function (t) {
+      + '<label for="saFeldTyp">Typ:</label><select id="saFeldTyp" class="eingabe">' + SA_TYPEN.filter(function (t) {
+          /* Seit 0.163.0: höchstens ein Bildfeld; ein Bildfeld bleibt eins */
+          if (fe2 && saIstBild(fe2)) { return t[0] === 'bild'; }
+          return t[0] !== 'bild' || !saBildFeldVon(s);
+        }).map(function (t) {
           return '<option value="' + t[0] + '"' + (t[0] === x.typ ? ' selected' : '') + '>' + t[1] + '</option>';
         }).join('') + '</select>'
       + '<label for="saFeldWerte">Werte (nur bei Auswahl, je Zeile einer):</label>'
@@ -15344,7 +15665,7 @@ function saAnlegen() {
 function saWerteLesen(s) {
   var w = {};
   (s.felder || []).forEach(function (f) {
-    if (f.typ === 'formel') { return; }
+    if (f.typ === 'formel' || saIstBild(f)) { return; }   /* das Bild nimmt saBildSpeichern */
     var t = saFeldWert('saF_' + f.id);
     if (f.typ === 'betrag' || f.typ === 'zahl') {
       var n = saZahlLesen(t);
@@ -15365,18 +15686,24 @@ function saEintragSpeichern() {
   var s = cl.sa.id ? saFinden(cl.sa.id) : null;
   if (!f || !s) { aufklappZu(); return; }
   var werte = saWerteLesen(s);
-  if (!Object.keys(werte).length) { melde('Der Eintrag ist leer.', 'warn'); return; }
+  var mitBild = !!(f.bild && !f.bild.leer) || (f.id && saBildFeldVon(s) && saBildWertOk(((saSatzFinden(f.id) || {}).werte || {})[saBildFeldVon(s).id]) && !(f.bild && f.bild.leer));
+  if (!Object.keys(werte).length && !mitBild) { melde('Der Eintrag ist leer.', 'warn'); return; }
   var falsch = (s.felder || []).filter(function (fe) { return fe.typ === 'link' && werte[fe.id] && !saLinkGueltig(werte[fe.id]); })[0];
   if (falsch) { melde('„' + falsch.name + '“ ist keine gültige Adresse.\nSie muss mit http://, https:// oder onenote: beginnen.', 'warn'); return; }
   var d = f.id ? saSatzFinden(f.id) : null;
   if (d) {
     /* Werte unbekannter (gelöschter) Felder bleiben erhalten */
+    var bildAlt = saBildFeldVon(s) ? d.werte[saBildFeldVon(s).id] : null;
     (s.felder || []).forEach(function (fe) { delete d.werte[fe.id]; });
     Object.keys(werte).forEach(function (k) { d.werte[k] = werte[k]; });
+    if (saBildFeldVon(s) && bildAlt !== null && bildAlt !== undefined) { d.werte[saBildFeldVon(s).id] = bildAlt; }
+    saBildSpeichern(s, d);
     d.geaendert = jetzt();
   } else {
     if (!Array.isArray(DB.datensaetze)) { DB.datensaetze = []; }
-    DB.datensaetze.push({ id: neueKennung(), sammlung: s.id, werte: werte, angelegt: jetzt(), geaendert: jetzt() });
+    var neuD = { id: neueKennung(), sammlung: s.id, werte: werte, angelegt: jetzt(), geaendert: jetzt() };
+    saBildSpeichern(s, neuD);
+    DB.datensaetze.push(neuD);
   }
   spaeterSichern();
   aufklappZu();
@@ -15448,10 +15775,12 @@ function saEintragLoeschen() {
   var f = cl.sa.fenster;
   var d = (f && f.id) ? saSatzFinden(f.id) : null;
   if (!d) { aufklappZu(); return; }
+  saBilderVonEintragWeg(saFinden(d.sammlung), d);   /* 0.163.0: das Bild auf Drive mit */
   DB.datensaetze = (DB.datensaetze || []).filter(function (x) { return x !== d; });
   grabsteinSetzen('datensaetze', d.id);
   spaeterSichern();
   aufklappZu();
+  saBilderNachladen();
 }
 
 function saFeldSpeichern() {
@@ -15464,6 +15793,10 @@ function saFeldSpeichern() {
   var fe = f.id ? saFeld(s, f.id) : null;
   var typ = saFeldWert('saFeldTyp');
   typ = SA_TYPEN.some(function (t) { return t[0] === typ; }) ? typ : 'text';
+  /* Seit 0.163.0: höchstens ein Bildfeld je Sammlung; ein Bildfeld lässt sich nicht umwandeln */
+  var bf = saBildFeldVon(s);
+  if (typ === 'bild' && bf && bf !== fe) { melde('Diese Sammlung hat schon ein Bildfeld („' + bf.name + '“).', 'warn'); return; }
+  if (fe && saIstBild(fe) && typ !== 'bild') { melde('Ein Bildfeld lässt sich nicht in eine andere Art umwandeln.', 'warn'); return; }
   var formel = String(saFeldWert('saFeldFormel') || '').trim();
   if (typ === 'formel') {
     var fehler = saFormelPruefen(s, formel, fe);
@@ -15548,6 +15881,7 @@ function saStandardWerte(s) {
     if (!letzter || (d.angelegt || d.geaendert || 0) > (letzter.angelegt || letzter.geaendert || 0)) { letzter = d; }
   });
   (s.felder || []).forEach(function (f) {
+    if (saIstBild(f)) { return; }   /* 0.163.0: ein Bild wird nie übernommen */
     if (f.standard === 'heute' && f.typ === 'datum') { w[f.id] = isoDatum(); }
     else if (f.standard === 'fest' && String(f.standardWert || '') !== '') {
       var t = String(f.standardWert);
@@ -15566,6 +15900,14 @@ function saFeldLoeschen() {
   var f = cl.sa.fenster;
   var s = cl.sa.id ? saFinden(cl.sa.id) : null;
   if (!f || !s) { aufklappZu(); return; }
+  /* 0.163.0: ein Bildfeld nimmt seine Bilder mit (auf Drive gelöscht, aus den Einträgen genommen) */
+  var weg = saFeld(s, f.id);
+  if (saIstBild(weg)) {
+    saSaetze(s).forEach(function (d) {
+      if ((d.werte || {})[weg.id] !== undefined) { saBildWeg(d.werte[weg.id]); delete d.werte[weg.id]; d.geaendert = jetzt(); }
+    });
+    saBilderNachladen();
+  }
   s.felder = (s.felder || []).filter(function (x) { return x.id !== f.id; });
   s.filter = (s.filter || []).filter(function (x) { return x.feld !== f.id; });
   if (s.gruppe === f.id) { s.gruppe = ''; s.gruppenAn = false; }
@@ -15680,6 +16022,8 @@ function saKopieSaetze(s, mit) {
   if (mit === 'nichts') { return []; }
   return saSaetze(s).map(function (d) {
     var w = saKopie(d.werte || {});
+    /* 0.163.0: Bilder nie mitkopieren — sonst teilten sich zwei Einträge eine Datei auf Drive */
+    (s.felder || []).forEach(function (f) { if (saIstBild(f)) { delete w[f.id]; } });
     if (mit === 'geruest') {
       (s.felder || []).forEach(function (f) {
         if (['betrag', 'zahl', 'datum', 'bewertung', 'janein'].indexOf(f.typ) >= 0) { delete w[f.id]; }
@@ -15750,7 +16094,7 @@ function saKennzahlWahl(art, feld, wert) {
 function saSammlungLoeschen() {
   var s = cl.sa.id ? saFinden(cl.sa.id) : null;
   if (!s) { aufklappZu(); return; }
-  saSaetze(s).forEach(function (d) { grabsteinSetzen('datensaetze', d.id); });
+  saSaetze(s).forEach(function (d) { saBilderVonEintragWeg(s, d); grabsteinSetzen('datensaetze', d.id); });   /* 0.163.0: Bilder mit */
   DB.datensaetze = (DB.datensaetze || []).filter(function (d) { return d.sammlung !== s.id; });
   DB.sammlungen = (DB.sammlungen || []).filter(function (x) { return x !== s; });
   grabsteinSetzen('sammlungen', s.id);
@@ -25779,6 +26123,7 @@ function abgleichStill() {
     abgleichLaeuft = false;
     zeichne();
     clMappenMelden({ typ: 'abgeglichen' });   /* 0.161.0: Mappen holt den neuen Stand */
+    saBilderNachladen();   /* 0.163.0: wartende Bilder hochladen, entfernte auf Drive löschen */
   }).catch(function (f) {
     abgleichFehler = f ? f.message : 'unbekannter Fehler';
     clDriveKennungVerwerfen(f);

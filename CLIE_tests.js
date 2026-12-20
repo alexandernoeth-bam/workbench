@@ -13638,6 +13638,130 @@ function pdaTest() {
 }
 
 /* ============================================================
+   0.163.0 Bildfeld in Collections (Buchcover, Geschenkideen)
+   Fehlerarten: das große Bild landet in der workbench.json; die Liste zeigt „[object Object]“;
+   zwei Bildfelder in einer Sammlung; ein Bild wird mitkopiert (zwei Einträge, eine Datei);
+   beim Speichern geht das Bild verloren; gelöschte oder ersetzte Bilder bleiben auf Drive;
+   die Warteschlange lädt nicht hoch oder hängt das Ergebnis an den falschen Eintrag.
+   ============================================================ */
+async function bildfeldTest() {
+  console.log('\n0.163.0 Bildfeld in Collections');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  if (!S.Blob) { S.Blob = Blob; }
+  if (!S.atob) { S.atob = atob; }
+  S.__ablage['clie-bild-warten'] = '[]'; S.__ablage['clie-bild-weg'] = '[]'; delete S.__ablage['clie-bild-ordner'];
+  const mini = 'data:image/jpeg;base64,QUFB';
+  S.DB.sammlungen = [{ id: 'sb', name: 'Bücher', art: 'frei', vorlage: false, kontext: 'privat', geaendert: 1, rollen: {}, filter: [], sort: {}, werte: [], kopfwerte: [], ordnung: 1,
+    felder: [{ id: 'titel', name: 'Titel', typ: 'text', spalte: true }, { id: 'status', name: 'Status', typ: 'auswahl', werte: ['gelesen', 'Wunsch'], spalte: true },
+             { id: 'cover', name: 'Cover', typ: 'bild', spalte: true, standard: 'zuletzt' }] },
+    { id: 'sg', name: 'Geschenke', art: 'frei', vorlage: false, kontext: 'privat', geaendert: 1, rollen: {}, filter: [], sort: {}, werte: [], kopfwerte: [], ordnung: 2,
+    felder: [{ id: 'idee', name: 'Idee', typ: 'text', spalte: true }] }];
+  S.DB.datensaetze = [
+    { id: 'd1', sammlung: 'sb', werte: { titel: 'Atomic Habits', status: 'gelesen', cover: { datei: 'drv1', mini: mini, b: 100, h: 150 } }, angelegt: 2, geaendert: 2 },
+    { id: 'd2', sammlung: 'sb', werte: { titel: 'Tiefe Arbeit', status: 'Wunsch' }, angelegt: 1, geaendert: 1 }];
+  pruefe(S.SA_TYPEN.some(t => t[0] === 'bild' && t[1] === 'Bild'), 'neue Feldart „Bild“');
+  S.oeffne('sammlungen'); S.saOeffnen('sb');
+  let h = inhalt();
+  pruefe(/<tr><th class="sa-bildsp"><\/th>/.test(h) && /<col style="width:2.4em">/.test(h), 'Liste: das Bild ist die erste, schmale Spalte, ohne Überschrift');
+  pruefe(h.indexOf('<img class="sa-mini" src="' + mini + '"') >= 0 && /<span class="sa-mini leer"><\/span>/.test(h) && !/object Object/.test(h), 'Liste: das kleine Bild aus dem Eintrag, ohne Bild ein Platzhalter — nie „[object Object]“');
+  S.saSucheSetzen('object');
+  pruefe(!/Atomic Habits/.test(inhalt()), 'die Suche sucht nicht im Bild');
+  S.saSucheLeeren();
+  /* Feld anlegen: höchstens ein Bildfeld */
+  S.saFeldNeu();
+  pruefe(!/<option value="bild"/.test(S.document.getElementById('aufklapp').innerHTML), 'mit Bildfeld: „Bild“ fehlt in der Auswahl');
+  S.aufklappZu();
+  S.saFeldOeffnen('cover');
+  pruefe(/<option value="bild" selected>Bild<\/option><\/select>/.test(S.document.getElementById('aufklapp').innerHTML) && !/<option value="text"/.test(S.document.getElementById('aufklapp').innerHTML.split('saFeldTyp')[1].split('</select>')[0]), 'ein Bildfeld bleibt ein Bildfeld');
+  S.aufklappZu();
+  S.saOeffnen('sg'); S.saFeldNeu();
+  pruefe(/<option value="bild">Bild<\/option>/.test(S.document.getElementById('aufklapp').innerHTML), 'ohne Bildfeld: „Bild“ wählbar');
+  S.aufklappZu(); S.saOeffnen('sb');
+  /* Eintrag: Bild oben */
+  S.saEintrag('d1');
+  let f = S.document.getElementById('aufklapp').innerHTML;
+  pruefe(f.indexOf('id="saBildFeld"') >= 0 && f.indexOf('id="saBildFeld"') < f.indexOf('saF_titel') && f.indexOf('src="' + mini + '"') >= 0, 'Eintrag: das Bild steht oben');
+  pruefe(/saBildAuswahl\('kamera'\)">📷 Kamera/.test(f) && /saBildAuswahl\('galerie'\)">🖼 Galerie/.test(f) && /saBildEntfernen\(\)">Entfernen/.test(f)
+    && /id="saBildKamera"[^>]*accept="image\/\*" capture="environment"/.test(f) && /id="saBildGalerie"[^>]*accept="image\/\*"/.test(f), 'Kamera, Galerie, Entfernen');
+  /* Speichern ohne Bildwechsel: das Bild bleibt */
+  S.document.getElementById('saF_titel').value = 'Atomic Habits (dt.)';
+  S.saEintragSpeichern();
+  let d1 = S.DB.datensaetze.filter(d => d.id === 'd1')[0];
+  pruefe(d1.werte.titel === 'Atomic Habits (dt.)' && d1.werte.cover && d1.werte.cover.datei === 'drv1', 'Speichern ohne neues Bild: das Bild bleibt');
+  /* Neues Bild gewählt */
+  S.saEintrag('d1');
+  const gross = 'data:image/jpeg;base64,' + Buffer.from('GROSSES-BILD').toString('base64');
+  S.cl.sa.fenster.bild = { feld: 'cover', gross: gross, mini: 'data:image/jpeg;base64,TkVV', b: 1067, h: 1600 };
+  S.saBildNeuZeichnen();
+  pruefe(/src="data:image\/jpeg;base64,TkVV"/.test(S.document.getElementById('saBildFeld').innerHTML) && /Wird beim nächsten Abgleich auf Drive gesichert/.test(S.document.getElementById('saBildFeld').innerHTML), 'gewähltes Bild sofort im Fenster');
+  S.zugriffToken = null;
+  S.saEintragSpeichern();
+  d1 = S.DB.datensaetze.filter(d => d.id === 'd1')[0];
+  const k = d1.werte.cover.warte;
+  pruefe(d1.werte.cover.mini === 'data:image/jpeg;base64,TkVV' && d1.werte.cover.datei === '' && /^bild:d1:cover:/.test(k) && d1.werte.cover.b === 1067 && !('gross' in d1.werte.cover), 'im Eintrag nur das kleine Bild und der Platz für die Datei — das große nicht');
+  pruefe(JSON.parse(S.__ablage['clie-bild-warten']).some(e => e.d === 'd1' && e.f === 'cover' && e.k === k) && S.SA_BILD_SPEICHER[k] === gross, 'das große wartet auf dem Gerät');
+  pruefe(JSON.parse(S.__ablage['clie-bild-weg']).indexOf('drv1') >= 0, 'das alte Bild kommt auf die Löschliste für Drive');
+  pruefe(S.alsText().indexOf('GROSSES') < 0 && S.alsText().indexOf(Buffer.from('GROSSES-BILD').toString('base64')) < 0, 'das große Bild steht nicht in der workbench.json');
+  /* Hochladen */
+  const rufe = [];
+  S.zugriffToken = 'test'; S.tokenAblauf = Date.now() + 3600000;
+  S.fetch = function (adr, o) {
+    o = o || {};
+    rufe.push({ adr: adr, m: o.method || 'GET', body: o.body });
+    const ant = (x) => Promise.resolve({ ok: true, status: 200, url: adr, json() { return Promise.resolve(x); }, text() { return Promise.resolve(''); } });
+    if (/files\?q=/.test(adr)) { return ant({ files: [] }); }
+    if (o.method === 'POST' && /drive\/v3\/files\?fields=id/.test(adr)) { return ant({ id: 'ordner1' }); }
+    if (o.method === 'POST' && /uploadType=multipart/.test(adr)) { return ant({ id: 'drv2' }); }
+    if (o.method === 'DELETE') { return ant({}); }
+    return Promise.resolve({ ok: false, status: 404, url: adr, json() { return Promise.resolve({}); }, text() { return Promise.resolve(''); } });
+  };
+  const n = await S.saBilderNachladen();
+  d1 = S.DB.datensaetze.filter(d => d.id === 'd1')[0];
+  pruefe(n === 1 && d1.werte.cover.datei === 'drv2' && !d1.werte.cover.warte, 'hochgeladen: die Drive-Datei steht im Eintrag');
+  pruefe(rufe.some(x => x.m === 'DELETE' && /files\/drv1$/.test(x.adr)) && JSON.parse(S.__ablage['clie-bild-weg']).length === 0, 'das alte Bild auf Drive gelöscht');
+  const auf = rufe.filter(x => /uploadType=multipart/.test(x.adr))[0];
+  const text = auf ? await auf.body.text() : '';
+  pruefe(/"parents":\["ordner1"\]/.test(text) && /"name":"Bücher · \d{4}-\d\d-\d\d\.jpg"/.test(text) && /GROSSES-BILD/.test(text) && S.__ablage['clie-bild-ordner'] === 'ordner1', 'im Ordner „CLIE Bilder“ (angelegt, gemerkt), als JPEG');
+  pruefe(JSON.parse(S.__ablage['clie-bild-warten']).length === 0 && !S.SA_BILD_SPEICHER[k], 'die Warteschlange ist leer');
+  pruefe(/saBilderNachladen\(\);\s*\/\* 0\.163\.0/.test(SKRIPT), 'nach jedem Abgleich wird nachgeladen');
+  /* Kopieren und „wie zuletzt“: nie das Bild */
+  S.saEintrag('d1'); S.saEintragKopieren();
+  const kopie = S.DB.datensaetze.filter(d => d.id !== 'd1' && d.id !== 'd2')[0];
+  pruefe(kopie && !kopie.werte.cover && kopie.werte.titel === 'Atomic Habits (dt.)', 'Kopie ohne Bild (sonst teilten sich zwei Einträge eine Datei)');
+  pruefe(!('cover' in S.saStandardWerte(S.saFinden('sb'))), '„wie zuletzt“ übernimmt kein Bild');
+  pruefe(S.saKopieSaetze(S.saFinden('sb'), 'alles').every(w => !w.cover), 'Sammlung kopieren: ohne Bilder');
+  S.aufklappZu();
+  /* Entfernen */
+  S.saEintrag('d1'); S.saBildEntfernen();
+  pruefe(/＋ Bild hinzufügen/.test(S.document.getElementById('saBildFeld').innerHTML), 'Entfernen: das Feld ist leer');
+  S.saEintragSpeichern();
+  d1 = S.DB.datensaetze.filter(d => d.id === 'd1')[0];
+  pruefe(!d1.werte.cover && JSON.parse(S.__ablage['clie-bild-weg']).indexOf('drv2') >= 0, 'entfernt: aus dem Eintrag, auf Drive auf der Löschliste');
+  /* Eintrag mit Bild löschen */
+  S.__ablage['clie-bild-weg'] = '[]';
+  d1.werte.cover = { datei: 'drv3', mini: mini, b: 1, h: 1 };
+  S.saEintrag('d1'); S.saEintragLoeschen();
+  pruefe(JSON.parse(S.__ablage['clie-bild-weg']).indexOf('drv3') >= 0 || rufe.some(x => x.m === 'DELETE' && /drv3$/.test(x.adr)), 'Eintrag gelöscht: sein Bild auf Drive mit');
+  /* Bildfeld löschen */
+  S.DB.datensaetze.push({ id: 'd4', sammlung: 'sb', werte: { titel: 'X', cover: { datei: 'drv4', mini: mini, b: 1, h: 1 } }, angelegt: 3, geaendert: 3 });
+  S.saFeldOeffnen('cover'); S.saFeldLoeschen();
+  pruefe(!S.saBildFeldVon(S.saFinden('sb')) && !S.DB.datensaetze.filter(d => d.id === 'd4')[0].werte.cover, 'Bildfeld gelöscht: die Bilder gehen mit');
+  /* Neuer Eintrag nur mit Bild ist nicht leer */
+  S.saFinden('sb').felder.push({ id: 'cover', name: 'Cover', typ: 'bild', spalte: true });
+  S.zugriffToken = null;
+  S.saNeu && S.aufklappZu();
+  S.saFensterAuf({ modus: 'eintrag', id: '' });
+  S.cl.sa.fenster.bild = { feld: 'cover', gross: gross, mini: 'data:image/jpeg;base64,TkVV', b: 10, h: 10 };
+  const vorher = S.DB.datensaetze.length;
+  S.saEintragSpeichern();
+  const neuD = S.DB.datensaetze[S.DB.datensaetze.length - 1];
+  pruefe(S.DB.datensaetze.length === vorher + 1 && neuD.werte.cover && neuD.werte.cover.warte, 'ein neuer Eintrag nur mit Bild wird angelegt — das Bild wartet');
+  pruefe(/<title>CLIE 0\.163\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.163\.0'/.test(SKRIPT), 'Fassung 0.163.0 im Titel und in APP_VERSION');
+  S.oeffne('uebersicht');
+}
+
+/* ============================================================
    0.162.0 Memo Pad nur Notizen, Checklisten, Vorlagen — keine Vorhaben (wie Mappen 0.62.0)
    Fehlerart: Projekte oder Ziele tauchen im Memo Pad, in „Neu“, in Vorlagen, in der Statistik
    oder im Aufgabenfenster wieder auf; die Art (✎/☑) stimmt nicht; das ▼ filtert die Arten nicht;
@@ -13706,7 +13830,6 @@ function memoPadPalmTest() {
   /* Ausgebautes ist weg */
   const weg = ['vhListeHtml', 'vhReiterHtml', 'vhReiter', 'vhNeuAuf', 'vhNeuOk', 'vhAuswahlHtml', 'vhErledigteUm', 'clMappeOeffnen', 'memoNeu', 'memoNeuHtml', 'memoListeHtml', 'memoEintraege'];
   pruefe(weg.every(x => typeof S[x] === 'undefined'), 'ausgebaute Funktionen sind weg');
-  pruefe(/<title>CLIE 0\.162\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.162\.0'/.test(SKRIPT), 'Fassung 0.162.0 im Titel und in APP_VERSION');
   S.oeffne('uebersicht');
 }
 
@@ -14159,6 +14282,7 @@ function huellenTest() {
   try { nieZweimalTest(); } catch (e) { fail('0.160.0 Nie zweimal warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { pdaTest(); } catch (e) { fail('0.161.0 PDA warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { memoPadPalmTest(); } catch (e) { fail('0.162.0 Memo Pad warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { await bildfeldTest(); } catch (e) { fail('0.163.0 Bildfeld warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
 
   /* ============================================================
      ERGEBNIS
