@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.62.0</title>
+<title>Mappen 0.63.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -915,7 +915,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.62.0';
+var APP_VERSION = '0.63.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -1144,6 +1144,57 @@ function meilensteineArchivieren() {
   } finally { BEARB.still = false; }
   return n;
 }
+/* 0.63.0: Einmal die Projektmappen als Sammlung „Projekte“ in Collections (CLIE) — eine rudimentäre Übersicht:
+   Projekt · Kategorie (Lebensbereich) · Status (läuft/ruht/fertig) · Meilensteine (die alten, als eine Zeile Text).
+   Feste Kennung: zwei Geräte legen dieselbe an, nichts doppelt. Gibt es sie schon oder wurde sie (in CLIE) gelöscht
+   — Grabstein —, passiert nichts. Läuft nach einem Abgleich, wenn der Serverstand hier ist; danach pflegt CLIE sie,
+   Mappen schreibt nie wieder hinein. Gibt die Zahl der Einträge zurück (0 = nichts getan). */
+var SA_PROJEKTE_ID = 'sa-mappen-projekte';
+function projekteSammlungDa() {
+  if (finde('sammlungen', SA_PROJEKTE_ID)) { return true; }
+  return liste('grabsteine').some(function (g) { return g && g.s === 'sammlungen' && g.id === SA_PROJEKTE_ID; })
+    || STEINE.some(function (g) { return g && g.s === 'sammlungen' && g.id === SA_PROJEKTE_ID; });
+}
+/* Die alten Meilensteine einer Mappe als eine Zeile: „✓ Vertrag 20.10.26 · Verkabelung 15.01.27“ —
+   aus dem Projekt (falls noch dort) oder aus der Notiz „Meilensteine (Archiv)“ */
+function projektMeilensteinZeile(p) {
+  var teile = [];
+  var kurz = function (d) { return istDatum(d) ? ' ' + d.slice(8, 10) + '.' + d.slice(5, 7) + '.' + d.slice(2, 4) : ''; };
+  meilensteine(p).forEach(function (m) { teile.push((m.erreicht ? '✓ ' : '') + String(m.titel || '').replace(/\s+/g, ' ').trim() + kurz(m.datum)); });
+  var mp2 = mappeVon(p);
+  ((mp2 && mp2.seiten) || []).filter(function (x) { return x && x.titel === MS_ARCHIV_TITEL; }).forEach(function (x) {
+    String(x.text || '').split('\n').forEach(function (z) {
+      var t = /^- \[( |x)\] (.*?)(?: · (\d\d)\.(\d\d)\.\d\d(\d\d))?\s*$/.exec(z);
+      if (t) { teile.push((t[1] === 'x' ? '✓ ' : '') + t[2].trim() + (t[3] ? ' ' + t[3] + '.' + t[4] + '.' + t[5] : '')); }
+    });
+  });
+  return teile.join(' · ').slice(0, 2000);
+}
+function projekteSammlungAnlegen() {
+  if (projekteSammlungDa()) { return 0; }
+  var pl = liste('projekte').filter(function (p) { return p && p.id && p.istVorlage !== true && String(p.name || '').trim(); });
+  if (!pl.length) { return 0; }
+  var namen = bereiche().map(function (b) { return b.name; });
+  var rang = liste('sammlungen').reduce(function (n, x) { return Math.max(n, (x && x.ordnung) || 0); }, 0) + 1;
+  var sa = { id: SA_PROJEKTE_ID, name: 'Projekte', art: 'frei', vorlage: false, kontext: 'privat', herkunft: 'mappen-projekte',
+    felder: [{ id: 'projekt', name: 'Projekt', typ: 'text', spalte: true },
+             { id: 'kategorie', name: 'Kategorie', typ: 'auswahl', werte: namen.slice() },   /* keine Spalte: die Liste ist danach gruppiert */
+             { id: 'status', name: 'Status', typ: 'auswahl', werte: ['läuft', 'ruht', 'fertig'], spalte: true },
+             { id: 'meilensteine', name: 'Meilensteine', typ: 'text' }],
+    rollen: {}, filter: [{ id: 'laeuft', name: 'Läuft', feld: 'status', op: 'gleich', wert: 'läuft' }],
+    gruppe: 'kategorie', gruppenAn: true, sort: {}, werte: [], kopfwerte: [], ordnung: rang };
+  BEARB.still = true;
+  try {
+    merken('sammlungen', sa);
+    pl.sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); }).forEach(function (p) {
+      var st = istArchiviert(p) ? 'fertig' : (p.status === 'ruht' ? 'ruht' : 'läuft');
+      merken('datensaetze', { id: 'sd-mp-' + p.id, sammlung: SA_PROJEKTE_ID, angelegt: jetzt(),
+        werte: { projekt: String(p.name).trim().slice(0, 200), kategorie: bereichName(projektBereich(p)), status: st, meilensteine: projektMeilensteinZeile(p) } });
+    });
+  } finally { BEARB.still = false; }
+  return pl.length;
+}
+
 /* 0.62.0: Meilensteine und Ende gibt es nicht mehr — „vorn“ ist eine Mappe nur noch von Hand */
 function istVorgezogen(p) {
   var m = mappeVon(p);
@@ -1727,6 +1778,8 @@ function abgleichen(versuch) {
     fremdeBearbeitungen(vorherRoh);
     rohSichern();
     meilensteineArchivieren();   /* 0.62.0: falls ein älteres Gerät noch Meilensteine geschrieben hat */
+    var projN = projekteSammlungAnlegen();   /* 0.63.0: einmal, mit dem Serverstand */
+    if (projN) { melde('In CLIE gibt es jetzt die Sammlung „Projekte“ (' + projN + ' Mappen) unter Collections.', 'gut'); }
     lokalSichern();
     if (hatOffenes()) { abgleichPlanen(); }
     if (was === 'nichts') { sync.stand = gesehen; }

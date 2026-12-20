@@ -235,7 +235,8 @@ function bestand() {
   return {
     version: '0.156.0',
     einstellungen: { stempel: 5, gespeichert: 'x' },
-    grabsteine: [],
+    /* seit 0.63.0: die Sammlung „Projekte“ ist in diesem Bestand schon erledigt (in CLIE gelöscht) — sonst legte jeder Abgleich sie an; Kategorie 87 prüft das Anlegen */
+    grabsteine: [{ s: 'sammlungen', id: 'sa-mappen-projekte', z: 1 }],
     kurs: [
       { id: 'kb-haus', typ: 'bereich', name: 'Haus & Projekte', rang: 1, geaendert: 1 },
       { id: 'kb-gesundheit', typ: 'bereich', name: 'Gesundheit', rang: 2, geaendert: 1 },
@@ -4345,7 +4346,44 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const weg = ['meilensteinFenster', 'meilensteinOk', 'meilensteinWeg', 'zeitstrahlHtml', 'strahlHtml', 'karteHtml', 'karteDaten', 'alsNaechstes', 'faelligVon', 'naechsterMeilenstein', 'aufgabenHtml', 'planZeitraum', 'zielfahneSvg'];
     pruefe(weg.every(x => typeof S[x] === 'undefined') && !weg.some(x => new RegExp('\\b' + x + '\\(').test(SKRIPT)), 'ausgebaute Funktionen sind weg und werden nirgends mehr aufgerufen');
     pruefe(!/\.wandkarte|\.zeitstrahl|\.hoch \.strahl/.test((QUELLE.match(/<style>[\s\S]*?<\/style>/) || [''])[0]), 'auch ihr CSS ist weg');
-    pruefe(/<title>Mappen 0\.62\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.62\.0'/.test(SKRIPT), 'Fassung 0.62.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n87. Sammlung „Projekte“ für Collections aus den Mappen (0.63.0)');
+  {
+    /* Fehlerarten: die Sammlung entsteht doppelt (zweimal, zwei Geräte) oder nach dem Löschen in CLIE wieder;
+       Vorlagen kommen mit; Status oder Kategorie falsch; die alten Meilensteine fehlen oder sind unlesbar;
+       das Format passt nicht zu CLIE (Felder, Gruppe, Filter, Datensätze). */
+    const b = bestand();
+    b.projekte.filter(p => p.id === 'p-pv')[0].meilensteine = [
+      { id: 'ms1', titel: 'Vertrag', datum: '2026-10-20', erreicht: true },
+      { id: 'ms2', titel: 'Verkabelung', datum: '2027-01-15', erreicht: false }];
+    b.projekte.filter(p => p.id === 'p-carport')[0].status = 'ruht';
+    b.projekte.push({ id: 'p-vl', name: 'Projektvorlage', istVorlage: true, kontext: 'privat', status: 'laufend', geaendert: 1 });
+    b.projekte.push({ id: 'p-alt', name: 'Altes Projekt', kontext: 'privat', status: 'abgeschlossen', geaendert: 1 });
+    b.grabsteine = [];
+    const sb = mitBestand(b), S = sb.S;
+    S.meilensteineArchivieren();   /* wie nach dem Laden: die Meilensteine stehen jetzt in der Archiv-Notiz */
+    pruefe(/meilensteineArchivieren\(\);[^\n]*\n\s*var projN = projekteSammlungAnlegen\(\);/.test(SKRIPT), 'läuft nach jedem Abgleich, mit dem Serverstand');
+    const n = S.projekteSammlungAnlegen();
+    const sa = S.finde('sammlungen', 'sa-mappen-projekte');
+    const echte = S.liste('projekte').filter(p => p.istVorlage !== true).length;
+    pruefe(sa && n === echte && sa.name === 'Projekte' && sa.art === 'frei' && sa.vorlage === false && sa.herkunft === 'mappen-projekte', 'Sammlung „Projekte“ angelegt — je Mappe ein Eintrag, ohne Vorlagen');
+    pruefe(sa.felder.map(f => f.id + ':' + f.typ).join(',') === 'projekt:text,kategorie:auswahl,status:auswahl,meilensteine:text'
+      && sa.felder[2].werte.join('/') === 'läuft/ruht/fertig' && sa.felder[1].werte.indexOf('Haus & Projekte') >= 0, 'Felder: Projekt · Kategorie (Lebensbereiche) · Status · Meilensteine');
+    pruefe(sa.gruppe === 'kategorie' && sa.gruppenAn === true && sa.filter.length === 1 && sa.filter[0].feld === 'status' && sa.filter[0].op === 'gleich' && sa.filter[0].wert === 'läuft', 'nach Kategorie gruppiert, Filter „Läuft“');
+    const d = id => S.liste('datensaetze').filter(x => x.sammlung === 'sa-mappen-projekte' && x.id === 'sd-mp-' + id)[0];
+    pruefe(d('p-pv') && d('p-pv').werte.projekt === 'PV, Speicher, Wallbox' && d('p-pv').werte.kategorie === 'Haus & Projekte' && d('p-pv').werte.status === 'läuft', 'Eintrag: Name, Kategorie, Status');
+    pruefe(d('p-pv').werte.meilensteine === '✓ Vertrag 20.10.26 · Verkabelung 15.01.27', 'die alten Meilensteine als eine Zeile (✓ = erreicht)');
+    pruefe(d('p-carport').werte.status === 'ruht' && d('p-alt').werte.status === 'fertig' && !d('p-vl'), 'ruht bleibt ruht, abgeschlossen wird „fertig“, Vorlagen nicht');
+    pruefe(S.OFFEN['sammlungen|sa-mappen-projekte'] && S.OFFEN['datensaetze|sd-mp-p-pv'], 'alles geht in den Abgleich');
+    pruefe(S.projekteSammlungAnlegen() === 0 && S.liste('sammlungen').filter(x => x.id === 'sa-mappen-projekte').length === 1, 'ein zweites Mal: nichts');
+    const b2 = bestand();
+    b2.grabsteine = [{ s: 'sammlungen', id: 'sa-mappen-projekte', z: 5 }];
+    const sb2 = mitBestand(b2);
+    pruefe(sb2.S.projekteSammlungAnlegen() === 0 && !sb2.S.finde('sammlungen', 'sa-mappen-projekte'), 'in CLIE gelöscht (Grabstein): sie kommt nicht wieder');
+    pruefe(/In CLIE gibt es jetzt die Sammlung „Projekte“/.test(SKRIPT), 'Meldung, wenn sie angelegt wurde');
+    pruefe(/<title>Mappen 0\.63\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.63\.0'/.test(SKRIPT), 'Fassung 0.63.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (Today/To-Do seit 0.61.0 im PDA; Meilensteine, Aufgaben-Reiter, Ende, Zeitstrahl seit 0.62.0)' : ''));
