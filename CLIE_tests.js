@@ -13826,7 +13826,72 @@ function gewohnheitenSammlungTest() {
       .filter(w => new RegExp('(^|[^A-Za-z0-9_])' + w.replace('.', '\\.') + '([^A-Za-z0-9_]|$)').test(SKRIPT.replace(/\/\*[\s\S]*?\*\//g, '')));
     pruefe(!reste.length, 'kein Verweis mehr auf ausgebaute Teile von Roots und Gewohnheiten' + (reste.length ? ' — noch: ' + reste.join(', ') : ''));
   } finally { S.DB.kurs = vorher; S.DB.sammlungen = []; S.DB.datensaetze = []; S.DB.grabsteine = []; S.aufklappZu(); }
-  pruefe(/<title>CLIE 0\.165\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.165\.0'/.test(SKRIPT), 'Fassung 0.165.0 im Titel und in APP_VERSION');
+  S.oeffne('uebersicht');
+}
+
+/* ============================================================
+   0.166.0 Checklisten in der Agenda („Kleine Aufgaben“)
+   Fehlerarten: Erledigtes verschwindet schon am selben Tag (oder nie); ein Punkt, der erst
+   heute abgehakt wurde, wird beim Tageswechsel mitgelöscht; zurückgenommene Punkte gehen
+   verloren; „nicht relevant“, die Typ-Zeile oder Text ohne Kästchen werden gelöscht; Notizen,
+   Vorlagen oder fremde Tage zeigen den Block; der Schalter bleibt an, wenn das Memo keine
+   Checkliste mehr ist.
+   ============================================================ */
+function agendaChecklisteTest() {
+  console.log('\n0.166.0 Checklisten in der Agenda');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  const heute = S.isoDatum();
+  const gestern = S.tagePlus(heute, -1);
+  const vorher = (S.DB.gedanken || []).slice();
+  try {
+    S.DB.gedanken = (S.DB.gedanken || []).concat([
+      { id: 'g-kl', titel: 'Kleine Aufgaben', text: 'Typ: Checkliste\n[] Batterien kaufen\n[x] Mail an Handwerker\n[-] Fax schicken\nEine Zeile ohne Kästchen\n[] Link speichern', inAgenda: true, kontext: 'privat', geaendert: 1 },
+      { id: 'g-no', titel: 'Notiz mit Kästchen', text: '[] gehört nicht in die Agenda', inAgenda: true, kontext: 'privat', geaendert: 1 }]);
+    const seite = () => S.kpSeiteFinden('g-kl');
+    pruefe(S.agKleinListen().map(x => x.id).join() === 'g-kl', 'nur Checklisten mit „in der Agenda zeigen“ — eine Notiz nicht, auch wenn sie Kästchen hat');
+    S.cl.th.alle = true;
+    let h = S.agendaHtml(heute);
+    const blk = h.slice(h.indexOf('ag-kl-kopf'));
+    pruefe(/Kleine Aufgaben/.test(blk) && /2 offen/.test(blk) && /Batterien kaufen/.test(blk) && /Link speichern/.test(blk) && !/Fax schicken/.test(blk) && !/ohne Kästchen/.test(blk),
+      'heute in der Agenda: Überschrift mit „2 offen“, offene Punkte; „nicht relevant“ und Text ohne Kästchen nicht');
+    pruefe(/aufg ag-kl erl[\s\S]*Mail an Handwerker/.test(blk) && /pmMemoOeffnen\('g-kl'\)/.test(blk), 'heute Abgehaktes steht durchgestrichen da; die Überschrift öffnet die Checkliste');
+    pruefe(!/ag-kl-kopf/.test(S.agendaHtml(S.tagePlus(heute, 1))) && !/ag-kl-kopf/.test(S.agendaHtml(gestern)), 'an anderen Tagen kein Block — kleine Aufgaben haben kein Datum');
+    const nrBatt = String(seite().text).split('\n').findIndex(z => /Batterien/.test(z));
+    S.agKleinUm('g-kl', nrBatt);
+    pruefe(/\[x\] Batterien kaufen/.test(seite().text) && S.DB.gedanken.filter(g => g.id === 'g-kl')[0].agKlein.zeilen.indexOf('[x] Batterien kaufen') >= 0, 'abhaken in der Agenda hakt im Memo ab und wird für heute gemerkt');
+    S.agKleinUm('g-kl', nrBatt);
+    pruefe(/\[\] Batterien kaufen/.test(seite().text), 'zweiter Tipp nimmt es zurück');
+    S.agKleinUm('g-kl', nrBatt);
+    /* Tageswechsel: was gestern abgehakt war, verschwindet; ein Punkt, der erst heute (ungemerkt) abgehakt wurde, nicht */
+    const satz = S.DB.gedanken.filter(g => g.id === 'g-kl')[0];
+    satz.agKlein = { tag: gestern, zeilen: ['[x] Batterien kaufen', '[x] Mail an Handwerker'] };
+    satz.text = satz.text.replace('[] Link speichern', '[x] Link speichern');
+    S.agKleinAlleAufraeumen();
+    pruefe(!/Batterien|Handwerker/.test(satz.text) && /\[x\] Link speichern/.test(satz.text), 'am nächsten Tag: gestern Abgehaktes ist weg — was erst heute abgehakt wurde, bleibt');
+    pruefe(/\[-\] Fax schicken/.test(satz.text) && /Typ: Checkliste/.test(satz.text) && /ohne Kästchen/.test(satz.text), '„nicht relevant“, Typ-Zeile und freier Text bleiben');
+    pruefe(satz.agKlein.tag === heute && satz.agKlein.zeilen.join() === '[x] Link speichern', 'neuer Tag gemerkt, mit dem heute Abgehakten');
+    satz.agKlein = { tag: gestern, zeilen: ['[x] Link speichern'] };
+    satz.text = satz.text.replace('[x] Link speichern', '[] Link speichern');
+    S.agKleinAlleAufraeumen();
+    pruefe(/\[\] Link speichern/.test(satz.text), 'zurückgenommen: bleibt auch nach dem Tageswechsel');
+    pruefe(S.agKleinAlleAufraeumen() === 0, 'zweimal am selben Tag: nichts ändert sich');
+    for (let i = 0; i < 11; i++) { satz.text += '\n[] Punkt ' + i; }
+    h = S.agendaHtml(heute);
+    pruefe(/\+ 4 weitere/.test(h) && !/Punkt 9/.test(h), 'mehr als 8 offen: „+ N weitere“ öffnet die Checkliste');
+    pruefe(/gwJetztUebernehmen[\s\S]{0,200}agKleinAlleAufraeumen\(\)/.test(SKRIPT.split('function clNachpflegen')[1].split('\n}\n')[0]), 'Aufräumen auch beim Start (Nachpflegen)');
+    /* Details: der Schalter */
+    S.oeffne('memo'); S.cl.memo.id = 'g-kl'; S.pmMemoDetails();
+    pruefe(/pmMAgenda/.test(S.pmMemoFensterHtml()) && S.cl.pm.mf.inAgenda === true, 'Details einer Checkliste: Schalter „in der Agenda zeigen“, eingeschaltet');
+    S.cl.pm.mf.k = '–';
+    pruefe(!/pmMAgenda/.test(S.pmMemoFensterHtml()), 'als Notiz: kein Schalter');
+    S.document.getElementById('pmMTitel').value = 'Kleine Aufgaben';
+    S.document.getElementById('pmMAgenda').checked = true;
+    S.pmMemoSpeichern();
+    const nach = S.kpSeiteFinden('g-kl');
+    pruefe(nach && nach.__satz.inAgenda === undefined && !S.agKleinListen().length, 'zur Notiz gemacht: nicht mehr in der Agenda');
+  } finally { S.DB.gedanken = vorher; S.cl.th.alle = false; S.aufklappZu(); }
+  pruefe(/<title>CLIE 0\.166\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.166\.0'/.test(SKRIPT), 'Fassung 0.166.0 im Titel und in APP_VERSION');
   S.oeffne('uebersicht');
 }
 
@@ -14571,6 +14636,7 @@ function huellenTest() {
   try { agendaTodayTest(); } catch (e) { fail('0.164.0 Agenda warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { agendaHakenGanzTest(); } catch (e) { fail('0.164.1 Abhaken warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { gewohnheitenSammlungTest(); } catch (e) { fail('0.165.0 Gewohnheiten warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { agendaChecklisteTest(); } catch (e) { fail('0.166.0 Agenda-Checklisten warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
 
   /* ============================================================
      ERGEBNIS

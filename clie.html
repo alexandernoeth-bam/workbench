@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.165.0</title>
+<title>CLIE 0.166.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -303,6 +303,9 @@ html.schema-wb .tz-z.tz-ber{background:rgba(25,82,90,.10)}
 .pr-wahl{display:flex;gap:4px;padding:2px 10px 6px}
 .pr-wahl button{flex:1;text-align:center;padding:4px 2px;font-size:16.5px}
 .th-z{display:flex;align-items:center}
+.ag-kl-kopf{display:flex;width:100%;text-align:left;border:0;cursor:pointer;font:inherit}
+.ag-kl-kopf small{margin-left:auto}
+.aufg.ag-kl.erl .tx{text-decoration:line-through}
 .th-z .tz-z{flex:1 1 auto;min-width:0}
 .th-ok{flex:0 0 auto;width:34px;height:34px;margin-left:4px;border:2px solid var(--px);border-radius:50%;background:none;color:var(--px);font:inherit;font-size:17px;line-height:1;cursor:pointer}
 .th-z.th-weg .tz-tx,.th-z.th-weg .tz-zt{color:var(--px-mitte)}
@@ -1387,7 +1390,7 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.165.0';
+var APP_VERSION = '0.166.0';
 
 /* ---------- Seit 0.161.0: CLIE als PDA auf dem Schreibtisch von Mappen ----------
    Mappen lädt diese Datei mit ?eingebettet=1 in einen Rahmen. Dann — und nur dann — gilt:
@@ -6059,6 +6062,8 @@ function agendaHtml(tag) {
   if (weg) {
     h += '<button type="button" class="erl-knopf" onclick="clErlUm()">' + (cl.kal.erlZeigen ? 'Erledigtes verbergen' : weg + ' erledigt · zeigen') + '</button>';
   }
+  /* Checklisten „in der Agenda zeigen“ (0.166.0) — nur heute */
+  if (heute) { h += agKleinHtml(); }
   /* Morgen in einer Zeile */
   var m = tagePlus(is, 1);
   var tm = clTermineAm(m);
@@ -6066,6 +6071,93 @@ function agendaHtml(tag) {
   h += '<button type="button" class="gruppe ag-gr ag-morgen" onclick="clKalGehe(\'' + m + '\',\'agenda\')"><span>' + (heute ? 'Morgen' : esc(clWt(m) + ' ' + clKurzDatum(m))) + ' ›</span><small>'
     + (tm.zeit.length + tm.ganztags.length) + ' Termine · ' + am + ' To Dos</small></button>';
   return '<div class="td">' + h + '</div>';
+}
+
+/* ---------- Checklisten in der Agenda (seit 0.166.0) ----------
+   Eine Checkliste mit „in der Agenda zeigen“ (Feld inAgenda am Satz) steht heute
+   unter „Daran arbeite ich“: offene Punkte mit Kästchen (höchstens AG_KL_MAX,
+   der Rest über „+ N weitere“), heute Abgehaktes durchgestrichen. Erledigtes
+   verschwindet am nächsten Tag aus der Checkliste: agKlein merkt sich je Tag,
+   welche Zeilen abgehakt waren (agKlein = { tag, zeilen }); an einem späteren
+   Tag werden genau diese Zeilen gelöscht — nie etwas, das erst heute abgehakt
+   wurde. Wer einen Punkt zurücknimmt, behält ihn. */
+var AG_KL_MAX = 8;
+function agKleinListen() {
+  return kpSeitenAlle().filter(function (s) {
+    return s.art === 'notiz' && s.__satz && s.__satz.inAgenda === true && pmKuerzel(s) === 'C'
+      && !pmIstVorlage(s) && !pmArchiviert(s) && clPasst(s);
+  }).sort(function (a, b) { return String(a.titel).localeCompare(String(b.titel), 'de'); });
+}
+function agKleinPunkte(s) {
+  return String(s.text || '').split('\n').map(function (z, nr) {
+    var a = kpAufgabe(z);
+    return a && !a.nichtRelevant && String(a.text).trim() ? { nr: nr, text: a.text, erledigt: a.erledigt, zeile: z.trim() } : null;
+  }).filter(Boolean);
+}
+/* Aufräumen und merken — gibt true zurück, wenn sich etwas geändert hat */
+function agKleinAufraeumen(s, heute) {
+  var x = s && s.__satz;
+  if (!x) { return false; }
+  heute = heute || isoDatum();
+  var stand = (x.agKlein && pmIstDatum(x.agKlein.tag)) ? x.agKlein : { tag: heute, zeilen: [] };
+  var geaendert = false;
+  if (stand.tag < heute) {
+    var alt = Array.isArray(stand.zeilen) ? stand.zeilen : [];
+    var zeilen = String(s.text || '').split('\n');
+    var bleibt = zeilen.filter(function (z) {
+      var a = kpAufgabe(z);
+      return !(a && a.erledigt && !a.nichtRelevant && alt.indexOf(z.trim()) >= 0);
+    });
+    if (bleibt.length !== zeilen.length) { s.text = bleibt.join('\n'); geaendert = true; }
+    stand = { tag: heute, zeilen: [] };
+  }
+  var jetztErl = agKleinPunkte(s).filter(function (p) { return p.erledigt; }).map(function (p) { return p.zeile; });
+  var neu = (stand.zeilen || []).filter(function (z) { return jetztErl.indexOf(z) >= 0; });
+  jetztErl.forEach(function (z) { if (neu.indexOf(z) < 0) { neu.push(z); } });
+  if (!x.agKlein || x.agKlein.tag !== stand.tag || (x.agKlein.zeilen || []).join('\n') !== neu.join('\n')) {
+    x.agKlein = { tag: stand.tag, zeilen: neu };
+    geaendert = true;
+  }
+  if (geaendert) { x.geaendert = jetzt(); }
+  return geaendert;
+}
+function agKleinAlleAufraeumen() {
+  var heute = isoDatum();
+  var n = 0;
+  agKleinListen().forEach(function (s) { if (agKleinAufraeumen(s, heute)) { n++; } });
+  if (n) { spaeterSichern(); }
+  return n;
+}
+function agKleinHtml() {
+  var listen = agKleinListen();
+  if (!listen.length) { return ''; }
+  agKleinAlleAufraeumen();
+  return listen.map(function (s) {
+    var p = agKleinPunkte(s);
+    var offen = p.filter(function (x) { return !x.erledigt; });
+    var erl = p.filter(function (x) { return x.erledigt; });
+    var id = esc(s.id);
+    var zeile = function (x) {
+      return '<div class="aufg ag-kl' + (x.erledigt ? ' erl' : '') + '">' + clKastenHtml(x.erledigt, 'agKleinUm(\'' + id + '\',' + x.nr + ')')
+        + '<span class="tx">' + clPrioHtml(x.text) + '</span></div>';
+    };
+    return '<button type="button" class="pm-bal td-bal ag-kl-kopf" onclick="pmMemoOeffnen(\'' + id + '\')">☑ ' + esc(s.titel || 'Checkliste') + ' …'
+      + '<small>' + (offen.length ? offen.length + ' offen' : 'alles erledigt') + '</small></button>'
+      + offen.slice(0, AG_KL_MAX).map(zeile).join('')
+      + (offen.length > AG_KL_MAX ? '<button type="button" class="erl-knopf" onclick="pmMemoOeffnen(\'' + id + '\')">+ ' + (offen.length - AG_KL_MAX) + ' weitere</button>' : '')
+      + erl.map(zeile).join('')
+      + (!p.length ? '<p class="leise">Leer — ein Tipp auf die Überschrift öffnet die Checkliste.</p>' : '');
+  }).join('');
+}
+function agKleinUm(id, nr) {
+  var s = kpSeiteFinden(id);
+  if (!s) { return; }
+  var a = kpAufgabe(String(s.text || '').split('\n')[nr]);
+  if (!a || a.nichtRelevant) { return; }
+  if (!kpKastenSetzen(s, nr, !a.erledigt, false)) { return; }
+  agKleinAufraeumen(s, isoDatum());
+  spaeterSichern();
+  zeichne();
 }
 
 function kalenderHtml() {
@@ -25848,6 +25940,7 @@ function clNachpflegen(grund) {
   try { imJetztUebernehmen(); } catch (e) { clFehlerZeigen(e, 'imUebernehmen'); }   /* Impact wird eine Sammlung (0.164.0) */
   try { thAufraeumen(); } catch (e) { clFehlerZeigen(e, 'thAufraeumen'); }   /* alte Termin-Häkchen weg (0.164.0) */
   try { gwJetztUebernehmen(); } catch (e) { clFehlerZeigen(e, 'gwUebernehmen'); }   /* Gewohnheiten werden eine Sammlung (0.165.0) */
+  try { agKleinAlleAufraeumen(); } catch (e) { clFehlerZeigen(e, 'agKleinAufraeumen'); }   /* gestern Abgehaktes aus Agenda-Checklisten (0.166.0) */
   ckWecken();
   return grund;
 }
@@ -29105,7 +29198,7 @@ function pmMemoDetails() {
   var s = cl.memo.id ? kpSeiteFinden(cl.memo.id) : null;
   if (!s) { return; }
   cl.pm.mf = { id: s.id, titel: s.titel, k: pmIstVorlage(s) ? 'V' : pmKuerzel(s), bereich: clKategorieVon(s), privat: !!(s.__satz && s.__satz.privat), ausgeblendet: pmIstAusgeblendet(s),
-               link: (s.__satz && s.__satz.onenote) || '' };
+               link: (s.__satz && s.__satz.onenote) || '', inAgenda: !!(s.__satz && s.__satz.inAgenda === true) };
   cl.aufklapp = 'pmmemo';
   aufklappNeu();
 }
@@ -29120,6 +29213,8 @@ function pmMemoFensterLesen() {
   if (a && typeof a.checked === 'boolean') { f.ausgeblendet = a.checked; }
   var l = document.getElementById('pmMLink');
   if (l && typeof l.value === 'string') { f.link = onLinkAusText(l.value); }
+  var ag = document.getElementById('pmMAgenda');
+  if (ag && typeof ag.checked === 'boolean') { f.inAgenda = ag.checked; }
   return f;
 }
 
@@ -29149,7 +29244,9 @@ function pmMemoFensterHtml() {
       return '<button type="button"' + (f.k === k ? ' class="an"' : '') + (ckIstKorb(s) && k !== '–' ? ' disabled' : '') + ' onclick="pmKuerzelWahl(\'' + k + '\')">' + PM_ZEICHEN[k] + '</button>';
     }).join('') + '</div><p class="leise">☑ Checkliste · ✎ Notiz · V Vorlage</p>'
     + katPrivatHtml('pmM', f.bereich || '', f.privat)
-    + '<label class="haken"><input id="pmMAus" type="checkbox"' + (f.ausgeblendet ? ' checked' : '') + '> ausblenden <small class="leise">(nicht in der Liste)</small></label>';
+    + '<label class="haken"><input id="pmMAus" type="checkbox"' + (f.ausgeblendet ? ' checked' : '') + '> ausblenden <small class="leise">(nicht in der Liste)</small></label>'
+    /* Seit 0.166.0: eine Checkliste kann heute in der Agenda stehen — zum Abhaken */
+    + (f.k === 'C' ? '<label class="haken"><input id="pmMAgenda" type="checkbox"' + (f.inAgenda ? ' checked' : '') + '> in der Agenda zeigen</label><p class="leise">Heute zum Abhaken; Erledigtes verschwindet am nächsten Tag.</p>' : '');
   /* Seit 0.154.0: die OneNote-Seite des Vorhabens */
   if (s.art === 'vorhaben') {
     h += '<label for="pmMLink">OneNote-Seite:</label><input id="pmMLink" class="eingabe" type="text" inputmode="url" spellcheck="false" autocomplete="off" oninput="onLinkFeld(this)" placeholder="onenote:… oder https://…" value="' + esc(f.link || '') + '">';
@@ -29183,6 +29280,12 @@ function pmMemoSpeichern() {
   if (f.k === 'V') { pmVorlageSetzen(s, true); }
   else { pmVorlageSetzen(s, false); n = pmKuerzelSetzen(s, f.k); }
   if (f.k === 'V' && !warVorlage) { melde('„' + s.titel + '“ ist jetzt eine Vorlage — zu finden unter „Vorlage…“.', 'gut'); }
+  /* 0.166.0: nur eine Checkliste steht in der Agenda */
+  var ziel = (n || s).__satz;
+  if (ziel) {
+    if (f.k === 'C' && f.inAgenda) { ziel.inAgenda = true; } else { delete ziel.inAgenda; }
+    ziel.geaendert = jetzt();
+  }
   spaeterSichern();
   cl.pm.mf = null;
   aufklappZu();
