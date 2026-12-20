@@ -239,11 +239,51 @@ const ABGELOEST_0162 = [
 "unten: Neu, Erledigte…",
 "unter Vorhaben stehen sie"
 ];
+/* Seit 0.164.0 ausgebaut: die App Today (jetzt die Agenda im Date Book), die App Impact (jetzt eine Sammlung),
+   der Uhr-Knopf für Termine, die alte Agenda mit „To Do“, „Überfällig“ (⚑) und T/W, Today/Impact im Raster.
+   Das Neue prüft Kategorie 0.164.0. */
+const ABGELOEST_0164 = [
+"Abbrechen führt nach Today (seit 0.149.0)",
+"Agenda: dieselben Aufgaben unter „To Do“",
+"App „Today“ im Raster (statt Think List), mit Symbol",
+"Date Book: unten „Einlesen…“",
+"Erledigtes bleibt standardmäßig sichtbar (0.149.1) — „Erledigtes verbergen“",
+"Impact (seit 0.155.0 statt Roots) und Flashcards direkt auf dem Start",
+"Impact (seit 0.155.0, Roots im Menü) auf dem Start, Fokus statt SOS (seit 0.98.1), Drive und Coach nicht mehr im Raster",
+"Start (seit 0.155.0): Today, Impact, Date Book / To Do List, Memo Pad / Collections, Fokus, Reader / Categories, Flashcards, Games ▸",
+"Start zeigt 11 Felder, eines davon Ordner (Games ▸)",
+"Start: 11 Felder, weder Desk noch Casestudies",
+"Start: Ziele seit 0.71 im Memo Pad, 11 Felder (seit 0.158.0)",
+"Start: elf Felder (seit 0.158.0 ohne Deadlines) (seit 0.155.0 Impact statt Roots), SOS, Calc und Roots im Menü",
+"Tag: oben Termine, darunter Überfälliges, Heutiges und Routinen; Erledigtes gezählt",
+"Termine heute, auch ganztägige",
+"Termine und Ganztägiges stehen im Tag",
+"To Dos: eingeplante und ⚑ heute fällige",
+"Today steht als erste App im Raster, seit 0.155.0 Impact als zweite — Roots im Menü",
+"Today: ganztägig bei den Erinnerungen, mit Uhrzeit im Block „Termine …“ — beruflich hinterlegt",
+"Verpasste Planung steht still bei heute — ohne „!“ (0.147.0)",
+"die Agenda nutzt dieselbe Zeile",
+"ein Ordner im Raster (Games), mit eigenem Symbol",
+"ein Weg in die Think List führt nach Today",
+"ein alter Weg nach Day Control landet seit 0.149.0 in Today",
+"elf Felder (seit 0.158.0 ohne Deadlines) im Raster (seit 0.155.0 Impact statt Roots, 0.149.0 Today statt Think List), (seit 0.141.0 ohne Casestudies und Desk, seit 0.142.0 Think List statt Day Control, Agenda und seit 0.143.0 Weekly außerhalb), Lesezeichen in der Leiste, die Spiele im Ordner Games",
+"elf Felder im Raster (seit 0.158.0) (9)",
+"elf Felder in drei Spalten — 3×4 mit einem freien Feld (0.158.0)",
+"heute: Blättern oben, Überfälliges dabei",
+"im Raster bleiben 11 Kacheln (seit 0.158.0)",
+"jede App im Raster hat ein Symbol als dunkle runde Scheibe (9/11)",
+"keine App „Deadlines“ mehr, kein Symbol — elf Felder",
+"nach Uhrzeit (Erinnerung), dann Titel; die Uhrzeit steht beim ◉",
+"standardmäßig aus — oben rechts die Uhr mit der Anzahl",
+"unten: Neu, Gehe zu, T / W / M",
+"Überfälliges (⚑ vor heute)",
+"„Fertig“ merkt sich nur den Tag und führt nach Today (seit 0.149.0)"
+];
 let anzAbgeloest = 0;
 function abgeloest(text) { console.log('  abgl ' + text); anzAbgeloest++; }
 function pruefe(bedingung, text) {
   if (bedingung) { ok(text); return; }
-  if (ABGELOEST_080.concat(ABGELOEST_0139, ABGELOEST_0158, ABGELOEST_0162).some(x => String(text).indexOf(x) === 0)) { abgeloest(text); return; }
+  if (ABGELOEST_080.concat(ABGELOEST_0139, ABGELOEST_0158, ABGELOEST_0162, ABGELOEST_0164).some(x => String(text).indexOf(x) === 0)) { abgeloest(text); return; }
   fail(text);
 }
 
@@ -827,7 +867,10 @@ function kalenderTest() {
   pruefe(!CL.istErledigtAn(r1, heute), 'und wieder zurück');
 
   CL.katSetzen('kb-arbeit');
+  CL.cl.th.alle = true;   /* seit 0.164.0 blendet die Agenda Vergangenes aus — hier geht es um den Filter */
+  CL.zeichne();
   h = inhalt();
+  CL.cl.th.alle = false;
   pruefe(/Rückruf Becker/.test(h) && !/Geburtstag Oma/.test(h) && !/Oskar laufen lassen/.test(h), 'Arbeit zeigt nur berufliche Termine und Routinen');
   CL.katSetzen('kb-haus');
   h = inhalt();
@@ -2931,7 +2974,10 @@ function privatTermineTest() {
   pruefe(z.length === 2 && z[0].titel === '— privat —' && z[0].zeit === '12:30' && !z[0].ort && S.termineNachTag[heute][0].titel === 'Arzttermin Dr. Huber',
     'maskiert: Uhrzeit mit „— privat —“, der gemerkte Termin bleibt unverändert');
   S.oeffne('kalender'); S.clKalAnsicht('tag');
+  S.cl.th.alle = true;   /* seit 0.164.0: Vergangenes ausgeblendet — hier geht es ums Maskieren */
+  S.zeichne();
   pruefe(!/Arzttermin/.test(inhalt()) && /— privat —/.test(inhalt()) && !/🔒/.test(inhalt()), 'Kalender: maskiert, ohne Symbol');
+  S.cl.th.alle = false;
   S.clKalAnsicht('agenda');
   pruefe(!/Arzttermin/.test(inhalt()), 'Agenda: maskiert');
   pruefe(!S.suTreffer('arzttermin').length && S.suTreffer('laufen').length, 'Suche findet den privaten Termin nicht');
@@ -6565,7 +6611,8 @@ function startOrdnerTest() {
   /* „agenda“ seit 0.142.0 als eigene App (Hülle agenda.html) und über #agenda */
   /* „weekly“ seit 0.143.0 über die Think List und #weekly — seit 0.149.0 nur noch über #weekly */
   /* „thinklist“ seit 0.149.0 ausgebaut — der Eintrag bleibt nur, damit #thinklist nach Today führt */
-  const leiste = ['lesezeichen', 'abgleich', 'kurs', 'checklisten', 'kategorien', 'projekte', 'ziele', 'coach', 'drive', 'sos', 'dock', 'rechner', 'verknuepfungen', 'agenda', 'weekly', 'thinklist', 'routinen'];
+  /* „today“ und „impact“ seit 0.164.0 ausgebaut — die Einträge bleiben, damit #today in die Agenda und #impact in die Sammlung führt */
+  const leiste = ['lesezeichen', 'abgleich', 'kurs', 'checklisten', 'kategorien', 'projekte', 'ziele', 'coach', 'drive', 'sos', 'dock', 'rechner', 'verknuepfungen', 'agenda', 'weekly', 'thinklist', 'routinen', 'today', 'impact'];
   const weg = S.CL_APPS.map(a => a.id).filter(id => !S.CL_ORDNER[id] && raster.indexOf(id) < 0 && imOrdner.indexOf(id) < 0 && leiste.indexOf(id) < 0);
   pruefe(weg.length === 0, 'jede App ist erreichbar: im Raster, in einem Ordner oder in der Leiste' + (weg.length ? ' — fehlt: ' + weg.join(', ') : ''));
   const doppelt = imOrdner.filter((id, i) => imOrdner.indexOf(id) !== i || raster.indexOf(id) >= 0);
@@ -13111,8 +13158,8 @@ function outlookTest() {
   S.terminZeigen(morgen, id);
   pruefe(S.cl.aufklapp !== 'termin', 'ein Outlook-Termin öffnet kein Fenster zum Ändern — nur die Info');
   pruefe(/olInfoText\(t\)/.test(SKRIPT) && /ändern in Outlook/.test(S.olInfoText(S.clTerminFinden(morgen, id))), 'die Info sagt: aus Outlook, Stand, ändern in Outlook');
-  S.oeffne('today'); S.clKalGehe(morgen, '');
-  S.tdTermineUm();
+  /* Seit 0.164.0 kein Today und kein Uhr-Knopf mehr — die Agenda zeigt die Termine immer */
+  S.oeffne('today'); S.clKalGehe(morgen, 'agenda');
   h = inhalt();
   pruefe(/aria-label="ganztägig"[\s\S]*?Release 20\.0 SR/.test(h) && /<div class="tz-z tz-ber[^"]*"><span class="tz-zt">09:00<small>09:30<\/small><\/span>[^]*?Jour fixe QS/.test(h) && /class="td-uhr an"/.test(h), 'Today: ganztägig bei den Erinnerungen, mit Uhrzeit im Block „Termine …“ — beruflich hinterlegt');
   /* Fenster */
@@ -13638,6 +13685,100 @@ function pdaTest() {
 }
 
 /* ============================================================
+   0.164.0 Today wird die Agenda im Date Book · Termine abhaken · Impact als Sammlung
+   Fehlerarten: #today/#impact führen ins Leere; Termine fehlen in der Agenda oder lassen sich
+   nicht abhaken; ein Häkchen gilt nur auf einem Gerät (nicht in der workbench.json) oder kommt
+   nach dem Zurücknehmen über den Abgleich wieder; Vergangenes bleibt stehen; Impact-Einträge
+   gehen beim Umzug verloren, werden doppelt angelegt oder gekürzt; langer Text wird einzeilig.
+   ============================================================ */
+function agendaTodayTest() {
+  console.log('\n0.164.0 Agenda statt Today · Termine abhaken · Impact als Sammlung');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  const heute = S.isoDatum();
+  S.DB.terminhaken = []; S.DB.grabsteine = [];
+  S.termineNachTag[heute] = [{ id: 't1', zeit: '00:00', bis: '00:01', titel: 'Frühsport', kontext: 'privat', kalId: 'k' },
+                             { id: 't2', zeit: '23:58', bis: '23:59', titel: 'Spätes Telefonat', kontext: 'beruflich', kalId: 'k' }];
+  S.pmNeueAufgabe({ titel: 'Angebot anfragen', bereich: '', datum: heute, zeit: '', notiz: '' });
+  S.oeffne('today');
+  pruefe(S.cl.app === 'kalender' && S.cl.kal.ansicht === 'agenda', '#today öffnet die Agenda im Date Book');
+  let h = inhalt();
+  pruefe(/class="td-datum"/.test(h) && /Erinnerungen …/.test(h) && /Termine …/.test(h) && /Daran arbeite ich heute …/.test(h) && /ag-morgen/.test(h)
+    && h.indexOf('Erinnerungen …') < h.indexOf('Termine …') && h.indexOf('Termine …') < h.indexOf('Daran arbeite ich'), 'Aufbau wie Today: Kalenderblatt, Erinnerungen, Termine, Daran arbeite ich, Morgen');
+  pruefe(/Angebot anfragen/.test(h) && /ag-naechst/.test(h), 'Aufgaben des Tages und „Als Nächstes“');
+  const k2 = 'th|' + heute + '|g|t2';
+  pruefe(/Spätes Telefonat/.test(h) && h.indexOf("thUm('" + k2 + "')") >= 0 && !/Frühsport/.test(h) && /1 ausgeblendet · zeigen/.test(h), 'jeder Termin mit ✓; Vergangenes ist ausgeblendet');
+  S.thUm(k2);
+  h = inhalt();
+  pruefe(S.DB.terminhaken.length === 1 && S.DB.terminhaken[0].id === k2 && S.DB.terminhaken[0].tag === heute && !/Spätes Telefonat/.test(h) && /2 ausgeblendet · zeigen/.test(h), '✓ hakt ab: in der workbench.json, der Termin verschwindet');
+  S.thAlleUm();
+  h = inhalt();
+  pruefe(/th-z th-weg[\s\S]*?Frühsport/.test(h) && /th-z th-weg[\s\S]*?Spätes Telefonat[\s\S]*?th-ok zurueck[^>]*>↺/.test(h) && /Abgehakte und Vergangene ausblenden/.test(h), '„zeigen“: grau zurück, ↺ am Abgehakten');
+  S.thUm(k2);
+  pruefe(S.DB.terminhaken.length === 0 && S.DB.grabsteine.some(g => g.s === 'terminhaken' && g.id === k2), '↺ nimmt es zurück — mit Grabstein, andere Geräte folgen');
+  S.thAlleUm();
+  pruefe(S.SAMMLUNGEN.indexOf('terminhaken') >= 0 && Array.isArray(S.leereDatenbank().terminhaken), 'Sammlung „terminhaken“ wird abgeglichen');
+  const lokal = S.leereDatenbank(), fremd = S.leereDatenbank();
+  fremd.terminhaken = [{ id: k2, tag: heute, geaendert: 5 }];
+  pruefe(S.zusammenfuehren(lokal, fremd).ergebnis ? S.zusammenfuehren(lokal, fremd).ergebnis.terminhaken.length === 1 : JSON.stringify(S.zusammenfuehren(lokal, fremd)).indexOf(k2) >= 0, 'ein Häkchen vom anderen Gerät kommt an');
+  S.DB.terminhaken = [{ id: 'th|2020-01-01|g|x', tag: '2020-01-01', geaendert: 1 }, { id: k2, tag: heute, geaendert: 2 }];
+  pruefe(S.thAufraeumen() === 1 && S.DB.terminhaken.length === 1 && S.DB.grabsteine.some(g => g.id === 'th|2020-01-01|g|x'), 'alte Häkchen räumt der Start weg');
+  S.DB.terminhaken = [];
+  /* Fuß und Menü */
+  S.oeffne('kalender'); S.clKalAnsicht('agenda');
+  const fuss = S.document.getElementById('fuss').innerHTML;
+  pruefe(/tdEinfuegenAuf\(\)">\+ Einfügen/.test(fuss) && /tdNeuAuf\(\)">Neu/.test(fuss) && !/olAuf\(\)|clGeheZuOeffnen\(\)/.test(fuss), 'unten: + Einfügen, Neu — Gehe zu und Einlesen im Menü');
+  S.cl.aufklapp = 'menue'; S.aufklappNeu();
+  const men = S.document.getElementById('aufklapp').innerHTML;
+  pruefe(/menueWahl\('kalGeheZu'\)/.test(men) && /menueWahl\('kalEinlesen'\)/.test(men), 'Menü ≡: Go to…, Read Outlook…');
+  S.menueWahl('kalEinlesen');
+  pruefe(S.cl.aufklapp === 'olein', '„Read Outlook…“ öffnet das Einlesen');
+  S.aufklappZu();
+  /* Home */
+  S.oeffne('uebersicht');
+  h = inhalt();
+  pruefe(!/oeffne\('today'\)/.test(h) && !/oeffne\('impact'\)/.test(h), 'Home: weder Today noch Impact');
+  pruefe(typeof S.tdHtml === 'undefined' && typeof S.imHtml === 'undefined' && typeof S.imSperren === 'undefined' && typeof S.tdTermineUm === 'undefined', 'Today und Impact als Apps ausgebaut');
+  /* Fehlerart aus der Entwicklung: ein Ereignis-Abonnent im Start (addEventListener, setInterval) verwies noch auf
+     eine ausgebaute Funktion — kein Aufruf „name(“, daher übersah es die allgemeine Prüfung; CLIE startete nicht */
+  const reste = ['imRegung', 'imUntaetigPruefen', 'imSperren', 'imSichtbarkeit', 'imHtml', 'imFussHtml', 'tdHtml', 'tdFussHtml', 'tdTermineUm', 'TD_SYM_UHR']
+    .filter(w => new RegExp('\\b' + w + '\\b').test(SKRIPT.replace(/\/\*[\s\S]*?\*\//g, '')));
+  pruefe(!reste.length, 'kein Verweis mehr auf ausgebaute Teile (auch nicht als Abonnent im Start)' + (reste.length ? ' — noch: ' + reste.join(', ') : ''));
+  /* Impact als Sammlung */
+  S.DB.sammlungen = []; S.DB.datensaetze = []; S.DB.grabsteine = [];
+  S.DB.impact = [
+    { id: 'impact-pin', art: 'pin', salz: 'x', pruef: 'y', geaendert: 1 },
+    { id: 'iw1', art: 'wirkung', titel: 'Gelassen führen', beschreibung: 'Erst zuhören.', bereich: '', geaendert: 1 },
+    { id: 'im1', art: 'eintrag', datum: '2026-12-10', text: 'Gespräch ruhig geführt.\nZweite Zeile.' + 'x'.repeat(700), wirkungId: 'iw1', geaendert: 3 },
+    { id: 'im2', art: 'eintrag', datum: '2026-12-12', text: 'Alt', wirkung: 'früher Freitext', geaendert: 4 }];
+  const n = S.imUebernehmen();
+  const sa = S.saFinden('sa-impact');
+  pruefe(n === 2 && sa && sa.name === 'Impact' && sa.felder.map(f => f.id + ':' + f.typ).join(',') === 'datum:datum,eintrag:notiz,wirkung:auswahl,kategorie:auswahl'
+    && sa.sort.feld === 'datum' && sa.sort.ab === true, 'Impact wird die Sammlung „Impact“: Datum · Eintrag · Wirkung · Kategorie, neueste zuerst');
+  const d1 = S.DB.datensaetze.filter(d => d.id === 'sd-im-im1')[0], d2 = S.DB.datensaetze.filter(d => d.id === 'sd-im-im2')[0];
+  pruefe(d1 && d1.werte.datum === '2026-12-10' && d1.werte.eintrag.length > 700 && /\nZweite Zeile/.test(d1.werte.eintrag) && d1.werte.wirkung === 'Gelassen führen', 'Einträge vollständig — mehrzeilig, nicht gekürzt, mit Wirkung');
+  pruefe(d2 && /Alt\n\nWirkung: früher Freitext/.test(d2.werte.eintrag), 'das alte Freitextfeld „Wirkung“ hängt am Text');
+  pruefe(/Gelassen führen/.test(sa.info) && /Erst zuhören/.test(sa.info) && sa.felder[2].werte.join() === 'Gelassen führen', 'die Wirkungen stehen in der Info (ⓘ) und als Auswahl');
+  pruefe(S.DB.impact.length === 4 && S.imUebernehmen() === 0 && S.DB.sammlungen.length === 1, 'die alten Sätze bleiben; ein zweites Mal: nichts');
+  S.DB.sammlungen = []; S.DB.datensaetze = []; S.DB.grabsteine = [{ s: 'sammlungen', id: 'sa-impact', z: 9 }];
+  pruefe(S.imUebernehmen() === 0, 'in Collections gelöscht (Grabstein): sie kommt nicht wieder');
+  S.DB.grabsteine = [];
+  S.imUebernehmen();
+  S.oeffne('impact');
+  pruefe(S.cl.app === 'sammlungen' && S.cl.sa.id === 'sa-impact', '#impact öffnet die Sammlung');
+  /* Notiz (lang) */
+  const fe = S.saFeld(sa, 'eintrag');
+  pruefe(/<textarea id="saF_eintrag" class="eingabe sa-notiz" rows="6">/.test(S.saEingabeHtml(fe, 'a\nb')) && S.saWertText(fe, 'erste\nzweite') === 'erste', 'Notiz (lang): mehrzeilig, in der Liste die erste Zeile');
+  S.saEintrag('sd-im-im1');
+  S.document.getElementById('saF_eintrag').value = 'Zeile 1\nZeile 2\n' + 'y'.repeat(900);
+  S.saEintragSpeichern();
+  pruefe(/^Zeile 1\nZeile 2\ny{900}$/.test(S.DB.datensaetze.filter(d => d.id === 'sd-im-im1')[0].werte.eintrag), 'Speichern behält Zeilen und langen Text');
+  pruefe(/imJetztUebernehmen\(\)/.test(SKRIPT.split('function clNachpflegen')[1].split('\n}\n')[0]) && /thAufraeumen\(\)/.test(SKRIPT.split('function clNachpflegen')[1].split('\n}\n')[0]), 'Umzug und Aufräumen laufen beim Nachpflegen (nach dem ersten Abgleich)');
+  pruefe(/<title>CLIE 0\.164\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.164\.0'/.test(SKRIPT), 'Fassung 0.164.0 im Titel und in APP_VERSION');
+  S.oeffne('uebersicht');
+}
+
+/* ============================================================
    0.163.0 Bildfeld in Collections (Buchcover, Geschenkideen)
    Fehlerarten: das große Bild landet in der workbench.json; die Liste zeigt „[object Object]“;
    zwei Bildfelder in einer Sammlung; ein Bild wird mitkopiert (zwei Einträge, eine Datei);
@@ -13757,7 +13898,6 @@ async function bildfeldTest() {
   S.saEintragSpeichern();
   const neuD = S.DB.datensaetze[S.DB.datensaetze.length - 1];
   pruefe(S.DB.datensaetze.length === vorher + 1 && neuD.werte.cover && neuD.werte.cover.warte, 'ein neuer Eintrag nur mit Bild wird angelegt — das Bild wartet');
-  pruefe(/<title>CLIE 0\.163\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.163\.0'/.test(SKRIPT), 'Fassung 0.163.0 im Titel und in APP_VERSION');
   S.oeffne('uebersicht');
 }
 
@@ -14268,14 +14408,14 @@ function huellenTest() {
   try { todayTest(); } catch (e) { abgeloest('0.149.0 Today (Deadlines seit 0.158.0 ausgebaut) bricht ab: ' + e.message); }
   try { deadlineMischformTest(); } catch (e) { abgeloest('0.150.0 Mischform (Deadlines seit 0.158.0 ausgebaut) bricht ab: ' + e.message); }
   try { deadlineMontagTest(); } catch (e) { abgeloest('0.151.0 Montag (Deadlines seit 0.158.0 ausgebaut) bricht ab: ' + e.message); }
-  try { todayTermineTest(); } catch (e) { fail('0.152.0 Termine warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { todayTermineTest(); } catch (e) { abgeloest('0.152.0 Termine warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { outlookTest(); } catch (e) { fail('0.153.0 Outlook warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { terminZeileTest(); } catch (e) { fail('0.153.1 Terminzeile warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { saDiaFilterTest(); } catch (e) { fail('0.153.2 Diagramm-Filter warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { vorhabenTest(); } catch (e) { abgeloest('0.154.0 Vorhaben warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { vorhabenNotizenTest(); } catch (e) { fail('0.154.1 Notizen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { impactTest(); } catch (e) { fail('0.155.0 Impact warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { impactWirkungenTest(); } catch (e) { fail('0.156.0 Impact-Wirkungen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { impactTest(); } catch (e) { abgeloest('0.155.0 Impact warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { impactWirkungenTest(); } catch (e) { abgeloest('0.156.0 Impact-Wirkungen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { gwZahlTest(); } catch (e) { fail('0.157.0 Gewohnheiten warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { deadlineWegTest(); } catch (e) { fail('0.158.0 Deadlines ausgebaut warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { mappenNotizTest(); } catch (e) { fail('0.159.0 Notizen aus Mappen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
@@ -14283,10 +14423,11 @@ function huellenTest() {
   try { pdaTest(); } catch (e) { fail('0.161.0 PDA warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { memoPadPalmTest(); } catch (e) { fail('0.162.0 Memo Pad warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { await bildfeldTest(); } catch (e) { fail('0.163.0 Bildfeld warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { agendaTodayTest(); } catch (e) { fail('0.164.0 Agenda warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
 
   /* ============================================================
      ERGEBNIS
      ============================================================ */
-  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (ausgebaute Teile, seit 0.80, 0.139.0 bis 0.142.0, 0.158.0 und 0.162.0)' : ''));
+  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (ausgebaute Teile, seit 0.80, 0.139.0 bis 0.142.0, 0.158.0, 0.162.0 und 0.164.0)' : ''));
   process.exit(anzFail ? 1 : 0);
 })();
