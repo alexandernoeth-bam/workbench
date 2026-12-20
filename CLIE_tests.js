@@ -13685,6 +13685,48 @@ function pdaTest() {
 }
 
 /* ============================================================
+   0.164.1 Abhaken auch bei Erinnerungen (ganztägig) und Outlook-Terminen
+   Fehlerart: ganztägige Termine (Google, Outlook, eigene Jahrestermine) oder Outlook-Termine
+   mit Uhrzeit lassen sich in der Agenda nicht abhaken; ein Häkchen trifft den falschen Termin.
+   ============================================================ */
+function agendaHakenGanzTest() {
+  console.log('\n0.164.1 Abhaken: Erinnerungen und Outlook');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  const heute = S.isoDatum();
+  S.DB.terminhaken = []; S.DB.grabsteine = [];
+  const alt = S.clTermineAm;
+  S.clTermineAm = function () {
+    return { zeit: [{ id: 'AAMk-1', zeit: '23:50', bis: '23:59', titel: 'Release-Abstimmung', outlook: true, kontext: 'beruflich' },
+                    { id: 'g1', zeit: '23:51', bis: '23:58', titel: 'Telefonat', kontext: 'privat' }],
+             ganztags: [{ id: 'gz1', titel: 'Geburtstag Oma', ganztags: true },
+                        { id: 'AAMk-2', titel: 'Urlaub Kollegin', ganztags: true, outlook: true },
+                        { id: 'jt-x', titel: 'Müllabfuhr', ganztags: true, jahr: 'jahrestermin', zeichen: '◆' }] };
+  };
+  try {
+    S.oeffne('kalender'); S.clKalAnsicht('agenda');
+    let h = inhalt();
+    const erin = h.slice(h.indexOf('Erinnerungen …'), h.indexOf('Termine …'));
+    const kG = 'th|' + heute + '|g|gz1', kO = 'th|' + heute + '|o|AAMk-2', kJ = 'th|' + heute + '|g|jt-x', kOz = 'th|' + heute + '|o|AAMk-1';
+    pruefe(erin.indexOf("thUm('" + kG + "')") >= 0 && erin.indexOf("thUm('" + kO + "')") >= 0 && erin.indexOf("thUm('" + kJ + "')") >= 0, 'Erinnerungen: jeder ganztägige Termin mit ✓ — Google, Outlook, eigene');
+    pruefe(h.indexOf("thUm('" + kOz + "')") >= 0 && kO !== 'th|' + heute + '|g|AAMk-2', 'Outlook-Termine mit Uhrzeit mit ✓; Outlook und Google getrennt geschlüsselt');
+    S.thUm(kO);
+    h = inhalt();
+    const erin2 = h.slice(h.indexOf('Erinnerungen …'), h.indexOf('Termine …'));
+    pruefe(!/Urlaub Kollegin/.test(erin2) && /Geburtstag Oma/.test(erin2) && /1 abgehakt · zeigen/.test(erin2) && S.DB.terminhaken.some(x => x.id === kO), 'abgehakt: verschwindet aus den Erinnerungen, „1 abgehakt · zeigen“');
+    S.thAlleUm();
+    h = inhalt();
+    pruefe(/th-ganz th-weg[\s\S]*?Urlaub Kollegin[\s\S]*?th-ok zurueck[^>]*>↺/.test(h) && /Abgehakte ausblenden/.test(h), '„zeigen“: grau zurück, ↺ nimmt es zurück');
+    S.thUm(kO); S.thAlleUm();
+    pruefe(!S.DB.terminhaken.length && /Urlaub Kollegin/.test(inhalt()), 'zurückgenommen: wieder da');
+    S.thUm(kOz);
+    pruefe(!/Release-Abstimmung/.test(inhalt().split('Daran arbeite')[0].split('Termine …')[1]) && /Telefonat/.test(inhalt()), 'Outlook-Termin mit Uhrzeit abgehakt: weg, der Google-Termin bleibt');
+  } finally { S.clTermineAm = alt; S.DB.terminhaken = []; }
+  pruefe(/<title>CLIE 0\.164\.1<\/title>/.test(QUELLE) && /APP_VERSION = '0\.164\.1'/.test(SKRIPT), 'Fassung 0.164.1 im Titel und in APP_VERSION');
+  S.oeffne('uebersicht');
+}
+
+/* ============================================================
    0.164.0 Today wird die Agenda im Date Book · Termine abhaken · Impact als Sammlung
    Fehlerarten: #today/#impact führen ins Leere; Termine fehlen in der Agenda oder lassen sich
    nicht abhaken; ein Häkchen gilt nur auf einem Gerät (nicht in der workbench.json) oder kommt
@@ -13774,7 +13816,6 @@ function agendaTodayTest() {
   S.saEintragSpeichern();
   pruefe(/^Zeile 1\nZeile 2\ny{900}$/.test(S.DB.datensaetze.filter(d => d.id === 'sd-im-im1')[0].werte.eintrag), 'Speichern behält Zeilen und langen Text');
   pruefe(/imJetztUebernehmen\(\)/.test(SKRIPT.split('function clNachpflegen')[1].split('\n}\n')[0]) && /thAufraeumen\(\)/.test(SKRIPT.split('function clNachpflegen')[1].split('\n}\n')[0]), 'Umzug und Aufräumen laufen beim Nachpflegen (nach dem ersten Abgleich)');
-  pruefe(/<title>CLIE 0\.164\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.164\.0'/.test(SKRIPT), 'Fassung 0.164.0 im Titel und in APP_VERSION');
   S.oeffne('uebersicht');
 }
 
@@ -14424,6 +14465,7 @@ function huellenTest() {
   try { memoPadPalmTest(); } catch (e) { fail('0.162.0 Memo Pad warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { await bildfeldTest(); } catch (e) { fail('0.163.0 Bildfeld warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { agendaTodayTest(); } catch (e) { fail('0.164.0 Agenda warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { agendaHakenGanzTest(); } catch (e) { fail('0.164.1 Abhaken warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
 
   /* ============================================================
      ERGEBNIS

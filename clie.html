@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.164.0</title>
+<title>CLIE 0.164.1</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -306,6 +306,8 @@ html.schema-wb .tz-z.tz-ber{background:rgba(25,82,90,.10)}
 .th-z .tz-z{flex:1 1 auto;min-width:0}
 .th-ok{flex:0 0 auto;width:34px;height:34px;margin-left:4px;border:2px solid var(--px);border-radius:50%;background:none;color:var(--px);font:inherit;font-size:17px;line-height:1;cursor:pointer}
 .th-z.th-weg .tz-tx,.th-z.th-weg .tz-zt{color:var(--px-mitte)}
+.th-ganz{align-items:center}
+.th-ganz.th-weg .tt{color:var(--px-mitte)}
 .th-ok.zurueck{border-color:var(--px-zart);color:var(--px-mitte)}
 .ag-naechst{background:var(--px);color:var(--lcd);padding:6px 9px;margin:6px 0 4px;font-size:18.5px}
 .ag-gr{display:flex;justify-content:space-between;align-items:baseline;width:100%;text-align:left}
@@ -1373,7 +1375,7 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.164.0';
+var APP_VERSION = '0.164.1';
 
 /* ---------- Seit 0.161.0: CLIE als PDA auf dem Schreibtisch von Mappen ----------
    Mappen lädt diese Datei mit ?eingebettet=1 in einen Rahmen. Dann — und nur dann — gilt:
@@ -6014,11 +6016,18 @@ function agendaHtml(tag) {
   var alle = pmAmTag(is);
   /* Erinnerungen: ganztägig und Routinen */
   var rout = alle.filter(function (a) { return a.wiederholung; }).filter(sichtbar).sort(nachZeit);
-  var erin = t.ganztags.map(function (x) {
-    return '<div class="aufg palm td-z ausf">' + TD_SYM_KALENDER
-      + '<button type="button" class="tx lang" onclick="' + clGanzAufruf(is, x) + '"><span class="tt">' + esc(x.titel) + '</span></button></div>';
+  /* Seit 0.164.1 auch Ganztägiges mit ✓ (Google, Outlook, eigene Jahrestermine) — Routinen haben ihr Kästchen */
+  var ganzAus = t.ganztags.filter(function (x) { return thAbgehakt(is, x); }).length;
+  var erin = t.ganztags.filter(function (x) { return cl.th.alle || !thAbgehakt(is, x); }).map(function (x) {
+    var hak = thAbgehakt(is, x);
+    var k = thSchluessel(is, x);
+    return '<div class="aufg palm td-z ausf th-ganz' + (hak ? ' th-weg' : '') + '">' + TD_SYM_KALENDER
+      + '<button type="button" class="tx lang" onclick="' + clGanzAufruf(is, x) + '"><span class="tt">' + esc(x.titel) + '</span></button>'
+      + '<button type="button" class="th-ok' + (hak ? ' zurueck' : '') + '" onclick="thUm(\'' + esc(k).replace(/'/g, '\\\'') + '\')" aria-label="'
+      + (hak ? 'Häkchen zurücknehmen' : 'für heute abhaken') + '">' + (hak ? '↺' : '✓') + '</button></div>';
   }).join('') + rout.map(function (a) { return pmZeileHtml(a, { show: show, tag: is, zeit: true, mitDatum: false }); }).join('');
-  h += '<div class="pm-bal td-bal">Erinnerungen …</div><div class="td-tag">' + (erin || '<p class="leise">Nichts für diesen Tag.</p>') + '</div>';
+  h += '<div class="pm-bal td-bal">Erinnerungen …</div><div class="td-tag">' + (erin || (ganzAus ? '' : '<p class="leise">Nichts für diesen Tag.</p>')) + '</div>'
+    + (ganzAus ? '<button type="button" class="erl-knopf th-alle" onclick="thAlleUm()">' + (cl.th.alle ? 'Abgehakte ausblenden' : ganzAus + ' abgehakt · zeigen') + '</button>' : '');
   /* Termine — mit ✓ */
   var aus = t.zeit.filter(function (x) { return thAbgehakt(is, x) || thVorbei(is, x); }).length;
   var zeigen = t.zeit.filter(function (x) { return cl.th.alle || !(thAbgehakt(is, x) || thVorbei(is, x)); });
