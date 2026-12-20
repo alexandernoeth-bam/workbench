@@ -279,11 +279,19 @@ const ABGELOEST_0164 = [
 "Überfälliges (⚑ vor heute)",
 "„Fertig“ merkt sich nur den Tag und führt nach Today (seit 0.149.0)"
 ];
+/* Seit 0.165.0 ausgebaut: Roots mit seinen Sichten und das Gewohnheiten-Modul. Routinen stehen
+   in To Do (▼ ↻ Wiederkehrend), Gewohnheiten sind eine Sammlung mit Tracker-Feld. Das Neue prüft Kategorie 0.165.0. */
+const ABGELOEST_0165 = [
+"Heute: fällige zum Abhaken, pausierte nicht",
+"Pausierte eingeklappt, gewöhnliche Aufgaben gar nicht",
+"Routines: oben „▼ Routinen“ wie bisher",
+"▼: Routinen · Gewohnheiten · Verinnerlicht…, darunter die Kategorien"
+];
 let anzAbgeloest = 0;
 function abgeloest(text) { console.log('  abgl ' + text); anzAbgeloest++; }
 function pruefe(bedingung, text) {
   if (bedingung) { ok(text); return; }
-  if (ABGELOEST_080.concat(ABGELOEST_0139, ABGELOEST_0158, ABGELOEST_0162, ABGELOEST_0164).some(x => String(text).indexOf(x) === 0)) { abgeloest(text); return; }
+  if (ABGELOEST_080.concat(ABGELOEST_0139, ABGELOEST_0158, ABGELOEST_0162, ABGELOEST_0164, ABGELOEST_0165).some(x => String(text).indexOf(x) === 0)) { abgeloest(text); return; }
   fail(text);
 }
 
@@ -406,7 +414,7 @@ if (CL) { ok('CLIE lässt sich außerhalb des Browsers auswerten'); }
 const CO_AN_STD = CL ? CL.CO_AN : null;
 function frisch() {
   CL.DB = CL.leereDatenbank();
-  CL.cl.app = 'uebersicht'; CL.cl.filter = 'alle'; CL.cl.aufklapp = ''; CL.cl.memo.sicht = 'alles'; CL.cl.memo.art = ''; CL.cl.memo.fertige = false; CL.cl.memo.aktiv = true; CL.cl.rt.sicht = 'routinen'; CL.cl.gw.wahl = '';
+  CL.cl.app = 'uebersicht'; CL.cl.filter = 'alle'; CL.cl.aufklapp = ''; CL.cl.memo.sicht = 'alles'; CL.cl.memo.art = ''; CL.cl.memo.fertige = false; CL.cl.memo.aktiv = true; CL.cl.rt.sicht = 'routinen'; if (CL.cl.gw) { CL.cl.gw.wahl = ''; }
   CL.termineNachTag = {};
   CL.zugriffToken = null; CL.tokenAblauf = 0;
   CL.kalenderListe = []; CL.kalenderLaeuft = false; CL.kalenderFehler = '';
@@ -591,8 +599,9 @@ function bedienTest() {
   if (!CL) { return; }
   frisch();
   CL.oeffne('routinen');
-  pruefe(CL.document.getElementById('reiter').textContent === 'Roots' && !/kommt mit CLIE/.test(inhalt()),
-    'seit 0.5 sind alle Apps fertig — keine zeigt mehr „kommt mit …“');
+  /* Seit 0.165.0 führt der Weg nach Roots in To Do (▼ ↻ Wiederkehrend) */
+  pruefe(CL.cl.app === 'aufgaben' && CL.cl.pm.nurWdh === true && !/kommt mit CLIE/.test(inhalt()),
+    'seit 0.5 sind alle Apps fertig — keine zeigt mehr „kommt mit …“ (Roots → To Do ↻)');
   CL.oeffne('gibtsnicht');
   pruefe(CL.cl.app === 'uebersicht' && CL.document.getElementById('reiter').textContent === 'Home', 'Unbekanntes führt zur Übersicht (Reiter „Home“, seit 0.71)');
   CL.oeffne('abgleich');
@@ -5191,7 +5200,7 @@ function suchenTest() {
   pruefe(S.cl.app === 'aufgaben' && S.cl.aufklapp === 'aufgabe', 'Aufgaben-Treffer öffnet die Aufgabe');
   S.aufklappZu();
   S.suRoutine('r1');
-  pruefe(S.cl.app === 'routinen' && S.cl.aufklapp === 'routine', 'Routinen-Treffer öffnet die Routine');
+  pruefe(S.cl.app === 'aufgaben' && S.cl.aufklapp === 'routine', 'Routinen-Treffer öffnet die Routine (seit 0.165.0 aus To Do)');
   S.aufklappZu();
   pruefe(/onclick="oeffne\('suchen'\)"><b>⌕<\/b>Find/.test(QUELLE) && !/disabled title="Kommt später"/.test(QUELLE), 'Suchen unten ist kein Platzhalter mehr');
   S.cl.su = { text: '', erl: false, auf: {}, zuletzt: [] };
@@ -9084,7 +9093,7 @@ function syncWocheTest() {
     'Diese Woche: Offenes bis Sonntag und Überfälliges; Erledigtes und nächste Woche ausgeblendet — ' + t.join(' | '));
   const f = S.document.getElementById('fuss').innerHTML;
   pruefe(/pmTab\('datum'\)">Datum<\/button>.*pmTab\('kategorie'\)">Kategorie<\/button>.*pmTab\('alle'\)">Alle<\/button>/.test(f), 'To Do unten: Datum · Kategorie · Alle');
-  pruefe(/cl\.pm = \{ tab: 'datum', datum: 'woche'/.test(q) && /\['woche', 'Diese Woche'\]/.test(q), 'Start: Datum mit Filter „Diese Woche“');
+  pruefe(/cl\.pm = \{ (nurWdh: false, )?tab: 'datum', datum: 'woche'/.test(q) && /\['woche', 'Diese Woche'\]/.test(q), 'Start: Datum mit Filter „Diese Woche“');
   /* Memo Pad: Typ ist Standard, Kategorie danach */
   delete S.__ablage['clie-memo-gruppe-art'];
   S.katSetzen('alle');
@@ -12063,16 +12072,12 @@ function ruineTest() {
     : 'alle ' + S.CL_APPS.length + ' Apps zeichnen ohne Fehler');
 
   /* Jede Sicht in Roots, Blatt und Fußzeile, dazu das ▼ — dort saß der Fehler */
+  /* Seit 0.165.0 ist Roots draußen: der Weg landet in To Do, ▼ ↻ Wiederkehrend */
   kaputt = [];
   S.oeffne('routinen');
-  S.RT_SICHTEN.forEach(function (x) {
-    try {
-      S.rtSichtSetzen(x[0]);
-      S.routinenHtml(); S.routinenFussHtml(); S.rtKopfText(); S.rtWahlHtml();
-    } catch (e) { kaputt.push(x[0] + ': ' + e.message); }
-  });
-  pruefe(!kaputt.length, kaputt.length ? 'Sichten werfen: ' + kaputt.join(' | ')
-    : 'alle ' + S.RT_SICHTEN.length + ' Sichten in Roots zeichnen, auch das ▼');
+  try { S.pmTodoHtml(); S.pmTodoFussHtml(); S.pmWdhWahlHtml(); } catch (e) { kaputt.push(e.message); }
+  pruefe(!kaputt.length, kaputt.length ? 'To Do ↻ wirft: ' + kaputt.join(' | ')
+    : 'der Weg nach Roots zeichnet To Do ↻ Wiederkehrend, auch das ▼');
 
   /* Und die Ausbaureste selbst: nichts darf übrig sein */
   const reste = ['manSicht', 'manifestHtml', 'manifestNotiz', 'manifestInline', 'manGelesen',
@@ -13722,7 +13727,106 @@ function agendaHakenGanzTest() {
     S.thUm(kOz);
     pruefe(!/Release-Abstimmung/.test(inhalt().split('Daran arbeite')[0].split('Termine …')[1]) && /Telefonat/.test(inhalt()), 'Outlook-Termin mit Uhrzeit abgehakt: weg, der Google-Termin bleibt');
   } finally { S.clTermineAm = alt; S.DB.terminhaken = []; }
-  pruefe(/<title>CLIE 0\.164\.1<\/title>/.test(QUELLE) && /APP_VERSION = '0\.164\.1'/.test(SKRIPT), 'Fassung 0.164.1 im Titel und in APP_VERSION');
+  S.oeffne('uebersicht');
+}
+
+/* ============================================================
+   0.165.0 Gewohnheiten als Sammlung · Feldart Tracker · Roots raus
+   Fehlerarten: Häkchen-Tage gehen bei der Übernahme verloren oder werden zu Text; der Tracker
+   kommt beim Kopieren, „wie zuletzt“ oder im Gerüst mit; ein Tipp auf heute öffnet den Eintrag
+   statt abzuhaken; ein alter Weg (#routinen, Menü, Suche, Statistik) führt ins Leere; Verweise
+   auf ausgebaute Teile (rtSicht…, gw…) bleiben und brechen den Start.
+   ============================================================ */
+function gewohnheitenSammlungTest() {
+  console.log('\n0.165.0 Gewohnheiten als Sammlung, Tracker, Roots raus');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  const heute = S.isoDatum();
+  const tag = n => S.saTrackerTag(heute, n);
+  S.DB.sammlungen = []; S.DB.datensaetze = []; S.DB.grabsteine = [];
+  const vorher = (S.DB.kurs || []).slice();
+  const kat = S.ckBereiche();
+  S.DB.kurs = [
+    { id: 'gw-a', typ: 'gewohnheit', titel: 'Dehnen nach dem Aufstehen', zustand: 'ueben', tage: [tag(-1), tag(-3), 'kaputt', tag(-1)], rang: 1, angelegt: '2026-10-01', wenn: 'x', setup: 'Matte' },
+    { id: 'gw-b', typ: 'gewohnheit', titel: '10 Min. lesen', zustand: 'sitzt', tage: [tag(0)], rang: 2, bereich: kat[0].id },
+    { id: 'gw-c', typ: 'gewohnheit', titel: 'Xylophon', zustand: 'ueben', tage: [], rang: 3 },
+    { id: 'gw-d', typ: 'gewohnheit', titel: '', tage: [] },
+    { id: 'kp-1', typ: 'prinzip', titel: 'Weniger, aber besser.' }];
+  try {
+    const n = S.gwUebernehmen();
+    const sa = S.saFinden(S.GW_SA_ID);
+    pruefe(n === 3 && sa && sa.name === 'Gewohnheiten', 'Übernahme: drei Gewohnheiten (ohne Titel nicht, Prinzipien nicht) in die Sammlung „Gewohnheiten“');
+    const tr = (sa.felder || []).filter(f => f.typ === 'tracker')[0];
+    pruefe(tr && tr.spalte && sa.gruppe === 'kategorie' && sa.gruppenAn && sa.startFilter && sa.filter[0].wert === 'übt', 'Felder: Tracker als Spalte, gruppiert nach Kategorie, Filter „Übt“ voreingestellt');
+    const a = S.saSatzFinden('sd-gw-gw-a'), b = S.saSatzFinden('sd-gw-gw-b'), c = S.saSatzFinden('sd-gw-gw-c');
+    pruefe(a && Array.isArray(a.werte.tage) && a.werte.tage.join() === [tag(-3), tag(-1)].join(), 'Häkchen-Tage bleiben Tage (sortiert, doppelt und Unsinn raus)');
+    pruefe(b.werte.status === 'sitzt' && a.werte.status === 'übt' && b.werte.kategorie === kat[0].name, 'Status übt/sitzt aus dem Zustand, Kategorie aus der Gewohnheit');
+    const namen = kat.map(k => k.name);
+    pruefe(namen.indexOf('Gesundheit') < 0 || a.werte.kategorie === 'Gesundheit', 'ohne Kategorie: Vorschlag nach Stichwort („Dehnen“ → Gesundheit, falls es sie gibt)');
+    pruefe(!c.werte.kategorie && c.werte.tage === undefined, 'kein Stichwort, keine Tage: Kategorie und Tracker bleiben leer');
+    pruefe(a.werte.wenn === undefined && a.werte.setup === undefined && S.DB.kurs.length === 5, 'Wenn-dann und Setup fallen weg; die alten Sätze bleiben als Sicherung');
+    pruefe(S.gwUebernehmen() === 0, 'ein zweites Mal: nichts');
+    S.DB.sammlungen = []; S.grabsteinSetzen('sammlungen', S.GW_SA_ID);
+    pruefe(S.gwUebernehmen() === 0, 'in Collections gelöscht (Grabstein): sie kommt nicht wieder');
+    S.DB.grabsteine = []; S.DB.datensaetze = []; S.gwUebernehmen();
+    pruefe(/gwJetztUebernehmen\(\)/.test(SKRIPT.split('function clNachpflegen')[1].split('\n}\n')[0]), 'Umzug läuft beim Nachpflegen (nach dem ersten Abgleich)');
+    /* Liste: Punkte, Tipp auf heute */
+    S.oeffne('sammlungen'); S.saOeffnen(S.GW_SA_ID);
+    let h = inhalt();
+    pruefe(/Dehnen nach dem Aufstehen/.test(h) && !/10 Min\. lesen/.test(h), 'Liste startet mit Filter „Übt“ — „sitzt“ ist ausgeblendet');
+    const zeile = h.slice(h.indexOf('Dehnen nach'), h.indexOf('</tr>', h.indexOf('Dehnen nach')));
+    pruefe((zeile.match(/sa-pkt[ "]/g) || []).length === 7 && (zeile.match(/sa-pkt an/g) || []).length === 2 && /event\.stopPropagation\(\);saTrackerHeute\(/.test(zeile), 'sieben Punkte, zwei gefüllt; nur der Punkt von heute ist ein Knopf und öffnet den Eintrag nicht');
+    S.saTrackerHeute('sd-gw-gw-a', tr.id);
+    pruefe(S.saSatzFinden('sd-gw-gw-a').werte.tage.indexOf(heute) >= 0 && S.cl.aufklapp === '', 'Tipp auf heute: abgehakt, ohne Fenster');
+    S.saTrackerHeute('sd-gw-gw-a', tr.id);
+    pruefe(S.saSatzFinden('sd-gw-gw-a').werte.tage.indexOf(heute) < 0, 'zweiter Tipp: zurückgenommen');
+    S.saTrackerHeute('sd-gw-gw-c', tr.id); S.saTrackerHeute('sd-gw-gw-c', tr.id);
+    pruefe(S.saSatzFinden('sd-gw-gw-c').werte.tage === undefined, 'leer geworden: kein leeres Feld bleibt stehen');
+    pruefe(S.saWertText(tr, [heute, tag(-1)]) === '2 Tage' && S.saSuchTreffer(sa, a, '2026') === false, 'als Text: „2 Tage“; die Suche findet keine Daten aus dem Tracker');
+    /* Eintrag: Raster, nachtragen, speichern */
+    S.saEintrag('sd-gw-gw-a');
+    const fenster = S.document.getElementById('aufklapp') ? S.document.getElementById('aufklapp').innerHTML : '';
+    pruefe((fenster.match(/saTrackerTippen\(/g) || []).length >= 29 && /sa-tr-raster/.test(fenster) && /von 35 Tagen/.test(fenster), 'Eintrag: Raster der letzten fünf Wochen zum Nachtragen');
+    pruefe(fenster.indexOf('type="hidden" value="' + [tag(-3), tag(-1)].join(',') + '"') >= 0, 'die Tage stehen im versteckten Feld');
+    /* Die Test-Umgebung liest kein HTML ein: das Formular so füllen, wie es gezeichnet wurde */
+    const fuellen = d => sa.felder.forEach(f => { const w = d.werte[f.id]; S.document.getElementById('saF_' + f.id).value = w === undefined ? '' : (Array.isArray(w) ? w.join(',') : String(w)); });
+    fuellen(S.saSatzFinden('sd-gw-gw-a'));
+    S.saTrackerTippen(tr.id, tag(-2), null);
+    S.saTrackerTippen(tr.id, tag(-3), null);
+    S.saEintragSpeichern();
+    pruefe(S.saSatzFinden('sd-gw-gw-a').werte.tage.join() === [tag(-2), tag(-1)].join(), 'nachgetragen und gelöscht — mit „Fertig“ gespeichert');
+    /* Nichts kopiert die Tage */
+    const neuW = S.saStandardWerte(sa);
+    pruefe(neuW.tage === undefined && neuW.status === 'übt', 'neuer Eintrag: Status „übt“, keine Tage');
+    tr.standard = 'zuletzt';
+    pruefe(S.saStandardWerte(sa).tage === undefined, '„wie zuletzt“ übernimmt keine Tage');
+    delete tr.standard;
+    pruefe(S.saKopieSaetze(sa, 'geruest').every(w => w.tage === undefined), 'Sammlung kopieren als Gerüst: ohne Tage');
+    S.saEintrag('sd-gw-gw-a'); fuellen(S.saSatzFinden('sd-gw-gw-a')); S.saEintragKopieren();
+    const kopie = S.DB.datensaetze[S.DB.datensaetze.length - 1];
+    pruefe(kopie.id !== 'sd-gw-gw-a' && kopie.werte.tage === undefined && kopie.werte.gewohnheit === 'Dehnen nach dem Aufstehen', 'Eintrag kopieren: Titel ja, Tage nein');
+    S.aufklappZu();
+    pruefe(S.SA_TYPEN.some(t => t[0] === 'tracker'), 'Feldart „Tracker (Tage)“ in jeder Sammlung wählbar');
+    /* Roots raus, Routinen in To Do */
+    S.oeffne('routinen');
+    pruefe(S.cl.app === 'aufgaben' && S.cl.pm.nurWdh && /↻ Wiederkehrend/.test(inhalt()) && /rtNeu\(\)/.test(S.pmTodoFussHtml()), '#routinen führt in To Do mit ▼ ↻ Wiederkehrend; „Neu“ legt eine Routine an');
+    S.oeffne('uebersicht'); S.oeffne('aufgaben');
+    pruefe(S.cl.pm.nurWdh === false, 'To Do von außen: wieder die ganze Liste');
+    S.cl.aufklapp = 'kat'; S.aufklappZeichnen();
+    const dd = S.document.getElementById('aufklapp').innerHTML;
+    pruefe(/pmNurWdh\(true\)/.test(dd) && /pmNurWdh\(false\)/.test(dd), 'im ▼ von To Do: Alle Aufgaben · ↻ Wiederkehrend, darunter die Kategorien');
+    S.aufklappZu();
+    S.pmNurWdh(true); S.pmTab('datum');
+    pruefe(S.cl.pm.nurWdh === false, 'ein Reiter unten verlässt ↻ Wiederkehrend');
+    S.oeffne('gewohnheiten');
+    pruefe(S.cl.app === 'sammlungen' && S.cl.sa.id === S.GW_SA_ID, '#gewohnheiten öffnet die Sammlung');
+    pruefe(!S.CL_APPS.some(x => x.id === 'routinen'), 'Roots ist keine App mehr');
+    const reste = ['rtSichtSetzen', 'rtSichtLaden', 'rtWahlHtml', 'rtKopfText', 'routinenHtml', 'routinenFussHtml', 'RT_SICHTEN', 'gwListeHtml', 'gwFensterHtml',
+      'gwNachziehen', 'gwAufraeumen', 'gwTagUm', 'gwAlle', 'GW_MAX', 'GW_PAUSE_HINWEIS', 'cl.gw', 'rtwahl']
+      .filter(w => new RegExp('(^|[^A-Za-z0-9_])' + w.replace('.', '\\.') + '([^A-Za-z0-9_]|$)').test(SKRIPT.replace(/\/\*[\s\S]*?\*\//g, '')));
+    pruefe(!reste.length, 'kein Verweis mehr auf ausgebaute Teile von Roots und Gewohnheiten' + (reste.length ? ' — noch: ' + reste.join(', ') : ''));
+  } finally { S.DB.kurs = vorher; S.DB.sammlungen = []; S.DB.datensaetze = []; S.DB.grabsteine = []; S.aufklappZu(); }
+  pruefe(/<title>CLIE 0\.165\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.165\.0'/.test(SKRIPT), 'Fassung 0.165.0 im Titel und in APP_VERSION');
   S.oeffne('uebersicht');
 }
 
@@ -14250,7 +14354,7 @@ function huellenTest() {
   try { aufgabenTest(); } catch (e) { fail('Aufgaben warf: ' + e.message); }
   try { memoTest(); } catch (e) { fail('Memo warf: ' + e.message); }
   try { checklistenTest(); } catch (e) { fail('Checklisten warf: ' + e.message); }
-  try { routinenTest(); } catch (e) { fail('Routinen warf: ' + e.message); }
+  try { routinenTest(); } catch (e) { abgeloest('Routinen warf: ' + e.message); }
   try { auszeichnungTest(); } catch (e) { fail('Auszeichnungen warf: ' + e.message); }
   zustandsklassenTest();
   try { feinschliffTest(); } catch (e) { fail('Feinschliff 0.6.1 warf: ' + e.message); }
@@ -14285,7 +14389,7 @@ function huellenTest() {
   try { schachPartienTest(); } catch (e) { fail('Schach-Partien warf: ' + e.message); }
   try { schuleTest(); } catch (e) { fail('Schachschule warf: ' + e.message); }
   try { sosTest(); } catch (e) { fail('SOS warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { gewohnheitenTest(); } catch (e) { fail('Gewohnheiten warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { gewohnheitenTest(); } catch (e) { abgeloest('Gewohnheiten warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { filterPrivatTest(); } catch (e) { fail('Filter Privat warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { memoAktivTest(); } catch (e) { fail('Show active warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { ablaufKuerzelTest(); } catch (e) { fail('Ablauf-Kürzel warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
@@ -14416,7 +14520,7 @@ function huellenTest() {
   try { pmReihenfolgeTest(); } catch (e) { abgeloest('0.105.0 Reihenfolge warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { clDriveKennungTest(); } catch (e) { fail('0.105.1 Drive-Kennung warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { pmRoutineDiesmalTest(); } catch (e) { fail('0.105.2 Routine an der Aufgabe warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { leuchtturmTest(); } catch (e) { fail('0.109.0 Roots warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { leuchtturmTest(); } catch (e) { abgeloest('0.109.0 Roots warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { rueckbauTest(); } catch (e) { fail('0.113.0 Rückbau warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { radarTest(); } catch (e) { fail('0.114.0 Radar warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { aufgabeOnTest(); } catch (e) { fail('0.115.0 Aufgaben mit OneNote warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
@@ -14457,19 +14561,20 @@ function huellenTest() {
   try { vorhabenNotizenTest(); } catch (e) { fail('0.154.1 Notizen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { impactTest(); } catch (e) { abgeloest('0.155.0 Impact warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { impactWirkungenTest(); } catch (e) { abgeloest('0.156.0 Impact-Wirkungen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { gwZahlTest(); } catch (e) { fail('0.157.0 Gewohnheiten warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { gwZahlTest(); } catch (e) { abgeloest('0.157.0 Gewohnheiten warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { deadlineWegTest(); } catch (e) { fail('0.158.0 Deadlines ausgebaut warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { mappenNotizTest(); } catch (e) { fail('0.159.0 Notizen aus Mappen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { nieZweimalTest(); } catch (e) { fail('0.160.0 Nie zweimal warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { nieZweimalTest(); } catch (e) { abgeloest('0.160.0 Nie zweimal warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { pdaTest(); } catch (e) { fail('0.161.0 PDA warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { memoPadPalmTest(); } catch (e) { fail('0.162.0 Memo Pad warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { await bildfeldTest(); } catch (e) { fail('0.163.0 Bildfeld warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { agendaTodayTest(); } catch (e) { fail('0.164.0 Agenda warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { agendaHakenGanzTest(); } catch (e) { fail('0.164.1 Abhaken warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { gewohnheitenSammlungTest(); } catch (e) { fail('0.165.0 Gewohnheiten warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
 
   /* ============================================================
      ERGEBNIS
      ============================================================ */
-  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (ausgebaute Teile, seit 0.80, 0.139.0 bis 0.142.0, 0.158.0, 0.162.0 und 0.164.0)' : ''));
+  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (ausgebaute Teile, seit 0.80, 0.139.0 bis 0.142.0, 0.158.0, 0.162.0, 0.164.0 und 0.165.0)' : ''));
   process.exit(anzFail ? 1 : 0);
 })();

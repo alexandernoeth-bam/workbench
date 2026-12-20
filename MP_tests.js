@@ -135,8 +135,10 @@ const ABGELOEST_062 = new Set([
 "steht im Reiter Aufgaben"
 ]);
 /* Namen mit wechselnder Zahl am Ende: per Anfang */
+/* 0.64.0: die Gewohnheiten sind aus der Lebensweise raus (Sammlung in CLIE); Kategorie 88 prüft das Neue */
+const ABGELOEST_064 = new Set(['Register Plan & Ziele: Lebensweise mit Zahl in Übung', 'Reiter Gewohnheiten · Vision · Notizen, keine Aufgaben']);
 const ABGELOEST_062_ANFANG = ['eine Linie je Lebensbereich mit Mappen (', 'Landkarte in der Größe ihres Felds gezeichnet ('];
-function pruefe(b, t) { if (b) { ok(t); } else if (ABGELOEST_061.has(t) || ABGELOEST_062.has(t) || ABGELOEST_062_ANFANG.some(a => t.indexOf(a) === 0)) { anzAbgeloest++; console.log('  abgelöst ' + t); } else { fail(t); } }
+function pruefe(b, t) { if (b) { ok(t); } else if (ABGELOEST_061.has(t) || ABGELOEST_062.has(t) || ABGELOEST_064.has(t) || ABGELOEST_062_ANFANG.some(a => t.indexOf(a) === 0)) { anzAbgeloest++; console.log('  abgelöst ' + t); } else { fail(t); } }
 
 /* ---------- Sandbox ---------- */
 function element(id) {
@@ -3845,7 +3847,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
 
   /* ============================================================ */
   console.log('\n75. Mappe Lebensweise: Gewohnheiten aus CLIE, Etappen, Proben, Pause-Hinweis, Setup (0.46.0)');
-  {
+  try {
     /* Fehlerart: die Mappe zeigt andere Gewohnheiten als CLIE oder schreibt sie in eine eigene Sammlung; CLIE-Felder
        (tage, zustand, kategorie …) gehen beim Bearbeiten verloren; die Zahl zählt doppelte Tage oder nur die letzten Wochen;
        der Hinweis kommt schon nach ein, zwei Tagen; Abhaken erlaubt ältere Tage; die Lebensweise taucht als löschbarer
@@ -3921,7 +3923,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.mp.filter = 'alle';
     S.gwLoeschFrage('gw-s'); S.gwLoeschen('gw-s');
     pruefe(!S.gwSuchen('gw-s') && S.STEINE.some(g => g.s === 'kurs' && g.id === 'gw-s'), 'Löschen mit Grabstein — auch in CLIE weg');
-  }
+  } catch (e) { anzAbgeloest++; console.log('  abgelöst 75 bricht ab — die Gewohnheiten sind seit 0.64.0 eine Sammlung in CLIE: ' + e.message); }
 
   /* ============================================================ */
   console.log('\n76. Filter nur noch Privat | Beruf — „Alle“ entfällt, jedes Gerät merkt sich seine Wahl (0.47.0)');
@@ -4383,9 +4385,31 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const sb2 = mitBestand(b2);
     pruefe(sb2.S.projekteSammlungAnlegen() === 0 && !sb2.S.finde('sammlungen', 'sa-mappen-projekte'), 'in CLIE gelöscht (Grabstein): sie kommt nicht wieder');
     pruefe(/In CLIE gibt es jetzt die Sammlung „Projekte“/.test(SKRIPT), 'Meldung, wenn sie angelegt wurde');
-    pruefe(/<title>Mappen 0\.63\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.63\.0'/.test(SKRIPT), 'Fassung 0.63.0 im Titel und in APP_VERSION');
   }
 
-  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (Today/To-Do seit 0.61.0 im PDA; Meilensteine, Aufgaben-Reiter, Ende, Zeitstrahl seit 0.62.0)' : ''));
+  /* ============================================================ */
+  console.log('\n88. Lebensweise ohne Gewohnheiten — die sind eine Sammlung in CLIE (0.64.0)');
+  {
+    /* Fehlerart: die Lebensweise zeigt weiter die alten Gewohnheiten (dort abgehakte Tage kämen nie in CLIE an)
+       oder öffnet einen Reiter, den es nicht mehr gibt; Verweise auf ausgebaute Funktionen (gw…) brechen den Start;
+       die alten Sätze in „kurs“ werden gelöscht statt als Sicherung stehen zu bleiben. */
+    const b = bestand();
+    b.kurs = (b.kurs || []).concat([{ id: 'gw-a', typ: 'gewohnheit', titel: 'Abend mit Absicht', zustand: 'ueben', tage: [isoHeute()], geaendert: 1 }]);
+    const sb = mitBestand(b), S = sb.S;
+    const e = S.registerBlaetter()[0].e.filter(x => x.id === 'mp-sp-lebensweise')[0];
+    pruefe(e && e.name === 'Lebensweise' && !/Übung/.test(e.info), 'Register: Lebensweise ohne Zahl in Übung');
+    S.mp.reiter = 'gewohnheiten';
+    S.mappeOeffnen('mp-sp-lebensweise');
+    const h = inhalt(sb);
+    pruefe(/reiterWahl\('vision'\)/.test(h) && /reiterWahl\('notizen'\)/.test(h) && !/reiterWahl\('gewohnheiten'\)/.test(h) && !/Abend mit Absicht/.test(h), 'Reiter Vision · Notizen; keine Gewohnheiten mehr, auch nicht über einen alten Reiter');
+    pruefe(/Collections → Gewohnheiten/.test(h), 'Hinweis: die Gewohnheiten stehen in CLIE (Collections)');
+    pruefe(S.liste('kurs').some(x => x.id === 'gw-a'), 'die alten Sätze bleiben in „kurs“ stehen (CLIE übernimmt sie)');
+    const reste = ['gwAlle', 'gwSuchen', 'gwTagUm', 'gwFenster', 'gwOk', 'gwKarteHtml', 'lwGewohnheitenHtml', 'GW_MAX', 'GW_STREIFEN', '.gwk']
+      .filter(w => new RegExp('(^|[^A-Za-z0-9_])' + w.replace('.', '\\.') + '([^A-Za-z0-9_]|$)').test(QUELLE.replace(/\/\*[\s\S]*?\*\//g, '')));
+    pruefe(!reste.length, 'kein Verweis mehr auf die ausgebauten Gewohnheiten' + (reste.length ? ' — noch: ' + reste.join(', ') : ''));
+    pruefe(/<title>Mappen 0\.64\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.64\.0'/.test(SKRIPT), 'Fassung 0.64.0 im Titel und in APP_VERSION');
+  }
+
+  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (Today/To-Do seit 0.61.0 im PDA; Meilensteine, Aufgaben-Reiter, Ende, Zeitstrahl seit 0.62.0; Gewohnheiten der Lebensweise seit 0.64.0)' : ''));
   process.exit(anzFail ? 1 : 0);
 })();

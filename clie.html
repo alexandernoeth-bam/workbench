@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.164.1</title>
+<title>CLIE 0.165.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -749,6 +749,18 @@ ul.sos-p{margin:6px 0 0;padding-left:22px;line-height:1.45}ul.sos-p li{margin-bo
 /* 0.163.0 Bildfeld */
 .sa-tab .sa-bildsp{padding:2px 2px;text-align:center;vertical-align:middle}
 .sa-mini{display:block;width:1.9em;height:2.4em;object-fit:cover;border-radius:2px;box-shadow:0 1px 2px rgba(0,0,0,.35);margin:0 auto}
+.sa-trsp{white-space:nowrap;text-align:right}
+.sa-pkte{display:inline-flex;gap:3px;align-items:center;vertical-align:middle}
+.sa-pkt{display:inline-block;width:.8em;height:.8em;border:1.5px solid #222;border-radius:50%;box-sizing:border-box;padding:0;margin:0;background:#fff;font:inherit}
+.sa-pkt.an{background:#222}
+button.sa-pkt.heute{width:1.05em;height:1.05em;outline:2px solid #2a7a3a;outline-offset:1px;cursor:pointer}
+.sa-tr-zahl{margin:2px 0 4px;color:#444}
+.sa-tr-raster{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:0 0 8px}
+.sa-tr-raster .wt{text-align:center;color:#555}
+.sa-tr-raster .c{height:1.7em;border:1.5px solid #222;border-radius:4px;background:#fff;font:inherit;padding:0;display:flex;align-items:center;justify-content:center}
+.sa-tr-raster .c.an{background:#222;color:#fff}
+.sa-tr-raster .c.heute{outline:2px solid #2a7a3a;outline-offset:1px}
+.sa-tr-raster .c.spaeter{border-color:#ddd;background:transparent}
 .sa-mini.leer{background:repeating-linear-gradient(45deg,#e4e0d8 0 4px,#efebe4 4px 8px);box-shadow:none;border:1px dashed #bbb;box-sizing:border-box}
 .sa-bildfeld{margin:2px 0 6px}
 .sa-notiz{min-height:7em;resize:vertical;font:inherit}
@@ -1375,7 +1387,7 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.164.1';
+var APP_VERSION = '0.165.0';
 
 /* ---------- Seit 0.161.0: CLIE als PDA auf dem Schreibtisch von Mappen ----------
    Mappen lädt diese Datei mit ?eingebettet=1 in einen Rahmen. Dann — und nur dann — gilt:
@@ -3750,7 +3762,6 @@ var CL_APPS = [
   { id: 'fokus', name: 'Fokus', stufe: '', was: 'Der Fokus-Timer: fest mit Uhrzeit-Ende oder flexibel als Stoppuhr, mit Overlay.' },
   { id: 'vorlesen', name: 'Reader', stufe: '', was: '' },
   /* Seit 0.109.0: Manifest und Routines unter einem Dach — seit 0.155.0 nicht mehr im Raster, sondern im Menü ≡ */
-  { id: 'routinen', name: 'Roots', stufe: '',    was: 'Gewohnheiten und Routinen an einem Ort.', raster: false },
   /* Seit 0.127.0 nicht mehr im Raster: Calc gibt es auf jedem Telefon; erreichbar über ≡. */
   { id: 'rechner',  name: 'Calc',  stufe: '',    was: '', raster: false },
   /* Seit 0.72: SOS auf dem Start */
@@ -4882,7 +4893,6 @@ function inhaltZeichnen() {
   else if (cl.app === 'ziele') { el.innerHTML = zieleHtml(); }
   /* Seit 0.127.0: die Anker-Liste */
   else if (cl.app === 'verknuepfungen') { el.innerHTML = vkHtml(); }
-  else if (cl.app === 'routinen') { el.innerHTML = routinenHtml(); }
   else if (cl.app === 'weekly') { el.innerHTML = wkHtml(); }
   else if (cl.app === 'sos') { el.innerHTML = sosHtml(); }
   else if (cl.app === 'sammlungen') { el.innerHTML = sammlungenHtml(); }
@@ -4932,7 +4942,6 @@ function kopfZeichnen() {
       : (cl.app === 'kurs') ? krKopfText()
       : (cl.app === 'sos') ? sosKopfText()
       : (cl.app === 'weekly') ? wkKopfText()
-      : (cl.app === 'routinen') ? '▼ ' + rtKopfText()
       : (cl.app === 'rechner') ? (rt.grad ? 'DEG' : 'RAD')
       : (cl.app === 'kalender' && cl.kal.ansicht === 'jahr') ? '▼ ' + jaJahr() + (clFilter() !== 'alle' ? ' · ' + katName(cl.filter) : '')
       : (cl.app === 'sudoku') ? sdKopfText()
@@ -4947,9 +4956,10 @@ function kopfZeichnen() {
       : (cl.app === 'checklisten') ? '▼ ' + todoKopfText()
       : (cl.app === 'memo' && memoSeite && !cl.memo.art) ? '▼ ' + pmKatName(clKategorieVon(memoSeite))
       : (cl.app === 'memo') ? '▼ ' + memoKopfText()
+      : (cl.app === 'aufgaben' && !liste && cl.pm.nurWdh) ? '▼ ↻' + (clFilter() !== 'alle' ? ' ' + katName(cl.filter) : ' Wiederkehrend')
       : (cl.app === 'aufgaben' && !liste) ? '▼ ' + katName(cl.filter)
       : '▼ ' + (liste ? liste.titel : (saText !== null ? saText : katName(cl.filter)));
-    kat.className = 'kat' + ((cl.aufklapp === 'kat' || cl.aufklapp === 'liste' || cl.aufklapp === 'safilter' || cl.aufklapp === 'lkwahl' || cl.aufklapp === 'sdwahl' || cl.aufklapp === 'miwahl' || cl.aufklapp === 'pzwahl' || cl.aufklapp === 'sowahl' || cl.aufklapp === 'memowahl' || cl.aufklapp === 'pmmemokat' || cl.aufklapp === 'rtwahl' || cl.aufklapp === 'cotag' || cl.aufklapp === 'jahrwahl') ? ' an' : '');
+    kat.className = 'kat' + ((cl.aufklapp === 'kat' || cl.aufklapp === 'liste' || cl.aufklapp === 'safilter' || cl.aufklapp === 'lkwahl' || cl.aufklapp === 'sdwahl' || cl.aufklapp === 'miwahl' || cl.aufklapp === 'pzwahl' || cl.aufklapp === 'sowahl' || cl.aufklapp === 'memowahl' || cl.aufklapp === 'pmmemokat' || cl.aufklapp === 'cotag' || cl.aufklapp === 'jahrwahl') ? ' an' : '');
   }
   uhrZeichnen();
 }
@@ -5142,7 +5152,7 @@ function aufklappZeichnen() {
   if (cl.aufklapp === 'text') {
     el.innerHTML = clTextWahlHtml();
   } else if (cl.aufklapp === 'kat') {
-    el.innerHTML = '<div class="aufklapp liste-aufklapp todo-wahl" style="top:49px;right:6px">' + katFilterHtml('katSetzen') + '</div>';
+    el.innerHTML = '<div class="aufklapp liste-aufklapp todo-wahl" style="top:49px;right:6px">' + (cl.app === 'aufgaben' ? pmWdhWahlHtml() : '') + katFilterHtml('katSetzen') + '</div>';
   } else if (cl.aufklapp === 'liste') {
     el.innerHTML = listeAufklappHtml();
   } else if (cl.aufklapp === 'liste-neu') {
@@ -5175,11 +5185,6 @@ function aufklappZeichnen() {
     el.innerHTML = rtFensterHtml();
   } else if (cl.aufklapp === 'memowahl') {
     el.innerHTML = memoWahlHtml();
-  } else if (cl.aufklapp === 'rtwahl') {
-    el.innerHTML = rtWahlHtml();
-  } else if (cl.aufklapp === 'gewohnheit') {
-    if (el.innerHTML.indexOf('gwTitel') >= 0) { return; }
-    el.innerHTML = gwFensterHtml();
   } else if (cl.aufklapp === 'handschrift') {
     el.innerHTML = hsFensterHtml();
   } else if (cl.aufklapp === 'memovorlage') {
@@ -5252,7 +5257,7 @@ function aufklappZeichnen() {
       + '<button type="button" class="sos-menue" onclick="menueWahl(\'sos\')">SOS…</button>'
       + '<button type="button" onclick="menueWahl(\'abgleich\')">HotSync…</button>'
       /* Seit 0.155.0: Roots steht nicht mehr im Raster, aber hier */
-      + '<button type="button" onclick="menueWahl(\'routinen\')">Roots</button>'
+      + '<button type="button" onclick="menueWahl(\'routinen\')">Routines</button>'
       + '<button type="button" onclick="menueWahl(\'drive\')">Drive</button>'
       + '<button type="button" onclick="menueWahl(\'kategorien\')">Categories</button>'
       /* Seit 0.127.0: Calc steht nicht mehr im Raster, aber hier (siehe CL_APPS) */
@@ -5316,7 +5321,6 @@ function fussZeichnen() {
         : (cl.app === 'projekte') ? pjFussHtml()
         : (cl.app === 'ziele') ? ziFussHtml()
         : (cl.app === 'checklisten') ? checklistenFussHtml()
-        : (cl.app === 'routinen') ? routinenFussHtml()
         : (cl.app === 'sos') ? sosFussHtml()
         : (cl.app === 'weekly') ? wkFussHtml()
         : (cl.app === 'sammlungen') ? sammlungenFussHtml()
@@ -5373,8 +5377,13 @@ function clFehlerZeigen(e, wo) {
 /* ---------- Bedienen ---------- */
 
 function oeffne(id) {
-  /* Das Manifest ist seit 0.129.0 draußen — ein alter Weg landet in Roots */
-  if (id === 'manifest') { id = 'routinen'; }
+  /* Das Manifest ist seit 0.129.0 draußen, Roots seit 0.165.0: Routinen stehen in To Do
+     (▼ ↻ Wiederkehrend), Gewohnheiten sind eine Sammlung */
+  if (id === 'gewohnheiten' || id === 'habits') { gwZurSammlung(); return; }
+  var nurWdh = (id === 'manifest' || id === 'routinen' || id === 'roots');
+  if (nurWdh) { id = 'aufgaben'; }
+  /* To Do von außen: ohne Umweg die ganze Liste — über Roots-Wege nur das Wiederkehrende */
+  if (id === 'aufgaben' && (nurWdh || cl.app !== 'aufgaben')) { cl.pm.nurWdh = nurWdh; }
   /* Day Control und Think List sind ausgebaut (0.149.0), Today seit 0.164.0 — ihre Wege führen in die Agenda */
   if (id === 'tagessteuerung' || id === 'daycontrol' || id === 'thinklist' || id === 'today') { id = 'agenda'; }
   /* Die Agenda als eigene App (seit 0.142.0): Date Book in A, heute */
@@ -5434,7 +5443,6 @@ function katUm() {
     : (cl.app === 'aufgaben') ? 'kat'
     : (cl.app === 'memo' && cl.memo.id && !cl.memo.art) ? 'pmmemokat'
     : (cl.app === 'memo') ? 'memowahl'
-    : (cl.app === 'routinen') ? 'rtwahl'
     : (cl.app === 'lernkartei') ? 'lkwahl'
     : (cl.app === 'sudoku') ? 'sdwahl'
     : (cl.app === 'minen') ? 'miwahl'
@@ -5463,7 +5471,6 @@ function aufklappZu() {
   cl.memo.fenster = null;
   cl.cls.fenster = null;
   cl.rt.fenster = null;
-  cl.gw.fenster = null;
   cl.ra.fenster = null;
   cl.ra.menue = '';
   cl.ra.fang = null;
@@ -12334,7 +12341,8 @@ cl.sa = { id: '', ansicht: 'tabelle', fenster: null, wahl: {}, suche: '' };
 
 var SA_FILTER_KEY = 'clie-sa-filter';
 var SA_TYPEN = [['text', 'Text'], ['betrag', 'Betrag'], ['zahl', 'Zahl'], ['formel', 'Formel'], ['auswahl', 'Auswahl'],
-                ['datum', 'Datum'], ['bewertung', 'Bewertung'], ['janein', 'Ja/Nein'], ['link', 'Link'], ['bild', 'Bild'], ['notiz', 'Notiz (lang)']];
+                ['datum', 'Datum'], ['bewertung', 'Bewertung'], ['janein', 'Ja/Nein'], ['link', 'Link'], ['bild', 'Bild'], ['notiz', 'Notiz (lang)'],
+                ['tracker', 'Tracker (Tage)']];
 var SA_SUMMEN = [['', 'nichts'], ['summe', 'Summe'], ['schnitt', 'Ø'], ['min', 'Min'], ['max', 'Max'], ['anzahl', 'Anzahl']];
 var SA_BEDINGUNGEN = [['gleich', 'ist'], ['ungleich', 'ist nicht'], ['enthaelt', 'enthält'], ['leer', 'ist leer'],
                       ['nichtleer', 'ist nicht leer'], ['ja', 'ist ja'], ['nein', 'ist nein'],
@@ -12604,6 +12612,8 @@ function saWertText(f, w) {
   if (f.typ === 'bewertung') { return w ? saSterne(Number(w)) : ''; }
   if (f.typ === 'janein') { return w ? 'ja' : 'nein'; }
   if (f.typ === 'bild') { return ''; }   /* 0.163.0: Bilder sind kein Text */
+  /* 0.165.0: Tracker — die Zahl der Tage */
+  if (f.typ === 'tracker') { var nt = saTrackerTage(w).length; return nt ? nt + (nt === 1 ? ' Tag' : ' Tage') : ''; }
   /* 0.164.0: langer Text — in der Liste die erste Zeile */
   if (f.typ === 'notiz') { return String(w).split('\n')[0]; }
   return String(w);
@@ -12893,7 +12903,7 @@ function saFilterLaden() {
 
 function saFilterWahl(s) {
   var w = cl.sa.wahl[s.id];
-  if (w === undefined) { return (s.filter && s.filter.length && s.art === 'abos') ? s.filter[0].id : ''; }
+  if (w === undefined) { return (s.filter && s.filter.length && (s.art === 'abos' || s.startFilter)) ? s.filter[0].id : ''; }
   return (s.filter || []).some(function (f) { return f.id === w; }) ? w : '';
 }
 
@@ -12955,7 +12965,7 @@ function saVergleich(f, w, wert) {
 function saSuchTreffer(s, d, q) {
   if (!q) { return true; }
   return (s.felder || []).some(function (f) {
-    if (saIstBild(f)) { return false; }
+    if (saIstBild(f) || saIstTracker(f)) { return false; }
     var roh = saRoh(s, d, f);
     if (roh === null || roh === undefined || roh === '') { return false; }
     return (String(roh) + ' ' + saWertText(f, roh)).toLowerCase().indexOf(q) >= 0;
@@ -13405,11 +13415,11 @@ function saZeichenProZeile(spalten) {
 
 function saSpaltenBreiten(s, sp, l) {
   /* Zeichen-Spalten sind genau ein Zeichen breit (seit 0.97.6); der Rest teilt sich den Platz */
-  if (sp.some(function (f) { return f.zeichen || saIstBild(f); })) {
-    var ohne = sp.filter(function (f) { return !f.zeichen && !saIstBild(f); });
+  if (sp.some(function (f) { return f.zeichen || saIstBild(f) || saIstTracker(f); })) {
+    var ohne = sp.filter(function (f) { return !f.zeichen && !saIstBild(f) && !saIstTracker(f); });
     var pr = saSpaltenBreiten(s, ohne, l);
     var k = 0;
-    return sp.map(function (f) { return f.zeichen ? 'ZEICHEN' : (saIstBild(f) ? 'BILD' : pr[k++]); });
+    return sp.map(function (f) { return f.zeichen ? 'ZEICHEN' : (saIstBild(f) ? 'BILD' : (saIstTracker(f) ? 'TRACKER' : pr[k++])); });
   }
   var platz = saZeichenProZeile(sp.length);
   var bedarf = sp.map(function (f) {
@@ -13449,6 +13459,7 @@ function saSpaltenBreiten(s, sp, l) {
 function saColgroup(breiten) {
   return '<colgroup>' + breiten.map(function (b) {
     if (b === 'BILD') { return '<col style="width:2.4em">'; }
+    if (b === 'TRACKER') { return '<col style="width:8.4em">'; }
     return b === 'ZEICHEN' ? '<col style="width:1.3em">' : '<col style="width:' + b + '%">';
   }).join('') + '</colgroup>';
 }
@@ -13467,6 +13478,7 @@ function saSummenZeile(s, sp, l, klasse, titel) {
   var werte = sp.map(function (f, i) {
     if (f.zeichen) { return '<td class="zeichen"></td>'; }
     if (saIstBild(f)) { return '<td class="sa-bildsp"></td>'; }
+    if (saIstTracker(f) && i !== erste) { return '<td></td>'; }
     if (i === erste) { return '<td>' + esc(titel) + '</td>'; }
     var art = f.summe || '';
     if (f.id === '_mon') { art = ''; }
@@ -13492,6 +13504,8 @@ function saTabelleHtml(s) {
         /* Zeichen-Spalte: keine Überschrift, nicht sortierbar (seit 0.97.6) */
         if (f.zeichen) { return '<th class="zeichen"></th>'; }
         if (saIstBild(f)) { return '<th class="sa-bildsp"></th>'; }
+        /* 0.165.0: Tracker — nicht sortierbar, die Punkte enden mit heute */
+        if (saIstTracker(f)) { return '<th class="sa-trsp">' + esc(f.name) + '</th>'; }
         /* Seit 0.47.1 sortiert ein Tipp auf die Überschrift, ein zweiter dreht um */
         var so = s.sort || {};
         var aktiv = saFeld(s, so.feld) ? so.feld : ((s.felder || [])[0] || {}).id;
@@ -13510,6 +13524,7 @@ function saTabelleHtml(s) {
         var bw = (d.werte || {})[f.id];
         return '<td class="sa-bildsp">' + (saBildWertOk(bw) ? '<img class="sa-mini" src="' + esc(bw.mini) + '" alt="">' : '<span class="sa-mini leer"></span>') + '</td>';
       }
+      if (saIstTracker(f)) { return '<td class="sa-trsp">' + saTrackerPunkteHtml(s, f, d) + '</td>'; }
       if (f.typ === 'link' && saLinkGueltig((d.werte || {})[f.id])) {
         return '<td class=""><button type="button" class="sa-link" onclick="event.stopPropagation();saLinkOeffnen(\'' + esc(d.id) + '\',\'' + esc(f.id) + '\')">'
           + esc(saZelle(s, f, d)) + '</button></td>';
@@ -15094,6 +15109,90 @@ var SA_BILD_URL = {};        /* große Bilder, schon geladen: Drive-Kennung → 
 var saBildLaeuft = false;
 
 function saIstBild(f) { return !!f && f.typ === 'bild'; }
+
+/* ---- Tracker (seit 0.165.0) ----
+   Ein Feld, das sich Tage merkt: eine Liste von ISO-Daten, an denen etwas
+   erledigt war — z. B. eine Gewohnheit. In der Liste die letzten sieben Tage
+   als Punkte (ein Tipp auf heute hakt ab), im Eintrag ein Raster der
+   letzten fünf Wochen zum Nachtragen. Keine Serien, keine Warnungen. */
+var SA_TRACKER_WOCHEN = 5;
+var SA_TRACKER_LISTE = 7;
+function saIstTracker(f) { return !!f && f.typ === 'tracker'; }
+function saTrackerTage(w) {
+  return (Array.isArray(w) ? w : []).filter(function (t, i, l) { return pmIstDatum(t) && l.indexOf(t) === i; }).sort();
+}
+function saTrackerTag(is, n) {
+  var d = ausIso(is);
+  return isoDatum(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n));
+}
+/* Die Punkte für die Liste: die letzten sieben Tage bis heute */
+function saTrackerPunkteHtml(s, f, d) {
+  var tage = saTrackerTage((d.werte || {})[f.id]);
+  var heute = isoDatum();
+  var h = '';
+  for (var i = SA_TRACKER_LISTE - 1; i >= 0; i--) {
+    var is = saTrackerTag(heute, -i);
+    var an = tage.indexOf(is) >= 0;
+    if (i === 0) {
+      h += '<button type="button" class="sa-pkt heute' + (an ? ' an' : '') + '" aria-label="Heute ' + (an ? 'erledigt' : 'offen') + '"'
+        + ' onclick="event.stopPropagation();saTrackerHeute(\'' + esc(d.id) + '\',\'' + esc(f.id) + '\')"></button>';
+    } else {
+      h += '<i class="sa-pkt' + (an ? ' an' : '') + '"></i>';
+    }
+  }
+  return '<span class="sa-pkte">' + h + '</span>';
+}
+/* Ein Tipp auf den Punkt von heute — ohne den Eintrag zu öffnen */
+function saTrackerHeute(dId, fId) {
+  var d = saSatzFinden(dId);
+  if (!d) { return; }
+  if (!d.werte) { d.werte = {}; }
+  var tage = saTrackerTage(d.werte[fId]);
+  var heute = isoDatum();
+  var i = tage.indexOf(heute);
+  if (i >= 0) { tage.splice(i, 1); } else { tage.push(heute); tage.sort(); }
+  if (tage.length) { d.werte[fId] = tage; } else { delete d.werte[fId]; }
+  d.geaendert = jetzt();
+  spaeterSichern();
+  zeichne();
+}
+/* Das Raster im Eintrag: fünf Wochen, Montag bis Sonntag, die letzte endet mit dieser Woche */
+function saTrackerRasterZahl(tage) {
+  var heute = isoDatum();
+  var h = ausIso(heute);
+  var start = saTrackerTag(heute, -((h.getDay() + 6) % 7) - 7 * (SA_TRACKER_WOCHEN - 1));
+  return tage.filter(function (t) { return t >= start && t <= heute; }).length;
+}
+function saTrackerEingabeHtml(f, w) {
+  var tage = saTrackerTage(w);
+  var heute = isoDatum();
+  var h = ausIso(heute);
+  var start = saTrackerTag(heute, -((h.getDay() + 6) % 7) - 7 * (SA_TRACKER_WOCHEN - 1));
+  var fid = esc(f.id);
+  var r = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(function (k) { return '<span class="wt">' + k + '</span>'; }).join('');
+  for (var i = 0; i < 7 * SA_TRACKER_WOCHEN; i++) {
+    var is = saTrackerTag(start, i);
+    if (is > heute) { r += '<span class="c spaeter"></span>'; continue; }
+    r += '<button type="button" class="c' + (tage.indexOf(is) >= 0 ? ' an' : '') + (is === heute ? ' heute' : '') + '"'
+      + ' onclick="saTrackerTippen(\'' + fid + '\',\'' + is + '\',this)">' + Number(is.slice(8, 10)) + '</button>';
+  }
+  return '<input id="saF_' + fid + '" type="hidden" value="' + esc(tage.join(',')) + '">'
+    + '<div class="sa-tr-zahl" id="saTrZ_' + fid + '">' + saTrackerRasterZahl(tage) + ' von ' + (7 * SA_TRACKER_WOCHEN) + ' Tagen'
+    + (tage.length ? ' · insgesamt ' + tage.length : '') + '</div>'
+    + '<div class="sa-tr-raster">' + r + '</div>';
+}
+/* Ein Tag im Raster: nachtragen oder löschen — gespeichert wird erst mit „Fertig“ */
+function saTrackerTippen(fid, is, el) {
+  var feld = document.getElementById('saF_' + fid);
+  if (!feld || !pmIstDatum(is)) { return; }
+  var tage = saTrackerTage(String(feld.value || '').split(','));
+  var i = tage.indexOf(is);
+  if (i >= 0) { tage.splice(i, 1); } else { tage.push(is); tage.sort(); }
+  feld.value = tage.join(',');
+  if (el && el.classList) { el.classList.toggle('an', i < 0); }
+  var z = document.getElementById('saTrZ_' + fid);
+  if (z) { z.textContent = saTrackerRasterZahl(tage) + ' von ' + (7 * SA_TRACKER_WOCHEN) + ' Tagen' + (tage.length ? ' · insgesamt ' + tage.length : ''); }
+}
 function saBildFeldVon(s) { return ((s && s.felder) || []).filter(saIstBild)[0] || null; }
 function saBildWertOk(v) { return !!v && typeof v === 'object' && /^data:image\//.test(String(v.mini || '')); }
 
@@ -15381,6 +15480,7 @@ function saEingabeHtml(f, w) {
   if (f.typ === 'datum') { return '<input id="' + id + '" class="eingabe" type="date" value="' + esc(wert) + '">'; }
   /* 0.164.0: Notiz (lang) — mehrzeilig, z. B. ein Logbuch-Eintrag */
   if (f.typ === 'notiz') { return '<textarea id="' + id + '" class="eingabe sa-notiz" rows="6">' + esc(wert) + '</textarea>'; }
+  if (saIstTracker(f)) { return saTrackerEingabeHtml(f, w); }
   if (f.typ === 'link') {
     return '<div class="sa-linkzeile"><input id="' + id + '" class="eingabe" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://… oder onenote:…" value="' + esc(wert) + '">'
       + '<button type="button" class="knopf" onclick="saFormLinkOeffnen(\'' + esc(f.id) + '\')">↗ Öffnen</button></div>';
@@ -15722,6 +15822,9 @@ function saWerteLesen(s) {
       if (Number(t) > 0) { w[f.id] = Number(t); }
     } else if (f.typ === 'janein') {
       if (t) { w[f.id] = true; }
+    } else if (saIstTracker(f)) {
+      var tage = saTrackerTage(String(t).split(','));
+      if (tage.length) { w[f.id] = tage; }
     } else if (f.typ === 'notiz') {
       if (String(t).trim()) { w[f.id] = String(t).replace(/\s+$/, '').replace(/^\s*\n/, '').slice(0, 20000); }
     } else if (String(t).trim()) {
@@ -15813,6 +15916,8 @@ function saEintragKopieren() {
   var d = (f && f.id) ? saSatzFinden(f.id) : null;
   if (!s || !d) { return; }
   var neu = { id: neueKennung(), sammlung: s.id, werte: saWerteLesen(s), angelegt: jetzt(), geaendert: jetzt() };
+  /* 0.165.0: die Tage eines Trackers gehören zum Original */
+  (s.felder || []).forEach(function (fe) { if (saIstTracker(fe)) { delete neu.werte[fe.id]; } });
   DB.datensaetze.push(neu);
   spaeterSichern();
   melde('Kopie angelegt.', 'gut');
@@ -15847,6 +15952,10 @@ function saFeldSpeichern() {
   var bf = saBildFeldVon(s);
   if (typ === 'bild' && bf && bf !== fe) { melde('Diese Sammlung hat schon ein Bildfeld („' + bf.name + '“).', 'warn'); return; }
   if (fe && saIstBild(fe) && typ !== 'bild') { melde('Ein Bildfeld lässt sich nicht in eine andere Art umwandeln.', 'warn'); return; }
+  /* 0.165.0: Tage passen in keine andere Art, und umgekehrt */
+  if (fe && fe.typ !== typ && (saIstTracker(fe) || typ === 'tracker') && saSaetze(s).some(function (d) { return (d.werte || {})[fe.id] !== undefined; })) {
+    melde('Ein Feld mit Einträgen lässt sich nicht in einen Tracker oder aus einem Tracker umwandeln.', 'warn'); return;
+  }
   var formel = String(saFeldWert('saFeldFormel') || '').trim();
   if (typ === 'formel') {
     var fehler = saFormelPruefen(s, formel, fe);
@@ -15931,7 +16040,7 @@ function saStandardWerte(s) {
     if (!letzter || (d.angelegt || d.geaendert || 0) > (letzter.angelegt || letzter.geaendert || 0)) { letzter = d; }
   });
   (s.felder || []).forEach(function (f) {
-    if (saIstBild(f)) { return; }   /* 0.163.0: ein Bild wird nie übernommen */
+    if (saIstBild(f) || saIstTracker(f)) { return; }   /* 0.163.0: ein Bild wird nie übernommen, 0.165.0: Tage auch nicht */
     if (f.standard === 'heute' && f.typ === 'datum') { w[f.id] = isoDatum(); }
     else if (f.standard === 'fest' && String(f.standardWert || '') !== '') {
       var t = String(f.standardWert);
@@ -16076,7 +16185,7 @@ function saKopieSaetze(s, mit) {
     (s.felder || []).forEach(function (f) { if (saIstBild(f)) { delete w[f.id]; } });
     if (mit === 'geruest') {
       (s.felder || []).forEach(function (f) {
-        if (['betrag', 'zahl', 'datum', 'bewertung', 'janein'].indexOf(f.typ) >= 0) { delete w[f.id]; }
+        if (['betrag', 'zahl', 'datum', 'bewertung', 'janein', 'tracker'].indexOf(f.typ) >= 0) { delete w[f.id]; }
       });
     }
     return w;
@@ -16190,7 +16299,7 @@ function saVorlageLoeschen() {
    Fällig, erledigt, auslassen und verlegen kommen wörtlich aus der
    Workbench. Das 14-Tage-Raster bleibt dort. */
 
-cl.rt = { wahl: '', pausiertAuf: false, fenster: null, sicht: 'routinen' };
+cl.rt = { wahl: '', fenster: null };
 var RT_WT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 
 function rtAlle() {
@@ -16217,73 +16326,13 @@ function rtDiesmalTag(a) {
   return '';
 }
 
-function routinenHtml() {
-  if (cl.rt.sicht === 'gewohnheiten' || cl.rt.sicht === 'sitzt') { return gwListeHtml(); }
-  var heute = isoDatum();
-  var alle = rtAlle();
-  var faellig = clRoutinenAm(heute).sort(function (x, y) {
-    var zx = aufgabeZeitAn(x, heute) || '99:99';
-    var zy = aufgabeZeitAn(y, heute) || '99:99';
-    return zx < zy ? -1 : (zx > zy ? 1 : 0);
-  });
-  var h = '<div class="gruppe">Heute</div>';
-  h += faellig.length ? faellig.map(function (a) {
-    var erl = istErledigtAn(a, heute);
-    var zt = aufgabeZeitAn(a, heute);
-    return '<div class="aufg' + (erl ? ' erl' : '') + '">' + clKastenHtml(erl, 'clRoutineUm(\'' + esc(a.id) + '\',\'' + heute + '\')')
-      + '<span class="tx">' + esc(a.titel) + '</span>' + (zt ? '<span class="zeit">' + esc(clZeitText(zt)) + '</span>' : '') + '</div>';
-  }).join('') : '<p class="leise">Heute keine Routine.</p>';
-  var zeile = function (a) {
-    var rhythmus = kpFrequenz(a.wiederholung) + (a.uhrzeit ? ' · ' + clZeitText(a.uhrzeit) : '');
-    var ab = (a.ab && a.ab > heute) ? ' · ab ' + clKurzDatum(a.ab) : '';
-    return '<button type="button" class="rt-zeile' + (cl.rt.wahl === a.id ? ' gewaehlt' : '') + (a.pausiert ? ' pause' : '')
-      + '" onclick="rtTippen(\'' + esc(a.id) + '\')"><span class="tx">' + esc(a.titel || 'Routine') + '<small>' + esc(rhythmus + ab) + '</small></span>'
-      + '</button>';
-  };
-  var laufend = alle.filter(function (a) { return !a.pausiert; });
-  var pausiert = alle.filter(function (a) { return a.pausiert; });
-  h += '<div class="gruppe">Alle Routinen</div>' + (laufend.length ? laufend.map(zeile).join('') : '<p class="leise">Noch keine Routine — „Neu“ tippen.</p>');
-  if (pausiert.length) {
-    h += '<button type="button" class="gruppe klapp" onclick="rtPausiertUm()">' + (cl.rt.pausiertAuf ? '▾' : '›') + ' Pausiert · ' + pausiert.length + '</button>';
-    if (cl.rt.pausiertAuf) { h += pausiert.map(zeile).join(''); }
-  }
-  return h;
-}
 
-function routinenFussHtml() {
-  /* Seit 0.72: im ▼ auch Gewohnheiten */
-  if (cl.rt.sicht === 'gewohnheiten' || cl.rt.sicht === 'sitzt') { return gwFussHtml(); }
-  return '<button type="button" class="knopf" onclick="rtNeu()">Neu</button>'
-    + '<button type="button" class="knopf" onclick="rtDetailsGewaehlt()">Details…</button>'
-    + '<button type="button" class="knopf" onclick="rtDiesmal()">Nur diesmal…</button>';
-}
 
-function rtPausiertUm() {
-  cl.rt.pausiertAuf = !cl.rt.pausiertAuf;
-  inhaltZeichnen();
-}
 
-function rtTippen(id) {
-  if (cl.rt.wahl === id) { rtDetails(id); return; }
-  cl.rt.wahl = id;
-  inhaltZeichnen();
-}
 
-function rtDetailsGewaehlt() {
-  if (!rtFinden(cl.rt.wahl)) { melde('Erst eine Routine antippen, dann „Details…“.', null); return; }
-  rtDetails(cl.rt.wahl);
-}
 
 /* ---- Fenster: Neu, Details, Löschen ---- */
 
-function rtNeu() {
-  var heute = isoDatum();
-  cl.rt.fenster = { modus: 'neu', id: '', titel: '', takt: 'woche', intervall: 1, tage: [ausIso(heute).getDay()],
-                    tag: Number(heute.slice(8, 10)), uhrzeit: '', ab: heute, pausiert: false,
-                    kontext: clNeuKontext(), bereich: clNeuBereich() };
-  cl.aufklapp = 'routine';
-  aufklappNeu();
-}
 
 function rtDetails(id) {
   var a = rtFinden(id);
@@ -16436,13 +16485,6 @@ function rtLoeschen() {
 
 /* ---- Nur diesmal ---- */
 
-function rtDiesmal() {
-  var a = rtFinden(cl.rt.wahl);
-  if (!a) { melde('Erst eine Routine antippen, dann „Nur diesmal…“.', null); return; }
-  cl.rt.fenster = { modus: 'diesmal', id: a.id };
-  cl.aufklapp = 'routine';
-  aufklappNeu();
-}
 
 function rtAuslassen(tag) {
   var a = cl.rt.fenster ? rtFinden(cl.rt.fenster.id) : null;
@@ -16462,325 +16504,9 @@ function rtVerlegen(von) {
   melde('Verlegt auf ' + clWt(zu) + ' ' + clKurzDatum(zu) + (zeit ? ' ' + clZeitText(zeit) : '') + '.', 'gut');
 }
 
-/* ---------- Gewohnheiten (seit 0.72) ----------
-
-   Kleine Handgriffe, an einen Auslöser gekoppelt: „Wenn … dann …“.
-   Keine Uhrzeit, keine Erinnerung, nicht in To Do oder im Tag — abends
-   in einem Rutsch abhaken. Rechts die letzten sieben Tage als ●/○;
-   gestern lässt sich nachtragen. Höchstens fünf werden geübt; was sitzt,
-   wandert unter „Verinnerlicht…“. Die Sätze liegen wie die Leitfäden
-   im Bereich „kurs“ der workbench.json, mit „typ“: gewohnheit. */
-
-var GW_MAX = 8;   /* seit 0.108.0: acht statt fünf, für das Programm */
-/* Seit 0.157.0 bleiben die Tage über Jahre erhalten (vorher 70): Mappen zählt daraus „Tage gelebt“
-   und zeigt den Verlauf. Rund zehn Jahre, damit die Datei nicht endlos wächst. */
-var GW_TAGE_MAX = 3660;
-/* Seit 0.160.0 wie in der 1%-Methode (und in Mappen 0.55.0): nie zweimal auslassen — schon ein
-   ausgelassener Tag ist ein Hinweis („heute nicht zweimal“); 0.157.0–0.159.0 erst nach mehr als drei Tagen */
-var GW_PAUSE_HINWEIS = 1;
-var RT_SICHT_KEY = 'clie-rt-sicht';
-/* Manifest und Umprogrammierung sind seit 0.129.0 draußen — Roots ist wieder
-   das, was der Name sagt: Routinen und Gewohnheiten. */
-var RT_SICHTEN = [['routinen', 'Routinen'], ['gewohnheiten', 'Gewohnheiten'], ['sitzt', 'Verinnerlicht']];
-
-function rtSichtLaden() {
-  var s = '';
-  try { s = window.localStorage.getItem(RT_SICHT_KEY) || ''; } catch (e) { s = ''; }
-  cl.rt.sicht = RT_SICHTEN.some(function (x) { return x[0] === s; }) ? s : 'routinen';
-}
-
-function rtSichtSetzen(s) {
-  if (!RT_SICHTEN.some(function (x) { return x[0] === s; })) { return; }
-  cl.rt.sicht = s;
-  cl.rt.wahl = '';
-  cl.gw.wahl = '';
-  try { window.localStorage.setItem(RT_SICHT_KEY, s); } catch (e) { /* nur für jetzt */ }
-  if (cl.app !== 'routinen') { oeffne('routinen'); return; }
-  cl.aufklapp = '';
-  zeichne();
-}
-
-function rtKopfText() {
-  var s = RT_SICHTEN.filter(function (x) { return x[0] === cl.rt.sicht; })[0] || RT_SICHTEN[0];
-  return s[1] + (clFilter() !== 'alle' ? ' · ' + katName(cl.filter) : '');
-}
-
-/* Das ▼ in Routines: Routinen · Gewohnheiten · Verinnerlicht…, darunter die Kategorie */
-function rtWahlHtml() {
-  var knopf = function (s, text, zahl) {
-    return '<button type="button"' + (cl.rt.sicht === s ? ' class="an"' : '') + ' onclick="rtSichtSetzen(\'' + s + '\')"><span>' + text + '</span><small>' + zahl + '</small></button>';
-  };
-  return '<div class="aufklapp liste-aufklapp todo-wahl" style="top:49px;right:6px">'
-    + knopf('routinen', 'Routinen', rtAlle().filter(function (a) { return !a.pausiert; }).length)
-    + knopf('gewohnheiten', 'Gewohnheiten', gwAlle('ueben').length)
-    + '<div class="trenn"></div>' + knopf('sitzt', 'Verinnerlicht…', gwAlle('sitzt').length)
-    + '<div class="trenn"></div>' + katFilterHtml('katSetzen') + '</div>';
-}
-
-cl.gw = { wahl: '', fenster: null };
-
-/* zustand: 'ueben' oder 'sitzt' */
-function gwAlle(zustand, programm) {
-  return krAlle('gewohnheit').filter(function (g) {
-    if (programm && String(g.programm || '') !== String(programm)) { return false; }
-    return clPasst(g) && (!zustand || (g.zustand === 'sitzt' ? 'sitzt' : 'ueben') === zustand);
-  }).sort(function (a, b) { return (Number(a.rang) || 0) - (Number(b.rang) || 0) || String(a.angelegt || '').localeCompare(String(b.angelegt || '')); });
-}
-
-/* Ohne Kategorie-Filter — für die Obergrenze */
-function gwUebenZahl() {
-  return krAlle('gewohnheit').filter(function (g) { return g.zustand !== 'sitzt'; }).length;
-}
-
-function gwFinden(id) {
-  var x = krFinden(id);
-  return (x && x.typ === 'gewohnheit') ? x : null;
-}
-
-function gwGeschafft(g, tag) {
-  return !!(g && Array.isArray(g.tage) && g.tage.indexOf(tag) >= 0);
-}
-
-function gwTagErlaubt(tag) {
-  var heute = isoDatum();
-  return tag === heute || tag === tagePlus(heute, -1);
-}
-
-function gwAufraeumen(g) {
-  var grenze = tagePlus(isoDatum(), -GW_TAGE_MAX);
-  if (Array.isArray(g.tage)) { g.tage = g.tage.filter(function (t) { return t >= grenze; }).sort(); }
-}
-
-/* ---- Titel und Beschreibung statt „Wenn … dann …“ (0.108.1) ----
-   Die Gewohnheiten sind die neuen Regeln aus dem Manifest, keine Handgriffe im
-   Wenn-dann-Muster. Alte Datensätze werden einmalig umgezogen: aus „dann“ wird der
-   Titel, das „wenn“ wandert vorn in die Beschreibung, damit nichts verlorengeht. */
-function gwNachziehen() {
-  var n = 0;
-  krAlle('gewohnheit').forEach(function (g) {
-    if (!g || (!g.wenn && !g.dann)) { return; }
-    var titel = String(g.titel || g.dann || '').trim();
-    var besch = String(g.beschreibung || '').trim();
-    var wenn = String(g.wenn || '').trim();
-    g.titel = (titel || 'Regel').slice(0, 80);
-    g.beschreibung = (wenn ? (besch ? wenn + ' — ' + besch : wenn) : besch).slice(0, 200);
-    delete g.wenn;
-    delete g.dann;
-    krSpeichern(g);
-    n++;
-  });
-  return n;
-}
-
-/* Abhaken: heute und gestern — ältere Tage nicht */
-function gwTagUm(id, tag) {
-  var g = gwFinden(id);
-  if (!g || !gwTagErlaubt(tag)) { return; }
-  if (!Array.isArray(g.tage)) { g.tage = []; }
-  var i = g.tage.indexOf(tag);
-  if (i >= 0) { g.tage.splice(i, 1); } else { g.tage.push(tag); }
-  gwAufraeumen(g);
-  krSpeichern(g);
-  inhaltZeichnen();
-}
-
-/* Die letzten sieben Tage bis heute: ● geschafft, ○ nicht; gestern antippbar */
-function gwPunkteHtml(g) {
-  var heute = isoDatum();
-  var gestern = tagePlus(heute, -1);
-  var h = '';
-  var i;
-  for (i = 6; i >= 0; i--) {
-    var t = tagePlus(heute, -i);
-    var p = gwGeschafft(g, t) ? '●' : '○';
-    h += (t === gestern)
-      ? '<button type="button" class="gw-p gestern" onclick="gwTagUm(\'' + esc(g.id) + '\',\'' + t + '\')" aria-label="gestern ' + (p === '●' ? 'geschafft' : 'nicht geschafft') + '">' + p + '</button>'
-      : '<span class="gw-p">' + p + '</span>';
-  }
-  return '<span class="gw-punkte">' + h + '</span>';
-}
-
-function gwTitel(g) {
-  return String((g && (g.titel || g.dann)) || '').trim();
-}
-
-/* 0.157.0: wie oft insgesamt gelebt — dieselbe Zahl wie in Mappen */
-function gwZahl(g) {
-  return (g && Array.isArray(g.tage)) ? g.tage.filter(function (t, i, l) { return /^\d{4}-\d{2}-\d{2}$/.test(String(t)) && l.indexOf(t) === i; }).length : 0;
-}
-
-/* 0.157.0: Tage ohne Haken seit dem letzten (bzw. seit dem Anlegen), heute nicht mitgezählt.
-   Ist heute abgehakt, ist die Pause 0. */
-function gwPause(g) {
-  var heute = isoDatum();
-  if (!g || gwGeschafft(g, heute)) { return 0; }
-  var l = (Array.isArray(g.tage) ? g.tage : []).filter(function (t) { return /^\d{4}-\d{2}-\d{2}$/.test(String(t)) && t < heute; }).sort();
-  var ab = l.length ? l[l.length - 1] : (/^\d{4}-\d{2}-\d{2}$/.test(String(g.angelegt || '')) ? tagePlus(g.angelegt, -1) : '');
-  if (!ab || ab >= heute) { return 0; }
-  var n = 0, t = tagePlus(ab, 1);
-  while (t < heute && n < 4000) { n++; t = tagePlus(t, 1); }
-  return n;
-}
-
-function gwZeileHtml(g, mitHaken) {
-  var heute = isoDatum();
-  /* In der Liste steht nur die Regel; die Beschreibung erscheint erst beim Antippen (0.108.2) */
-  var gewaehlt = cl.gw.wahl === g.id;
-  return '<div class="gw-zeile' + (gewaehlt ? ' gewaehlt' : '') + '">'
-    + (mitHaken ? clKastenHtml(gwGeschafft(g, heute), 'gwTagUm(\'' + esc(g.id) + '\',\'' + heute + '\')') : '')
-    + '<button type="button" class="tx gw-tx" onclick="gwTippen(\'' + esc(g.id) + '\')">' + esc(gwTitel(g))
-    + (gewaehlt && g.beschreibung ? '<small>' + esc(g.beschreibung) + '</small>' : '')
-    + (gewaehlt && String(g.setup || '').trim() ? '<small>Setup: ' + esc(g.setup) + '</small>' : '') + '</button>'
-    + (mitHaken ? gwPunkteHtml(g) : '') + '<span class="gw-zahl">' + gwZahl(g) + '</span></div>';
-}
-
-function gwListeHtml() {
-  var heute = isoDatum();
-  if (cl.rt.sicht === 'sitzt') {
-    var s = gwAlle('sitzt');
-    return '<div class="gruppe">Verinnerlicht</div>'
-      + (s.length ? s.map(function (g) { return gwZeileHtml(g, false); }).join('') + '<p class="leise">Antippen und „Details…“: wieder üben oder löschen.</p>'
-        : '<p class="leise">Noch nichts verinnerlicht. Was ohne Nachdenken klappt, in „Details…“ auf „Verinnerlicht“ stellen.</p>');
-  }
-  var l = gwAlle('ueben');
-  var h = '<div class="gw-kopf"><span>Heute · ' + esc(clWt(heute) + ' ' + clKurzDatum(heute)) + '</span><span>7 Tage</span></div>';
-  if (!l.length) { return h + '<p class="leise">Noch keine Regel — „Neu“ tippen. Ein Titel, darunter in einem Satz, was er im Alltag heißt.</p>'; }
-  /* 0.160.0: nie zweimal — ein Hinweis, kein Urteil */
-  var hinweise = l.filter(function (g) { return gwPause(g) >= GW_PAUSE_HINWEIS; }).map(function (g) {
-    var p = gwPause(g);
-    return '<p class="leise gw-hinweis">' + esc(gwTitel(g)) + ': ' + (p === 1 ? 'gestern ausgelassen — heute nicht zweimal' : p + ' Tage ausgelassen — heute wieder anfangen') + '</p>';
-  }).join('');
-  return h + l.map(function (g) { return gwZeileHtml(g, true); }).join('') + hinweise
-    + '<p class="leise">Zahl rechts = Tage insgesamt gelebt. Abends in einem Rutsch abhaken. Keine Erinnerung, kein Tagesplan, kein To Do. Gestern lässt sich am Punkt nachtragen. Höchstens ' + GW_MAX + '.</p>';
-}
-
-function gwFussHtml() {
-  return '<button type="button" class="knopf" onclick="gwNeu()">Neu</button>'
-    + '<button type="button" class="knopf" onclick="gwDetailsGewaehlt()">Details…</button>';
-}
-
-function gwTippen(id) {
-  if (cl.gw.wahl === id) { gwDetails(id); return; }
-  cl.gw.wahl = id;
-  inhaltZeichnen();
-}
-
-function gwDetailsGewaehlt() {
-  if (!gwFinden(cl.gw.wahl)) { melde('Erst eine Gewohnheit antippen, dann „Details…“.', null); return; }
-  gwDetails(cl.gw.wahl);
-}
-
-function gwNeu() {
-  if (gwUebenZahl() >= GW_MAX) { melde('Höchstens ' + GW_MAX + ' Gewohnheiten gleichzeitig — erst eine verinnerlichen.', 'warn'); return; }
-  cl.gw.fenster = { modus: 'neu', id: '', titel: '', beschreibung: '', setup: '', bereich: clNeuBereich(), zustand: 'ueben',
-                    programm: '' };
-  cl.aufklapp = 'gewohnheit';
-  aufklappNeu();
-}
-
-function gwDetails(id) {
-  var g = gwFinden(id);
-  if (!g) { return; }
-  cl.gw.wahl = id;
-  cl.gw.fenster = { modus: 'details', id: g.id, titel: gwTitel(g), beschreibung: String(g.beschreibung || ''), setup: String(g.setup || ''),
-                    bereich: clKategorieVon(g), zustand: g.zustand === 'sitzt' ? 'sitzt' : 'ueben',
-                    programm: String(g.programm || '') };
-  cl.aufklapp = 'gewohnheit';
-  aufklappNeu();
-}
-
-function gwFensterLesen() {
-  var f = cl.gw.fenster;
-  if (!f) { return null; }
-  var t = document.getElementById('gwTitel');
-  var b = document.getElementById('gwBesch');
-  var su = document.getElementById('gwSetup');
-  if (t && typeof t.value === 'string') { f.titel = t.value; }
-  if (b && typeof b.value === 'string') { f.beschreibung = b.value; }
-  if (su && typeof su.value === 'string') { f.setup = su.value; }
-  katPrivatLesen('gw', f);
-  return f;
-}
-
-function gwWahl(wert) {
-  var f = gwFensterLesen();
-  if (!f || (wert !== 'ueben' && wert !== 'sitzt')) { return; }
-  f.zustand = wert;
-  aufklappNeu();
-}
-
-function gwFensterHtml() {
-  var f = cl.gw.fenster;
-  if (!f) { return ''; }
-  if (f.modus === 'loeschen') {
-    return '<div class="fenster"><div class="titel">Gewohnheit löschen</div><div class="rumpf">'
-      + '<p>„' + esc(f.titel) + '“ wirklich löschen? Auch die abgehakten Tage verschwinden.</p>'
-      + '<div class="knoepfe"><button type="button" class="knopf voll" onclick="gwLoeschen()">Löschen</button>'
-      + '<button type="button" class="knopf" onclick="gwDetails(\'' + esc(f.id) + '\')">Abbrechen</button></div></div></div>';
-  }
-  return '<div class="fenster"><div class="titel">' + (f.modus === 'neu' ? 'Neue Gewohnheit' : 'Gewohnheit') + '</div><div class="rumpf">'
-    + '<label for="gwTitel">Regel:</label><input id="gwTitel" class="eingabe" type="text" maxlength="80" autocomplete="off" placeholder="Erst das Wichtige, dann das Laute" value="' + esc(f.titel) + '">'
-    + '<label for="gwBesch">Beschreibung:</label><textarea id="gwBesch" class="eingabe" rows="2" maxlength="200" placeholder="Was das im Alltag heißt">' + esc(f.beschreibung) + '</textarea>'
-    + '<label for="gwSetup">Minimales Setup:</label><input id="gwSetup" class="eingabe" type="text" maxlength="120" autocomplete="off" placeholder="meist: nichts" value="' + esc(f.setup || '') + '">'
-    + katPrivatHtml('gw', f.bereich || '', false, true)
-    + (f.modus === 'neu' ? '' : '<label>Zustand:</label><div class="wahlreihe">'
-      + '<button type="button"' + (f.zustand === 'ueben' ? ' class="an"' : '') + ' onclick="gwWahl(\'ueben\')">Übe ich</button>'
-      + '<button type="button"' + (f.zustand === 'sitzt' ? ' class="an"' : '') + ' onclick="gwWahl(\'sitzt\')">Verinnerlicht</button></div>'
-      + '<p class="leise">Verinnerlicht = sitzt ohne Nachdenken; steht dann unter „Verinnerlicht…“.</p>')
-    + '<div class="knoepfe"><button type="button" class="knopf voll" onclick="gwSpeichern()">OK</button>'
-    + '<button type="button" class="knopf" onclick="aufklappZu()">Abbrechen</button>'
-    + (f.modus === 'neu' ? '' : '<button type="button" class="knopf" onclick="gwLoeschenFragen()">Löschen…</button>') + '</div></div></div>';
-}
-
-function gwSpeichern() {
-  var f = gwFensterLesen();
-  if (!f) { aufklappZu(); return; }
-  var titel = String(f.titel || '').trim();
-  var beschreibung = String(f.beschreibung || '').trim();
-  if (!titel) { melde('Bitte die Regel eintragen.', 'warn'); return; }
-  var g = f.id ? gwFinden(f.id) : null;
-  var warSitzt = g ? g.zustand === 'sitzt' : true;
-  if (f.zustand !== 'sitzt' && warSitzt && gwUebenZahl() >= GW_MAX) {
-    melde('Höchstens ' + GW_MAX + ' Gewohnheiten gleichzeitig — erst eine verinnerlichen.', 'warn');
-    return;
-  }
-  if (!g) {
-    g = { id: 'gw-' + neueKennung(), typ: 'gewohnheit', titel: '', beschreibung: '', zustand: 'ueben', tage: [], angelegt: isoDatum(),
-          rang: krAlle('gewohnheit').length + 1, kontext: 'privat' };
-  }
-  g.titel = titel.slice(0, 80);
-  g.beschreibung = beschreibung.slice(0, 200);
-  /* 0.157.0: was mindestens bereitstehen muss — meist nichts; verhindert „erst noch …“ */
-  var setup = String(f.setup || '').replace(/\s+/g, ' ').trim();
-  if (setup) { g.setup = setup.slice(0, 120); } else { delete g.setup; }
-  delete g.wenn;
-  delete g.dann;
-  g.programm = String(f.programm || '');
-  if (!g.programm) { delete g.programm; }
-  if (f.zustand === 'sitzt' && g.zustand !== 'sitzt') { g.sitztSeit = isoDatum(); }
-  if (f.zustand !== 'sitzt') { delete g.sitztSeit; }
-  g.zustand = f.zustand === 'sitzt' ? 'sitzt' : 'ueben';
-  katPrivatSchreiben(g, { bereich: f.bereich || '' });
-  krSpeichern(g);
-  cl.gw.wahl = g.id;
-  aufklappZu();
-}
-
-function gwLoeschenFragen() {
-  var f = gwFensterLesen();
-  if (!f || !f.id) { return; }
-  f.modus = 'loeschen';
-  aufklappNeu();
-}
-
-function gwLoeschen() {
-  var f = cl.gw.fenster;
-  if (!f || !gwFinden(f.id)) { aufklappZu(); return; }
-  krLoeschen(f.id);
-  cl.gw.wahl = '';
-  aufklappZu();
-  melde('Gewohnheit gelöscht.', null);
-}
+/* Gewohnheiten und die Sichten von Roots sind seit 0.165.0 draußen: die Gewohnheiten
+   sind eine Sammlung in Collections (gwUebernehmen), die Routinen-Liste ist in To Do
+   der Filter „↻ Wiederkehrend“ (pmWdhHtml). Das Fenster einer Routine bleibt. */
 
 /* ---------- Drive (seit 0.19) ----------
 
@@ -26118,10 +25844,10 @@ function clNachpflegen(grund) {
   ckKorb(false);   /* benennt einen alten „Korb“ in „Sammler“ um (0.62) */
   clKategorienUmstellen();   /* Beruf → Kategorie Arbeit (0.67) */
   try { pmNachpflegen(); } catch (e) { clFehlerZeigen(e, 'pmNachpflegen'); }   /* Palm-Modell: was die Workbench alt anlegt (0.80) */
-  try { gwNachziehen(); } catch (e) { clFehlerZeigen(e, 'gwNachziehen'); }   /* Gewohnheiten: Wenn-dann zu Titel und Beschreibung (0.108.1) */
   try { fuJetztUmwandeln(); } catch (e) { clFehlerZeigen(e, 'fuUmwandeln'); }   /* Deadlines werden „Geplant am“ (0.158.0) */
   try { imJetztUebernehmen(); } catch (e) { clFehlerZeigen(e, 'imUebernehmen'); }   /* Impact wird eine Sammlung (0.164.0) */
   try { thAufraeumen(); } catch (e) { clFehlerZeigen(e, 'thAufraeumen'); }   /* alte Termin-Häkchen weg (0.164.0) */
+  try { gwJetztUebernehmen(); } catch (e) { clFehlerZeigen(e, 'gwUebernehmen'); }   /* Gewohnheiten werden eine Sammlung (0.165.0) */
   ckWecken();
   return grund;
 }
@@ -26653,7 +26379,7 @@ function start() {
   /* Seit 0.85.1: unerwartete Fehler zeigen statt still eine leere Seite zu lassen */
   window.addEventListener('error', function (ev) { clFehlerZeigen(ev && (ev.error || ev.message), 'Skript'); });
   window.addEventListener('unhandledrejection', function (ev) { clFehlerZeigen(ev && ev.reason, 'Ablauf'); });
-  [rbAnbinden, clFilterLaden, clWocheTageLaden, aufListeLaden, memoArtLaden, pmTabLaden, rtSichtLaden, aufAnzeigeLaden, rtLaden, saFilterLaden, suLaden].forEach(function (f) {
+  [rbAnbinden, clFilterLaden, clWocheTageLaden, aufListeLaden, memoArtLaden, pmTabLaden, aufAnzeigeLaden, rtLaden, saFilterLaden, suLaden].forEach(function (f) {
     try { f(); } catch (e) { clFehlerZeigen(e, f.name); }
   });
   document.addEventListener('keydown', tasteGlobal);
@@ -27515,7 +27241,7 @@ var KR_PFADE = [
 
    ============================================================ */
 
-cl.pm = { tab: 'datum', datum: 'woche', wahl: '', frisch: {}, fenster: null, zeile: -1, memoWahl: '', terminFuer: '',
+cl.pm = { nurWdh: false, tab: 'datum', datum: 'woche', wahl: '', frisch: {}, fenster: null, zeile: -1, memoWahl: '', terminFuer: '',
           showF: null, mf: null, zuAlle: false, zuTermin: false, edZeile: null, mshow: null, vorlage: '', privat: 0 };
 
 var PM_MARKE = /\s?⟦([A-Za-z0-9_-]{4,40})⟧\s*$/;
@@ -27825,6 +27551,7 @@ function pmTabLaden() {
 function pmTab(t) {
   if (['alle', 'datum', 'kategorie', 'woche'].indexOf(t) < 0) { return; }
   cl.pm.tab = t;
+  cl.pm.nurWdh = false;
   try { window.localStorage.setItem(PM_TAB_KEY, t); } catch (e) { /* nur für jetzt */ }
   var el = document.getElementById('inhalt');
   if (el) { el.scrollTop = 0; }
@@ -28015,6 +27742,7 @@ function pmWocheBis() {
 
 function pmTodoHtml() {
   var h = '';
+  if (cl.pm.nurWdh) { return pmWdhHtml(); }
   if (cl.pm.tab === 'woche') { return h + pmWocheHtml(); }
   var show = pmShow();
   var heute = isoDatum();
@@ -28240,7 +27968,69 @@ function pmWocheHtml() {
   return h;
 }
 
+/* ---------- ↻ Wiederkehrend (seit 0.165.0) ----------
+   Die frühere Liste aus Roots: alle Aufgaben mit Wiederholung, alphabetisch,
+   mit Rhythmus; Pausiertes darunter. Erster Tipp wählt, zweiter öffnet die
+   Aufgabe — dort führt „Wiederholung…“ ins Fenster der Routine. */
+function pmWdhWahlHtml() {
+  var knopf = function (an, text, zahl, wert) {
+    return '<button type="button"' + (an ? ' class="an"' : '') + ' onclick="pmNurWdh(' + wert + ')"><span>' + text + '</span><small>' + zahl + '</small></button>';
+  };
+  return knopf(!cl.pm.nurWdh, 'Alle Aufgaben', '', 'false')
+    + knopf(cl.pm.nurWdh, '↻ Wiederkehrend', rtAlle().filter(function (a) { return !a.pausiert; }).length, 'true')
+    + '<div class="trenn"></div>';
+}
+function pmNurWdh(an) {
+  cl.pm.nurWdh = !!an;
+  cl.pm.wahl = '';
+  cl.aufklapp = '';
+  var el = document.getElementById('inhalt');
+  if (el) { el.scrollTop = 0; }
+  zeichne();
+}
+/* Neu in „↻ Wiederkehrend“: gleich das Fenster der Routine */
+function rtNeu() {
+  var heute = isoDatum();
+  cl.rt.fenster = { modus: 'neu', id: '', titel: '', takt: 'woche', intervall: 1, tage: [ausIso(heute).getDay()],
+                    tag: Number(heute.slice(8, 10)), uhrzeit: '', ab: heute, pausiert: false,
+                    kontext: clNeuKontext(), bereich: clNeuBereich() };
+  cl.aufklapp = 'routine';
+  aufklappNeu();
+}
+
+function pmWdhDetails() {
+  if (!rtFinden(cl.pm.wahl)) { melde('Erst eine Routine antippen, dann „Details…“.', null); return; }
+  rtDetails(cl.pm.wahl);
+}
+function pmWdhTippen(id) {
+  if (cl.pm.wahl === id) { rtDetails(id); return; }
+  cl.pm.wahl = id;
+  inhaltZeichnen();
+}
+
+function pmWdhHtml() {
+  var heute = isoDatum();
+  var alle = rtAlle().filter(function (a) { return !prPrivatVerborgen(null, a); });
+  var zeile = function (a) {
+    var rhythmus = kpFrequenz(a.wiederholung) + (a.uhrzeit ? ' · ' + clZeitText(a.uhrzeit) : '');
+    var ab = (a.ab && a.ab > heute) ? ' · ab ' + clKurzDatum(a.ab) : '';
+    return '<button type="button" class="rt-zeile' + (cl.pm.wahl === a.id ? ' gewaehlt' : '') + (a.pausiert ? ' pause' : '')
+      + '" onclick="pmWdhTippen(\'' + esc(a.id) + '\')"><span class="tx">' + esc(a.titel || 'Routine') + '<small>' + esc(rhythmus + ab) + '</small></span></button>';
+  };
+  var laufend = alle.filter(function (a) { return !a.pausiert; });
+  var pausiert = alle.filter(function (a) { return a.pausiert; });
+  var h = '<div class="pm-bal">↻ Wiederkehrend<small>' + laufend.length + '</small></div>'
+    + (laufend.length ? laufend.map(zeile).join('') : '<p class="leise">Keine wiederkehrende Aufgabe.</p>');
+  if (pausiert.length) { h += '<div class="pm-bal">Pausiert<small>' + pausiert.length + '</small></div>' + pausiert.map(zeile).join(''); }
+  return h;
+}
+
 function pmTodoFussHtml() {
+  if (cl.pm.nurWdh) {
+    return '<button type="button" class="knopf" onclick="rtNeu()">Neu</button>'
+      + '<button type="button" class="knopf" onclick="pmWdhDetails()">Details…</button>'
+      + '<button type="button" class="knopf" onclick="pmNurWdh(false)">Alle Aufgaben</button>';
+  }
   return '<button type="button" class="knopf" onclick="pmNeu(\'\',\'\')">Neu</button>'
     + '<button type="button" class="knopf" onclick="pmDetailsGewaehlt()">Details…</button>'
     /* Seit 0.149.0: solange es offene Denkpunkte gibt, die noch keine Aufgabe sind */
@@ -30463,6 +30253,73 @@ function imJetztUebernehmen() {
   melde('Impact ist jetzt eine Sammlung in Collections' + (n > 1 || imAlteSaetze().some(function (x) { return x.art === 'eintrag'; }) ? ' (' + n + (n === 1 ? ' Eintrag' : ' Einträge') + ')' : '') + '.', 'gut');
   return n;
 }
+/* ---------- Gewohnheiten werden eine Sammlung (seit 0.165.0) ----------
+   Roots und das Gewohnheiten-Modul sind weg. Die Gewohnheiten (DB.kurs, typ
+   gewohnheit) wandern einmal in die Sammlung „Gewohnheiten“: Titel, Kategorie,
+   Status (übt/sitzt) und alle Häkchen-Tage im Tracker-Feld. Wenn-dann, Setup,
+   Etappen und Warnungen fallen weg; die alten Sätze bleiben als Sicherung. */
+var GW_SA_ID = 'sa-gewohnheiten';
+/* Ohne Kategorie: ein Vorschlag nach Stichworten — nur, wenn es die Kategorie gibt */
+var GW_KAT_STICHWORTE = [
+  ['Gesundheit', /lauf|jogg|beweg|dehn|sport|train|yoga|schritt|spazier|wasser|trink|schlaf|zucker|süß|alkohol|cola|essen|gemüse|obst|gewicht|zähne|zahnseide|atem|atmung|vitamin|rücken|liegestütz|kniebeug|planke|fasten|mahlzeit/i],
+  ['Geist & Lernen', /les|lern|buch|bücher|journal|tagebuch|schreib|sprache|englisch|meditat|reflekt|dankbar|podcast|kurs|üb(en|ung)/i],
+  ['Beziehungen & Familie', /frau|familie|kind|tochter|sohn|eltern|mutter|vater|freund|anruf|melden|zuhören|partner/i],
+  ['Finanzen', /geld|ausgabe|budget|finanz|spar|konto|beleg/i],
+  ['Haus & Projekte', /aufräum|haus|garten|putz|küche|wäsche|ordnung|keller|garage/i],
+  ['Arbeit', /arbeit|büro|mail|posteingang|inbox|meeting|feierabend|tagesplan/i],
+  ['Freizeit', /musik|gitarre|klavier|spiel|hobby|kochen|foto/i]
+];
+function gwKategorieVorschlag(titel, namen) {
+  var t = String(titel || '');
+  var treffer = GW_KAT_STICHWORTE.filter(function (k) { return namen.indexOf(k[0]) >= 0 && k[1].test(t); })[0];
+  return treffer ? treffer[0] : '';
+}
+function gwSammlungDa() {
+  if (saFinden(GW_SA_ID)) { return true; }
+  return (Array.isArray(DB.grabsteine) ? DB.grabsteine : []).some(function (g) { return g && g.s === 'sammlungen' && g.id === GW_SA_ID; });
+}
+function gwUebernehmen() {
+  if (gwSammlungDa()) { return 0; }
+  var alt = krAlle('gewohnheit').filter(function (g) { return g.id && String(g.titel || '').trim(); })
+    .sort(function (a, b) { return (Number(a.rang) || 0) - (Number(b.rang) || 0) || String(a.angelegt || '').localeCompare(String(b.angelegt || '')); });
+  if (!alt.length) { return 0; }
+  var namen = ckBereiche().map(function (b) { return b.name; });
+  if (!Array.isArray(DB.sammlungen)) { DB.sammlungen = []; }
+  if (!Array.isArray(DB.datensaetze)) { DB.datensaetze = []; }
+  DB.sammlungen.push({ id: GW_SA_ID, name: 'Gewohnheiten', art: 'frei', vorlage: false, kontext: 'privat', herkunft: 'gewohnheiten',
+    felder: [{ id: 'gewohnheit', name: 'Gewohnheit', typ: 'text', spalte: true },
+             { id: 'tage', name: 'Tage', typ: 'tracker', spalte: true },
+             { id: 'kategorie', name: 'Kategorie', typ: 'auswahl', werte: namen.slice() },
+             { id: 'status', name: 'Status', typ: 'auswahl', werte: ['übt', 'sitzt'], standard: 'fest', standardWert: 'übt' }],
+    rollen: {}, filter: [{ id: 'uebt', name: 'Übt', feld: 'status', op: 'gleich', wert: 'übt' },
+                         { id: 'sitzt', name: 'Sitzt', feld: 'status', op: 'gleich', wert: 'sitzt' }],
+    startFilter: true, gruppe: 'kategorie', gruppenAn: true, sort: { feld: 'gewohnheit', ab: false }, werte: [], kopfwerte: [],
+    info: 'Gewohnheiten: es geht um mich, nicht um die Sache — vergessen heißt einfach weitermachen.\nWas nachgeholt werden muss, ist eine wiederkehrende Aufgabe (To Do ▼ ↻ Wiederkehrend).\n\nEin Tipp auf den Punkt ganz rechts hakt heute ab.',
+    ordnung: saNaechsterRang(), geaendert: jetzt() });
+  alt.forEach(function (g) {
+    var w = { gewohnheit: String(g.titel).trim().slice(0, 500), status: g.zustand === 'sitzt' ? 'sitzt' : 'übt' };
+    var k = ckBereichName(clKategorieVon(g)) || gwKategorieVorschlag(g.titel, namen);
+    if (k) { w.kategorie = k; }
+    var tage = saTrackerTage(g.tage);
+    if (tage.length) { w.tage = tage; }
+    DB.datensaetze.push({ id: 'sd-gw-' + g.id, sammlung: GW_SA_ID, werte: w, angelegt: pmIstDatum(g.angelegt) ? ausIso(g.angelegt).getTime() : jetzt(), geaendert: jetzt() });
+  });
+  return alt.length;
+}
+function gwJetztUebernehmen() {
+  var n = gwUebernehmen();
+  if (!n) { return 0; }
+  spaeterSichern();
+  melde('Deine Gewohnheiten sind jetzt eine Sammlung in Collections (' + n + '). Die Kategorien bitte einmal prüfen.', 'gut');
+  return n;
+}
+/* Alte Wege zu den Gewohnheiten: die Sammlung öffnen */
+function gwZurSammlung() {
+  if (!gwSammlungDa()) { gwJetztUebernehmen(); }
+  oeffne('sammlungen');
+  if (saFinden(GW_SA_ID)) { saOeffnen(GW_SA_ID); }
+}
+
 /* #impact und alte Wege: die Sammlung öffnen */
 function imZurSammlung() {
   if (!imSammlungDa()) { imJetztUebernehmen(); }

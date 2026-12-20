@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.63.0</title>
+<title>Mappen 0.64.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -818,25 +818,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 .lpzeile.ab > small{color:var(--gruen)}.lpzeile.ab .lpt b{font-weight:400;color:var(--leise)}
 .lpdots{display:flex;gap:3px;margin-top:3px}.lpdots i{width:8px;height:8px;border-radius:50%;border:1.5px solid #b9ad96}.lpdots i.ok{background:#8a7f72;border-color:#8a7f72}.lpdots i.j{background:#ffd54f;border-color:#d9b84a}
 .lppf{display:flex;gap:2px;flex:0 0 auto}.lppf button{border:1px solid var(--linie);background:#fff;border-radius:5px;min-width:28px;height:26px;cursor:pointer}
-.lwvision{display:block;width:100%;text-align:left;font:italic 15px/1.5 Georgia,serif;background:#f1efe6;border:0;border-left:3px solid #4f7a5a;padding:8px 12px;cursor:pointer;color:inherit}
-.lwvision.leer{color:var(--leise);font-style:normal;font-size:13.5px}
-.lwetappe{font:600 12px "Segoe UI",sans-serif;color:#4f7a5a;margin:14px 0 2px}
 .lwtext{font:15px/1.55 Georgia,serif;white-space:pre-line;margin:4px 0 8px}
-.gwk{border:1px solid var(--linie);border-radius:8px;padding:10px 12px;margin:8px 0;background:#fff}
-.gwk.probe{border-style:dashed;background:#fffdf6}
-.gwkopf{display:flex;align-items:center;gap:10px}
-.gwbox{width:22px;height:22px;flex:0 0 22px;border:1.8px solid var(--tinte);border-radius:3px;background:#fff;color:#c62828;font-weight:700;cursor:pointer;padding:0;line-height:1}
-.gwt{flex:1;min-width:0;text-align:left;border:0;background:none;font:600 16px Georgia,serif;cursor:pointer;color:inherit;padding:0}
-.gwtag{font:600 11px "Segoe UI",sans-serif;color:#8a4f00;background:#fbe9b7;padding:1px 7px;border-radius:9px;white-space:nowrap}
-.gwzahl{font:700 20px Georgia,serif;color:#4f7a5a;text-align:right;line-height:1;flex:0 0 auto}.gwzahl small{display:block;font:11px "Segoe UI",sans-serif;color:var(--leise)}
-.gwwie{font-size:13px;color:#5d5448;margin:4px 0 0 32px}
-.gwstreifen{display:grid;gap:2px;margin:7px 0 0 32px}
-.gwstreifen i,.gwstreifen button{height:11px;border-radius:2px;background:#e9e4da;border:0;padding:0;min-width:0}
-.gwstreifen button{cursor:pointer;height:13px}
-.gwstreifen .j{background:#4f7a5a}.gwstreifen .h{outline:1.5px solid var(--tinte)}.gwstreifen .z{background:#f4f1ea}
-.gwhin{display:inline-block;margin:7px 0 0 32px;font-size:12.5px;color:#8a4f00;background:#fff3c9;padding:2px 9px;border-radius:10px}
-.gwprobeende{margin:8px 0 0 32px;font-size:13px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.lwsitzt{display:flex;gap:8px;flex-wrap:wrap}.lwsitzt button{font-size:13px;background:#eef1ea;border:0;border-radius:12px;padding:4px 11px;cursor:pointer}
 .aus.abib,.aus.abild{width:min(820px,94vw)}
 .tisch .ausschub .aus.abib,.tisch .ausschub .aus.abild{left:var(--pad);width:min(calc(var(--akb) + 200px),900px)}
 .hoch .ausschub .aus.abib,.hoch .ausschub .aus.abild{width:auto}
@@ -915,7 +897,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.63.0';
+var APP_VERSION = '0.64.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -1935,8 +1917,8 @@ function registerBlaetter() {
   var sonderE = function (m, fallback) { return { id: m.id, name: m.name || fallback, info: m.jahr || '', frist: false, datum: '', text: '', ruht: false, farbe: sonderFarbe(m), bereich: 'Plan & Ziele' }; };
   /* 0.46.0: gleich nach dem 12-Monats-Plan die Lebensweise (nicht unter „Beruf“) */
   if (mp.filter !== 'beruf') {
-    var lw = lwMappe(), nu = gwAlle('ueben').length;
-    pz.push({ id: LW_ID, name: lw.name || 'Lebensweise', info: nu ? nu + ' in Übung' : '', frist: false, datum: '', text: '', ruht: false, farbe: LW_FARBE, bereich: 'Plan & Ziele' });
+    var lw = lwMappe();
+    pz.push({ id: LW_ID, name: lw.name || 'Lebensweise', info: 'Vision & Notizen', frist: false, datum: '', text: '', ruht: false, farbe: LW_FARBE, bereich: 'Plan & Ziele' });
   }
   weiterePlaene().forEach(function (m) { pz.push(sonderE(m, 'Plan')); });
   if (mp.filter !== 'beruf') { pz.push({ id: ZIELE_ID, name: ziele.name || 'Private Ziele', info: ziele.jahr || '', frist: false, datum: '', text: '', ruht: false, farbe: 'var(--sand)', bereich: 'Plan & Ziele' }); }
@@ -6837,122 +6819,32 @@ function impLpUebernehmen(x) {
 }
 
 /* ============================================================
-   Lebensweise (0.46.0): eine feste Mappe unter „Plan & Ziele“ für Gewohnheiten
-   Dieselben Datensätze wie in CLIE (Roots → Gewohnheiten): Bereich „kurs“ der workbench.json,
-   typ 'gewohnheit' — { id 'gw-…', titel, beschreibung (= wie ich mich verhalte), zustand 'ueben'|'sitzt',
-   tage: ['JJJJ-MM-TT', …], angelegt, rang, kontext }. Mappen ergänzt, CLIE lässt sie stehen:
-   was (das Bild), setup (minimales Setup — meist nichts), halten, erkennen, etappe (Name),
-   probeTage + probeAb (eine Probe über n Tage, z. B. drei Tage ohne Fernsehen).
-   Die Mappe selbst (Vision, Notizen) ist ein Satz in „mappen“ mit id LW_ID — erst angelegt, wenn
-   sich daran etwas ändert. Keine Zeile im To-Do: abgehakt wird hier oder in CLIE.
+   Lebensweise (0.46.0): eine feste Mappe unter „Plan & Ziele“ — seit 0.64.0 nur noch Vision
+   und Notizen. Die Gewohnheiten (früher hier und in CLIE Roots, Bereich „kurs“, typ gewohnheit)
+   sind eine Sammlung in CLIE mit Tracker-Feld; die alten Sätze bleiben als Sicherung stehen.
+   Die Mappe selbst ist ein Satz in „mappen“ mit id LW_ID — erst angelegt, wenn sich daran
+   etwas ändert.
    ============================================================ */
 var LW_ID = 'mp-sp-lebensweise';
 var LW_FARBE = '#4f7a5a';
-var LW_REITER = [['gewohnheiten', 'Gewohnheiten'], ['vision', 'Vision'], ['notizen', 'Notizen']];
-var GW_MAX = 8;          /* wie in CLIE: höchstens acht gleichzeitig in Übung */
-var GW_PAUSE = 3;        /* mehr als drei Tage am Stück ohne Haken: ein Hinweis */
-var GW_STREIFEN = 28;    /* Verlauf: die letzten vier Wochen */
-var LW_WT = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
-
+/* 0.64.0: Gewohnheiten sind eine Sammlung in CLIE (Collections → Gewohnheiten, Tracker-Feld) —
+   hier bleiben Vision und Notizen */
+var LW_REITER = [['vision', 'Vision'], ['notizen', 'Notizen']];
 function lwMappe() { return mappeSatz(LW_ID) || { id: LW_ID, art: 'plan', lebensweise: true, name: 'Lebensweise', jahr: '' }; }
-function gwAlle(zustand) {
-  return liste('kurs').filter(function (g) {
-    return g && g.id && g.typ === 'gewohnheit' && (!zustand || (g.zustand === 'sitzt' ? 'sitzt' : 'ueben') === zustand);
-  }).sort(function (a, b) { return (Number(a.rang) || 0) - (Number(b.rang) || 0) || String(a.angelegt || '').localeCompare(String(b.angelegt || '')); });
-}
-function gwSuchen(id) { return liste('kurs').filter(function (g) { return g && g.typ === 'gewohnheit' && g.id === id; })[0] || null; }
-function gwTitel(g) { return String((g && (g.titel || g.dann)) || '').trim() || '(ohne Titel)'; }
-function gwTage(g) { return (g && Array.isArray(g.tage) ? g.tage : []).filter(function (t, i, l) { return istDatum(t) && l.indexOf(t) === i; }).sort(); }
-function gwHat(g, d) { return gwTage(g).indexOf(d) >= 0; }
-/* Wie oft insgesamt gelebt — dieselbe Zahl wie in CLIE */
-function gwZahl(g) { return gwTage(g).length; }
-/* Tage ohne Haken seit dem letzten (bzw. seit dem Anlegen); heute zählt nicht mit, ist heute abgehakt: 0 */
-function gwPause(g) {
-  var heute = isoDatum();
-  if (!g || gwHat(g, heute)) { return 0; }
-  var l = gwTage(g).filter(function (t) { return t < heute; });
-  var ab = l.length ? l[l.length - 1] : (istDatum(g.angelegt) ? tagePlus(g.angelegt, -1) : '');
-  if (!ab || ab >= heute) { return 0; }
-  var n = 0, t = tagePlus(ab, 1);
-  while (t < heute && n < 4000) { n++; t = tagePlus(t, 1); }
-  return n;
-}
-/* Probe über n Tage: welcher Tag ist heute, ist sie vorbei, wie viele Tage davon gelebt */
-function gwProbe(g) {
-  var n = Math.round(Number(g && g.probeTage)) || 0;
-  if (n < 1 || !istDatum(g.probeAb)) { return null; }
-  var heute = isoDatum(), ende = tagePlus(g.probeAb, n - 1), tag = 0, t = g.probeAb;
-  while (t <= heute && tag < 4000) { tag++; t = tagePlus(t, 1); }
-  var gelebt = gwTage(g).filter(function (d) { return d >= g.probeAb && d <= ende; }).length;
-  return { n: n, tag: Math.min(tag, n), vorbei: heute > ende, gelebt: gelebt, ende: ende };
-}
-/* Nach Etappen gruppiert; die Reihenfolge ergibt sich aus dem Namen (Etappe 1, Etappe 2 …) */
-function gwEtappen(l) {
-  var namen = [];
-  l.forEach(function (g) { var e = String(g.etappe || '').trim(); if (namen.indexOf(e) < 0) { namen.push(e); } });
-  namen.sort(function (a, b) { return a === '' ? 1 : (b === '' ? -1 : a.localeCompare(b, 'de', { numeric: true })); });
-  return namen.map(function (e) { return { name: e, l: l.filter(function (g) { return String(g.etappe || '').trim() === e; }) }; });
-}
-
 /* ---------- Anzeige ---------- */
 function lwHtml() {
   var m = lwMappe();
-  if (!LW_REITER.some(function (r) { return r[0] === mp.reiter; })) { mp.reiter = 'gewohnheiten'; }
-  var inner = mp.reiter === 'vision' ? lwVisionHtml() : (mp.reiter === 'notizen' ? seiteHtml(sonderTraeger(LW_ID)) : lwGewohnheitenHtml());
+  if (!LW_REITER.some(function (r) { return r[0] === mp.reiter; })) { mp.reiter = 'vision'; }
+  var inner = mp.reiter === 'notizen' ? seiteHtml(sonderTraeger(LW_ID)) : lwVisionHtml();
   return istQuer() ? ordnerDoppel(deckelHtml(m, m.name), inner, LW_REITER, mp.reiter, LW_FARBE) : ordnerRahmen(inner, false, LW_REITER, LW_FARBE);
-}
-function lwGewohnheitenHtml() {
-  var m = lwMappe(), heute = isoDatum(), ueben = gwAlle('ueben'), sitzt = gwAlle('sitzt');
-  var proben = ueben.filter(function (g) { return gwProbe(g); }).length;
-  var h = '<div class="kopf2"><h2>' + esc(m.name || 'Lebensweise') + '</h2></div>'
-    + '<div class="meta">' + (ueben.length - proben) + ' in Übung' + (proben ? ' · ' + proben + (proben === 1 ? ' Probe' : ' Proben') : '') + ' · ' + sitzt.length + ' verinnerlicht · '
-    + esc(LW_WT[ausIso(heute).getDay()] + ', ' + ausIso(heute).getDate() + '. ' + MONATE[ausIso(heute).getMonth()]) + '</div>'
-    + '<div class="lbl">Wohin</div>'
-    + (String(m.vision || '').trim() ? '<button type="button" class="lwvision" onclick="reiterWahl(\'vision\')">' + esc(String(m.vision).trim().split('\n')[0].slice(0, 300)) + '</button>'
-      : '<button type="button" class="lwvision leer" onclick="lwVisionFenster()">Noch kein Bild vom Ziel — antippen und beschreiben</button>');
-  var et = gwEtappen(ueben), mitNamen = et.some(function (e) { return e.name; });
-  h += et.map(function (e) {
-    return (mitNamen ? '<div class="lwetappe">' + esc(e.name || 'Ohne Etappe') + '</div>' : '') + e.l.map(function (g) { return gwKarteHtml(g, heute); }).join('');
-  }).join('');
-  if (!ueben.length) { h += '<p class="hinweis">Noch keine Gewohnheit in Übung. „+ Gewohnheit“ für etwas, das bleiben soll, „+ Probe“ für ein Ereignis über ein paar Tage.</p>'; }
-  if (sitzt.length) {
-    h += '<div class="lbl">Verinnerlicht</div><div class="lwsitzt">' + sitzt.map(function (g) {
-      return '<button type="button" onclick="gwFenster(\'' + esc(g.id) + '\')">' + esc(gwTitel(g)) + ' · ' + gwZahl(g) + ' Tage</button>';
-    }).join('') + '</div>';
-  }
-  return h + '<div class="knopfreihe"><button type="button" class="knopf" onclick="gwFenster(\'\')">+ Gewohnheit</button>'
-    + '<button type="button" class="knopf" onclick="gwFenster(\'\',true)">+ Probe</button></div>';
-}
-function gwKarteHtml(g, heute) {
-  var id = esc(g.id), pr = gwProbe(g), p = gwPause(g), gestern = tagePlus(heute, -1), an = gwHat(g, heute);
-  var tage = pr ? pr.n : GW_STREIFEN, ab = pr ? g.probeAb : tagePlus(heute, -(GW_STREIFEN - 1)), i, strip = '';
-  for (i = 0; i < tage; i++) {
-    var d = tagePlus(ab, i), kl = (gwHat(g, d) ? 'j' : '') + (d === heute ? ' h' : '') + (d > heute ? ' z' : '');
-    strip += (d === heute || d === gestern)
-      ? '<button type="button" class="' + kl + '" onclick="gwTagUm(\'' + id + '\',\'' + d + '\')" title="' + esc(WT_KURZ[ausIso(d).getDay()] + ' ' + kurzDatum(d)) + '" aria-label="' + (d === heute ? 'heute' : 'gestern') + '"></button>'
-      : '<i class="' + kl + '" title="' + esc(WT_KURZ[ausIso(d).getDay()] + ' ' + kurzDatum(d)) + '"></i>';
-  }
-  var setup = String(g.setup || '').trim();
-  return '<div class="gwk' + (pr ? ' probe' : '') + '"><div class="gwkopf">'
-    + '<button type="button" class="gwbox' + (an ? ' an' : '') + '" onclick="gwTagUm(\'' + id + '\',\'' + heute + '\')" aria-label="' + (an ? 'heute gelebt' : 'heute abhaken') + '">' + (an ? '✓' : '') + '</button>'
-    + '<button type="button" class="gwt" onclick="gwFenster(\'' + id + '\')">' + esc(gwTitel(g))
-    + (pr ? ' <span class="gwtag">Probe · ' + (pr.vorbei ? 'vorbei' : 'Tag ' + pr.tag + ' von ' + pr.n) + '</span>' : '') + '</button>'
-    + '<span class="gwzahl">' + (pr ? pr.gelebt : gwZahl(g)) + '<small>' + (pr ? 'von ' + pr.n + ' Tagen' : 'Tage gelebt') + '</small></span></div>'
-    + (String(g.beschreibung || '').trim() ? '<div class="gwwie">Wie: ' + esc(g.beschreibung) + '</div>' : '')
-    + (setup ? '<div class="gwwie">Setup: ' + esc(setup) + '</div>' : '')
-    + '<div class="gwstreifen" style="grid-template-columns:repeat(' + tage + ',minmax(0,' + (pr ? '26px' : '1fr') + '))">' + strip + '</div>'
-    + (!pr && p > GW_PAUSE ? '<span class="gwhin">' + p + ' Tage Pause — ein Hinweis, kein Urteil</span>' : '')
-    + (pr && pr.vorbei ? '<div class="gwprobeende">Probe vorbei: ' + pr.gelebt + ' von ' + pr.n + ' Tagen. '
-      + '<button type="button" class="knopf" onclick="gwProbeWeiter(\'' + id + '\')">Als Gewohnheit weiter</button>'
-      + '<button type="button" class="knopf" onclick="gwLoeschFrage(\'' + id + '\')">Abschließen</button></div>' : '')
-    + '</div>';
 }
 function lwVisionHtml() {
   var m = lwMappe(), v = String(m.vision || '').trim(), w = String(m.visionWie || '').trim();
   return '<div class="kopf2"><h2>Vision</h2></div><div class="meta">Das Bild vom Ziel — und wie ich mich darin verhalte</div>'
     + '<div class="lbl">Wo ich hinwill</div>' + (v ? '<div class="lwtext">' + esc(v) + '</div>' : '<p class="hinweis">Noch nicht beschrieben.</p>')
     + '<div class="lbl">Wie ich mich dort verhalte</div>' + (w ? '<div class="lwtext">' + esc(w) + '</div>' : '<p class="hinweis">Noch nicht beschrieben — das Wie macht das Bild erreichbar.</p>')
-    + '<div class="knopfreihe"><button type="button" class="knopf" onclick="lwVisionFenster()">Bearbeiten …</button></div>';
+    + '<div class="knopfreihe"><button type="button" class="knopf" onclick="lwVisionFenster()">Bearbeiten …</button></div>'
+    + '<p class="hinweis">Die Gewohnheiten selbst führst du in CLIE: Collections → Gewohnheiten, mit einem Punkt je Tag.</p>';
 }
 function lwVisionFenster() {
   var m = lwMappe();
@@ -6966,100 +6858,6 @@ function lwVisionOk() {
   m.visionWie = w.slice(0, 3000);
   merken('mappen', m);
   fensterZu();
-  zeichne();
-}
-
-/* ---------- Abhaken: heute und gestern (wie in CLIE) ---------- */
-function gwTagUm(id, d) {
-  var g = gwSuchen(id), heute = isoDatum();
-  if (!g || !istDatum(d) || (d !== heute && d !== tagePlus(heute, -1))) { return; }
-  var l = gwTage(g);
-  if (l.indexOf(d) >= 0) { l = l.filter(function (t) { return t !== d; }); } else { l.push(d); l.sort(); }
-  g.tage = l;
-  merken('kurs', g);
-  zeichne();
-}
-
-/* ---------- Anlegen und Ändern ---------- */
-function gwFenster(id, probe) {
-  var g = id ? gwSuchen(id) : null;
-  if (id && !g) { fensterZu(); return; }
-  var pt = g ? (Math.round(Number(g.probeTage)) || '') : (probe ? 3 : '');
-  var etappen = gwAlle().map(function (x) { return String(x.etappe || '').trim(); }).filter(function (e, i, l) { return e && l.indexOf(e) === i; });
-  var feldT = function (fid, label, wert, max, rows, ph) {
-    return '<label for="' + fid + '">' + label + '</label>' + (rows ? '<textarea id="' + fid + '" class="kurz" rows="' + rows + '" maxlength="' + max + '" placeholder="' + esc(ph || '') + '">' + esc(wert || '') + '</textarea>'
-      : '<input id="' + fid + '" type="text" maxlength="' + max + '" placeholder="' + esc(ph || '') + '" value="' + esc(wert || '') + '">');
-  };
-  fensterAuf('<h3>' + (g ? esc(gwTitel(g)) : (probe ? 'Neue Probe' : 'Neue Gewohnheit')) + '</h3>'
-    + feldT('fGwTitel', 'Titel', g ? g.titel : '', 80, 0, probe ? 'Drei Tage ohne Fernsehen' : 'Abend mit Absicht')
-    + feldT('fGwWas', 'Was — das Bild', g && g.was, 600, 2, 'Ruhige Abende, an denen etwas entsteht')
-    + feldT('fGwWie', 'Wie ich mich verhalte', g && g.beschreibung, 200, 2, 'Vor 19 Uhr entscheide ich, wofür der Abend da ist')
-    + feldT('fGwSetup', 'Minimales Setup', g && g.setup, 120, 0, 'meist: nichts')
-    + feldT('fGwHalten', 'Wie ich es halte', g && g.halten, 600, 2, '')
-    + feldT('fGwErkennen', 'Woran ich es erkenne', g && g.erkennen, 600, 2, '')
-    + '<label for="fGwEtappe">Etappe</label><input id="fGwEtappe" type="text" maxlength="60" list="lwEtappen" placeholder="z. B. Etappe 1 · Ruhige Abende" value="' + esc((g && g.etappe) || '') + '">'
-    + '<datalist id="lwEtappen">' + etappen.map(function (e) { return '<option value="' + esc(e) + '">'; }).join('') + '</datalist>'
-    + '<label for="fGwProbe">Probe über … Tage (leer = keine Probe, dauerhaft)</label><input id="fGwProbe" type="number" min="1" max="90" value="' + esc(String(pt)) + '">'
-    + (g ? '<label for="fGwZustand">Zustand</label><select id="fGwZustand"><option value="ueben"' + (g.zustand !== 'sitzt' ? ' selected' : '') + '>Übe ich</option><option value="sitzt"' + (g.zustand === 'sitzt' ? ' selected' : '') + '>Verinnerlicht</option></select>' : '')
-    + '<p class="hinweis">Dieselben Gewohnheiten wie in CLIE (Roots). Höchstens ' + GW_MAX + ' gleichzeitig in Übung.</p>'
-    + '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="gwOk(\'' + esc(id || '') + '\')">OK</button>'
-    + '<button type="button" class="knopf" onclick="fensterZu()">Abbrechen</button><span class="luecke"></span>'
-    + (g ? '<button type="button" class="knopf" style="color:var(--rot)" onclick="gwLoeschFrage(\'' + esc(g.id) + '\')">Löschen</button>' : '') + '</div>');
-}
-function gwOk(id) {
-  var titel = feld('fGwTitel').replace(/\s+/g, ' ').trim();
-  if (!titel) { melde('Bitte einen Titel eintragen.', 'warn'); return; }
-  var g = id ? gwSuchen(id) : null;
-  if (id && !g) { fensterZu(); return; }
-  var zustand = g ? (feld('fGwZustand') === 'sitzt' ? 'sitzt' : 'ueben') : 'ueben';
-  var inUebung = gwAlle('ueben').length;
-  if (zustand === 'ueben' && (!g || g.zustand === 'sitzt') && inUebung >= GW_MAX) {
-    melde('Höchstens ' + GW_MAX + ' Gewohnheiten gleichzeitig in Übung — erst eine verinnerlichen.', 'warn');
-    return;
-  }
-  if (!g) {
-    g = { id: 'gw-' + neueKennung(), typ: 'gewohnheit', titel: '', beschreibung: '', zustand: 'ueben', tage: [], angelegt: isoDatum(),
-          rang: gwAlle().length + 1, kontext: 'privat' };
-  }
-  g.titel = titel.slice(0, 80);
-  g.beschreibung = feld('fGwWie').trim().slice(0, 200);
-  [['was', 'fGwWas', 600], ['setup', 'fGwSetup', 120], ['halten', 'fGwHalten', 600], ['erkennen', 'fGwErkennen', 600], ['etappe', 'fGwEtappe', 60]].forEach(function (x) {
-    var v = feld(x[1]).trim();
-    if (x[0] === 'setup' || x[0] === 'etappe') { v = v.replace(/\s+/g, ' '); }
-    if (v) { g[x[0]] = v.slice(0, x[2]); } else { delete g[x[0]]; }
-  });
-  var n = Math.round(Number(feld('fGwProbe'))) || 0;
-  if (n >= 1) { g.probeTage = Math.min(90, n); if (!istDatum(g.probeAb)) { g.probeAb = isoDatum(); } } else { delete g.probeTage; delete g.probeAb; }
-  if (zustand === 'sitzt' && g.zustand !== 'sitzt') { g.sitztSeit = isoDatum(); }
-  if (zustand !== 'sitzt') { delete g.sitztSeit; }
-  g.zustand = zustand;
-  merken('kurs', g);
-  fensterZu();
-  zeichne();
-}
-/* Nach der Probe: dauerhaft weiterführen — die gelebten Tage bleiben */
-function gwProbeWeiter(id) {
-  var g = gwSuchen(id);
-  if (!g) { return; }
-  delete g.probeTage;
-  delete g.probeAb;
-  merken('kurs', g);
-  melde('„' + gwTitel(g) + '“ läuft als Gewohnheit weiter.');
-  zeichne();
-}
-function gwLoeschFrage(id) {
-  var g = gwSuchen(id);
-  if (!g) { fensterZu(); return; }
-  fensterAuf('<h3>' + (gwProbe(g) ? 'Probe abschließen?' : 'Gewohnheit löschen?') + '</h3><p>„' + esc(gwTitel(g)) + '“ wird gelöscht — auch in CLIE, mit den ' + gwZahl(g) + ' gelebten Tagen.'
-    + ' Was du daraus mitnimmst, passt gut in die Notizen.</p>'
-    + '<div class="knopfreihe"><button type="button" class="knopf voll" style="background:var(--rot);border-color:var(--rot)" onclick="gwLoeschen(\'' + esc(id) + '\')">Löschen</button>'
-    + '<button type="button" class="knopf" onclick="fensterZu()">Abbrechen</button></div>');
-}
-function gwLoeschen(id) {
-  if (!gwSuchen(id)) { fensterZu(); return; }
-  entfernen('kurs', id);
-  fensterZu();
-  melde('Gelöscht.');
   zeichne();
 }
 
