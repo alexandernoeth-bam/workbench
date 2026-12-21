@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.174.0</title>
+<title>CLIE 0.175.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -326,6 +326,11 @@ html.schema-wb .tz-z.tz-ber{background:rgba(25,82,90,.10)}
 .tb .th-ok{border:0;border-radius:0;background:none;width:auto;height:auto;min-width:0;font-size:.8em;color:var(--px-mitte);padding:0 .35em;flex:none}
 .tb-r.th-weg .tb-tx,.tb-r.th-weg .tb-zt{color:var(--px-zart)}
 .tb-jetzt{border-top:2px dashed #8b1020;height:0;margin-top:-1px;position:relative}
+.tb-trenn{display:flex;align-items:center;gap:6px;margin:8px 0 0;border-top:2px solid var(--px);padding:2px 2px}
+.tb-trenn b{flex:1}
+.tb-kat{border:1px solid var(--px);border-radius:9px;background:none;color:inherit;font:inherit;font-size:.85em;padding:0 8px}
+.tb-keine .tb-tx{color:var(--px-mitte)}
+.knopf.tb-schalter{padding-left:6px;padding-right:6px}
 /* Wochenleiste im Kopf: ◀ M D M D F S S ▶ */
 .kopf .luecke{flex:1;display:flex;justify-content:center;min-width:0}
 .ag-woche{display:inline-flex;align-items:center;gap:.15em}
@@ -1409,7 +1414,7 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.174.0';
+var APP_VERSION = '0.175.0';
 
 /* ---------- Seit 0.161.0: CLIE als PDA auf dem Schreibtisch von Mappen ----------
    Mappen lädt diese Datei mit ?eingebettet=1 in einen Rahmen. Dann — und nur dann — gilt:
@@ -5178,6 +5183,8 @@ function aufklappZeichnen() {
   if (tlAufklapp(el)) { return; }
   /* Seit 0.149.0: Fenster von Today — Neu, Einfügen, Denkpunkte übernehmen */
   if (tdAufklapp(el)) { return; }
+  /* Seit 0.175.0: Kategorie der Aufgaben im Date Book */
+  if (cl.aufklapp === 'tbkat') { el.innerHTML = '<div class="aufklapp liste-aufklapp todo-wahl" style="top:49px;right:6px">' + katFilterHtml('tbKatSetzen', tbKat()) + '</div>'; return; }
   /* Seit 0.153.0: Termine aus Outlook einlesen */
   if (olAufklapp(el)) { return; }
   /* Seit 0.124.0: der Weg zurück nach einer Wiederherstellung */
@@ -6071,6 +6078,37 @@ function tbZeit(a, is) {
   return pmIstZeit(z) ? z : '';
 }
 function tbStunde(z) { return Number(String(z).slice(0, 2)); }
+/* ---------- Kompakt und Aufgaben im Date Book (seit 0.175.0) ----------
+   Kompakt (wie „Compress Day View“ am Palm): nur die Zeilen der Termine und ihrer Enden, keine leeren
+   Stunden. ⇕ schaltet auf das Stundenraster um. ☑ blendet unter den Terminen die Aufgaben ein, die genau
+   an diesem Tag fällig sind (mit den Routinen des Tags, ohne Überfälliges), mit eigener Kategorie (▼). */
+var TB_KOMPAKT_KEY = 'clie-tb-kompakt', TB_AUFG_KEY = 'clie-tb-aufg', TB_KAT_KEY = 'clie-tb-kat';
+function tbLaden(k, vor) { try { var v = window.localStorage.getItem(k); return v === null ? vor : v; } catch (e) { return vor; } }
+function tbMerken(k, v) { try { window.localStorage.setItem(k, v); } catch (e) { /* nur für jetzt */ } }
+cl.tb = { kompakt: tbLaden(TB_KOMPAKT_KEY, '1') === '1', aufg: tbLaden(TB_AUFG_KEY, '0') === '1', kat: tbLaden(TB_KAT_KEY, 'alle') };
+function tbKompaktUm() { cl.tb.kompakt = !cl.tb.kompakt; tbMerken(TB_KOMPAKT_KEY, cl.tb.kompakt ? '1' : '0'); zeichne(); }
+function tbAufgUm() { cl.tb.aufg = !cl.tb.aufg; tbMerken(TB_AUFG_KEY, cl.tb.aufg ? '1' : '0'); zeichne(); }
+function tbKat() { return (cl.tb.kat && cl.tb.kat !== 'alle' && clFilterGueltig(cl.tb.kat)) ? cl.tb.kat : 'alle'; }
+function tbKatAuf() { cl.aufklapp = 'tbkat'; aufklappNeu(); }
+function tbKatSetzen(f) { cl.tb.kat = (f === 'alle' || clFilterGueltig(f)) ? f : 'alle'; tbMerken(TB_KAT_KEY, cl.tb.kat); cl.aufklapp = ''; zeichne(); }
+/* wie clPasst, nur mit der Kategorie des Date Books */
+function tbPasst(a) {
+  var f = tbKat();
+  if (f === 'alle' || ckIstKorb(a)) { return true; }
+  if (clIstPrivatFilter(f)) { return !clIstArbeit(clKategorieVon(a)); }
+  if (f === CL_ARBEIT) { return clIstArbeit(clKategorieVon(a)); }
+  return clKategorieVon(a) === f;
+}
+function tbAufgabenHtml(is) {
+  var l = tbAufgaben(is).filter(function (a) { return tbPasst(a) && !prPrivatVerborgen(null, a); });
+  var rang = function (a) { var p = Number(a.prio); return p >= 1 && p <= 5 ? p : 9; };
+  l.sort(function (x, y) {
+    var zx = tbZeit(x, is) || '99:99', zy = tbZeit(y, is) || '99:99';
+    return (zx < zy ? -1 : (zx > zy ? 1 : 0)) || (rang(x) - rang(y)) || pmTitel(x).localeCompare(pmTitel(y), 'de');
+  });
+  return '<div class="tb-trenn"><b>Aufgaben · ' + l.length + '</b><button type="button" class="tb-kat" onclick="tbKatAuf()">▼ ' + esc(katName(tbKat())) + '</button></div>'
+    + (l.length ? l.map(function (a) { return pmZeileHtml(a, { show: pmShow(), tag: is, zeit: true, mitDatum: false }); }).join('') : '<p class="leise">Keine Aufgaben für diesen Tag.</p>');
+}
 
 function agendaHtml(tag) {
   var is = pmIstDatum(tag) ? tag : isoDatum();
@@ -6099,7 +6137,8 @@ function agendaHtml(tag) {
   /* Die Zeilen des Blatts: Termine, leere volle Stunden und (seit 0.169.0) das Ende eines Termins,
      wenn es auf keine Zeile fällt — wie am Palm, damit die Klammer links bis dorthin reicht */
   var zeilen = eintraege.slice();
-  for (var st = von; st <= bis; st++) {
+  /* seit 0.175.0: kompakt ohne leere Stunden */
+  for (var st = von; st <= bis && !cl.tb.kompakt; st++) {
     var hz = (st < 10 ? '0' : '') + st + ':00';
     if (!eintraege.some(function (e) { return tbStunde(e.z) === st; })) { zeilen.push({ z: hz, leer: true }); }
   }
@@ -6134,8 +6173,10 @@ function agendaHtml(tag) {
   var stunden = '';
   zeilen.forEach(function (r, i) { stunden += jetztLinie(r.z) + zeile(r, i); });
   stunden += jetztLinie('24:00');
-  h += '<div class="tb-stunden">' + stunden + '</div>';
+  if (!zeilen.length) { stunden = '<button type="button" class="tb-r tb-leer tb-keine" onclick="terminNeu(\'' + is + '\',\'\')"><span class="tb-kl"></span><span class="tb-tx">Keine Termine — antippen legt einen an</span></button>'; }
+  h += '<div class="tb-stunden' + (cl.tb.kompakt ? ' kompakt' : '') + '">' + stunden + '</div>';
   if (aus) { h += '<button type="button" class="erl-knopf th-alle" onclick="thAlleUm()">' + (cl.th.alle ? 'Abgehakte ausblenden' : aus + ' abgehakt · zeigen') + '</button>'; }
+  if (cl.tb.aufg) { h += tbAufgabenHtml(is); }
   h += olStandHtml(t.ganztags.concat(t.zeit));
   return '<div class="td ag-kompakt tb">' + h + '</div>';
 }
@@ -6186,6 +6227,9 @@ function kalFussHtml() {
     /* Seit 0.169.0 ein Knopf „Neu“ (Termin, Aufgabe oder Vorhandenes einfügen) und „Gehe zu“ */
     : (a === 'agenda' ? '<button type="button" class="knopf" onclick="tdNeuAuf()">Neu</button>'
                         + '<button type="button" class="knopf" onclick="clGeheZuOeffnen()">Gehe zu</button>'
+                        /* seit 0.175.0: ☑ Aufgaben des Tags · ⇕ Stundenraster */
+                        + '<button type="button" class="knopf tb-schalter' + (cl.tb.aufg ? ' voll' : '') + '" onclick="tbAufgUm()" aria-label="Aufgaben des Tags ' + (cl.tb.aufg ? 'ausblenden' : 'zeigen') + '" title="Aufgaben des Tags">☑</button>'
+                        + '<button type="button" class="knopf tb-schalter' + (cl.tb.kompakt ? '' : ' voll') + '" onclick="tbKompaktUm()" aria-label="' + (cl.tb.kompakt ? 'alle Stunden zeigen' : 'kompakt') + '" title="Stundenraster">⇕</button>'
       : '<button type="button" class="knopf" onclick="terminNeu(\'\',\'\')">Neu</button>'
         + '<button type="button" class="knopf" onclick="clGeheZuOeffnen()">Gehe zu</button>'
         /* Seit 0.153.0: Termine aus Outlook (JSON von Copilot) */

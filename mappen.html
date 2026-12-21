@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.70.0</title>
+<title>Mappen 0.71.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -583,14 +583,19 @@ section.heute.zziel,section.todo.zziel{outline:4px solid #fff59d;outline-offset:
 .nztitelz{display:flex;align-items:center;gap:10px}
 .nztitel{margin:2px 0;flex:1;font:700 20px Georgia,serif}
 .nzwkz2{display:flex;gap:4px}
-/* 0.70.0: Deckblatt als Notiz */
-.dbgehoert{margin:2px 0 10px}
-.dbgehoert .hinweis{margin:0}
-.dbleiste{display:flex;align-items:center;gap:8px;border-top:2px solid var(--tinte,#2b2622);padding-top:8px;margin-top:6px}
-.dbleiste .luecke{flex:1}
-.dbmeta{margin:2px 0 6px}
-.dbverweise{border-top:1px solid #e1d8c6;margin-top:14px;padding-top:8px}
-.dbverweise .verweis{margin:6px 0}
+/* 0.70.0: Deckblatt als Notiz — 0.71.0: nur Titel und Notiz, alles Weitere im ⋯ */
+.dbkopf{position:relative;display:flex;align-items:flex-start;gap:10px;border-bottom:2px solid var(--tinte,#2b2622);padding-bottom:10px;margin-bottom:12px}
+.dbkopf h2{flex:1;margin:0;font:600 26px/1.2 Georgia,serif}
+.dbmehr{flex:none;border:1px solid #bdb3a2;border-radius:5px;background:#fff;padding:1px 10px;font-size:18px;line-height:1.3;cursor:pointer;color:inherit}
+.dbmehr.an{background:#f6f0e2}
+.dbmenue{position:absolute;right:0;top:40px;z-index:20;min-width:250px;background:#fff;border:1px solid #bdb3a2;border-radius:6px;box-shadow:0 6px 16px rgba(0,0,0,.25);padding:4px 0}
+.dbmenue button{display:flex;justify-content:space-between;align-items:baseline;gap:12px;width:100%;border:0;background:none;padding:7px 14px;font:14px "Segoe UI",sans-serif;color:var(--tinte,#2b2622);text-align:left;cursor:pointer}
+.dbmenue button:hover{background:#f6f0e2}
+.dbmenue button.an small{color:#2e7d5b;font-weight:600}
+.dbmenue small{color:#8a8070;font-size:11.5px;white-space:nowrap}
+.dbmenue button span{white-space:nowrap}
+.dbmenue hr{border:0;border-top:1px solid #e6dccb;margin:4px 0}
+.dbkopf + #schreibFeld .edauf{display:none}
 .nzk.db .nzblatt{outline:2px solid var(--tinte,#2b2622);outline-offset:-2px}
 .nzk.db .nzblatt .nzbt{visibility:hidden}
 .dbmark{position:absolute;top:0;left:0;z-index:2;pointer-events:none;background:var(--tinte,#2b2622);color:#fff;font:600 10px "Segoe UI",sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px}
@@ -904,7 +909,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.70.0';
+var APP_VERSION = '0.71.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -947,7 +952,7 @@ var ZUSTAENDE = [['laufend', 'läuft'], ['ruht', 'ruht']];
 var ROH = {};          /* die workbench.json, wie zuletzt geholt — mit den eigenen Änderungen darin */
 var OFFEN = {};        /* 's|id' → true: hier geändert, noch nicht hochgeladen */
 var STEINE = [];       /* hier gelöscht, noch nicht hochgeladen: { s, id, z } */
-var mp = { sicht: 'regal', id: '', reiter: 'deckblatt', jahr: '', filter: 'privat', fenster: null, neuArt: 'projekt', loeschFrage: '', todoWahl: '', blockId: '', blockSuche: '' };
+var mp = { sicht: 'regal', id: '', reiter: 'deckblatt', dbMenue: '', jahr: '', filter: 'privat', fenster: null, neuArt: 'projekt', loeschFrage: '', todoWahl: '', blockId: '', blockSuche: '' };
 var sync = { token: '', ablauf: 0, rechte: '', dateiId: '', stand: '', laeuft: false, fehler: '', zuletzt: 0, uhr: null, klient: null };
 /* Inhalt der Ablage (0.2.0): je Drive-Ordner die zuletzt geholte Liste; pfad = geöffnete Unterordner */
 var ablage = { cache: {}, laedt: {}, fehler: {}, pfad: [], fuer: '', ansicht: 'liste', bilder: {}, einzeln: {} };
@@ -1466,7 +1471,7 @@ function sonderNeuFenster(art) {
     + '<label for="fName">Name</label><input id="fName" type="text" maxlength="120" placeholder="' + (ziele ? 'z. B. Berufliche Ziele' : 'z. B. Plan 2027/28') + '">'
     + '<label for="fJahr">Jahr auf dem Rücken</label><input id="fJahr" type="text" maxlength="12" placeholder="' + (ziele ? '2027' : '27/28') + '">'
     + (ziele ? '<label for="fKontext">Welche Ziele gehören hinein?</label><select id="fKontext"><option value="privat">privat</option><option value="beruflich">beruflich</option></select>' : '')
-    + '<label for="fZiel">' + (ziele ? 'Worum es in diesen Zielen geht' : 'Zielzustand') + '</label><textarea id="fZiel"></textarea>'
+    + '<label for="fZiel">Erste Zeilen fürs Deckblatt (optional)</label><textarea id="fZiel"></textarea>'
     + knopfreihe('sonderNeuOk(\'' + (ziele ? 'ziele' : 'plan') + '\')'));
 }
 function sonderNeuOk(art) {
@@ -1973,7 +1978,7 @@ function pultStapelHtml(e) {
   }
   var m = (istSonderId(e.id)) ? sonderMappe(e.id) : mappeVon(finde('projekte', e.id));
   /* 0.70.0: bei Projektmappen die ersten Zeilen des Deckblatts */
-  var dbl = m && !istSonderId(e.id) ? deckblattVon(m) : null;
+  var dbl = m ? deckblattVon(m) : null;
   var z = dbl ? String(dbl.text || '').split('\n').map(seiteLesbar).filter(function (x) { return x.trim(); }).join(' · ') : String((m && m.zielzustand) || '').trim();
   if (z) {
     h += '<span class="notiz"><i>' + (dbl ? 'Deckblatt' : 'Zielzustand') + '</i>' + esc(z.length > 220 ? z.slice(0, 219) + '…' : z) + '</span>';
@@ -2818,22 +2823,6 @@ function notizenHtml(m, mid) {
    Die Seite ist das Feld „flaeche“ des Projekts (seit 0.62.0 nur noch in Mappen — CLIE zeigt keine Projekte mehr).
    Verweise aus CLIE ([[projekt:id|Name]] und Links) bleiben im Text, wie sie sind; gelesen werden sie als Name. */
 function seiteText(p) { return String((p && p.flaeche) || ''); }
-function seiteVerweisHtml(p, m) {
-  var t = seiteText(p).trim(), alt = (m && Array.isArray(m.notizen) ? m.notizen.filter(function (n) { return n && n.id; }) : []).length;
-  var erste = t ? seiteLesbar(t.split('\n')[0]).slice(0, 80) : 'Noch leer';
-  var teile = t ? [t.split('\n').length + ' Zeilen'] : [];   /* 0.62.0: CLIE zeigt keine Projektseiten mehr */
-  if (alt) { teile.push(alt + ' Zettel'); }
-  /* 0.40.0: mehrere Notizen — Anzahl, und Schlüsselnotizen ★ einzeln darunter */
-  var weitere = seitenWeitere(m);
-  if (weitere.length) { teile.push((weitere.length + 1) + ' Notizen: ' + weitere.map(function (s) { return seiteTitel(s); }).join(' · ').slice(0, 90)); }
-  var unter = teile.join(' · ') || '„Schreiben“ im Reiter Notizen';
-  var stern = (m && m.ersteSchluessel ? [seiteErste(p)] : []).concat(weitere.filter(function (s) { return s.schluessel; }));
-  return '<button type="button" class="verweis" onclick="reiterWahl(\'notizen\')"><span class="ord"></span><span><b>' + esc(erste) + '</b><small>' + esc(unter) + '</small></span><span class="pf">Notizen ›</span></button>'
-    + stern.map(function (s) {
-      var z = String(s.text || '').split('\n').map(seiteLesbar).filter(function (x) { return x.trim(); })[0] || 'noch leer';
-      return '<button type="button" class="verweis nzstern" onclick="seiteOeffnen(\'' + esc(s.id) + '\')"><span class="ord"></span><span><b>★ ' + esc(seiteTitel(s)) + '</b><small>' + esc(z.slice(0, 80)) + '</small></span><span class="pf">öffnen ›</span></button>';
-    }).join('');
-}
 /* Eine Zeile ohne Markdown-Zeichen — für Vorschauen (Deckblatt) */
 function seiteLesbar(t) {
   return String(t || '').replace(MD_MARKE, '').replace(/^\s*(\[[ xX-]?\]|#{1,3}|[-•*]|\d{1,3}[.)])\s+/, '')
@@ -2984,23 +2973,29 @@ function deckblattVon(m) {
   if (d) { seiteCliePflegen(d); }
   return d || null;
 }
-/* noch nicht angelegt: eine Ansicht mit dem Text des alten Felds */
-function deckblattAnsicht(p) {
-  var m = mappeLesen(p), d = deckblattVon(m);
-  return d || { id: DECKBLATT_PRE + p.id, titel: 'Deckblatt', deckblatt: true, text: String(m.zielzustand || '').trim(), virtuell: true };
+/* 0.71.0: jede Mappe hat ein Deckblatt — Projektmappen, Pläne, Ziel-Mappen, Lebensweise. „Träger“ ist
+   das Projekt oder bei den anderen {id, name, sonder:true} (sonderTraeger). */
+function deckblattTraeger(sid) {
+  sid = String(sid || '');
+  if (sid.indexOf(DECKBLATT_PRE) !== 0) { return null; }
+  var rest = sid.slice(DECKBLATT_PRE.length);
+  return finde('projekte', rest) || (istSonderId(rest) ? sonderTraeger(rest) : null);
+}
+/* noch nicht angelegt: eine Ansicht mit dem Text des alten Felds (Worum es geht / Zielzustand) */
+function deckblattAnsicht(t) {
+  var m = nzLesen(t), d = deckblattVon(m);
+  return d || { id: DECKBLATT_PRE + t.id, titel: 'Deckblatt', deckblatt: true, text: String(m.zielzustand || '').trim(), virtuell: true };
 }
 /* vor jeder Änderung: ein Deckblatt, das erst Ansicht ist, wird angelegt */
 function deckblattSicher(sid) {
-  sid = String(sid || '');
-  if (sid.indexOf(DECKBLATT_PRE) !== 0) { return; }
-  var p = finde('projekte', sid.slice(DECKBLATT_PRE.length));
-  if (p) { deckblattAnlegen(p); }
+  var t = deckblattTraeger(sid);
+  if (t) { deckblattAnlegen(t); }
 }
 function deckblattAnlegen(p) {
-  if (!p || p.sonder || istArchiviert(p)) { return null; }
-  var da = deckblattVon(mappeLesen(p));
+  if (!p || (!p.sonder && istArchiviert(p))) { return null; }
+  var da = deckblattVon(nzLesen(p));
   if (da) { return da; }
-  var m = mappeZumAendern(p);
+  var m = nzAendern(p);
   if (!Array.isArray(m.seiten)) { m.seiten = []; }
   var d = { id: DECKBLATT_PRE + p.id, titel: 'Deckblatt', deckblatt: true, text: String(m.zielzustand || '').trim(), angelegt: jetzt(), geaendert: jetzt() };
   m.seiten.unshift(d);
@@ -3091,7 +3086,7 @@ function nzTraeger(id) { var p = finde('projekte', id); return p || (istSonderId
 function nzLesen(t) { return t.sonder ? sonderMappe(t.id) : mappeLesen(t); }
 function nzAendern(t) { return t.sonder ? sonderMappeZumAendern(t.id) : mappeZumAendern(t); }
 function seitenVon(p) {
-  if (p.sonder) { return seitenWeitere(sonderMappe(p.id)); }
+  if (p.sonder) { return [deckblattAnsicht(p)].concat(seitenWeitere(sonderMappe(p.id))); }
   var m = mappeLesen(p), d = istArchiviert(p) ? deckblattVon(m) : deckblattAnsicht(p);
   return (d ? [d] : []).concat([seiteErste(p)]).concat(seitenWeitere(m));
 }
@@ -3102,8 +3097,8 @@ function alleNzTraeger() {
 function seiteSuchen(sid) {
   sid = String(sid || '');
   if (sid.indexOf(DECKBLATT_PRE) === 0) {
-    var pd = finde('projekte', sid.slice(DECKBLATT_PRE.length));
-    return pd ? { p: pd, m: mappeLesen(pd), s: deckblattAnsicht(pd), erste: false } : null;
+    var pd = deckblattTraeger(sid);
+    return pd ? { p: pd, m: nzLesen(pd), s: deckblattAnsicht(pd), erste: false } : null;
   }
   if (sid.indexOf(ERSTE_SEITE) === 0) {
     var p0 = finde('projekte', sid.slice(ERSTE_SEITE.length));
@@ -4881,10 +4876,11 @@ function mappeOeffnen(id, reiter) {
   }
   mp.reiter = reiter || 'deckblatt';
   mp.nz = null;
+  mp.dbMenue = '';
   zeichne();
   if (typeof window.scrollTo === 'function') { try { window.scrollTo(0, 0); } catch (e) { /* egal */ } }
 }
-function reiterWahl(r) { if (r === 'notizen') { mp.nz = null; } mp.reiter = r; zeichne(); }
+function reiterWahl(r) { if (r === 'notizen') { mp.nz = null; } mp.dbMenue = ''; mp.reiter = r; zeichne(); }
 
 function ordnerRahmen(inner, deck, reiter, farbe) {
   var tabs = reiter.map(function (r, i) {
@@ -5740,10 +5736,6 @@ function trainingErgebnis(sid, did, wert) {
   zeichne();
 }
 
-function stempelHtml(p) {
-  if (istArchiviert(p)) { return '<span class="stempel archiv">ARCHIV</span>'; }
-  return p.status === 'ruht' ? '<span class="stempel ruht">RUHT</span>' : '<span class="stempel">LÄUFT</span>';
-}
 
 function ablageHtml(m) {
   if (!linkOk(m.ablage)) {
@@ -5753,19 +5745,6 @@ function ablageHtml(m) {
     + esc(ablageText(m.ablage)) + '</small></span></button>';
 }
 /* Deckblatt (0.3.1): kein „Ablage öffnen“, nur der Weg zum Trennblatt Dokumente */
-function dokVerweisHtml(m) {
-  var l = (Array.isArray(m.dokumente) ? m.dokumente : []).filter(function (d) { return d && d.id; });
-  var typen = [];
-  l.forEach(function (d) {
-    var x = DOK_TYPEN.filter(function (t) { return t[0] === d.typ; })[0];
-    var n = x ? x[1] : 'Sonstiges';
-    if (typen.indexOf(n) < 0) { typen.push(n); }
-  });
-  var titel = l.length ? l.length + (l.length === 1 ? ' Schlüsseldokument' : ' Schlüsseldokumente') : 'Noch keine Schlüsseldokumente';
-  var unter = (typen.length ? typen.join(', ') + ' · ' : '') + (linkOk(m.ablage) ? 'Ablage in ' + ablageText(m.ablage) : 'keine Ablage verbunden');
-  return '<button type="button" class="verweis" onclick="reiterWahl(\'dokumente\')"><span class="ord"></span><span><b>' + esc(titel) + '</b><small>'
-    + esc(unter) + '</small></span><span class="pf">Dokumente ›</span></button>';
-}
 
 function ablageText(l) {
   if (/^onenote:/i.test(l)) { return 'OneNote'; }
@@ -5780,45 +5759,46 @@ function linkOeffnen(l) {
   window.open(l, '_blank', 'noopener');
 }
 
-function deckblattHtml(p) {
-  var m = mappeLesen(p);
-  var b = projektBereich(p);
-  var h = '<div class="kopf2"><h2>' + esc(p.name) + '</h2>' + stempelHtml(p) + '</div>'
-    + '<div class="meta">' + esc(bereichName(b) || 'ohne Bereich') + ' · ' + (istBeruflich(p) ? 'beruflich' : 'privat') + '</div>';   /* 0.62.0: ohne Ende */
-  if (istArchiviert(p) && m.archiv) { h += '<p class="ziel">Archiviert ' + esc(langDatum(m.archiv.datum)) + ': ' + esc(abschlussText(m.archiv)) + '</p>'; }
-  h += '<div class="dbgehoert">' + gehoertZuHtml(m) + '</div>';
-  /* 0.70.0: das Deckblatt ist eine Notiz — gesetzt, Kästchen abhakbar, ✎ Bearbeiten, 📎 an den Deckel, 📱 auch in CLIE */
-  var offen = !istArchiviert(p), d = offen ? deckblattAnsicht(p) : deckblattVon(m);
-  if (d) {
-    h += '<div class="dbleiste"><span class="lbl" style="margin:0">Deckblatt · Notiz</span><span class="luecke"></span>' + (offen ? '<span class="nzwkz2">' + nzWkzHtml(p, d) + '</span>' : '') + '</div>'
-      + '<div class="meta dbmeta">' + (d.clie ? '📱 auch in CLIE (Memo Pad, oben angepinnt) — dort abhaken' : (Number(d.geaendert) ? 'zuletzt geändert ' + esc(wannText(Number(d.geaendert))) : 'nur in Mappen'))
-      + (istAngeheftet(m, d.id) ? ' · 📎 auf dem Aktendeckel' : '') + '</div>'
-      + schreibFeldHtml('seite', d.id, String(d.text || ''), offen, '');
-  } else {
-    h += '<div class="lbl">Worum es geht</div>'
-      + (String(m.zielzustand || '').trim() ? '<div class="ziel">' + esc(m.zielzustand) + '</div>' : '<div class="ziel leer">Noch nichts notiert.</div>');
+function deckblattHtml(p) { return deckblattBlattHtml(p, p.name); }
+/* 0.71.0: Das Deckblatt ist nur der Titel und die Notiz. Alles, was man damit tun kann, steht im ⋯ neben dem Titel. */
+function deckblattBlattHtml(t, titel) {
+  var offen = t.sonder || !istArchiviert(t);
+  var d = offen ? deckblattAnsicht(t) : deckblattVon(nzLesen(t));
+  var text = d ? String(d.text || '') : String(nzLesen(t).zielzustand || '');
+  return '<div class="dbkopf"><h2>' + esc(titel || 'Mappe') + '</h2>'
+    + '<button type="button" class="dbmehr' + (mp.dbMenue === t.id ? ' an' : '') + '" onclick="dbMenueUm(\'' + esc(t.id) + '\')" aria-label="Mehr" title="Bearbeiten, anheften, in CLIE …">⋯</button>'
+    + (mp.dbMenue === t.id ? dbMenueHtml(t, d, offen) : '') + '</div>'
+    + (d ? schreibFeldHtml('seite', d.id, text, offen, '') : (text.trim() ? '<div class="mded md inline lesen">' + mdHtml(text, '', '') + '</div>' : '<div class="nseite leer">Noch nichts notiert.</div>'));
+}
+function dbMenueUm(id) { mp.dbMenue = mp.dbMenue === id ? '' : id; zeichne(); }
+/* ein Punkt im ⋯: erst zu, dann die Aktion */
+function dbMenuePunkt(aufruf, text, rechts, extra) {
+  return '<button type="button"' + (extra ? ' class="' + extra + '"' : '') + ' onclick="mp.dbMenue=\'\';' + aufruf + '"><span>' + text + '</span>' + (rechts ? '<small>' + rechts + '</small>' : '') + '</button>';
+}
+function dbMenueHtml(t, d, offen) {
+  var q = function (x) { return '\'' + esc(x) + '\''; };
+  var m = nzLesen(t), h = '<div class="dbmenue">';
+  if (offen && d) {
+    var geheftet = istAngeheftet(m, d.id);
+    h += dbMenuePunkt('schreibenAn(\'seite\',' + q(d.id) + ')', '✎ Text bearbeiten', '')
+      + dbMenuePunkt('nzDeckelUm(' + q(d.id) + ')', '📎 an den Aktendeckel', geheftet ? 'an' : 'aus', geheftet ? 'an' : '')
+      + dbMenuePunkt('nzClieUm(' + q(d.id) + ')', '📱 auch in CLIE (angepinnt)', d.clie ? 'an' : 'aus', d.clie ? 'an' : '')
+      + '<hr>';
   }
-  h += '<div class="dbverweise">' + seiteVerweisHtml(p, m) + dokVerweisHtml(m) + '</div>';
-  h += '<div class="knopfreihe">';
-  if (istArchiviert(p)) {
-    h += '<button type="button" class="knopf voll" onclick="zurueckInsRegal(\'' + esc(p.id) + '\')">Zurück ins Register</button>';
+  if (t.sonder) {
+    if (sonderMappe(t.id).art === 'ziele') { h += dbMenuePunkt('zielFenster(\'\',' + q(t.id) + ')', '+ Ziel', ''); }
+    if (t.id === LW_ID) { h += dbMenuePunkt('lwVisionFenster()', 'Vision bearbeiten …', ''); }
+    else { h += dbMenuePunkt('mappeBearbeiten(' + q(t.id) + ')', 'Bearbeiten …', 'Name, Jahr, Ablage'); }
+  } else if (!offen) {
+    h += dbMenuePunkt('zurueckInsRegal(' + q(t.id) + ')', 'Zurück ins Register', m.archiv ? 'archiviert ' + esc(langDatum(m.archiv.datum)) + ' · ' + esc(abschlussText(m.archiv)) : '');
   } else {
-    h += '<button type="button" class="knopf" onclick="mappeBearbeiten(\'' + esc(p.id) + '\')">Bearbeiten …</button>'
-      + '<button type="button" class="knopf" onclick="vorziehenUm(\'' + esc(p.id) + '\')">' + ((mappeVon(p) && mappeVon(p).vorgezogen) ? 'Nicht mehr vorn' : 'Nach vorn holen') + '</button>'
-      + '<button type="button" class="knopf" onclick="archivFenster(\'' + esc(p.id) + '\')">Archivieren …</button>';
+    h += dbMenuePunkt('mappeBearbeiten(' + q(t.id) + ')', 'Bearbeiten …', 'Name, Bereich, Ablage, Plan, Ziel')
+      + dbMenuePunkt('vorziehenUm(' + q(t.id) + ')', (mappeVon(t) && mappeVon(t).vorgezogen) ? 'Nicht mehr vorn' : 'Nach vorn holen', '')
+      + dbMenuePunkt('archivFenster(' + q(t.id) + ')', 'Archivieren …', '');
   }
   return h + '</div>';
 }
 
-function gehoertZuHtml(m) {
-  var teile = [];
-  var pl = planVon(m);
-  if (pl) { var pm = sonderMappe(pl); teile.push('<button type="button" class="mini" onclick="mappeOeffnen(\'' + esc(pl) + '\')"><span class="ic" style="background:' + esc(sonderFarbe(pm)) + '"></span>' + esc(pm.name) + '</button>'); }
-  var z = m.zielId ? finde('ziele', m.zielId) : null;
-  var zm = z ? (zielMappeVon(z) || ZIELE_ID) : '';
-  if (z) { teile.push('<button type="button" class="mini" onclick="mappeOeffnen(\'' + esc(zm) + '\')"><span class="ic" style="background:' + esc(sonderFarbe(sonderMappe(zm))) + '"></span>Ziel: ' + esc(z.name) + '</button>'); }
-  return teile.length ? '<div>' + teile.join('') + '</div>' : '<p class="hinweis">Keinem Ziel und nicht dem Plan zugeordnet.</p>';
-}
 
 function dokumenteHtml(m, titel, ohneKopf) { return dokListeHtml(m, titel, ohneKopf) + ablageInhaltHtml(m); }
 
@@ -6208,19 +6188,10 @@ var SONDER_REITER = [['deckblatt', 'Deckblatt'], ['notizen', 'Notizen'], ['dokum
 function sonderBlattHtml(id) {
   var m = sonderMappe(id), fb = sonderFarbe(m), t = sonderTraeger(id), reiter = sonderReiter(id);
   if (mp.reiter === 'lehrplan' && lpIstPlan(id)) { return lehrplanBlattHtml(id); }
-  var inner = mp.reiter === 'notizen' ? seiteHtml(t) : dokumenteHtml(m, m.name);
+  var inner = mp.reiter === 'notizen' ? seiteHtml(t) : mp.reiter === 'mappen' ? planMappenHtml(id) : mp.reiter === 'ziele' ? zieleListeHtml(id) : dokumenteHtml(m, m.name);
   return istQuer() ? ordnerDoppel(deckelHtml(m, m.name), inner, reiter, mp.reiter, fb) : ordnerRahmen(inner, false, reiter, fb);
 }
 /* Im Deckblatt: Zahl der Notizen und Schlüsselnotizen ★ */
-function nzDeckblattHtml(id) {
-  var l = seitenVon(sonderTraeger(id)), stern = l.filter(function (s) { return s.schluessel; });
-  return '<button type="button" class="verweis" onclick="reiterWahl(\'notizen\')"><span class="ord"></span><span><b>' + (l.length ? l.length + (l.length === 1 ? ' Notiz' : ' Notizen') : 'Noch keine Notizen')
-    + '</b><small>' + esc(l.length ? l.map(function (s) { return seiteTitel(s); }).join(' · ').slice(0, 120) : '„+ Notiz“ im Reiter Notizen') + '</small></span><span class="pf">Notizen ›</span></button>'
-    + stern.map(function (s) {
-      var z = String(s.text || '').split('\n').map(seiteLesbar).filter(function (x) { return x.trim(); })[0] || 'noch leer';
-      return '<button type="button" class="verweis nzstern" onclick="seiteOeffnen(\'' + esc(s.id) + '\')"><span class="ord"></span><span><b>★ ' + esc(seiteTitel(s)) + '</b><small>' + esc(z.slice(0, 80)) + '</small></span><span class="pf">öffnen ›</span></button>';
-    }).join('');
-}
 /* ---------- 12-Monats-Plan ---------- */
 function planHtml(id) {
   id = id || PLAN_ID;
@@ -6228,35 +6199,34 @@ function planHtml(id) {
   var reiter = sonderReiter(id);
   if (!reiter.some(function (r) { return r[0] === mp.reiter; })) { mp.reiter = 'deckblatt'; }
   if (mp.reiter !== 'deckblatt') { return sonderBlattHtml(id); }
-  var drin = liste('projekte').filter(function (p) { var x = mappeVon(p); return x && planVon(x) === id && !istArchiviert(p); });
-  var h = '<div class="kopf2"><h2>' + esc(m.name) + '</h2><span class="stempel">LÄUFT</span></div><div class="meta">' + esc(m.jahr || '') + '</div>'
-    + '<div class="lbl">Zielzustand</div>' + (String(m.zielzustand || '').trim() ? '<div class="ziel">' + esc(m.zielzustand) + '</div>' : '<div class="ziel leer">Noch nicht beschrieben — „Bearbeiten …“</div>')
-    + (lpIstPlan(id) ? '<div class="lbl">Lehrplan</div>' + lpDeckblattHtml(id) : '')
-    + notizenHtml(m, id)
-    + '<div class="lbl">Notizen</div>' + nzDeckblattHtml(id)
-    + '<div class="lbl">Mappen im Plan · ' + drin.length + '</div>'
-    + (drin.length ? drin.map(function (p) {
-      return '<button type="button" class="z1" onclick="mappeOeffnen(\'' + esc(p.id) + '\')"><span>' + esc(p.name) + '</span><span>›</span></button>';
-    }).join('') : '<p class="hinweis">Noch keine Mappe im Plan — im Deckblatt einer Mappe unter „Bearbeiten …“ zuordnen.</p>')
-    + '<div class="lbl">Dokumente</div>' + dokVerweisHtml(m)
-    + '<div class="knopfreihe"><button type="button" class="knopf" onclick="mappeBearbeiten(\'' + esc(id) + '\')">Bearbeiten …</button></div>';
+  var h = deckblattBlattHtml(sonderTraeger(id), m.name);
   if (istQuer()) { return ordnerDoppel(deckelHtml(m, m.name), h, reiter, 'deckblatt', fb); }
   return ordnerRahmen(h, true, reiter, fb);
+}
+/* Reiter „Mappen“ eines Plans (bis 0.70.0 auf dem Deckblatt) */
+function planMappenHtml(id) {
+  var drin = liste('projekte').filter(function (p) { var x = mappeVon(p); return x && planVon(x) === id && !istArchiviert(p); });
+  return '<div class="lbl" style="margin-top:0">Mappen im Plan · ' + drin.length + '</div>'
+    + (drin.length ? drin.map(function (p) {
+      return '<button type="button" class="z1" onclick="mappeOeffnen(\'' + esc(p.id) + '\')"><span>' + esc(p.name) + '</span><span>›</span></button>';
+    }).join('') : '<p class="hinweis">Noch keine Mappe im Plan — in einer Mappe unter ⋯ „Bearbeiten …“ zuordnen.</p>');
 }
 
 /* ---------- Private Ziele ---------- */
 function zieleHtml(id) {
   id = id || ZIELE_ID;
   var m = sonderMappe(id), fb = sonderFarbe(m);
-  var reiter = SONDER_REITER;
+  var reiter = sonderReiter(id);
   if (!reiter.some(function (r) { return r[0] === mp.reiter; })) { mp.reiter = 'deckblatt'; }
   if (mp.reiter !== 'deckblatt') { return sonderBlattHtml(id); }
+  var h = deckblattBlattHtml(sonderTraeger(id), m.name);
+  if (istQuer()) { return ordnerDoppel(deckelHtml(m, m.name), h, reiter, 'deckblatt', fb); }
+  return ordnerRahmen(h, true, reiter, fb);
+}
+/* Reiter „Ziele“ einer Ziel-Mappe (bis 0.70.0 auf dem Deckblatt) */
+function zieleListeHtml(id) {
   var z = zieleVonMappe(id).sort(function (a, b) { return String(a.zieltermin || '9999') < String(b.zieltermin || '9999') ? -1 : 1; });
-  var h = '<div class="kopf2"><h2>' + esc(m.name) + '</h2></div><div class="meta">' + z.length + (z.length === 1 ? ' Ziel' : ' Ziele') + ' · dieselben wie in CLIE</div>'
-    + (String(m.zielzustand || '').trim() ? '<div class="ziel">' + esc(m.zielzustand) + '</div>' : '')
-    + notizenHtml(m, id)
-    + '<div class="lbl">Notizen</div>' + nzDeckblattHtml(id)
-    + '<div class="lbl">Ziele</div>'
+  return '<div class="lbl" style="margin-top:0">Ziele · ' + z.length + ' · dieselben wie in CLIE</div>'
     + (z.length ? z.map(function (x) {
       var mappen = liste('projekte').filter(function (p) { var mm = mappeVon(p); return mm && mm.zielId === x.id && !istArchiviert(p); });
       return '<div class="zeile"><span class="t" onclick="zielFenster(\'' + esc(x.id) + '\')"><b>' + esc(x.name) + '</b>'
@@ -6264,11 +6234,7 @@ function zieleHtml(id) {
         + (mappen.length ? '<br><small style="color:var(--leise)">Mappen: ' + mappen.map(function (p) { return esc(p.name); }).join(', ') + '</small>' : '')
         + '</span><span class="r">' + (istDatum(x.zieltermin) ? 'bis ' + esc(langDatum(x.zieltermin)) : '') + '</span></div>';
     }).join('') : '<p class="hinweis">Noch keine Ziele in dieser Mappe.</p>')
-    + '<div class="lbl">Dokumente</div>' + dokVerweisHtml(m)
-    + '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="zielFenster(\'\',\'' + esc(id) + '\')">+ Ziel</button>'
-    + '<button type="button" class="knopf" onclick="mappeBearbeiten(\'' + esc(id) + '\')">Bearbeiten …</button></div>';
-  if (istQuer()) { return ordnerDoppel(deckelHtml(m, m.name), h, reiter, 'deckblatt', fb); }
-  return ordnerRahmen(h, true, reiter, fb);
+    + '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="zielFenster(\'\',\'' + esc(id) + '\')">+ Ziel</button></div>';
 }
 
 /* ---------- Lehrplan (0.44.0) ----------
@@ -6348,6 +6314,8 @@ var LP_SCHICHT0 = 'Tun oder „Motor aus“, keine Grauzone · im Setting nur de
 var LP_SCHICHT0_KERN = 'Koffein reduzieren · Tun oder „Motor aus“ · einfaches Setting als Startanker';
 var LP_VERGLEICH = '2027-11-01';
 var PLAN_REITER = [['lehrplan', 'Lehrplan']].concat(SONDER_REITER);
+/* 0.71.0: Pläne haben den Reiter „Mappen“, Ziel-Mappen den Reiter „Ziele“ — das Deckblatt ist nur noch Titel und Notiz */
+function mitReiter(l, r) { return l.slice(0, l.map(function (x) { return x[0]; }).indexOf('deckblatt') + 1).concat([r]).concat(l.slice(l.map(function (x) { return x[0]; }).indexOf('deckblatt') + 1)); }
 /* 0.45.0: Lehrpläne auch in weiteren Plänen („mp-sp-…“), eingelesen über „⇩ Von Claude“. Fächer tragen dann
    ihre Angaben selbst (name, schicht, kern, ziel); der Plan seine Schichtnamen (schichten), die Basis
    (basis: {name, kern, text}), das Vergleichsdatum (vergleich), welche Fächer mitlaufen dürfen (paare: {nr: nr}),
@@ -6358,7 +6326,10 @@ function lpIstPlan(id) {
   var m = /^mp-sp-/.test(String(id || '')) ? mappeSatz(id) : null;
   return !!(m && m.art === 'plan' && lpOk(m.lehrplan));
 }
-function sonderReiter(id) { return lpIstPlan(id) ? PLAN_REITER : SONDER_REITER; }
+function sonderReiter(id) {
+  if (sonderMappe(id).art === 'ziele') { return mitReiter(SONDER_REITER, ['ziele', 'Ziele']); }
+  return mitReiter(lpIstPlan(id) ? PLAN_REITER : SONDER_REITER, ['mappen', 'Mappen']);
+}
 /* Alle Pläne mit Lehrplan: der 12-Monats-Plan zuerst */
 function lpPlaene() { return [PLAN_ID].concat(weiterePlaene().filter(function (m) { return lpOk(m.lehrplan); }).map(function (m) { return m.id; })); }
 function lpQ(pid) { return '\'' + esc(pid) + '\''; }
@@ -6499,14 +6470,6 @@ function lpLeitHtml(pid, lp) {
     }).join('') + '</tbody></table>';
 }
 /* Im Deckblatt eines Plans mit Lehrplan: ein Verweis auf die aktive Lektion */
-function lpDeckblattHtml(pid) {
-  pid = pid || PLAN_ID;
-  var lp = lpLesen(pid), a = lp ? lpAktiv(lp) : null;
-  if (!lp) { return ''; }
-  return '<button type="button" class="verweis" onclick="reiterWahl(\'lehrplan\')"><span class="ord"></span><span><b>'
-    + (a ? 'Fach ' + a.f.nr + ' · ' + esc(lpInfo(a.f).name) + ' · Lektion ' + (a.i + 1) : 'Lehrplan') + '</b><small>'
-    + esc(lp.ruht ? 'Der Lehrplan ruht' : (a ? a.l.titel : 'Gerade ist keine Lektion aktiv')) + '</small></span><span class="pf">Lehrplan ›</span></button>';
-}
 function lpPlanRuhenUm(pid) {
   lpAendern(pid, function (lp) { if (lp.ruht) { delete lp.ruht; } else { lp.ruht = true; } });
   melde(lpLesen(pid).ruht ? 'Der Lehrplan ruht — seine Zeile im To-Do ist weg.' : 'Der Lehrplan läuft wieder.');
@@ -6909,13 +6872,13 @@ var LW_ID = 'mp-sp-lebensweise';
 var LW_FARBE = '#4f7a5a';
 /* 0.64.0: Gewohnheiten sind eine Sammlung in CLIE (Collections → Gewohnheiten, Tracker-Feld) —
    hier bleiben Vision und Notizen */
-var LW_REITER = [['vision', 'Vision'], ['notizen', 'Notizen']];
+var LW_REITER = [['deckblatt', 'Deckblatt'], ['vision', 'Vision'], ['notizen', 'Notizen']];   /* 0.71.0: mit Deckblatt */
 function lwMappe() { return mappeSatz(LW_ID) || { id: LW_ID, art: 'plan', lebensweise: true, name: 'Lebensweise', jahr: '' }; }
 /* ---------- Anzeige ---------- */
 function lwHtml() {
   var m = lwMappe();
-  if (!LW_REITER.some(function (r) { return r[0] === mp.reiter; })) { mp.reiter = 'vision'; }
-  var inner = mp.reiter === 'notizen' ? seiteHtml(sonderTraeger(LW_ID)) : lwVisionHtml();
+  if (!LW_REITER.some(function (r) { return r[0] === mp.reiter; })) { mp.reiter = 'deckblatt'; }
+  var inner = mp.reiter === 'notizen' ? seiteHtml(sonderTraeger(LW_ID)) : mp.reiter === 'vision' ? lwVisionHtml() : deckblattBlattHtml(sonderTraeger(LW_ID), m.name);
   return istQuer() ? ordnerDoppel(deckelHtml(m, m.name), inner, LW_REITER, mp.reiter, LW_FARBE) : ordnerRahmen(inner, false, LW_REITER, LW_FARBE);
 }
 function lwVisionHtml() {
@@ -7375,7 +7338,6 @@ function mappeBearbeiten(id) {
       + '<label for="fJahr">Jahr auf dem Rücken</label><input id="fJahr" type="text" maxlength="12" value="' + esc(s.jahr || '') + '">'
       + (istWeitereSonder(id) && s.art === 'ziele' ? '<label for="fKontext">Welche Ziele gehören hinein?</label><select id="fKontext"><option value="privat">privat</option><option value="beruflich"' + (s.kontext === 'beruflich' ? ' selected' : '') + '>beruflich</option></select>' : '')
       + (istWeitereSonder(id) ? farbwahlHtml(s.farbe, sonderFarbe({ id: s.id, art: s.art, kontext: s.kontext })) : '')
-      + '<label for="fZiel">' + (s.art === 'plan' ? 'Zielzustand' : 'Worum es in diesen Zielen geht') + '</label><textarea id="fZiel">' + esc(s.zielzustand || '') + '</textarea>'
       + linkFelderHtml(s) + knopfreihe('sonderMappeOk(\'' + esc(id) + '\')', istWeitereSonder(id) ? '<button type="button" class="knopf rot" onclick="sonderLoeschFrage(\'' + esc(id) + '\')">Löschen …</button>' : ''));
     return;
   }
@@ -7536,8 +7498,7 @@ function sonderMappeOk(id) {
   if (!linksLesen(m)) { return; }
   m.name = name.slice(0, 120);
   m.jahr = feld('fJahr').trim().slice(0, 12);
-  var z = feld('fZiel').trim();
-  if (z) { m.zielzustand = z.slice(0, 4000); } else { delete m.zielzustand; }
+  /* 0.71.0: Zielzustand steht jetzt im Deckblatt (einer Notiz) — das alte Feld bleibt unangetastet */
   if (istWeitereSonder(id)) {
     if (m.art === 'ziele') { m.kontext = feld('fKontext') === 'beruflich' ? 'beruflich' : 'privat'; }
     var fa = feld('fFarbe');

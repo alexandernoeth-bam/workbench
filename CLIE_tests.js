@@ -294,7 +294,7 @@ const ABGELOEST_0164 = [
 /* Seit 0.172.0: die App „Projekte“ ist nach Mappen umgezogen; CLIE gleicht DB.bonsai nur ab. */
 /* Seit 0.173.0: Projekte (Bonsai) ganz ausgebaut, auch aus dem Abgleich — die Daten bleiben als fremdes Feld. */
 /* Seit 0.174.0 prüft Kategorie 0.174.0 die Fassung. */
-const ABGELOEST_0174 = ["Fassung 0.173.0 im Titel und in APP_VERSION"];
+const ABGELOEST_0174 = ["Fassung 0.173.0 im Titel und in APP_VERSION", "Fassung 0.174.0 im Titel und in APP_VERSION"];
 const ABGELOEST_0173 = [
 "DB.bonsai wird weiter abgeglichen",
 "der alte Weg „bonsai“ führt nach To Do",
@@ -14094,6 +14094,7 @@ function palmBlattTest() {
   console.log('\n0.169.0 Tagesblatt und To Do wie am Palm, PDA 320 × 480');
   if (!CL) { return; }
   const S = pmFrisch();
+  S.cl.tb.kompakt = false; S.cl.tb.aufg = false;   /* seit 0.175.0: das Stundenraster ist eine Ansicht (⇕) */
   const heute = S.isoDatum();
   S.DB.terminhaken = [];
   const alt = S.clTermineAm, altZeit = S.clUhrzeit;
@@ -14278,6 +14279,71 @@ function bonsaiTest() {
    Filter blendet die Eltern passender Punkte aus oder zählt falsch; die Suche öffnet nicht den Weg;
    das Kürzel taucht wieder in der Ansicht auf oder fehlt vor der Aufgabe in To Do.
    ============================================================ */
+/* ============================================================
+   0.175.0 Date Book kompakt (ohne leere Stunden) und ☑ Aufgaben des Tags mit eigener Kategorie
+   Fehlerarten: kompakt zeigt leere Stunden oder verliert die Enden; ⇕ schaltet nicht zurück; die Aufgaben
+   zeigen Überfälliges oder Künftiges, ignorieren die Kategorie oder nehmen das ▼ von To Do; Abhaken geht
+   nicht; Schalter und Kategorie werden nicht gemerkt; ohne Termine bleibt das Blatt leer.
+   ============================================================ */
+function kompaktTest() {
+  console.log('\n0.175.0 Date Book kompakt und Aufgaben des Tags');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  const heute = S.isoDatum(), morgen = S.tagePlus(heute, 1), gestern = S.tagePlus(heute, -1);
+  const alt = S.clTermineAm, altZeit = S.clUhrzeit;
+  const vorher = (S.DB.aufgaben || []).slice(), vorherKat = S.DB.kategorien;
+  S.DB.terminhaken = [];
+  S.clUhrzeit = () => '13:00';
+  S.clTermineAm = is => is === heute ? { zeit: [{ id: 't1', zeit: '09:00', bis: '10:00', titel: 'Design Review' }, { id: 't2', zeit: '11:30', bis: '12:30', titel: 'Lunch mit Marketing' }, { id: 't3', zeit: '19:30', titel: 'Theater' }], ganztags: [{ id: 'g1', titel: 'Q4 Forecast fällig' }] } : { zeit: [], ganztags: [] };
+  const mk = (id, titel, x) => Object.assign({ id: id, titel: titel, status: 'offen', kontext: 'privat', geaendert: 1 }, x);
+  try {
+    S.cl.tb.kompakt = true; S.cl.tb.aufg = false; S.cl.tb.kat = 'alle';
+    let h = S.agendaHtml(heute);
+    const zeiten = [...h.matchAll(/<span class="tb-zt">([^<]+)<\/span>/g)].map(m => m[1]);
+    pruefe(zeiten.join(' ') === '◆ ' + ['09:00', '10:00', '11:30', '12:30', '19:30'].map(S.clZeitText).join(' '), 'kompakt: nur Beginn und Ende der Termine, keine leeren Stunden');
+    pruefe(/tb-stunden kompakt/.test(h) && /class="tb-jetzt"/.test(h) && /tb-kl s/.test(h), 'mit Klammer und „jetzt“-Linie');
+    S.tbKompaktUm();
+    h = S.agendaHtml(heute);
+    pruefe(!S.cl.tb.kompakt && [...h.matchAll(/<span class="tb-zt">/g)].length > 12 && /terminNeu\('[^']+','08:00'\)/.test(h), '⇕: wieder das Stundenraster');
+    S.tbKompaktUm();
+    pruefe(S.window.localStorage.getItem('clie-tb-kompakt') === '1', 'kompakt wird gemerkt');
+    pruefe(/Keine Termine — antippen legt einen an/.test(S.agendaHtml(morgen)) && /terminNeu\('[^']+',''\)/.test(S.agendaHtml(morgen)), 'kompakt ohne Termine: ein Hinweis, der einen Termin anlegt');
+    /* Aufgaben */
+    S.DB.aufgaben = vorher.concat([
+      mk('a1', 'Präsentation fertigmachen', { planung: heute, prio: 1 }),
+      mk('a2', 'Kinokarten kaufen', { planung: heute, prio: 2, uhrzeit: '19:00' }),
+      mk('a3', 'Überfälliges', { planung: gestern }),
+      mk('a4', 'Morgen', { planung: morgen }),
+      mk('a5', 'Statik prüfen', { planung: heute, kontext: 'beruflich' })]);
+    pruefe(!/tb-trenn/.test(S.agendaHtml(heute)), 'ohne ☑: keine Aufgaben im Date Book');
+    S.cl.kal.ansicht = 'agenda';
+    pruefe(/tbAufgUm\(\)/.test(S.kalFussHtml()) && /tbKompaktUm\(\)/.test(S.kalFussHtml()), 'unten: ☑ und ⇕');
+    S.tbAufgUm();
+    h = S.agendaHtml(heute);
+    pruefe(S.cl.tb.aufg && /Aufgaben · 3/.test(h) && /Präsentation/.test(h) && /Kinokarten/.test(h) && /Statik prüfen/.test(h) && !/Überfälliges|>Morgen</.test(h), '☑: nur die Aufgaben dieses Tags — ohne Überfälliges und Künftiges');
+    pruefe(h.indexOf('Kinokarten') < h.indexOf('Präsentation') && h.indexOf('tb-trenn') > h.indexOf('Theater'), 'unter den Terminen, mit Uhrzeit zuerst');
+    pruefe(S.window.localStorage.getItem('clie-tb-aufg') === '1', 'der Schalter wird gemerkt');
+    S.cl.filter = S.CL_PRIVAT_KAT;
+    pruefe(/Statik prüfen/.test(S.agendaHtml(heute)), 'das ▼ von To Do gilt hier nicht');
+    S.cl.filter = 'alle';
+    S.tbKatAuf();
+    pruefe(S.cl.aufklapp === 'tbkat', '▼ an der Trennlinie öffnet die Kategorien');
+    S.aufklappZeichnen();
+    pruefe(/tbKatSetzen\('alle'\)/.test(S.document.getElementById('aufklapp').innerHTML), 'mit „Alle“ und den Kategorien');
+    S.tbKatSetzen(S.CL_PRIVAT);
+    h = S.agendaHtml(heute);
+    pruefe(/Aufgaben · 2/.test(h) && !/Statik prüfen/.test(h) && /▼ Privat/.test(h) && S.window.localStorage.getItem('clie-tb-kat') === S.CL_PRIVAT, 'Kategorie Privat: nur private, gemerkt');
+    S.tbKatSetzen('gibtsnicht');
+    pruefe(S.tbKat() === 'alle', 'unbekannte Kategorie: Alle');
+    S.pmHaken('a1', heute);
+    h = S.agendaHtml(heute);
+    pruefe(S.pmAufgabeFinden('a1').status === 'erledigt' && /Präsentation/.test(h), 'Abhaken im Date Book — erledigt bleibt den Tag über stehen');
+    pruefe(/Keine Aufgaben für diesen Tag/.test(S.agendaHtml(S.tagePlus(heute, 5))), 'ein Tag ohne Aufgaben sagt es');
+  } finally { S.clTermineAm = alt; S.clUhrzeit = altZeit; S.DB.aufgaben = vorher; S.cl.tb.aufg = false; S.cl.tb.kompakt = true; S.cl.tb.kat = 'alle'; S.cl.aufklapp = ''; }
+  pruefe(/<title>CLIE 0\.175\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.175\.0'/.test(SKRIPT), 'Fassung 0.175.0 im Titel und in APP_VERSION');
+  S.oeffne('uebersicht');
+}
+
 /* ============================================================
    0.174.0 Anpinnen im Memo Pad — Deckblätter aus Mappen stehen oben
    Fehlerarten: Angepinntes steht nicht oben oder doppelt; ein Deckblatt zeigt den Mappen-Namen zweimal;
@@ -14475,6 +14541,7 @@ function tagesblattTest() {
   console.log('\n0.168.0 Das Tagesblatt');
   if (!CL) { return; }
   const S = pmFrisch();
+  S.cl.tb.kompakt = false; S.cl.tb.aufg = false;   /* seit 0.175.0: das Stundenraster ist eine Ansicht (⇕) */
   const heute = S.isoDatum();
   const gestern = S.tagePlus(heute, -1);
   const wt = S.ausIso(heute).getDay();
@@ -15278,6 +15345,7 @@ function huellenTest() {
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { kompaktTest(); } catch (e) { fail('0.175.0 Date Book kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { anpinnenTest(); } catch (e) { fail('0.174.0 Anpinnen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { bonsaiAusTest(); } catch (e) { fail('0.173.0 Projekte ausgebaut warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { projekteInMappenTest(); } catch (e) { abgeloest('0.172.0 Projekte in Mappen (seit 0.173.0 ausgebaut) warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
@@ -15287,6 +15355,6 @@ function huellenTest() {
   /* ============================================================
      ERGEBNIS
      ============================================================ */
-  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (ausgebaute Teile, seit 0.80, 0.139.0 bis 0.142.0, 0.158.0, 0.162.0, 0.164.0, 0.165.0, 0.167.0, 0.168.0, 0.169.0, 0.170.0, 0.171.0, 0.172.0, 0.173.0 und 0.174.0)' : ''));
+  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (ausgebaute Teile, seit 0.80, 0.139.0 bis 0.142.0, 0.158.0, 0.162.0, 0.164.0, 0.165.0, 0.167.0, 0.168.0, 0.169.0, 0.170.0, 0.171.0, 0.172.0, 0.173.0, 0.174.0 und 0.175.0)' : ''));
   process.exit(anzFail ? 1 : 0);
 })();

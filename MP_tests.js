@@ -146,8 +146,11 @@ const ABGELOEST_070 = new Set(['ohne Mappen-Daten: Zielzustand und Ablage fehlen
   'Mappe angelegt: mp-<Projekt> in der Sammlung „mappen“', 'eigene Änderungen sind auf dem Server', 'nur eine Notiz: gleich aufgeschlagen, mit „+ Notiz“',
   'ab zwei Notizen: Übersicht mit Mini-Vorschau', 'offene Notiz: zurück, blättern, Titel', 'Deckblatt: „Worum es geht“, kein Verlauf, keine Meilensteine, kein Ende',
   'Bearbeiten: kein „Ende geplant“', 'Fassung 0.69.0 im Titel und in APP_VERSION']);
+/* Seit 0.71.0 ist das Deckblatt jeder Mappe nur Titel und Notiz (Stempel, Bereich, „Gehört zu“, Verweise,
+   Ziele-Liste, Mappen im Plan, Lehrplan-Verweis und Knöpfe sind weg oder in Reitern bzw. im ⋯). Kategorie 94 prüft das Neue. */
+const ABGELOEST_071 = new Set(["Deckblatt: Name, Stempel, Bereich","Deckblatt zeigt Ablage und „Gehört zu“","archivierter Ordner bleibt lesbar, mit „Zurück ins Regal“","Private Ziele: nur private, mit Termin","Plan: noch keine Mappe darin","Mappe dem Plan zugeordnet — steht im Plan","die archivierte Mappe bleibt lesbar, auch wenn der Ordner fehlt","stattdessen der Verweis: Zahl, Typen (je einmal), Ablage","Plan: ebenso nur der Verweis","Private Ziele: ebenso nur der Verweis","auf dem Deckblatt im Abschnitt „Notizen“","Deckblatt: Verweis mit erster Zeile statt der Zettel selbst (seit 0.62.0 ohne „auch in CLIE“)","★ Schlüsselnotiz steht im Deckblatt","steht im neuen Plan","Deckblatt „Gehört zu“: der neue Plan","Deckblatt: Notizen-Verweis","Ziel-Mappe: Notizen ohne erste (CLIE-)Seite","in den Plan verschoben","Plan-Deckblatt zählt die Notiz","Deckblatt: Reiter Lehrplan und Verweis auf die aktive Lektion","Deckblatt verweist auf die aktive Lektion","Planmappe: ohne Meilensteine und ohne Reiter „Aufgaben“","Hinweis: die Gewohnheiten stehen in CLIE (Collections)","Deckblatt zeigt den alten Text als Notiz — ohne das Feld „Worum es geht“","Werkzeuge: ✎ Bearbeiten, 📎, 📱 — kein Löschen, ★, Verschieben","Plan-Mappen behalten ihren Zielzustand","Fassung 0.70.0 im Titel und in APP_VERSION"]);
 const ABGELOEST_062_ANFANG = ['eine Linie je Lebensbereich mit Mappen (', 'Landkarte in der Größe ihres Felds gezeichnet ('];
-function pruefe(b, t) { if (b) { ok(t); } else if (ABGELOEST_061.has(t) || ABGELOEST_062.has(t) || ABGELOEST_064.has(t) || ABGELOEST_069.has(t) || ABGELOEST_070.has(t) || ABGELOEST_062_ANFANG.some(a => t.indexOf(a) === 0)) { anzAbgeloest++; console.log('  abgelöst ' + t); } else { fail(t); } }
+function pruefe(b, t) { if (b) { ok(t); } else if (ABGELOEST_061.has(t) || ABGELOEST_062.has(t) || ABGELOEST_064.has(t) || ABGELOEST_069.has(t) || ABGELOEST_070.has(t) || ABGELOEST_071.has(t) || ABGELOEST_062_ANFANG.some(a => t.indexOf(a) === 0)) { anzAbgeloest++; console.log('  abgelöst ' + t); } else { fail(t); } }
 
 /* ---------- Sandbox ---------- */
 function element(id) {
@@ -4542,6 +4545,71 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/<title>Mappen 0\.70\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.70\.0'/.test(SKRIPT), 'Fassung 0.70.0 im Titel und in APP_VERSION');
   }
 
-  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (Today/To-Do seit 0.61.0 im PDA; Meilensteine, Aufgaben-Reiter, Ende, Zeitstrahl seit 0.62.0; Gewohnheiten der Lebensweise seit 0.64.0; „Worum es geht“ seit 0.70.0 im Deckblatt)' : ''));
+  /* ============================================================ */
+  console.log('\n94. Deckblatt jeder Mappe: nur Titel und Notiz, alles Weitere im ⋯ (0.71.0)');
+  {
+    /* Fehlerarten: auf dem Deckblatt steht wieder mehr als Titel und Notiz; das ⋯ fehlt oder seine Punkte rufen
+       Falsches; Pläne/Ziel-Mappen/Lebensweise haben kein Deckblatt oder verlieren ihre Listen (Reiter Mappen/Ziele);
+       der Zielzustand eines Plans fehlt im Deckblatt; „Bearbeiten …“ löscht ihn; ein Deckblatt in einer Plan-Mappe
+       lässt sich nicht anlegen, anheften oder nach CLIE geben. */
+    const b = bestand();
+    b.mappen = [{ id: 'mp-plan', art: 'plan', name: '12-Monats-Plan', jahr: '26/27', zielzustand: 'Ein ruhiges Jahr mit Fortschritt.', geaendert: 1 },
+      { id: 'mp-p-carport', art: 'projekt', projektId: 'p-carport', imPlan: true, zielzustand: 'Carport für zwei Autos.', geaendert: 1 }];
+    const sb = mitBestand(b), S = sb.S;
+    S.innerWidth = 1600; S.innerHeight = 1000;
+    const seite = h => h.indexOf('class="dbkopf"') >= 0 ? h.slice(h.indexOf('class="dbkopf"')) : h;
+    /* Projektmappe */
+    S.mappeOeffnen('p-carport');
+    let h = seite(inhalt(sb));
+    pruefe(/^class="dbkopf"><h2>Carport &amp; Pflaster<\/h2><button type="button" class="dbmehr"/.test(h) && /<div class="mdp">Carport für zwei Autos\.<\/div>/.test(h), 'Projektmappe: Titel, ⋯ und die Notiz');
+    pruefe(!/LÄUFT|Haus &amp; Projekte · privat|Gehört zu|Keinem Ziel|Notizen ›|Dokumente ›|Archivieren|Nach vorn holen|class="knopfreihe"/.test(h), 'sonst nichts: kein Stempel, Bereich, „Gehört zu“, Verweise, Knöpfe');
+    pruefe(/\.dbkopf \+ #schreibFeld \.edauf\{display:none\}/.test(QUELLE), 'auch kein „✎ Bearbeiten“ über dem Text — das steht im ⋯ (und Doppelklick)');
+    S.dbMenueUm('p-carport'); h = seite(inhalt(sb));
+    pruefe(/class="dbmenue"/.test(h) && /schreibenAn\('seite','db-p-carport'\)/.test(h) && /nzDeckelUm\('db-p-carport'\)/.test(h) && /nzClieUm\('db-p-carport'\)/.test(h)
+      && /mappeBearbeiten\('p-carport'\)/.test(h) && /vorziehenUm\('p-carport'\)/.test(h) && /archivFenster\('p-carport'\)/.test(h), '⋯: Text bearbeiten, 📎, 📱, Bearbeiten …, Nach vorn holen, Archivieren …');
+    pruefe(/onclick="mp\.dbMenue='';nzDeckelUm/.test(h), 'ein Punkt schließt das ⋯ zuerst');
+    S.reiterWahl('notizen');
+    pruefe(S.mp.dbMenue === '', 'Reiterwechsel schließt das ⋯');
+    /* Plan */
+    S.mappeOeffnen('mp-plan');
+    h = inhalt(sb);
+    pruefe(/<h2>12-Monats-Plan<\/h2>/.test(seite(h)) && /Ein ruhiges Jahr mit Fortschritt\./.test(seite(h)) && !/Mappen im Plan|Zielzustand/.test(seite(h)), 'Plan: Titel und Notiz mit dem alten Zielzustand');
+    pruefe(/reiterWahl\('mappen'\)/.test(h) && /reiterWahl\('lehrplan'\)/.test(h), 'Plan: Reiter „Mappen“ (und Lehrplan wie bisher)');
+    S.reiterWahl('mappen');
+    pruefe(/Mappen im Plan · 1/.test(inhalt(sb)) && /mappeOeffnen\('p-carport'\)/.test(inhalt(sb)), 'Reiter „Mappen“: die Mappen im Plan');
+    S.mappeBearbeiten('mp-plan');
+    pruefe(!/id="fZiel"/.test(fenster(sb)), 'Bearbeiten …: ohne Zielzustand');
+    S.sonderMappeOk('mp-plan');
+    pruefe(S.sonderMappe('mp-plan').zielzustand === 'Ein ruhiges Jahr mit Fortschritt.', 'und lässt das alte Feld stehen');
+    S.nzDeckelUm('db-mp-plan');
+    const dp = S.deckblattVon(S.sonderMappe('mp-plan'));
+    pruefe(dp && dp.text === 'Ein ruhiges Jahr mit Fortschritt.' && S.istAngeheftet(S.sonderMappe('mp-plan'), 'db-mp-plan'), 'Plan: 📎 legt das Deckblatt an und heftet es an');
+    S.nzClieUm('db-mp-plan');
+    const g = S.liste('gedanken').filter(x => x.mappeSeite === 'db-mp-plan')[0];
+    pruefe(g && g.angepinnt === true && g.titel === '12-Monats-Plan — Deckblatt', 'Plan: 📱 in CLIE, angepinnt');
+    S.mdHaken('seite', 'db-mp-plan', 0);
+    pruefe(S.seitenVon(S.sonderTraeger('mp-plan'))[0].id === 'db-mp-plan', 'im Reiter Notizen steht das Deckblatt vorn');
+    /* Ziel-Mappe */
+    S.mappeOeffnen('mp-ziele');
+    h = inhalt(sb);
+    pruefe(/<h2>Private Ziele<\/h2>/.test(seite(h)) && !/78 kg/.test(seite(h)) && /reiterWahl\('ziele'\)/.test(h), 'Ziel-Mappe: Titel und Notiz, Reiter „Ziele“');
+    S.reiterWahl('ziele'); h = inhalt(sb);
+    pruefe(/78 kg bis Mitte 2027/.test(h) && !/Berufliches Ziel/.test(h) && /zielFenster\('','mp-ziele'\)">\+ Ziel/.test(h), 'Reiter „Ziele“: die Ziele mit „+ Ziel“');
+    S.reiterWahl('deckblatt'); S.dbMenueUm('mp-ziele');
+    pruefe(/zielFenster\(\\?'\\?',\\?'mp-ziele\\?'\)|zielFenster\('','mp-ziele'\)/.test(inhalt(sb)) && /mappeBearbeiten\('mp-ziele'\)/.test(inhalt(sb)), 'Ziel-Mappe: ⋯ mit „+ Ziel“ und Bearbeiten …');
+    /* Lebensweise */
+    S.mappeOeffnen('mp-sp-lebensweise');
+    h = inhalt(sb);
+    pruefe(/<h2>Lebensweise<\/h2>/.test(h) && /reiterWahl\('vision'\)/.test(h) && /reiterWahl\('notizen'\)/.test(h) && /reiterWahl\('deckblatt'\)/.test(h), 'Lebensweise: Deckblatt · Vision · Notizen');
+    S.reiterWahl('vision');
+    pruefe(/Collections → Gewohnheiten/.test(inhalt(sb)), 'Vision wie bisher');
+    /* archiviert */
+    S.mappeOeffnen('p-alt'); S.dbMenueUm('p-alt');
+    h = seite(inhalt(sb));
+    pruefe(/zurueckInsRegal\('p-alt'\)/.test(h) && !/schreibenAn|archivFenster/.test(h), 'archiviert: nur lesen, im ⋯ „Zurück ins Register“');
+    pruefe(/<title>Mappen 0\.71\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.71\.0'/.test(SKRIPT), 'Fassung 0.71.0 im Titel und in APP_VERSION');
+  }
+
+  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (Today/To-Do seit 0.61.0 im PDA; Meilensteine, Aufgaben-Reiter, Ende, Zeitstrahl seit 0.62.0; Gewohnheiten der Lebensweise seit 0.64.0; „Worum es geht“ seit 0.70.0 im Deckblatt; Deckblatt nur Titel und Notiz seit 0.71.0)' : ''));
   process.exit(anzFail ? 1 : 0);
 })();
