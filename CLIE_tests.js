@@ -284,6 +284,20 @@ const ABGELOEST_0164 = [
 /* Seit 0.167.0 ist die Agenda kompakt: Wochenleiste statt Kalenderblatt, kein „Als Nächstes“, Termine
    zuerst (Ganztägiges darin), Routinen und Geplantes als „Aufgaben heute“, Vergangenes grau statt
    ausgeblendet. Das Neue prüft Kategorie 0.167.0. */
+/* Seit 0.168.0 ist die Agenda das Tagesblatt mit Stunden (keine Balken „Termine“/„Aufgaben heute“,
+   keine Zeile „Morgen ›“, Kleine Aufgaben eingeklappt). Das Neue prüft Kategorie 0.168.0. */
+const ABGELOEST_0168 = [
+"eine Zeile für morgen, antippen öffnet den Tag in der Agenda",
+"die Zeile darunter nennt den Folgetag statt „Morgen“",
+"zuerst die Termine, dann „Aufgaben heute“",
+"Ganztägiges steht bei den Terminen, vorneweg, mit ✓",
+"Vergangenes bleibt sichtbar, grau",
+"nur der nächste Termin ist markiert, mit „in 2 Std.“",
+"Routinen und Geplantes in einer Liste, die mit Uhrzeit zuerst",
+"abgehakt: ausgeblendet, „1 abgehakt · zeigen“, der nächste rückt nach",
+"ein anderer Tag: „Aufgaben am …“, nichts markiert",
+"Fassung 0.167.0 im Titel und in APP_VERSION"
+];
 const ABGELOEST_0167 = [
 "oben: als Nächstes mit Abstand",
 "oben der Tag, darunter „Daran arbeite ich heute …“",
@@ -308,7 +322,7 @@ let anzAbgeloest = 0;
 function abgeloest(text) { console.log('  abgl ' + text); anzAbgeloest++; }
 function pruefe(bedingung, text) {
   if (bedingung) { ok(text); return; }
-  if (ABGELOEST_080.concat(ABGELOEST_0139, ABGELOEST_0158, ABGELOEST_0162, ABGELOEST_0164, ABGELOEST_0165, ABGELOEST_0167).some(x => String(text).indexOf(x) === 0)) { abgeloest(text); return; }
+  if (ABGELOEST_080.concat(ABGELOEST_0139, ABGELOEST_0158, ABGELOEST_0162, ABGELOEST_0164, ABGELOEST_0165, ABGELOEST_0167, ABGELOEST_0168).some(x => String(text).indexOf(x) === 0)) { abgeloest(text); return; }
   fail(text);
 }
 
@@ -864,7 +878,7 @@ function kalenderTest() {
     { id: 't3', zeit: '05:15', bis: '05:45', titel: 'Frühflug', kontext: 'privat', kalId: 'privat' }];
   CL.oeffne('kalender');
   let h = inhalt();
-  pruefe(CL.document.getElementById('reiter').textContent === 'Agenda ' + CL.clWt(heute) + ' ' + CL.clKurzDatum(heute), 'der Reiter zeigt den Tag (seit 0.140.0 als Agenda)');
+  pruefe(CL.document.getElementById('reiter').textContent === CL.clWt(heute) + ' ' + CL.clKurzDatum(heute) + heute.slice(2, 4), 'der Reiter zeigt den Tag (seit 0.168.0 ohne „Agenda“)');
   pruefe(/◆ Geburtstag Oma/.test(h) && /Rückruf Becker/.test(h), 'Termine und Ganztägiges stehen im Tag');
   /* Seit 0.80 stehen Routinen (auch mit Uhrzeit) unten bei den Aufgaben — im Raster nur Termine und Eingeplantes */
   pruefe((h.match(/class="z">/g) || []).length - (h.match(/class="std ende"/g) || []).length === 3 && /class="z">5:15</.test(h) && !/class="z">7:30</.test(h) && !/class="z">9:00</.test(h),
@@ -2270,7 +2284,7 @@ function agendaTest() {
   pruefe((h.match(/Geplant und Frist/g) || []).length === 1, 'eingeplant und fällig: nur einmal');
   pruefe(/Überfällig/.test(h) && /Steuer sortieren/.test(h), 'Überfälliges (⚑ vor heute)');
   pruefe(/Morgen ›/.test(h) && /clKalGehe\('[^']+','agenda'\)/.test(h), 'eine Zeile für morgen, antippen öffnet den Tag in der Agenda');
-  pruefe(/^Agenda /.test(S.document.getElementById('reiter').textContent) && /clKalAnsicht\('agenda'\)">A</.test(S.document.getElementById('fuss').innerHTML), 'Reiter „Agenda …“, unten A als erste Ansicht');
+  pruefe(!/^Agenda /.test(S.document.getElementById('reiter').textContent) && /clKalAnsicht\('agenda'\)">T</.test(S.document.getElementById('fuss').innerHTML), 'Reiter mit dem Tag, unten T als erste Ansicht (seit 0.168.0)');
   S.aufHaken(s.id, 1);
   pruefe(!/Netflix kündigen/.test(inhalt()), 'abgehakt direkt in der Agenda');
   S.clBlaettern(1);
@@ -12269,7 +12283,7 @@ function datebookSchlankTest() {
   pruefe(S.cl.kal.ansicht === 'agenda' && S.clKalDatum() === morgen, '▶ blättert in der Agenda einen Tag weiter');
   pruefe(/Zahnarzt/.test(h) && /Morgen erledigen/.test(h) && !/Überfällig alt/.test(h) && !/Als Nächstes/.test(h) && !/Spätdienst/.test(h),
     'ein anderer Tag: seine Termine und Aufgaben, ohne Überfälliges und „Als Nächstes“');
-  pruefe(S.document.getElementById('reiter').textContent === 'Agenda ' + S.clWt(morgen) + ' ' + S.clKurzDatum(morgen), 'Reiter „Agenda“ mit dem gezeigten Tag');
+  pruefe(S.document.getElementById('reiter').textContent === S.clWt(morgen) + ' ' + S.clKurzDatum(morgen) + morgen.slice(2, 4), 'Reiter mit dem gezeigten Tag');
   pruefe(!/>Morgen ›/.test(h) && new RegExp(S.clKurzDatum(S.tagePlus(morgen, 1)).replace(/\./g, '\\.') + ' ›').test(h), 'die Zeile darunter nennt den Folgetag statt „Morgen“');
   S.clBlaettern(-1);
   pruefe(S.cl.kal.datum === '', '◀ zurück auf heute');
@@ -13868,11 +13882,12 @@ function agendaChecklisteTest() {
     const seite = () => S.kpSeiteFinden('g-kl');
     pruefe(S.agKleinListen().map(x => x.id).join() === 'g-kl', 'nur Checklisten mit „in der Agenda zeigen“ — eine Notiz nicht, auch wenn sie Kästchen hat');
     S.cl.th.alle = true;
+    S.cl.kal.kleinAuf = true;   /* seit 0.168.0 eingeklappt — aufgeklappt wie bisher */
     let h = S.agendaHtml(heute);
     const blk = h.slice(h.indexOf('ag-kl-kopf'));
     pruefe(/Kleine Aufgaben/.test(blk) && /2 offen/.test(blk) && /Batterien kaufen/.test(blk) && /Link speichern/.test(blk) && !/Fax schicken/.test(blk) && !/ohne Kästchen/.test(blk),
       'heute in der Agenda: Überschrift mit „2 offen“, offene Punkte; „nicht relevant“ und Text ohne Kästchen nicht');
-    pruefe(/aufg ag-kl erl[\s\S]*Mail an Handwerker/.test(blk) && /pmMemoOeffnen\('g-kl'\)/.test(blk), 'heute Abgehaktes steht durchgestrichen da; die Überschrift öffnet die Checkliste');
+    pruefe(/aufg ag-kl erl[\s\S]*Mail an Handwerker/.test(blk) && /pmMemoOeffnen\('g-kl'\)/.test(h), 'heute Abgehaktes steht durchgestrichen da; „öffnen“ führt in die Checkliste');
     pruefe(!/ag-kl-kopf/.test(S.agendaHtml(S.tagePlus(heute, 1))) && !/ag-kl-kopf/.test(S.agendaHtml(gestern)), 'an anderen Tagen kein Block — kleine Aufgaben haben kein Datum');
     const nrBatt = String(seite().text).split('\n').findIndex(z => /Batterien/.test(z));
     S.agKleinUm('g-kl', nrBatt);
@@ -13907,7 +13922,7 @@ function agendaChecklisteTest() {
     S.pmMemoSpeichern();
     const nach = S.kpSeiteFinden('g-kl');
     pruefe(nach && nach.__satz.inAgenda === undefined && !S.agKleinListen().length, 'zur Notiz gemacht: nicht mehr in der Agenda');
-  } finally { S.DB.gedanken = vorher; S.cl.th.alle = false; S.aufklappZu(); }
+  } finally { S.DB.gedanken = vorher; S.cl.th.alle = false; S.cl.kal.kleinAuf = false; S.aufklappZu(); }
   S.oeffne('uebersicht');
 }
 
@@ -13990,6 +14005,76 @@ function agendaKompaktTest() {
   S.menueWahl('lesezeichen');
   pruefe(S.cl.app === 'lesezeichen', 'Bookmarks öffnet die Lesezeichen');
   pruefe(/<title>CLIE 0\.167\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.167\.0'/.test(SKRIPT), 'Fassung 0.167.0 im Titel und in APP_VERSION');
+  S.oeffne('uebersicht');
+}
+
+/* ============================================================
+   0.168.0 Das Tagesblatt: eine Sicht für den Tag, mit Stunden
+   Fehlerarten: Überfälliges von gestern steht wieder im Tag; eine Aufgabe mit Uhrzeit landet oben
+   statt in ihrer Stunde (oder doppelt); leere Stunden fehlen oder lassen sich nicht antippen; ein
+   Termin außerhalb 7–19 Uhr fällt heraus; die jetzt-Linie fehlt, steht doppelt oder an anderen
+   Tagen; viele Aufgaben ohne Uhrzeit schieben den Tag weg (kein Einklappen); eingeplante Zeilen
+   aus Listen gehen verloren; Kleine Aufgaben lassen sich nicht mehr aufklappen.
+   ============================================================ */
+function tagesblattTest() {
+  console.log('\n0.168.0 Das Tagesblatt');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  const heute = S.isoDatum();
+  const gestern = S.tagePlus(heute, -1);
+  const wt = S.ausIso(heute).getDay();
+  S.DB.terminhaken = []; S.DB.grabsteine = [];
+  const alt = S.clTermineAm, altZeit = S.clUhrzeit;
+  S.clUhrzeit = () => '09:10';
+  S.clTermineAm = function (is) {
+    if (is !== heute) { return { zeit: [], ganztags: [] }; }
+    return { zeit: [{ id: 'z0', zeit: '06:15', bis: '06:45', titel: 'Frühflug', kontext: 'privat' },
+                    { id: 'z1', zeit: '08:30', bis: '09:00', titel: 'Daily', kontext: 'beruflich' },
+                    { id: 'z2', zeit: '10:00', bis: '11:00', titel: 'Planning-Meeting', kontext: 'beruflich' },
+                    { id: 'z3', zeit: '20:30', bis: '21:00', titel: 'Elternabend', kontext: 'privat' }],
+             ganztags: [{ id: 'gz', titel: 'Geburtstag Oma', ganztags: true }] };
+  };
+  const vorher = (S.DB.aufgaben || []).slice();
+  const mk = (id, titel, extra) => Object.assign({ id: id, titel: titel, status: 'offen', kontext: 'privat', geaendert: 1 }, extra);
+  S.DB.aufgaben = vorher.concat([
+    mk('r1', 'Installationstests begutachten', { wiederholung: { takt: 'woche', tage: [wt], intervall: 1 }, uhrzeit: '07:30', status: undefined }),
+    mk('r2', 'Laufen locker', { wiederholung: { takt: 'woche', tage: [wt], intervall: 1 }, status: undefined }),
+    mk('a1', 'Angebot Carport vergleichen', { planung: heute }),
+    mk('a2', 'Mittag Rückruf', { planung: heute, uhrzeit: '12:15' }),
+    mk('a3', 'Von gestern liegen geblieben', { planung: gestern })]);
+  try {
+    S.oeffne('kalender'); S.clKalAnsicht('agenda'); S.clKalGehe(heute, 'agenda');
+    let h = S.agendaHtml(heute);
+    pruefe(!/Von gestern liegen geblieben/.test(h), 'nur heute Fälliges — Überfälliges von gestern steht nicht im Tag');
+    const oben = h.slice(h.indexOf('tb-oben'), h.indexOf('tb-stunden'));
+    pruefe(/◆[\s\S]*Geburtstag Oma/.test(oben) && /Angebot Carport/.test(oben) && /Laufen locker/.test(oben) && !/Mittag Rückruf|Installationstests/.test(oben),
+      'oben: Ganztägiges mit ◆ und Aufgaben ohne Uhrzeit — die mit Uhrzeit nicht');
+    pruefe(/thUm\('th\|[^']+\|g\|gz'\)/.test(oben), 'Ganztägiges mit ✓');
+    const std = h.slice(h.indexOf('tb-stunden'));
+    const pos = x => std.indexOf(x);
+    pruefe(pos('Frühflug') > 0 && pos('Frühflug') < pos("'09:00'") && pos('Elternabend') > pos("'19:00'") && pos("'19:00'") > 0,
+      'früher oder später als 7–19 Uhr: das Raster wächst bis dorthin');
+    pruefe(pos('Installationstests') > 0 && pos('Installationstests') < pos('Daily') && pos('Daily') < pos('Planning') && pos('Planning') < pos('Mittag Rückruf'),
+      'Termine und Aufgaben mit Uhrzeit in ihrer Stunde, der Reihe nach');
+    pruefe((h.match(/Mittag Rückruf/g) || []).length === 1 && (h.match(/Installationstests/g) || []).length === 1, 'nichts doppelt');
+    pruefe(/class="tb-z tb-leer" onclick="terminNeu\('[^']+','11:00'\)"/.test(std) && /onclick="terminNeu\('[^']+','18:00'\)"/.test(std) && !/terminNeu\('[^']+','10:00'\)/.test(std),
+      'leere Stunden bleiben stehen, ein Tipp legt dort einen Termin an — belegte nicht');
+    const jl = (std.match(/class="tb-jetzt"/g) || []).length;
+    pruefe(jl === 1 && pos('tb-jetzt') > pos('Daily') && pos('tb-jetzt') < pos('Planning'), 'eine rote Linie für jetzt, an ihrer Stelle');
+    pruefe(/th-z tb-termin th-weg[\s\S]*?Daily/.test(std) && /tb-termin ag-jetzt[\s\S]*?Planning-Meeting/.test(std) && /class="tb-bis">–11:00/.test(std), 'Vergangenes grau, der nächste markiert, mit „bis“');
+    pruefe(!/tb-jetzt/.test(S.agendaHtml(S.tagePlus(heute, 1))), 'an anderen Tagen keine jetzt-Linie');
+    /* Einklappen ab TB_OHNE_MAX */
+    for (let i = 0; i < 5; i++) { S.DB.aufgaben.push(mk('v' + i, 'Viel ' + i, { planung: heute })); }
+    h = S.agendaHtml(heute);
+    pruefe(/\+ 3 weitere ohne Uhrzeit/.test(h) && /tbOhneUm\(\)/.test(h) && !/Viel 4/.test(h), 'mehr als 5 ohne Uhrzeit: eingeklappt, „+ N weitere ohne Uhrzeit“');
+    S.tbOhneUm(); h = S.agendaHtml(heute);
+    pruefe(/Viel 4/.test(h) && /weniger zeigen/.test(h), 'aufgeklappt: alle, „weniger zeigen“');
+    S.tbOhneUm();
+    /* Kleine Aufgaben */
+    pruefe(/tbKleinUm\(\)/.test(SKRIPT) && /cl\.kal\.kleinAuf/.test(SKRIPT), 'Kleine Aufgaben: eine Zeile, die aufklappt');
+    pruefe(/clKalAnsicht\('agenda'\)">T</.test(S.kalFussHtml()), 'unten heißt die Sicht „T“');
+  } finally { S.clTermineAm = alt; S.clUhrzeit = altZeit; S.DB.aufgaben = vorher; S.DB.terminhaken = []; S.cl.kal.ohneAlle = false; }
+  pruefe(/<title>CLIE 0\.168\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.168\.0'/.test(SKRIPT), 'Fassung 0.168.0 im Titel und in APP_VERSION');
   S.oeffne('uebersicht');
 }
 
@@ -14736,10 +14821,11 @@ function huellenTest() {
   try { gewohnheitenSammlungTest(); } catch (e) { fail('0.165.0 Gewohnheiten warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { agendaChecklisteTest(); } catch (e) { fail('0.166.0 Agenda-Checklisten warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { tagesblattTest(); } catch (e) { fail('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
 
   /* ============================================================
      ERGEBNIS
      ============================================================ */
-  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (ausgebaute Teile, seit 0.80, 0.139.0 bis 0.142.0, 0.158.0, 0.162.0, 0.164.0, 0.165.0 und 0.167.0)' : ''));
+  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (ausgebaute Teile, seit 0.80, 0.139.0 bis 0.142.0, 0.158.0, 0.162.0, 0.164.0, 0.165.0, 0.167.0 und 0.168.0)' : ''));
   process.exit(anzFail ? 1 : 0);
 })();
