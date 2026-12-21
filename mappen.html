@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.64.0</title>
+<title>Mappen 0.65.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -897,7 +897,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.64.0';
+var APP_VERSION = '0.65.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -2420,8 +2420,12 @@ function aktenLage(m) {
   var obenB = eng ? Math.min(3 * w + 2 * g, Math.round(m.akb * 0.55)) : 3 * w + 2 * g;
   var obenSchritt = eng ? Math.max(20, (obenB - w) / 2) : w + g;
   var untenSchritt = (6 * w + 5 * g <= m.akb) ? w + g : Math.max(16, (m.akb - w) / 5);
-  return { w: w, h: hh, g: g, y2: hh + g, obenSchritt: obenSchritt, untenSchritt: untenSchritt,
-           pinX: obenB + g, pinB: Math.max(0, m.akb - obenB - g), schrift: Math.max(13, Math.min(19, Math.round(w / 15))) };
+  /* 0.65.0: Ist Platz, liegen alle neun Akten links in drei Spalten (oben die angehefteten,
+     darunter die zuletzt genutzten in zwei Reihen) — die Pinnwand rechts über die ganze Höhe */
+  var spalten = !eng;
+  return { w: w, h: hh, g: g, y2: hh + g, obenSchritt: obenSchritt, untenSchritt: untenSchritt, spalten: spalten, akb: m.akb, obenB: obenB,
+           pinX: obenB + g, pinB: Math.max(0, m.akb - obenB - g), pinH: spalten ? 3 * hh + 2 * g : hh,
+           schrift: Math.max(13, Math.min(19, Math.round(w / 15))) };
 }
 function akteHtml(e, x, y, z, kopf, knopf) {
   return '<div class="akte" data-akte="' + esc(e.id) + '" style="left:' + Math.round(x) + 'px;top:' + Math.round(y) + 'px;z-index:' + z + '"><div class="pin"><span>' + esc(kopf) + '</span>'
@@ -2435,10 +2439,12 @@ function aktenHtml(blaetter, m) {
     h += akteHtml(e(id), i * L.obenSchritt, 0, i + 1, 'Akte ' + (i + 1), '<button type="button" onclick="akteTauschen(' + i + ')">tauschen</button>');
   });
   zuletztIds(blaetter).forEach(function (id, i) {
-    h += akteHtml(e(id), i * L.untenSchritt, L.y2, 10 + i, wannText(zuletztZeit(id)), '<button type="button" onclick="akteAnheftenFenster(\'' + esc(id) + '\')">anheften</button>');
+    var x = L.spalten ? (i % 3) * (L.w + L.g) : i * L.untenSchritt;
+    var y = L.spalten ? L.y2 + Math.floor(i / 3) * (L.h + L.g) : L.y2;
+    h += akteHtml(e(id), x, y, 10 + i, wannText(zuletztZeit(id)), '<button type="button" onclick="akteAnheftenFenster(\'' + esc(id) + '\')">anheften</button>');
   });
-  h += '<div class="zuletztlbl" style="top:' + Math.round(L.y2 - L.g / 2 - 9) + 'px">zuletzt genutzt</div>';
-  if (L.pinB >= 160) { h += pinnwandHtml(L.pinX, L.pinB, L.h); }
+  h += '<div class="zuletztlbl" style="top:' + Math.round(L.y2 - L.g / 2 - 9) + 'px' + (L.spalten ? ';right:' + Math.max(4, Math.round(L.akb - L.obenB + 4)) + 'px' : '') + '">zuletzt genutzt</div>';
+  if (L.pinB >= 160) { h += pinnwandHtml(L.pinX, L.pinB, L.pinH); }
   return h + '</div>';
 }
 function akteTauschen(i) {

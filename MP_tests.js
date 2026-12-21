@@ -4407,7 +4407,29 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const reste = ['gwAlle', 'gwSuchen', 'gwTagUm', 'gwFenster', 'gwOk', 'gwKarteHtml', 'lwGewohnheitenHtml', 'GW_MAX', 'GW_STREIFEN', '.gwk']
       .filter(w => new RegExp('(^|[^A-Za-z0-9_])' + w.replace('.', '\\.') + '([^A-Za-z0-9_]|$)').test(QUELLE.replace(/\/\*[\s\S]*?\*\//g, '')));
     pruefe(!reste.length, 'kein Verweis mehr auf die ausgebauten Gewohnheiten' + (reste.length ? ' — noch: ' + reste.join(', ') : ''));
-    pruefe(/<title>Mappen 0\.64\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.64\.0'/.test(SKRIPT), 'Fassung 0.64.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n89. Akten in drei Spalten, die Pinnwand rechts über die ganze Höhe (0.65.0)');
+  {
+    /* Fehlerart: die zuletzt genutzten Akten liegen wieder in einer Reihe quer unter der Pinnwand,
+       überlappen sich in den Spalten oder die Pinnwand bleibt eine Aktenhöhe niedrig; auf schmalem
+       Schreibtisch (eng) bricht die alte, überlappende Lage. */
+    const sb = mitBestand(bestand()), S = sb.S;
+    const L = S.aktenLage({ g: 18, h: 900, akb: 2000 });
+    pruefe(L.spalten === true && L.pinX === 3 * L.w + 3 * L.g && L.pinH === 3 * L.h + 2 * L.g, 'breit: drei Spalten, Pinnwand rechts daneben und so hoch wie drei Akten');
+    const ids = ['a', 'b', 'c'].map(x => ({ id: x }));
+    const lage = [];
+    for (let i = 0; i < 6; i++) { lage.push([(i % 3) * (L.w + L.g), L.y2 + Math.floor(i / 3) * (L.h + L.g)]); }
+    const doppelt = lage.some((p, i) => lage.some((q, j) => j !== i && p[0] === q[0] && p[1] === q[1]));
+    pruefe(!doppelt && lage[3][1] === L.y2 + L.h + L.g && lage[5][0] === 2 * (L.w + L.g), 'sechs zuletzt genutzte: zwei Reihen à drei, keine liegt auf einer anderen');
+    const html = S.aktenHtml(S.registerBlaetter(), { g: 18, h: 900, akb: 2000 });
+    const tops = [...html.matchAll(/class="akte"[^>]*style="left:(\d+)px;top:(\d+)px/g)].map(m => Number(m[2]));
+    pruefe(tops.every(t => t === 0 || t === Math.round(L.y2) || t === Math.round(L.y2 + L.h + L.g)), 'gezeichnet: Akten nur in den drei Reihen');
+    pruefe(new RegExp('class="pinnwand" style="left:' + Math.round(L.pinX) + 'px;width:\\d+px;height:' + Math.round(L.pinH) + 'px').test(html), 'gezeichnet: die Pinnwand über die ganze Höhe');
+    const E = S.aktenLage({ g: 14, h: 500, akb: 700 });
+    pruefe(E.spalten === false && E.pinH === E.h, 'schmaler Schreibtisch: wie bisher (eine Reihe, überlappend)');
+    pruefe(/<title>Mappen 0\.65\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.65\.0'/.test(SKRIPT), 'Fassung 0.65.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (Today/To-Do seit 0.61.0 im PDA; Meilensteine, Aufgaben-Reiter, Ende, Zeitstrahl seit 0.62.0; Gewohnheiten der Lebensweise seit 0.64.0)' : ''));
