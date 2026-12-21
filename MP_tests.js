@@ -138,8 +138,12 @@ const ABGELOEST_062 = new Set([
 /* 0.64.0: die Gewohnheiten sind aus der Lebensweise raus (Sammlung in CLIE); Kategorie 88 prüft das Neue */
 const ABGELOEST_064 = new Set(['Gerät höher als bisher (34:64), unten mittig im Platz', 'wenig Höhe: der PDA nutzt die ganze Höhe, ohne Abzug für einen Schalter',
   'Fassung 0.66.0 im Titel und in APP_VERSION','Register Plan & Ziele: Lebensweise mit Zahl in Übung', 'Reiter Gewohnheiten · Vision · Notizen, keine Aufgaben']);
+/* Seit 0.68.0 liegen oben rechts die Projekte (Bonsai) statt des Schreibblocks, im Schrank kommt die
+   Schublade „Projekte“ nach dem Notizblock. Was neu gilt, prüft Kategorie 92. */
+const ABGELOEST_068 = new Set(['je Lebensbereich eine Schublade, darunter Plan & Ziele, Ablage, Bibliothek, Bilder (0.48.0), Notizblock (seit 0.38.0 danach die Arbeitsfläche)',
+  'Schreibblock: alle freien Notizen, antippen öffnet, „+ Notiz“ legt an', 'Fassung 0.67.0 im Titel und in APP_VERSION']);
 const ABGELOEST_062_ANFANG = ['eine Linie je Lebensbereich mit Mappen (', 'Landkarte in der Größe ihres Felds gezeichnet ('];
-function pruefe(b, t) { if (b) { ok(t); } else if (ABGELOEST_061.has(t) || ABGELOEST_062.has(t) || ABGELOEST_064.has(t) || ABGELOEST_062_ANFANG.some(a => t.indexOf(a) === 0)) { anzAbgeloest++; console.log('  abgelöst ' + t); } else { fail(t); } }
+function pruefe(b, t) { if (b) { ok(t); } else if (ABGELOEST_061.has(t) || ABGELOEST_062.has(t) || ABGELOEST_064.has(t) || ABGELOEST_068.has(t) || ABGELOEST_062_ANFANG.some(a => t.indexOf(a) === 0)) { anzAbgeloest++; console.log('  abgelöst ' + t); } else { fail(t); } }
 
 /* ---------- Sandbox ---------- */
 function element(id) {
@@ -4238,7 +4242,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.merken('gedanken', { id: 'g-sb1', titel: 'Senior für Testengineer', text: 'ich will das', kontext: 'privat', geaendert: Date.now() });
     S.merken('gedanken', { id: 'g-sb2', titel: 'Ideen fürs Wochenende', text: '', kontext: 'privat', geaendert: Date.now() - 1000 });
     const frei = S.blockNotizen();
-    const sbh = S.schreibblockHtml();
+    const sbh = S.schreibblockHtml ? S.schreibblockHtml() : '';
     pruefe(frei.length >= 2 && frei.every(g => sbh.indexOf("blockOeffnen('" + g.id + "')") >= 0) && /onclick="notizNeu\(\)">\+ Notiz/.test(sbh) && new RegExp(frei.length + (frei.length === 1 ? ' Notiz<' : ' Notizen<')).test(sbh), 'Schreibblock: alle freien Notizen, antippen öffnet, „+ Notiz“ legt an');
     pruefe(S.PDA_DATEI === 'clie.html?eingebettet=1', 'im PDA läuft clie.html, eingebettet');
     /* Seit 0.66.0 ohne Schalter und ohne Tasten — immer im Gehäuse, Kategorie 90 prüft die Lage */
@@ -4456,6 +4460,107 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/<title>Mappen 0\.67\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.67\.0'/.test(SKRIPT), 'Fassung 0.67.0 im Titel und in APP_VERSION');
   }
 
-  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (Today/To-Do seit 0.61.0 im PDA; Meilensteine, Aufgaben-Reiter, Ende, Zeitstrahl seit 0.62.0; Gewohnheiten der Lebensweise seit 0.64.0)' : ''));
+  /* ============================================================ */
+  console.log('\n92. Projekte wie Bonsai auf dem Schreibtisch und geöffnet mit Tastatur (0.68.0)');
+  {
+    /* Fehlerarten: oben rechts steht wieder der Schreibblock oder die Projekte fehlen; die Schublade fehlt;
+       Enter/Tab/⇧Tab/Alt+↑↓/Strg+Enter/Strg+Leertaste/Alt+T tun etwas anderes; leere Zeilen bleiben liegen;
+       Nummern zählen falsch; „→ To Do“ verliert das Kürzel, plant nicht auf das Fälligkeitsdatum oder legt
+       doppelt an; Abhaken in To Do kommt nicht an (oder hier abgehakt nicht dort); Änderungen werden nicht
+       gemerkt (dann nimmt sie der Abgleich nicht mit); Löschen lässt Unterpunkte zurück. */
+    const sb = mitBestand(bestand()), S = sb.S;
+    const heute = isoHeute();
+    S.innerWidth = 1600; S.innerHeight = 1000; S.mp.filter = 'privat'; S.zeichne();
+    let h = inhalt(sb);
+    pruefe(/<section class="sblock"><div class="bsdesk">/.test(h) && /<b>Projekte<\/b>/.test(h) && /bsNeuesVorhaben\(\)/.test(h) && !/sbzeilen|Schreibblock/.test(h), 'oben rechts die Projekte statt des Schreibblocks');
+    const fronten = [...h.matchAll(/onclick="schubladeAuf\('([^']+)'\)"/g)].map(x => x[1]).filter(i => i !== 'arbeit');
+    pruefe(fronten.slice(-6).join() === 'plan,ablage,bibliothek,bilder,notiz,bonsai', 'Schrank: nach dem Notizblock die Schublade „Projekte“ — der Notizblock bleibt');
+    pruefe(typeof S.schreibblockHtml === 'undefined', 'der Schreibblock ist ausgebaut');
+    /* Vorhaben anlegen */
+    S.bsNeuesVorhaben();
+    const v = S.liste('bonsai')[0];
+    pruefe(v && !v.eltern && S.mp.sicht === 'ordner' && S.mp.id === S.BS_ID && S.bs.offen === v.id && v.kontext === 'privat', '+ Vorhaben legt an und öffnet');
+    S.bsTippenVorhaben('Carport stellen'); S.bsSichernJetzt();
+    S.bsFeld('kuerzel', 'cp'); S.bsFeld('mappe', 'p-carport'); S.bsFeld('prio', '1'); S.bsFeld('faellig', plus(heute, 100)); S.bsFeld('bereich', 'kb-haus');
+    pruefe(v.titel === 'Carport stellen' && v.kuerzel === 'CP' && v.mappe === 'p-carport' && v.prio === 1 && v.bereich === 'kb-haus', 'Vorhaben: Titel, Kürzel, Mappe, Priorität, Kategorie');
+    pruefe(S.OFFEN['bonsai|' + v.id] === true, 'gemerkt — der Abgleich nimmt es mit');
+    h = inhalt(sb);
+    pruefe(/bsmappe[^>]*onclick="mappeOeffnen\('p-carport'\)">📁 Carport &amp; Pflaster/.test(h), 'im Kopf: die verknüpfte Mappe, ein Klick öffnet sie');
+    pruefe(/Strg\+Enter/.test(h) && /⇧Tab/.test(h) && /Alt\+↑↓/.test(h) && /id="bsFilter"/.test(h), 'Werkzeuge mit Tasten, Filter');
+    /* Tastatur */
+    const taste = (key, x) => S.bsTaste(Object.assign({ key: key, preventDefault() {} }, x || {}));
+    const tippe = t => { S.bsTippen('titel', t); S.bsSichernJetzt(); };
+    S.bsAnsEnde(); tippe('Planung');
+    const p1 = S.bsFinden(S.bs.wahl);
+    taste('Enter'); tippe('Fundament');
+    const p2 = S.bsFinden(S.bs.wahl);
+    pruefe(p1.eltern === v.id && p2.eltern === v.id && p2.rang > p1.rang, 'Enter: neue Zeile dahinter');
+    taste('ArrowUp');
+    pruefe(S.bs.wahl === p1.id, '↑ wählt die Zeile darüber');
+    taste('Enter', { ctrlKey: true }); tippe('Angebote einholen');
+    const a1 = S.bsFinden(S.bs.wahl);
+    taste('Enter'); tippe('Statik anfragen');
+    const a2 = S.bsFinden(S.bs.wahl);
+    pruefe(a1.eltern === p1.id && a2.eltern === p1.id, 'Strg+Enter: Unterpunkt, dann Enter auf dessen Ebene');
+    taste('Tab');
+    pruefe(a2.eltern === a1.id, 'Tab rückt unter die Zeile darüber');
+    taste('Tab', { shiftKey: true });
+    pruefe(a2.eltern === p1.id && S.bsKinder(p1.id).map(x => x.titel).join() === 'Angebote einholen,Statik anfragen', '⇧Tab rückt zurück, hinter die Eltern');
+    taste('ArrowUp', { altKey: true });
+    pruefe(S.bsKinder(p1.id).map(x => x.titel).join() === 'Statik anfragen,Angebote einholen', 'Alt+↑ verschiebt');
+    taste('ArrowDown', { altKey: true });
+    S.bs.wahl = p1.id; taste('Tab', { shiftKey: true });
+    pruefe(p1.eltern === v.id, '⇧Tab auf Ebene 1: bleibt im Vorhaben');
+    pruefe([p1, a1, a2, p2].map(S.bsNummer).join(' ') === '1. a. b. 2.', 'Nummern 1. a. b. 2.');
+    /* leere Zeilen */
+    S.bs.wahl = a2.id; taste('Enter');
+    const leer = S.bs.wahl;
+    taste('Escape');
+    pruefe(!S.bsFinden(leer) && S.bs.wahl === '', 'Esc: eine leere neue Zeile verschwindet');
+    S.bs.wahl = a2.id; taste('Enter'); const leer2 = S.bs.wahl;
+    taste('Backspace');
+    pruefe(!S.bsFinden(leer2) && S.bs.wahl === a2.id, 'Rücktaste in leerer Zeile löscht sie und wählt die darüber');
+    S.bs.wahl = a2.id; taste('Enter'); const leer3 = S.bs.wahl;
+    S.bsWaehlen(p2.id);
+    pruefe(!S.bsFinden(leer3), 'eine leere Zeile verschwindet auch, wenn man woanders hinklickt');
+    /* Abhaken und → To Do */
+    S.bs.wahl = a1.id; taste(' ', { ctrlKey: true });
+    pruefe(a1.erledigt === true, 'Strg+Leertaste hakt ab');
+    S.bs.wahl = a2.id; S.bsFeld('faellig', heute);
+    taste('t', { altKey: true });
+    const auf = S.finde('aufgaben', a2.auf);
+    pruefe(auf && auf.titel === 'CP: Statik anfragen' && auf.planung === heute && auf.status === 'offen' && auf.bereich === 'kb-haus' && S.OFFEN['aufgaben|' + auf.id], 'Alt+T: Aufgabe „CP: …“, geplant auf das Fälligkeitsdatum, in To Do am CLIE');
+    const zahl = S.liste('aufgaben').length; taste('t', { altKey: true });
+    pruefe(S.liste('aufgaben').length === zahl, 'kein zweites Mal');
+    S.bs.wahl = p1.id;
+    pruefe(S.bsZuTodo() === null, 'ein Punkt mit Unterpunkten geht nicht nach To Do');
+    auf.status = 'erledigt';
+    pruefe(S.bsErledigt(a2) && S.bsStand(p1).join() === '2,2', 'in To Do erledigt → hier erledigt, Stand 2/2');
+    S.bsHaken(a2.id);
+    pruefe(auf.status === 'offen' && !S.bsErledigt(a2), 'hier zurückgenommen → die Aufgabe ist wieder offen');
+    /* Filter, Schreibtisch */
+    pruefe(S.bsFilterZahl('heute') === 1 && S.bsFilterZahl('todo') === 1 && S.bsFilterZahl('offen') === 2, 'Filter zählen');
+    S.bsFilterSetzen('heute'); h = inhalt(sb);
+    pruefe(/Statik anfragen/.test(h) && /Planung/.test(h) && !/Fundament/.test(h), 'Filter „Heute fällig“ mit dem Weg dorthin');
+    S.bsFilterSetzen('');
+    S.zumRegal(); h = inhalt(sb);
+    pruefe(/bsOeffnen\('[^']+'\)">.*?Carport stellen/.test(h) && /Heute und überfällig/.test(h) && /bsTreffer\('[^']+'\)"><span class="bscb"><\/span><span class="t">Statik anfragen<\/span><span class="lk">↗<\/span>/.test(h), 'Schreibtisch: Vorhaben und „Heute und überfällig“ mit ↗');
+    p1.zu = true; S.bsTreffer(a2.id);
+    pruefe(S.mp.id === S.BS_ID && S.bs.wahl === a2.id && !p1.zu, 'Treffer öffnet das Vorhaben, klappt den Weg auf, wählt die Zeile');
+    S.mp.lade = 'bonsai'; S.zeichne();
+    pruefe(/Projekte öffnen/.test(inhalt(sb)) && /Carport stellen/.test(inhalt(sb)), 'Schublade „Projekte“: die Vorhaben');
+    S.mp.lade = ''; S.zeichne();
+    S.mp.filter = 'beruf'; S.zeichne();
+    pruefe(!S.bsVorhaben().length, 'Beruf: private Vorhaben nicht');
+    S.mp.filter = 'privat';
+    /* Löschen */
+    S.bsOeffnen(v.id); S.bsLoeschen(v.id);
+    pruefe(/Vorhaben löschen\?/.test(fenster(sb)) && S.bsFinden(v.id), 'Vorhaben löschen fragt nach');
+    S.bsLoeschenJetzt(v.id);
+    pruefe(!S.liste('bonsai').length && S.finde('aufgaben', auf.id) && S.STEINE.some(x => x.s === 'bonsai' && x.id === a2.id), 'gelöscht mit allen Unterpunkten (Grabsteine), die Aufgabe bleibt');
+    pruefe(/<title>Mappen 0\.68\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.68\.0'/.test(SKRIPT), 'Fassung 0.68.0 im Titel und in APP_VERSION');
+  }
+
+  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (Today/To-Do seit 0.61.0 im PDA; Meilensteine, Aufgaben-Reiter, Ende, Zeitstrahl seit 0.62.0; Gewohnheiten der Lebensweise seit 0.64.0; Schreibblock seit 0.68.0)' : ''));
   process.exit(anzFail ? 1 : 0);
 })();

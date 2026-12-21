@@ -291,6 +291,11 @@ const ABGELOEST_0164 = [
    Das Neue prüft Kategorie 0.170.0. */
 /* Seit 0.171.0: Projekte zeigen erst die Liste der Vorhaben, die Gliederung beginnt unter dem
    geöffneten Vorhaben; Kürzel nicht mehr in der Ansicht. Das Neue prüft Kategorie 0.171.0. */
+/* Seit 0.172.0: die App „Projekte“ ist nach Mappen umgezogen; CLIE gleicht DB.bonsai nur ab. */
+const ABGELOEST_0172 = [
+"Projekte: eigene App auf Home mit Symbol, Daten werden abgeglichen",
+"Fassung 0.171.0 im Titel und in APP_VERSION"
+];
 const ABGELOEST_0171 = [
 "⇥: wird Unterpunkt der Zeile darüber",
 "Schritt unter „Planung“",
@@ -374,7 +379,7 @@ let anzAbgeloest = 0;
 function abgeloest(text) { console.log('  abgl ' + text); anzAbgeloest++; }
 function pruefe(bedingung, text) {
   if (bedingung) { ok(text); return; }
-  if (ABGELOEST_080.concat(ABGELOEST_0139, ABGELOEST_0158, ABGELOEST_0162, ABGELOEST_0164, ABGELOEST_0165, ABGELOEST_0167, ABGELOEST_0168, ABGELOEST_0169, ABGELOEST_0170, ABGELOEST_0171).some(x => String(text).indexOf(x) === 0)) { abgeloest(text); return; }
+  if (ABGELOEST_080.concat(ABGELOEST_0139, ABGELOEST_0158, ABGELOEST_0162, ABGELOEST_0164, ABGELOEST_0165, ABGELOEST_0167, ABGELOEST_0168, ABGELOEST_0169, ABGELOEST_0170, ABGELOEST_0171, ABGELOEST_0172).some(x => String(text).indexOf(x) === 0)) { abgeloest(text); return; }
   fail(text);
 }
 
@@ -14264,6 +14269,35 @@ function bonsaiTest() {
    Filter blendet die Eltern passender Punkte aus oder zählt falsch; die Suche öffnet nicht den Weg;
    das Kürzel taucht wieder in der Ansicht auf oder fehlt vor der Aufgabe in To Do.
    ============================================================ */
+/* ============================================================
+   0.172.0 Projekte in Mappen — CLIE zeigt sie nicht mehr, gleicht sie aber ab
+   Fehlerarten: die App „Projekte“ steht wieder auf Home; CLIE vergisst DB.bonsai beim Abgleich
+   (dann löscht ein Gerät die Gliederungen des anderen); der alte Weg „bonsai“ führt ins Leere;
+   eine aus Mappen übergebene Aufgabe („CP: …“) wird anders behandelt als jede andere.
+   ============================================================ */
+function projekteInMappenTest() {
+  console.log('\n0.172.0 Projekte in Mappen');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  const roh = SKRIPT.replace(/\/\*[\s\S]*?\*\//g, '');
+  pruefe(!S.CL_APPS.some(a => a.id === 'bonsai') && !S.CL_BILD.bonsai, 'keine App „Projekte“ auf Home');
+  pruefe(!/function bo[A-Z]/.test(roh) && !/cl\.bo\b/.test(roh) && !/\.bo-z/.test(QUELLE), 'die Gliederung ist ausgebaut — keine bo-Funktionen, kein CSS');
+  pruefe(S.SAMMLUNGEN.indexOf('bonsai') >= 0 && Array.isArray(S.leereDatenbank().bonsai), 'DB.bonsai wird weiter abgeglichen');
+  S.oeffne('bonsai');
+  pruefe(S.cl.app === 'aufgaben', 'der alte Weg „bonsai“ führt nach To Do');
+  const vorher = (S.DB.aufgaben || []).slice(), vorherB = (S.DB.bonsai || []).slice();
+  try {
+    S.DB.bonsai = [{ id: 'v', eltern: '', titel: 'Carport stellen', kuerzel: 'CP', rang: 1, geaendert: 1 }, { id: 's', eltern: 'v', titel: 'Statik anfragen', auf: 'ax', rang: 1, geaendert: 1 }];
+    S.DB.aufgaben = vorher.concat([{ id: 'ax', titel: 'CP: Statik anfragen', status: 'offen', kontext: 'privat', planung: S.isoDatum(), geaendert: 1 }]);
+    S.pmTab('tag');
+    pruefe(/CP: Statik anfragen/.test(inhalt()), 'die übergebene Aufgabe steht in To Do');
+    S.pmHaken('ax');
+    pruefe(S.pmAufgabeFinden('ax').status === 'erledigt' && S.DB.bonsai.length === 2 && S.DB.bonsai[1].auf === 'ax', 'Abhaken ändert nur die Aufgabe — die Gliederung bleibt unangetastet (Mappen liest den Status)');
+  } finally { S.DB.aufgaben = vorher; S.DB.bonsai = vorherB; }
+  pruefe(/<title>CLIE 0\.172\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.172\.0'/.test(SKRIPT), 'Fassung 0.172.0 im Titel und in APP_VERSION');
+  S.oeffne('uebersicht');
+}
+
 function boAnsichtTest() {
   console.log('\n0.171.0 Projekte wie Bonsai');
   if (!CL) { return; }
@@ -15181,12 +15215,13 @@ function huellenTest() {
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { boAnsichtTest(); } catch (e) { fail('0.171.0 Projekte-Ansicht warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { projekteInMappenTest(); } catch (e) { fail('0.172.0 Projekte in Mappen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { boAnsichtTest(); } catch (e) { abgeloest('0.171.0 Projekte-Ansicht (seit 0.172.0 in Mappen) warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { bonsaiTest(); } catch (e) { abgeloest('0.170.0 Projekte (seit 0.171.0 erst die Liste der Vorhaben) warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
 
   /* ============================================================
      ERGEBNIS
      ============================================================ */
-  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (ausgebaute Teile, seit 0.80, 0.139.0 bis 0.142.0, 0.158.0, 0.162.0, 0.164.0, 0.165.0, 0.167.0, 0.168.0, 0.169.0, 0.170.0 und 0.171.0)' : ''));
+  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (ausgebaute Teile, seit 0.80, 0.139.0 bis 0.142.0, 0.158.0, 0.162.0, 0.164.0, 0.165.0, 0.167.0, 0.168.0, 0.169.0, 0.170.0, 0.171.0 und 0.172.0)' : ''));
   process.exit(anzFail ? 1 : 0);
 })();
