@@ -289,6 +289,18 @@ const ABGELOEST_0164 = [
 /* Seit 0.170.0: im Kalender nur Termine (Aufgaben stehen in To Do, Ansicht „Tag“), kein Reiter
    „Woche“ und kein „Diese Woche“, keine Checklisten in der Agenda; Projekte als zusätzliche App.
    Das Neue prüft Kategorie 0.170.0. */
+/* Seit 0.171.0: Projekte zeigen erst die Liste der Vorhaben, die Gliederung beginnt unter dem
+   geöffneten Vorhaben; Kürzel nicht mehr in der Ansicht. Das Neue prüft Kategorie 0.171.0. */
+const ABGELOEST_0171 = [
+"⇥: wird Unterpunkt der Zeile darüber",
+"Schritt unter „Planung“",
+"Reihenfolge bleibt",
+"⇤: eine Ebene hinauf, gleich hinter den Eltern",
+"Baum: Vorhaben fett mit Kürzel, ▼, Balken für den Stand",
+"→ To Do: Aufgabe mit Kürzel vorn",
+"der Schritt trägt ↗",
+"Fassung 0.170.0 im Titel und in APP_VERSION"
+];
 const ABGELOEST_0170 = [
 "jede App im Raster hat ein Symbol als dunkle runde Scheibe (10/11)",
 "elf Felder im Raster (seit 0.158.0) (10)",
@@ -362,7 +374,7 @@ let anzAbgeloest = 0;
 function abgeloest(text) { console.log('  abgl ' + text); anzAbgeloest++; }
 function pruefe(bedingung, text) {
   if (bedingung) { ok(text); return; }
-  if (ABGELOEST_080.concat(ABGELOEST_0139, ABGELOEST_0158, ABGELOEST_0162, ABGELOEST_0164, ABGELOEST_0165, ABGELOEST_0167, ABGELOEST_0168, ABGELOEST_0169, ABGELOEST_0170).some(x => String(text).indexOf(x) === 0)) { abgeloest(text); return; }
+  if (ABGELOEST_080.concat(ABGELOEST_0139, ABGELOEST_0158, ABGELOEST_0162, ABGELOEST_0164, ABGELOEST_0165, ABGELOEST_0167, ABGELOEST_0168, ABGELOEST_0169, ABGELOEST_0170, ABGELOEST_0171).some(x => String(text).indexOf(x) === 0)) { abgeloest(text); return; }
   fail(text);
 }
 
@@ -14244,6 +14256,124 @@ function bonsaiTest() {
   S.oeffne('uebersicht');
 }
 
+/* ============================================================
+   0.171.0 Projekte wie Bonsai: Liste der Vorhaben → Gliederung, Priorität, Nummer, Notiz,
+   Filter, ↳ ↑ ↓ ±, Suche; Kürzel nicht mehr in der Ansicht
+   Fehlerarten: die Gliederung zeigt fremde Vorhaben oder das Vorhaben selbst als Zeile; die
+   Nummer zählt falsch; ⇤ macht aus einem Punkt ein Vorhaben; ↑ ↓ verliert die Reihenfolge; der
+   Filter blendet die Eltern passender Punkte aus oder zählt falsch; die Suche öffnet nicht den Weg;
+   das Kürzel taucht wieder in der Ansicht auf oder fehlt vor der Aufgabe in To Do.
+   ============================================================ */
+function boAnsichtTest() {
+  console.log('\n0.171.0 Projekte wie Bonsai');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  const heute = S.isoDatum();
+  const gestern = S.tagePlus(heute, -1);
+  const vorherB = (S.DB.bonsai || []).slice(), vorherA = (S.DB.aufgaben || []).slice();
+  const feld = (id, w) => { S.document.getElementById(id).value = w; };
+  const anlegen = (titel, extra) => {
+    feld('boTitel', titel); feld('boFaellig', (extra && extra.f) || ''); feld('boPrio', (extra && extra.p) || ''); feld('boNotiz', (extra && extra.n) || '');
+    if (extra && extra.k !== undefined) { feld('boKuerzel', extra.k); feld('boKat', ''); }
+    S.boSpeichern();
+    return S.DB.bonsai[S.DB.bonsai.length - 1];
+  };
+  try {
+    S.DB.bonsai = []; S.DB.grabsteine = [];
+    S.oeffne('bonsai'); S.cl.bo.offen = ''; S.cl.bo.wahl = ''; S.cl.bo.suche = ''; S.cl.bo.filter = '';
+    pruefe(S.boFussHtml().match(/<button/g).length === 2 && /boNeu\(\)/.test(S.boFussHtml()) && /boSucheAuf/.test(S.boFussHtml()), 'Liste: unten Neu und ⌕');
+    S.boNeu(); const v = anlegen('Carport stellen', { k: 'cp', f: '2027-06-30', p: 1 });
+    S.cl.bo.wahl = v.id; S.boNeu(); const v2 = anlegen('Halbmarathon', { k: 'HM' });
+    pruefe(!v.eltern && !v2.eltern && v2.rang > v.rang, 'in der Liste legt Neu ein Vorhaben an');
+    let h = S.boHtml();
+    pruefe(/Carport stellen/.test(h) && /Halbmarathon/.test(h) && !/>CP</.test(h) && !/>HM</.test(h) && !/bo-kz/.test(h), 'Liste der Vorhaben ohne Kürzel');
+    pruefe(/class="bo-pri">1</.test(h) && /bo-bar/.test(h) && /30\.06\./.test(h) && /boOeffnen\('/.test(h), 'je Vorhaben Priorität, Balken, fällig — Tipp öffnet');
+    S.boOeffnen(v.id);
+    pruefe(S.cl.bo.offen === v.id && /boZurueck\(\)/.test(S.boKopfHtml()) && /bo-titel[^>]*>Carport stellen</.test(S.boKopfHtml()), 'geöffnet: oben ‹ und der Titel des Vorhabens');
+    S.kopfZeichnen();
+    pruefe(S.document.getElementById('katKnopf').textContent === '▼ Filter aus', 'oben rechts der Filter');
+    S.katUm();
+    pruefe(S.cl.aufklapp === 'bofilter', '▼ öffnet die Filterwahl'); S.aufklappZu();
+    pruefe(S.boFussHtml().match(/<button/g).length === 9 && ['boNeu()', 'boNeuDarunter()', 'boAusruecken()', 'boEinruecken()', 'boSchieben(-1)', 'boSchieben(1)', 'boAllesUm()', 'boZuTodo()', 'boSucheAuf()'].every(x => S.boFussHtml().indexOf(x) >= 0), 'Gliederung: + ↳ ⇤ ⇥ ↑ ↓ ± ↗ ⌕');
+    /* Punkte anlegen */
+    S.cl.bo.wahl = ''; S.boNeu(); const p1 = anlegen('Planung');
+    pruefe(p1.eltern === v.id, 'ohne Wahl: Punkt auf Ebene 1 des Vorhabens');
+    S.boNeu(); const p2 = anlegen('Fundament');
+    pruefe(p2.eltern === v.id && p2.rang > p1.rang, '+ mit Wahl: dahinter auf derselben Ebene');
+    S.cl.bo.wahl = p1.id; S.boNeuDarunter(); const a1 = anlegen('Angebote einholen', { f: gestern, p: 2, n: 'drei Firmen' });
+    S.cl.bo.wahl = p1.id; S.boNeuDarunter(); const a2 = anlegen('Statik anfragen', { f: heute, p: 1 });
+    S.cl.bo.wahl = a2.id; S.boNeuDarunter(); const r1 = anlegen('Unterlagen');
+    pruefe(a1.eltern === p1.id && a2.eltern === p1.id && r1.eltern === a2.id, '↳: Unterpunkt der gewählten Zeile');
+    pruefe(a1.prio === 2 && a1.notiz === 'drei Firmen' && a1.faellig === gestern, 'Priorität, Notiz, fällig gemerkt');
+    pruefe([p1, a1, a2, r1, p2].map(S.boNummer).join(' ') === '1. a. b. i. 2.', 'Nummern 1. a. i.');
+    h = S.boHtml();
+    pruefe(!/Halbmarathon/.test(h) && h.indexOf('Carport stellen') < 0, 'nur dieses Vorhaben, ohne sich selbst als Zeile');
+    pruefe(/✎/.test(h) && /class="bo-pri">2</.test(h) && /bo-dt ueber/.test(h) && /0\/2/.test(h), 'Zeilen: Priorität, ✎, Überfälliges rot, Stand der Punkte');
+    pruefe(!/>CP</.test(h) && !/bo-kz/.test(h), 'kein Kürzel in der Gliederung');
+    /* ⇤ ⇥ ↑ ↓ */
+    S.cl.bo.wahl = p1.id; S.boAusruecken();
+    pruefe(p1.eltern === v.id, '⇤ auf Ebene 1: bleibt im Vorhaben');
+    S.cl.bo.wahl = a2.id; S.boSchieben(-1);
+    pruefe(S.boKinder(p1.id).map(x => x.titel).join() === 'Statik anfragen,Angebote einholen', '↑ tauscht mit dem Nachbarn');
+    S.boSchieben(1);
+    pruefe(S.boKinder(p1.id).map(x => x.titel).join() === 'Angebote einholen,Statik anfragen', '↓ zurück');
+    S.boSchieben(1);
+    pruefe(S.boKinder(p1.id).map(x => x.titel).join() === 'Angebote einholen,Statik anfragen', '↓ am Ende: nichts');
+    S.cl.bo.wahl = r1.id; S.boAusruecken();
+    pruefe(r1.eltern === p1.id && S.boKinder(p1.id).map(x => x.titel).join() === 'Angebote einholen,Statik anfragen,Unterlagen', '⇤: hinter die bisherigen Eltern');
+    S.boEinruecken();
+    pruefe(r1.eltern === a2.id, '⇥: wieder darunter');
+    /* Filter */
+    const zeigt = f => { S.cl.bo.filter = f; const x = S.boHtml(); S.cl.bo.filter = ''; return x; };
+    S.boHaken(a1.id);
+    pruefe(a1.erledigt === true, 'Haken im Baum');
+    let x = zeigt('offen');
+    pruefe(!/Angebote einholen/.test(x) && /Unterlagen/.test(x) && /Planung/.test(x) && /Fundament/.test(x), 'Offen: Erledigtes weg, die Eltern bleiben');
+    x = zeigt('heute');
+    pruefe(/Statik anfragen/.test(x) && /Planung/.test(x) && !/Fundament/.test(x) && !/Unterlagen/.test(x), 'Heute fällig: mit dem Weg dorthin');
+    pruefe(!/Angebote/.test(zeigt('ueber')), 'Überfällig: nur Offenes');
+    S.boHaken(a1.id);
+    pruefe(/Angebote/.test(zeigt('ueber')) && S.boFilterZahl('ueber') === 1, 'Überfällig zählt');
+    pruefe(S.boFilterZahl('p1') === 1 && S.boFilterZahl('offen') === 3, 'Priorität 1 auch für offene Punkte mit Unterpunkten; Offen zählt Schritte ohne Unterpunkte');
+    S.cl.bo.offen = v.id; S.cl.aufklapp = 'bofilter'; S.aufklappZeichnen();
+    const dd = S.document.getElementById('aufklapp').innerHTML; S.aufklappZu();
+    pruefe(['Filter aus', 'Offen', 'Heute fällig', 'Diese Woche fällig', 'Überfällig', 'Priorität 1', 'In To Do', 'Nur Ebene 1', 'Alles aufklappen'].every(t => dd.indexOf(t) >= 0), 'Filterwahl mit allen Einträgen');
+    S.boFilterSetzen('heute'); S.kopfZeichnen();
+    pruefe(S.cl.bo.filter === 'heute' && S.document.getElementById('katKnopf').textContent === '▼ Heute fällig', 'gewählter Filter steht oben');
+    S.boFilterSetzen('quatsch');
+    pruefe(S.cl.bo.filter === '', 'Unbekanntes: Filter aus');
+    /* Ebenen */
+    S.boEbeneEins();
+    pruefe(p1.zu && a2.zu && !/Angebote/.test(S.boHtml()), 'Nur Ebene 1 klappt zu');
+    S.boAllesAuf();
+    pruefe(!p1.zu && !a2.zu && /Unterlagen/.test(S.boHtml()), 'Alles aufklappen');
+    S.boAllesUm();
+    pruefe(p1.zu, '± klappt zu, wenn etwas offen ist'); S.boAllesUm();
+    pruefe(!p1.zu, '± klappt wieder auf');
+    /* → To Do mit Kürzel */
+    S.cl.bo.wahl = a2.id; S.boZuTodo();
+    const auf = S.pmAufgabeFinden(a2.auf);
+    pruefe(auf && auf.titel === 'CP: Statik anfragen', '→ To Do: das Kürzel steht vor der Aufgabe');
+    pruefe(/In To Do/.test(S.boFilterWahlHtml()) && S.boFilterZahl('todo') === 1 && /Statik/.test(zeigt('todo')), 'In To Do (↗) filtert');
+    /* Suche */
+    feld('boSuchText', 'firmen'); S.boSuchen();
+    h = S.boHtml();
+    pruefe(/Angebote einholen/.test(h) && /1 Treffer/.test(h) && /bo-hk">Carport stellen/.test(h), 'Suche findet auch in der Notiz, mit Vorhaben');
+    S.cl.bo.offen = ''; p1.zu = true;
+    S.boTreffer(a1.id);
+    pruefe(S.cl.bo.suche === '' && S.cl.bo.offen === v.id && S.cl.bo.wahl === a1.id && !p1.zu, 'Treffer: Vorhaben auf, Weg aufgeklappt, Zeile gewählt');
+    /* zurück, löschen */
+    S.boZurueck();
+    pruefe(S.cl.bo.offen === '' && S.cl.bo.wahl === v.id && /Halbmarathon/.test(S.boHtml()), '‹ zurück zur Liste');
+    S.boOeffnen(v.id); S.boDetails(v.id);
+    pruefe(/boKuerzel/.test(S.boFensterHtml()) && /boPrio/.test(S.boFensterHtml()) && /boNotiz/.test(S.boFensterHtml()), 'Details des Vorhabens: Kürzel, Priorität, Notiz');
+    S.boLoeschen();
+    pruefe(!S.boFinden(v.id) && !S.boFinden(r1.id) && S.cl.bo.offen === '' && S.pmAufgabeFinden(auf.id), 'geöffnetes Vorhaben gelöscht: zurück zur Liste, Aufgabe bleibt');
+  } finally { S.DB.bonsai = vorherB; S.DB.aufgaben = vorherA; S.DB.grabsteine = []; S.cl.bo.offen = ''; S.cl.bo.filter = ''; S.cl.bo.suche = ''; S.aufklappZu(); }
+  pruefe(/<title>CLIE 0\.171\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.171\.0'/.test(SKRIPT), 'Fassung 0.171.0 im Titel und in APP_VERSION');
+  S.oeffne('uebersicht');
+}
+
 function tagesblattTest() {
   console.log('\n0.168.0 Das Tagesblatt');
   if (!CL) { return; }
@@ -15051,11 +15181,12 @@ function huellenTest() {
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { bonsaiTest(); } catch (e) { fail('0.170.0 Projekte warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { boAnsichtTest(); } catch (e) { fail('0.171.0 Projekte-Ansicht warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { bonsaiTest(); } catch (e) { abgeloest('0.170.0 Projekte (seit 0.171.0 erst die Liste der Vorhaben) warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
 
   /* ============================================================
      ERGEBNIS
      ============================================================ */
-  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (ausgebaute Teile, seit 0.80, 0.139.0 bis 0.142.0, 0.158.0, 0.162.0, 0.164.0, 0.165.0, 0.167.0, 0.168.0, 0.169.0 und 0.170.0)' : ''));
+  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (ausgebaute Teile, seit 0.80, 0.139.0 bis 0.142.0, 0.158.0, 0.162.0, 0.164.0, 0.165.0, 0.167.0, 0.168.0, 0.169.0, 0.170.0 und 0.171.0)' : ''));
   process.exit(anzFail ? 1 : 0);
 })();

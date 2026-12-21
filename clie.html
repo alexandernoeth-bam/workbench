@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.170.0</title>
+<title>CLIE 0.171.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -1271,23 +1271,34 @@ input[type=checkbox]{accent-color:var(--px)}
 .pm-gr{display:flex;font-weight:700;color:var(--px);margin:6px 0 0;border-bottom:2px solid var(--px);line-height:1.4}   /* 0.169.0 wie am Palm */
 .pm-gr small{margin-left:auto;font-weight:400;color:var(--px-mitte)}
 .pm-tabs.oben{margin:0 0 4px}
-/* Projekte wie Bonsai (0.170.0) */
-.bo-kopf{display:flex;font-size:.7em;color:var(--px-mitte);border-bottom:1px solid var(--px);line-height:1.5}
-.bo-kopf span:first-child{flex:1}
+/* Projekte wie Bonsai (0.170.0, Bonsai-Ansicht 0.171.0) */
 .bo-z{display:flex;align-items:center;gap:.25em;min-height:1.55em;border-bottom:1px solid var(--px-zart);white-space:nowrap;cursor:pointer}
-.bo-z.p{font-weight:700}
-.bo-z.erl .tx{text-decoration:line-through;color:var(--px-zart)}
+.bo-z.p .tx{font-weight:700}
+.bo-z.erl .tx{color:var(--px-mitte)}
 .bo-z.gewaehlt{background:var(--px);color:var(--lcd)}
-.bo-z.gewaehlt .k{border-color:var(--lcd)}
+.bo-z.gewaehlt .bo-nr{color:var(--lcd)}
+.bo-z.gewaehlt .k{border-color:var(--lcd);background:transparent}
+.bo-z.gewaehlt .k.an{background:var(--lcd)}
 .bo-z .tx{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .bo-ein{flex:none;display:inline-block}
 .bo-dr{flex:0 0 1em;border:0;background:none;padding:0;font-size:.6em;color:inherit;text-align:center}
-.bo-kz{font-size:.7em;border:1.5px solid currentColor;padding:0 2px;font-weight:700}
-.bo-lnk{color:var(--akzent, #8b1020);font-weight:700;margin-left:.3em}
-.bo-z.gewaehlt .bo-lnk{color:var(--lcd)}
-.bo-dt{flex:0 0 3.2em;text-align:right;font-size:.75em}
-.bo-st{flex:0 0 2.4em;text-align:right}
-.bo-bar{display:inline-block;width:2em;height:.4em;border:1px solid currentColor;position:relative;vertical-align:middle}
+.bo-pri{flex:0 0 .95em;height:1.05em;border:1.5px solid currentColor;font-size:.7em;line-height:1.05em;text-align:center;box-sizing:content-box}
+.bo-pri.leer{border-color:transparent}
+.bo-nr{flex:none;color:var(--px-mitte)}
+.bo-sp{flex:0 0 .9em;text-align:center;font-size:.8em}
+.bo-dt{flex:0 0 3em;text-align:right;font-size:.8em;font-variant-numeric:tabular-nums}
+.bo-dt.ueber{color:var(--akzent, #8b1020);font-weight:700}
+.bo-z.gewaehlt .bo-dt.ueber{color:var(--lcd)}
+.bo-st{flex:0 0 2.6em;text-align:right;font-size:.8em;font-variant-numeric:tabular-nums}
+.bo-fuss{font-size:.7em;color:var(--px-mitte);margin:.3em .2em}
+.bo-hk{flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;font-size:.75em;color:var(--px-mitte)}
+.bo-such{display:flex;align-items:center;gap:.4em;font-size:.8em;border-bottom:2px solid var(--px);padding:.1em 0}
+.bo-such .knopf{margin-left:auto;padding:0 8px}
+.fuss .bo-k{padding:2px 6px;min-width:1.5em;text-align:center}
+.kopf .luecke .bo-zur,.kopf .luecke .bo-titel{border:0;background:none;color:inherit;font:inherit;padding:0 .2em;white-space:nowrap}
+.kopf .luecke .bo-titel{font-weight:700;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:100%}
+.kopf .luecke .bo-zur{font-size:1.1em}
+.bo-bar{flex:none;display:inline-block;width:1.6em;height:.45em;border:1px solid currentColor;position:relative;vertical-align:middle}
 .bo-bar i{position:absolute;left:0;top:0;bottom:0;background:currentColor}
 /* Seit 0.93: Balken für Typ (Memo Pad) und Kategorie (To Do, Memo Pad) */
 .pm-bal{display:flex;justify-content:space-between;align-items:center;background:var(--px);color:var(--lcd);font-weight:600;font-size:17px;padding:3px 8px;margin:10px 0 2px;border-radius:3px}
@@ -1426,7 +1437,7 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.170.0';
+var APP_VERSION = '0.171.0';
 
 /* ---------- Seit 0.161.0: CLIE als PDA auf dem Schreibtisch von Mappen ----------
    Mappen lädt diese Datei mit ?eingebettet=1 in einen Rahmen. Dann — und nur dann — gilt:
@@ -4968,7 +4979,8 @@ function kopfZeichnen() {
   var lu = document.querySelector ? document.querySelector('.kopf .luecke') : null;
   if (lu) {
     lu.innerHTML = (cl.app === 'kalender' && cl.kal.ansicht === 'agenda') ? agWocheHtml(clKalDatum())
-      : (cl.app === 'aufgaben' && cl.pm.tab === 'tag' && !cl.pm.nurWdh) ? agWocheHtml(pmTagDatum(), 'pmTagGehe') : '';
+      : (cl.app === 'aufgaben' && cl.pm.tab === 'tag' && !cl.pm.nurWdh) ? agWocheHtml(pmTagDatum(), 'pmTagGehe')
+      : (cl.app === 'bonsai') ? boKopfHtml() : '';
   }
   var reiter = document.getElementById('reiter');
   var memoSeite = (cl.app === 'memo' && cl.memo.id) ? kpSeiteFinden(cl.memo.id) : null;
@@ -5016,8 +5028,9 @@ function kopfZeichnen() {
       : (cl.app === 'aufgaben' && !liste && cl.pm.nurWdh) ? '▼ ↻' + (clFilter() !== 'alle' ? ' ' + katName(cl.filter) : ' Wiederkehrend')
       : (cl.app === 'aufgaben' && !liste && cl.pm.kontext) ? '▼ ' + cl.pm.kontext
       : (cl.app === 'aufgaben' && !liste) ? '▼ ' + katName(cl.filter)
+      : (cl.app === 'bonsai' && cl.bo.offen && !cl.bo.suche) ? '▼ ' + boFilterName()
       : '▼ ' + (liste ? liste.titel : (saText !== null ? saText : katName(cl.filter)));
-    kat.className = 'kat' + ((cl.aufklapp === 'kat' || cl.aufklapp === 'liste' || cl.aufklapp === 'safilter' || cl.aufklapp === 'lkwahl' || cl.aufklapp === 'sdwahl' || cl.aufklapp === 'miwahl' || cl.aufklapp === 'pzwahl' || cl.aufklapp === 'sowahl' || cl.aufklapp === 'memowahl' || cl.aufklapp === 'pmmemokat' || cl.aufklapp === 'cotag' || cl.aufklapp === 'jahrwahl') ? ' an' : '');
+    kat.className = 'kat' + ((cl.aufklapp === 'kat' || cl.aufklapp === 'liste' || cl.aufklapp === 'safilter' || cl.aufklapp === 'lkwahl' || cl.aufklapp === 'sdwahl' || cl.aufklapp === 'miwahl' || cl.aufklapp === 'pzwahl' || cl.aufklapp === 'sowahl' || cl.aufklapp === 'memowahl' || cl.aufklapp === 'pmmemokat' || cl.aufklapp === 'cotag' || cl.aufklapp === 'jahrwahl' || cl.aufklapp === 'bofilter') ? ' an' : '');
   }
   uhrZeichnen();
 }
@@ -5503,7 +5516,8 @@ function katUm() {
   if ((cl.app === 'projekte' && cl.pj.id) || (cl.app === 'ziele' && cl.zi.id) || (cl.app === 'checklisten' && aufIstCheckliste(kpSeiteFinden(cl.cls.id)))) { return; }
   /* In den Aufgaben: Filter und Liste in einer Aufklappliste */
   /* Seit 0.80: im To Do die Kategorie; im offenen Memo dessen Kategorie */
-  var wohin = (cl.app === 'checklisten') ? 'liste'
+  var wohin = (cl.app === 'bonsai' && cl.bo.offen && !cl.bo.suche) ? 'bofilter'
+    : (cl.app === 'checklisten') ? 'liste'
     : (cl.app === 'aufgaben') ? 'kat'
     : (cl.app === 'memo' && cl.memo.id && !cl.memo.art) ? 'pmmemokat'
     : (cl.app === 'memo') ? 'memowahl'
@@ -27879,16 +27893,22 @@ function pmZeileHtml(a, opt) {
 /* Ende der laufenden Woche (Sonntag) für „Diese Woche“ (seit 0.95.0) */
 
 /* ============================================================
-   Projekte — eine Gliederung wie Bonsai am Palm (seit 0.170.0)
-   Vorhaben als Baum: oberste Ebene das Vorhaben (mit Kürzel und Kategorie), darunter Abschnitte
-   und Schritte, so tief man will. Planen im Baum, arbeiten in To Do: „→ To Do“ legt aus dem
-   gewählten Schritt eine Aufgabe an („CP: Angebot einholen“), der Schritt bekommt ↗. Ist die
-   Aufgabe erledigt, ist es der Schritt auch (und umgekehrt). Mappen bleiben davon getrennt —
-   das Kürzel ist die einzige Brücke.
+   Projekte — eine Gliederung wie Bonsai am Palm (seit 0.170.0, Bonsai-Ansicht seit 0.171.0)
+   Erst die Liste der Vorhaben (Priorität, Stand, erledigt/gesamt, fällig), ein Tipp öffnet die
+   Gliederung eines Vorhabens. Dort je Zeile: ▼/▶, Priorität 1–5, Haken (Schritt) oder Balken
+   (Punkt mit Unterpunkten), Nummer 1./a./i., Titel, ↗ (steht in To Do), ✎ (Notiz), fällig bzw.
+   erledigt/gesamt. Oben rechts ein Filter (Offen, Heute, Diese Woche, Überfällig, Priorität 1,
+   In To Do). Unten: + Neu · ↳ Unterpunkt · ⇤ ⇥ · ↑ ↓ · ± · ↗ → To Do · ⌕ Suche.
+   Planen im Baum, arbeiten in To Do: „→ To Do“ legt aus dem gewählten Schritt eine Aufgabe an
+   („CP: Angebot einholen“ — das Kürzel steht nur in den Details und vor der Aufgabe, seit 0.171.0
+   nicht mehr in der Ansicht). Ist die Aufgabe erledigt, ist es der Schritt auch (und umgekehrt).
+   Mappen bleiben davon getrennt.
    Satz in DB.bonsai: { id, eltern ('' = Vorhaben), titel, kuerzel, bereich/kontext (Vorhaben),
-   faellig, erledigt, auf (Aufgaben-Id), zu (eingeklappt), rang, geaendert }
+   faellig, prio (1–5), notiz, erledigt, auf (Aufgaben-Id), zu (eingeklappt), rang, geaendert }
    ============================================================ */
-cl.bo = { wahl: '', fenster: null };
+cl.bo = { wahl: '', offen: '', filter: '', suche: '', fenster: null };
+var BO_FILTER = [['', 'Filter aus'], ['offen', 'Offen'], ['heute', 'Heute fällig'], ['woche', 'Diese Woche fällig'],
+  ['ueber', 'Überfällig'], ['p1', 'Priorität 1'], ['todo', 'In To Do (↗)']];
 function boAlle() { if (!Array.isArray(DB.bonsai)) { DB.bonsai = []; } return DB.bonsai; }
 function boFinden(id) { return boAlle().filter(function (n) { return n.id === id; })[0] || null; }
 function boKinder(id) {
@@ -27926,40 +27946,176 @@ function boNaechsterRang(eltern) {
   var k = boKinder(eltern);
   return k.length ? (Number(k[k.length - 1].rang) || 0) + 1 : 1;
 }
-function boZeileHtml(n) {
-  var t = boTiefe(n);
-  var kinder = boKinder(n.id);
-  var wurzel = !n.eltern;
-  var erl = !wurzel && boErledigt(n);
-  var id = esc(n.id);
-  var st = kinder.length ? boStand(n) : null;
-  var h = '<div class="bo-z' + (wurzel ? ' p' : '') + (erl ? ' erl' : '') + (cl.bo.wahl === n.id ? ' gewaehlt' : '') + '" onclick="boTippen(\'' + id + '\')">'
-    + '<span class="bo-ein" style="width:' + t + 'em"></span>'
-    + (kinder.length ? '<button type="button" class="bo-dr" onclick="event.stopPropagation();boZuUm(\'' + id + '\')" aria-label="' + (n.zu ? 'aufklappen' : 'zuklappen') + '">' + (n.zu ? '▶' : '▼') + '</button>'
-      : '<span class="bo-dr"></span>')
-    + (wurzel ? '' : clKastenHtml(erl, 'event.stopPropagation();boHaken(\'' + id + '\')'))
-    + '<span class="tx">' + (wurzel && n.kuerzel ? '<small class="bo-kz">' + esc(n.kuerzel) + '</small> ' : '') + esc(n.titel || '(ohne Titel)')
-    + (n.auf && boAufgabe(n) ? '<span class="bo-lnk" title="steht in To Do">↗</span>' : '') + '</span>'
-    + '<span class="bo-dt">' + (pmIstDatum(n.faellig) ? esc(clKurzDatum(n.faellig)) : '') + '</span>'
-    + '<span class="bo-st">' + (st && st[1] ? '<span class="bo-bar" title="' + st[0] + ' von ' + st[1] + '"><i style="width:' + Math.round(100 * st[0] / st[1]) + '%"></i></span>' : '') + '</span>'
+/* Nummer wie in Bonsai: 1. · a. · i. · dann wieder 1. */
+function boRoemisch(z) {
+  var w = [[10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']], s = '';
+  w.forEach(function (p) { while (z >= p[0]) { s += p[1]; z -= p[0]; } });
+  return s;
+}
+function boNummer(n) {
+  if (!n || !n.eltern) { return ''; }
+  var i = boKinder(n.eltern).indexOf(n) + 1;
+  var ebene = (boTiefe(n) - 1) % 3;
+  if (ebene === 0) { return i + '.'; }
+  if (ebene === 1) { return (i <= 26 ? String.fromCharCode(96 + i) : String(i)) + '.'; }
+  return boRoemisch(i) + '.';
+}
+function boPrio(n) { var p = Number(n && n.prio); return (p >= 1 && p <= 5) ? p : 0; }
+/* Filter: passt die Zeile selbst? „Offen“ zählt offene Schritte ohne Unterpunkte; Datum und
+   Priorität gelten für alles, was noch nicht fertig ist (Punkte mit Unterpunkten eingeschlossen). */
+function boPasstFilter(n, f) {
+  if (!f) { return true; }
+  if (f === 'todo') { return !!boAufgabe(n); }
+  var kinder = boKinder(n.id).length;
+  if (f === 'offen') { return !kinder && !boErledigt(n); }
+  var st = kinder ? boStand(n) : null;
+  if (kinder ? st[0] >= st[1] : boErledigt(n)) { return false; }
+  var h = isoDatum();
+  var fae = pmIstDatum(n.faellig) ? n.faellig : '';
+  if (f === 'heute') { return fae === h; }
+  if (f === 'ueber') { return !!fae && fae < h; }
+  if (f === 'woche') {
+    var wt = ausIso(h).getDay();
+    return !!fae && fae >= h && fae <= tagePlus(h, wt === 0 ? 0 : 7 - wt);
+  }
+  if (f === 'p1') { return boPrio(n) === 1; }
+  return true;
+}
+/* sichtbar: passt selbst oder hat Passendes darunter */
+function boSichtbar(n, f) {
+  if (!f) { return true; }
+  if (boPasstFilter(n, f)) { return true; }
+  return boKinder(n.id).some(function (k) { return boSichtbar(k, f); });
+}
+function boFilterZahl(f) {
+  var v = boFinden(cl.bo.offen);
+  if (!v) { return 0; }
+  var z = 0;
+  var gehe = function (x) { boKinder(x.id).forEach(function (k) { if (boPasstFilter(k, f)) { z++; } gehe(k); }); };
+  gehe(v);
+  return z;
+}
+function boFilterName() {
+  var f = BO_FILTER.filter(function (x) { return x[0] === cl.bo.filter; })[0];
+  return f ? f[1] : 'Filter aus';
+}
+function boBalkenHtml(st) {
+  return '<span class="bo-bar" title="' + st[0] + ' von ' + st[1] + '"><i style="width:' + (st[1] ? Math.round(100 * st[0] / st[1]) : 0) + '%"></i></span>';
+}
+function boPrioHtml(n) {
+  var p = boPrio(n);
+  return '<span class="bo-pri' + (p ? '' : ' leer') + '">' + (p || '') + '</span>';
+}
+/* Liste der Vorhaben */
+function boVorhabenZeileHtml(v) {
+  var st = boStand(v);
+  var h = isoDatum();
+  var fae = pmIstDatum(v.faellig) ? v.faellig : '';
+  return '<div class="bo-z p' + (cl.bo.wahl === v.id ? ' gewaehlt' : '') + '" onclick="boOeffnen(\'' + esc(v.id) + '\')">'
+    + boPrioHtml(v) + boBalkenHtml(st)
+    + '<span class="tx">' + esc(v.titel || '(ohne Titel)') + '</span>'
+    + '<span class="bo-st">' + (st[1] ? st[0] + '/' + st[1] : '') + '</span>'
+    + '<span class="bo-dt' + (fae && fae < h && st[0] < st[1] ? ' ueber' : '') + '">' + (fae ? esc(clKurzDatum(fae)) : '') + '</span>'
     + '</div>';
-  if (!n.zu) { kinder.forEach(function (k) { h += boZeileHtml(k); }); }
+}
+/* Gliederung eines Vorhabens */
+function boZeileHtml(n) {
+  var f = cl.bo.filter;
+  if (!boSichtbar(n, f)) { return ''; }
+  var t = Math.max(0, boTiefe(n) - 1);
+  var kinder = boKinder(n.id);
+  var erl = boErledigt(n);
+  var id = esc(n.id);
+  var zu = n.zu && !f;
+  var st = kinder.length ? boStand(n) : null;
+  var fae = pmIstDatum(n.faellig) ? n.faellig : '';
+  var h = '<div class="bo-z' + (kinder.length ? ' p' : '') + (!kinder.length && erl ? ' erl' : '') + (cl.bo.wahl === n.id ? ' gewaehlt' : '') + '" onclick="boTippen(\'' + id + '\')">'
+    + '<span class="bo-ein" style="width:' + t + 'em"></span>'
+    + (kinder.length ? '<button type="button" class="bo-dr" onclick="event.stopPropagation();boZuUm(\'' + id + '\')" aria-label="' + (zu ? 'aufklappen' : 'zuklappen') + '">' + (zu ? '▶' : '▼') + '</button>'
+      : '<span class="bo-dr"></span>')
+    + boPrioHtml(n)
+    + (kinder.length ? boBalkenHtml(st) : clKastenHtml(erl, 'event.stopPropagation();boHaken(\'' + id + '\')'))
+    + '<span class="bo-nr">' + boNummer(n) + '</span>'
+    + '<span class="tx">' + esc(n.titel || '(ohne Titel)') + '</span>'
+    + '<span class="bo-sp" title="steht in To Do">' + (n.auf && boAufgabe(n) ? '↗' : '') + '</span>'
+    + '<span class="bo-sp" title="Notiz">' + (String(n.notiz || '').trim() ? '✎' : '') + '</span>'
+    + '<span class="bo-dt' + (fae && fae < isoDatum() && !erl && !kinder.length ? ' ueber' : '') + '">'
+    + (fae ? esc(clKurzDatum(fae)) : (st && st[1] ? st[0] + '/' + st[1] : '')) + '</span>'
+    + '</div>';
+  if (!zu) { kinder.forEach(function (k) { h += boZeileHtml(k); }); }
   return h;
 }
+/* Suche über alle Vorhaben */
+function boSucheHtml() {
+  var q = cl.bo.suche.toLowerCase();
+  var treffer = boAlle().filter(function (n) {
+    var v = boWurzel(n);
+    return v && clPasst(v) && (String(n.titel || '') + ' ' + String(n.notiz || '')).toLowerCase().indexOf(q) >= 0;
+  });
+  var h = '<div class="bo-such">⌕ „' + esc(cl.bo.suche) + '“ · ' + treffer.length + ' Treffer'
+    + '<button type="button" class="knopf" onclick="boSucheAus()">×</button></div>';
+  return h + treffer.map(function (n) {
+    var v = boWurzel(n);
+    return '<div class="bo-z" onclick="boTreffer(\'' + esc(n.id) + '\')"><span class="tx">' + esc(n.titel || '(ohne Titel)') + '</span>'
+      + (n.eltern ? '<span class="bo-hk">' + esc(v.titel || '') + '</span>' : '') + '</div>';
+  }).join('');
+}
 function boHtml() {
+  if (cl.bo.suche) { return boSucheHtml(); }
+  var v = boFinden(cl.bo.offen);
+  if (v) {
+    var k = boKinder(v.id);
+    if (!k.length) { return '<p class="leise">Noch nichts darunter. „+“ legt den ersten Punkt an, „↳“ einen Unterpunkt.</p>'; }
+    var rumpf = k.map(boZeileHtml).join('');
+    return rumpf || '<p class="leise">Nichts für „' + esc(boFilterName()) + '“.</p>';
+  }
+  cl.bo.offen = '';
   var wurzeln = boKinder('').filter(function (n) { return clPasst(n); });
   if (!wurzeln.length) {
-    return '<p class="leise">Noch kein Vorhaben. „Neu“ legt eines an; mit ⇥ wird aus einer Zeile ein Schritt der Zeile darüber.</p>';
+    return '<p class="leise">Noch kein Vorhaben. „Neu“ legt eines an; ein Tipp öffnet dann seine Gliederung.</p>';
   }
-  return '<div class="bo-kopf"><span>Gliederung</span><span class="bo-dt">fällig</span><span class="bo-st">Stand</span></div>'
-    + wurzeln.map(boZeileHtml).join('');
+  return wurzeln.map(boVorhabenZeileHtml).join('')
+    + '<p class="bo-fuss">' + wurzeln.length + ' Vorhaben · Tippen öffnet die Gliederung</p>';
+}
+function boKnopf(aufruf, zeichen, name) {
+  return '<button type="button" class="knopf bo-k" onclick="' + aufruf + '" aria-label="' + name + '" title="' + name + '">' + zeichen + '</button>';
 }
 function boFussHtml() {
-  return '<button type="button" class="knopf" onclick="boNeu()">Neu</button>'
-    + '<button type="button" class="knopf" onclick="boAusruecken()" aria-label="ausrücken">⇤</button>'
-    + '<button type="button" class="knopf" onclick="boEinruecken()" aria-label="einrücken">⇥</button>'
-    + '<button type="button" class="knopf" onclick="boZuTodo()">→ To Do</button>'
-    + '<button type="button" class="knopf" onclick="boDetails(cl.bo.wahl)">Details…</button>';
+  if (!cl.bo.offen || cl.bo.suche) {
+    return '<button type="button" class="knopf" onclick="boNeu()">Neu</button>'
+      + boKnopf('boSucheAuf()', '⌕', 'Suchen');
+  }
+  return boKnopf('boNeu()', '+', 'Neu')
+    + boKnopf('boNeuDarunter()', '↳', 'Neuer Unterpunkt')
+    + boKnopf('boAusruecken()', '⇤', 'ausrücken')
+    + boKnopf('boEinruecken()', '⇥', 'einrücken')
+    + boKnopf('boSchieben(-1)', '↑', 'nach oben')
+    + boKnopf('boSchieben(1)', '↓', 'nach unten')
+    + boKnopf('boAllesUm()', '±', 'alles auf- oder zuklappen')
+    + boKnopf('boZuTodo()', '↗', 'nach To Do')
+    + boKnopf('boSucheAuf()', '⌕', 'Suchen');
+}
+/* im Kopf: ‹ zurück zur Liste und der Titel des Vorhabens (Tipp → Details) */
+function boKopfHtml() {
+  var v = boFinden(cl.bo.offen);
+  if (!v || cl.bo.suche) { return ''; }
+  return '<button type="button" class="bo-zur" onclick="boZurueck()" aria-label="zur Liste der Vorhaben">‹</button>'
+    + '<button type="button" class="bo-titel" onclick="boDetails(\'' + esc(v.id) + '\')">' + esc(v.titel || '(ohne Titel)') + '</button>';
+}
+function boOeffnen(id) {
+  var v = boFinden(id);
+  if (!v) { return; }
+  cl.bo.offen = v.id;
+  cl.bo.wahl = '';
+  cl.bo.filter = '';
+  zeichne();
+}
+function boZurueck() {
+  cl.bo.wahl = cl.bo.offen;
+  cl.bo.offen = '';
+  cl.bo.filter = '';
+  aufklappZu();
+  zeichne();
 }
 function boTippen(id) {
   if (cl.bo.wahl === id) { boDetails(id); return; }
@@ -27973,6 +28129,17 @@ function boZuUm(id) {
   boMerken(n);
   inhaltZeichnen();
 }
+/* ±: ist etwas aufgeklappt, klappt alles bis Ebene 1 zu — sonst alles auf */
+function boAllesUm() {
+  var v = boFinden(cl.bo.offen);
+  if (!v) { return; }
+  var mitKindern = [];
+  var gehe = function (x) { boKinder(x.id).forEach(function (k) { if (boKinder(k.id).length) { mitKindern.push(k); } gehe(k); }); };
+  gehe(v);
+  var etwasAuf = mitKindern.some(function (k) { return !k.zu; });
+  mitKindern.forEach(function (k) { if (!!k.zu !== etwasAuf) { k.zu = etwasAuf; boMerken(k); } });
+  inhaltZeichnen();
+}
 function boHaken(id) {
   var n = boFinden(id);
   if (!n || !n.eltern) { return; }
@@ -27982,39 +28149,109 @@ function boHaken(id) {
   boMerken(n);
   zeichne();
 }
-/* Neu: hinter der gewählten Zeile auf derselben Ebene — ohne Wahl ein neues Vorhaben */
+/* +: hinter der gewählten Zeile auf derselben Ebene — in der Liste ein neues Vorhaben,
+   in der Gliederung ohne Wahl ein Punkt am Ende von Ebene 1 */
 function boNeu() {
   var w = boFinden(cl.bo.wahl);
-  cl.bo.fenster = { id: '', neu: true, eltern: w ? (w.eltern || '') : '', nach: w ? w.id : '' };
+  var offen = boFinden(cl.bo.offen);
+  if (!offen) { cl.bo.fenster = { id: '', neu: true, eltern: '', nach: (w && !w.eltern) ? w.id : '' }; }
+  else if (w && boWurzel(w) === offen && w !== offen) { cl.bo.fenster = { id: '', neu: true, eltern: w.eltern || '', nach: w.id }; }
+  else { cl.bo.fenster = { id: '', neu: true, eltern: offen.id, nach: '' }; }
+  cl.aufklapp = 'bonsai';
+  aufklappNeu();
+}
+/* ↳: ein Unterpunkt am Ende der gewählten Zeile */
+function boNeuDarunter() {
+  var w = boFinden(cl.bo.wahl);
+  if (!w || !cl.bo.offen) { melde('Erst eine Zeile antippen.', null); return; }
+  if (w.zu) { w.zu = false; boMerken(w); }
+  cl.bo.fenster = { id: '', neu: true, eltern: w.id, nach: '' };
   cl.aufklapp = 'bonsai';
   aufklappNeu();
 }
 function boDetails(id) {
   var n = boFinden(id);
   if (!n) { melde('Erst eine Zeile antippen, dann „Details…“.', null); return; }
-  cl.bo.wahl = n.id;
+  if (n.eltern) { cl.bo.wahl = n.id; }
   cl.bo.fenster = { id: n.id, neu: false, eltern: n.eltern || '' };
   cl.aufklapp = 'bonsai';
   aufklappNeu();
 }
 function boAufklapp(el) {
+  if (cl.aufklapp === 'bofilter') { el.innerHTML = boFilterWahlHtml(); return true; }
+  if (cl.aufklapp === 'bosuche') { el.innerHTML = boSucheFensterHtml(); return true; }
   if (cl.aufklapp !== 'bonsai') { return false; }
   el.innerHTML = boFensterHtml();
   return true;
+}
+function boFilterWahlHtml() {
+  return '<div class="aufklapp liste-aufklapp todo-wahl" style="top:49px;right:6px">'
+    + BO_FILTER.map(function (x) {
+      return '<button type="button"' + (cl.bo.filter === x[0] ? ' class="an"' : '') + ' onclick="boFilterSetzen(\'' + x[0] + '\')"><span>' + esc(x[1])
+        + '</span><small>' + (x[0] ? boFilterZahl(x[0]) : '') + '</small></button>';
+    }).join('')
+    + '<div class="trenn"></div><button type="button" onclick="boEbeneEins()"><span>Nur Ebene 1</span><small></small></button>'
+    + '<button type="button" onclick="boAllesAuf()"><span>Alles aufklappen</span><small></small></button></div>';
+}
+function boFilterSetzen(f) {
+  cl.bo.filter = BO_FILTER.some(function (x) { return x[0] === f; }) ? f : '';
+  aufklappZu();
+  zeichne();
+}
+function boEbenenSetzen(zu) {
+  var v = boFinden(cl.bo.offen);
+  if (!v) { return; }
+  var gehe = function (x) { boKinder(x.id).forEach(function (k) { if (boKinder(k.id).length && !!k.zu !== zu) { k.zu = zu; boMerken(k); } gehe(k); }); };
+  gehe(v);
+  cl.bo.filter = '';
+  aufklappZu();
+  zeichne();
+}
+function boEbeneEins() { boEbenenSetzen(true); }
+function boAllesAuf() { boEbenenSetzen(false); }
+function boSucheFensterHtml() {
+  return '<div class="fenster"><div class="titel">In Projekten suchen</div><div class="rumpf">'
+    + '<label for="boSuchText">Wort im Titel oder in der Notiz:</label><input id="boSuchText" class="eingabe" maxlength="80" value="' + esc(cl.bo.suche) + '">'
+    + '<div class="knoepfe"><button type="button" class="knopf voll" onclick="boSuchen()">Suchen</button>'
+    + '<button type="button" class="knopf" onclick="aufklappZu()">Abbrechen</button></div></div></div>';
+}
+function boSucheAuf() { cl.aufklapp = 'bosuche'; aufklappNeu(); }
+function boSuchen() {
+  cl.bo.suche = String((document.getElementById('boSuchText') || {}).value || '').trim().slice(0, 80);
+  aufklappZu();
+  zeichne();
+}
+function boSucheAus() { cl.bo.suche = ''; zeichne(); }
+/* Treffer: sein Vorhaben öffnen, den Weg dorthin aufklappen, die Zeile wählen */
+function boTreffer(id) {
+  var n = boFinden(id);
+  if (!n) { return; }
+  var v = boWurzel(n);
+  var x = n.eltern ? boFinden(n.eltern) : null, i = 0;
+  while (x && x.eltern && i++ < 50) { if (x.zu) { x.zu = false; boMerken(x); } x = boFinden(x.eltern); }
+  cl.bo.suche = '';
+  cl.bo.filter = '';
+  cl.bo.offen = v.id;
+  cl.bo.wahl = n.eltern ? n.id : '';
+  zeichne();
 }
 function boFensterHtml() {
   var f = cl.bo.fenster || { neu: true, eltern: '' };
   var n = f.id ? boFinden(f.id) : null;
   var wurzel = !(n ? n.eltern : f.eltern);
   var kat = n ? clKategorieVon(n) : (clFilter() !== 'alle' ? cl.filter : '');
-  var h = '<div class="fenster"><div class="titel">' + (f.neu ? (wurzel ? 'Neues Vorhaben' : 'Neuer Schritt') : (wurzel ? 'Vorhaben' : 'Schritt')) + '</div><div class="rumpf">'
+  var p = n ? boPrio(n) : 0;
+  var h = '<div class="fenster"><div class="titel">' + (f.neu ? (wurzel ? 'Neues Vorhaben' : 'Neuer Punkt') : (wurzel ? 'Vorhaben' : 'Punkt')) + '</div><div class="rumpf">'
     + '<label for="boTitel">Titel:</label><input id="boTitel" class="eingabe" maxlength="200" value="' + esc(n ? n.titel : '') + '">';
   if (wurzel) {
-    h += '<label for="boKuerzel">Kürzel <small class="leise">(vor dem Titel in To Do, z. B. CP)</small>:</label><input id="boKuerzel" class="eingabe" maxlength="6" value="' + esc(n ? (n.kuerzel || '') : '') + '">'
+    h += '<label for="boKuerzel">Kürzel <small class="leise">(nur vor dem Titel in To Do, z. B. CP)</small>:</label><input id="boKuerzel" class="eingabe" maxlength="6" value="' + esc(n ? (n.kuerzel || '') : '') + '">'
       + '<label for="boKat">Kategorie:</label><select id="boKat" class="eingabe"><option value="">—</option>'
       + kgAlle().map(function (k) { return '<option value="' + esc(k.id) + '"' + (k.id === kat ? ' selected' : '') + '>' + esc(k.name) + '</option>'; }).join('') + '</select>';
   }
-  h += '<label for="boFaellig">Fällig:</label><input id="boFaellig" class="eingabe" type="date" value="' + esc(n && pmIstDatum(n.faellig) ? n.faellig : '') + '">';
+  h += '<label for="boPrio">Priorität:</label><select id="boPrio" class="eingabe"><option value="">—</option>'
+    + [1, 2, 3, 4, 5].map(function (z) { return '<option value="' + z + '"' + (z === p ? ' selected' : '') + '>' + z + '</option>'; }).join('') + '</select>'
+    + '<label for="boFaellig">Fällig:</label><input id="boFaellig" class="eingabe" type="date" value="' + esc(n && pmIstDatum(n.faellig) ? n.faellig : '') + '">'
+    + '<label for="boNotiz">Notiz:</label><textarea id="boNotiz" class="eingabe" rows="3" maxlength="4000">' + esc(n ? (n.notiz || '') : '') + '</textarea>';
   if (n && n.auf && boAufgabe(n)) { h += '<p class="leise">↗ Steht in To Do als „' + esc(pmTitel(boAufgabe(n))) + '“.</p>'; }
   h += '<div class="knoepfe"><button type="button" class="knopf voll" onclick="boSpeichern()">OK</button>'
     + '<button type="button" class="knopf" onclick="aufklappZu()">Abbrechen</button>'
@@ -28042,6 +28279,10 @@ function boSpeichern() {
   n.titel = titel;
   var fae = String((document.getElementById('boFaellig') || {}).value || '');
   if (pmIstDatum(fae)) { n.faellig = fae; } else { delete n.faellig; }
+  var pr = Number((document.getElementById('boPrio') || {}).value || 0);
+  if (pr >= 1 && pr <= 5) { n.prio = pr; } else { delete n.prio; }
+  var no = String((document.getElementById('boNotiz') || {}).value || '').replace(/\s+$/, '').slice(0, 4000);
+  if (no) { n.notiz = no; } else { delete n.notiz; }
   if (!n.eltern) {
     n.kuerzel = String((document.getElementById('boKuerzel') || {}).value || '').trim().toUpperCase().slice(0, 6);
     var kat = document.getElementById('boKat');
@@ -28063,6 +28304,7 @@ function boLoeschen() {
   sammeln(n);
   DB.bonsai = boAlle().filter(function (x) { return weg.indexOf(x.id) < 0; });
   weg.forEach(function (id) { grabsteinSetzen('bonsai', id); });
+  if (weg.indexOf(cl.bo.offen) >= 0) { cl.bo.offen = ''; cl.bo.filter = ''; }
   cl.bo.wahl = '';
   cl.bo.fenster = null;
   spaeterSichern();
@@ -28073,8 +28315,8 @@ function boLoeschen() {
 /* ⇥: die Zeile wird Unterpunkt der Zeile darüber (gleiche Ebene) */
 function boEinruecken() {
   var n = boFinden(cl.bo.wahl);
-  if (!n) { melde('Erst eine Zeile antippen.', null); return; }
-  var geschw = boKinder(n.eltern || '');
+  if (!n || !n.eltern) { melde('Erst eine Zeile antippen.', null); return; }
+  var geschw = boKinder(n.eltern);
   var i = geschw.indexOf(n);
   if (i < 1) { melde('Darüber steht nichts, unter das sie rücken könnte.', null); return; }
   var neuEltern = geschw[i - 1];
@@ -28084,19 +28326,32 @@ function boEinruecken() {
   boMerken(n);
   inhaltZeichnen();
 }
-/* ⇤: eine Ebene hinauf, gleich hinter den bisherigen Eltern */
+/* ⇤: eine Ebene hinauf, gleich hinter den bisherigen Eltern — höchstens bis Ebene 1 des Vorhabens */
 function boAusruecken() {
   var n = boFinden(cl.bo.wahl);
   if (!n || !n.eltern) { if (!n) { melde('Erst eine Zeile antippen.', null); } return; }
   var e = boFinden(n.eltern);
-  n.eltern = e ? (e.eltern || '') : '';
+  if (!e || !e.eltern) { melde('Steht schon ganz vorn.', null); return; }
+  n.eltern = e.eltern;
   var geschw = boKinder(n.eltern).filter(function (x) { return x !== n; });
-  var i = e ? geschw.indexOf(e) : -1;
-  var folge = i >= 0 ? geschw[i + 1] : null;
-  var er = e ? (Number(e.rang) || 0) : 0;
+  var i = geschw.indexOf(e);
+  var folge = geschw[i + 1];
+  var er = Number(e.rang) || 0;
   n.rang = folge ? (er + (Number(folge.rang) || er + 2)) / 2 : er + 1;
-  if (!n.eltern && !n.bereich) { var w = e ? boWurzel(e) : null; if (w) { katPrivatSchreiben(n, { bereich: w.bereich || '' }); } }
   boMerken(n);
+  inhaltZeichnen();
+}
+/* ↑ ↓: mit dem Nachbarn auf derselben Ebene tauschen */
+function boSchieben(r) {
+  var n = boFinden(cl.bo.wahl);
+  if (!n || !n.eltern) { melde('Erst eine Zeile antippen.', null); return; }
+  var geschw = boKinder(n.eltern);
+  var i = geschw.indexOf(n);
+  var m = geschw[i + (r < 0 ? -1 : 1)];
+  if (!m) { return; }
+  geschw.forEach(function (x, j) { if ((Number(x.rang) || 0) !== j + 1) { x.rang = j + 1; boMerken(x); } });
+  var t = n.rang; n.rang = m.rang; m.rang = t;
+  boMerken(n); boMerken(m);
   inhaltZeichnen();
 }
 /* → To Do: der nächste Schritt wird eine Aufgabe, mit dem Kürzel des Vorhabens vorn */
