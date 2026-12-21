@@ -286,6 +286,32 @@ const ABGELOEST_0164 = [
    ausgeblendet. Das Neue prüft Kategorie 0.167.0. */
 /* Seit 0.168.0 ist die Agenda das Tagesblatt mit Stunden (keine Balken „Termine“/„Aufgaben heute“,
    keine Zeile „Morgen ›“, Kleine Aufgaben eingeklappt). Das Neue prüft Kategorie 0.168.0. */
+/* Seit 0.170.0: im Kalender nur Termine (Aufgaben stehen in To Do, Ansicht „Tag“), kein Reiter
+   „Woche“ und kein „Diese Woche“, keine Checklisten in der Agenda; Projekte als zusätzliche App.
+   Das Neue prüft Kategorie 0.170.0. */
+const ABGELOEST_0170 = [
+"jede App im Raster hat ein Symbol als dunkle runde Scheibe (10/11)",
+"elf Felder im Raster (seit 0.158.0) (10)",
+"Erledigtes verschwindet aus dem Tag — „1 erledigt · zeigen“",
+"„zeigen“ holt es durchgestrichen zurück",
+"blättern: der nächste Tag mit seinen Routinen",
+"nach dem Verlassen ist es weg",
+"Kalender-Tag: Zeichen statt Kürzel",
+"Kalender-Tag: mit Herkunft",
+"Voreinstellung: ohne Kategorie, ohne Kürzel, ohne Herkunft",
+"eingeplant und fällig: nur einmal",
+"„zeigen“ holt Erledigtes durchgestrichen zurück",
+"ein anderer Tag: nur seine Aufgaben, Überfälliges nur heute",
+"Woche: Aufgaben und Routinen als Anzahl, ohne Priorität",
+"ein anderer Tag: seine Termine und Aufgaben, ohne Überfälliges und „Als Nächstes“",
+"Agenda: Erledigtes gezählt und verborgen",
+"„zeigen“ holt es zurück",
+"oben: Ganztägiges mit ◆ und Aufgaben ohne Uhrzeit — die mit Uhrzeit nicht",
+"Termine und Aufgaben mit Uhrzeit in ihrer Stunde, der Reihe nach",
+"nichts doppelt",
+"mehr als 5 ohne Uhrzeit: eingeklappt, „+ N weitere ohne Uhrzeit“",
+"Fassung 0.169.0 im Titel und in APP_VERSION"
+];
 const ABGELOEST_0169 = [
 "der Reiter zeigt den Tag (seit 0.168.0 ohne „Agenda“)",
 "Reiter mit dem gezeigten Tag",
@@ -336,7 +362,7 @@ let anzAbgeloest = 0;
 function abgeloest(text) { console.log('  abgl ' + text); anzAbgeloest++; }
 function pruefe(bedingung, text) {
   if (bedingung) { ok(text); return; }
-  if (ABGELOEST_080.concat(ABGELOEST_0139, ABGELOEST_0158, ABGELOEST_0162, ABGELOEST_0164, ABGELOEST_0165, ABGELOEST_0167, ABGELOEST_0168, ABGELOEST_0169).some(x => String(text).indexOf(x) === 0)) { abgeloest(text); return; }
+  if (ABGELOEST_080.concat(ABGELOEST_0139, ABGELOEST_0158, ABGELOEST_0162, ABGELOEST_0164, ABGELOEST_0165, ABGELOEST_0167, ABGELOEST_0168, ABGELOEST_0169, ABGELOEST_0170).some(x => String(text).indexOf(x) === 0)) { abgeloest(text); return; }
   fail(text);
 }
 
@@ -12209,15 +12235,15 @@ function todoSchlankTest() {
   /* Reiter */
   const fuss = S.pmTabsHtml();
   const reiter = (fuss.match(/pmTab\('(\w+)'\)/g) || []).map(x => x.replace(/pmTab\('|'\)/g, ''));
-  pruefe(reiter.join(',') === 'datum,kategorie,alle,woche', 'Reiter: Datum · Kategorie · Alle · Woche (' + reiter.join(',') + ')');
+  pruefe(reiter.join(',') === 'tag,datum,kategorie,alle', 'Reiter: Tag · Datum · Kategorie · Alle, seit 0.170.0 ohne Woche (' + reiter.join(',') + ')');
   S.pmTab('alle'); S.pmTab('liste');
   pruefe(S.cl.pm.tab === 'alle', 'pmTab(„liste“) wird ignoriert');
   S.pmTab('pdca');
   pruefe(S.cl.pm.tab === 'alle', 'pmTab(„pdca“) wird ignoriert');
   S.__ablage['clie-pm-tab'] = 'pdca'; S.pmTabLaden();
-  pruefe(S.cl.pm.tab === 'datum', 'gemerkter Reiter „pdca“ fällt auf Datum zurück');
+  pruefe(S.cl.pm.tab === 'tag', 'gemerkter Reiter „pdca“ fällt auf den Tag zurück (seit 0.170.0)');
   S.__ablage['clie-pm-tab'] = 'liste'; S.pmTabLaden();
-  pruefe(S.cl.pm.tab === 'datum', 'gemerkter Reiter „liste“ fällt auf Datum zurück');
+  pruefe(S.cl.pm.tab === 'tag', 'gemerkter Reiter „liste“ fällt auf den Tag zurück (seit 0.170.0)');
   S.pmTab('alle');
 
   /* Zeilen und Sortierung */
@@ -13859,7 +13885,7 @@ function gewohnheitenSammlungTest() {
     pruefe(S.cl.pm.nurWdh === false, 'To Do von außen: wieder die ganze Liste');
     S.cl.aufklapp = 'kat'; S.aufklappZeichnen();
     const dd = S.document.getElementById('aufklapp').innerHTML;
-    pruefe(/pmNurWdh\(true\)/.test(dd) && /pmNurWdh\(false\)/.test(dd), 'im ▼ von To Do: Alle Aufgaben · ↻ Wiederkehrend, darunter die Kategorien');
+    pruefe(/pmNurWdh\(true\)/.test(dd) && /ctxSetzen\(''\)">.*Alle Aufgaben/.test(dd), 'im ▼ von To Do: Alle Aufgaben · ↻ Wiederkehrend, darunter die Kategorien');
     S.aufklappZu();
     S.pmNurWdh(true); S.pmTab('datum');
     pruefe(S.cl.pm.nurWdh === false, 'ein Reiter unten verlässt ↻ Wiederkehrend');
@@ -14091,6 +14117,130 @@ function palmBlattTest() {
   /* PDA */
   pruefe(S.CL_TEXT_PDA === 62 && Math.round(21 * 0.62) === 13, 'im PDA 62 %: 13 px Schrift auf dem 320 × 480-Bildschirm');
   pruefe(/<title>CLIE 0\.169\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.169\.0'/.test(SKRIPT), 'Fassung 0.169.0 im Titel und in APP_VERSION');
+  S.oeffne('uebersicht');
+}
+
+/* ============================================================
+   0.170.0 Kalender nur Termine · To Do „Tag“ · @Kontexte · Kleine Aufgaben → @Kleinigkeit · Projekte (Bonsai)
+   Fehlerarten: Aufgaben tauchen wieder im Tagesblatt auf; To Do „Tag“ zeigt Überfälliges (Mitwandern)
+   oder blättert den Kalender statt sich selbst; ein @Kontext wird nicht erkannt, steht im Titel oder
+   filtert an den Kategorien vorbei; die Kleinen Aufgaben werden doppelt oder gar nicht übernommen;
+   im Projektbaum geht beim Ein-/Ausrücken die Reihenfolge verloren, „→ To Do“ verliert das Kürzel
+   oder legt doppelt an, Abhaken in To Do kommt im Baum nicht an, Löschen lässt Unterpunkte zurück.
+   ============================================================ */
+function bonsaiTest() {
+  console.log('\n0.170.0 Kalender nur Termine, To Do Tag, @Kontexte, Projekte');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  const heute = S.isoDatum();
+  const morgen = S.tagePlus(heute, 1);
+  const wt = S.ausIso(heute).getDay();
+  const vorherA = (S.DB.aufgaben || []).slice(), vorherG = (S.DB.gedanken || []).slice();
+  const alt = S.clTermineAm;
+  S.clTermineAm = is => is === heute ? { zeit: [{ id: 'z1', zeit: '10:00', bis: '11:00', titel: 'Planning', kontext: 'beruflich' }], ganztags: [] } : { zeit: [], ganztags: [] };
+  const mk = (id, titel, extra) => Object.assign({ id: id, titel: titel, status: 'offen', kontext: 'privat', geaendert: 1 }, extra);
+  S.DB.aufgaben = vorherA.concat([
+    mk('a1', 'Angebot Carport vergleichen', { planung: heute, prio: 1 }),
+    mk('a2', 'Mittag Rückruf', { planung: heute, uhrzeit: '12:15' }),
+    mk('a3', 'Von gestern', { planung: S.tagePlus(heute, -1) }),
+    mk('a4', 'Morgen dran', { planung: morgen }),
+    mk('r1', 'Installationstests', { wiederholung: { takt: 'woche', tage: [wt], intervall: 1 }, uhrzeit: '07:00', status: undefined }),
+    mk('k1', 'Batterien kaufen @Kleinigkeit', { planung: 'backlog' }),
+    mk('k2', 'Rückruf Bank @Telefon @Kleinigkeit', { planung: 'backlog' })]);
+  try {
+    /* Kalender: nur Termine */
+    const blatt = S.agendaHtml(heute);
+    pruefe(/Planning/.test(blatt) && !/Angebot Carport|Mittag Rückruf|Installationstests|Batterien/.test(blatt) && !/pmHaken|Kleine Aufgaben/.test(blatt), 'Tagesblatt: nur Termine — keine Aufgaben, keine Kleinen Aufgaben');
+    /* To Do · Tag */
+    S.oeffne('aufgaben'); S.pmTab('tag');
+    let h = inhalt();
+    const pos = x => h.indexOf(x);
+    pruefe(pos('Installationstests') > 0 && pos('Installationstests') < pos('Mittag Rückruf') && pos('Mittag Rückruf') < pos('Angebot Carport'), 'Tag: mit Uhrzeit zuerst, dann nach Priorität');
+    pruefe(!/Von gestern|Morgen dran/.test(h), 'Tag: nur was an diesem Tag fällig ist — nichts wandert mit');
+    pruefe(/@Kleinigkeit<small>2<\/small>/.test(h) && /Batterien kaufen/.test(h), 'heute darunter die offenen @Kleinigkeiten');
+    pruefe(!/Batterien kaufen @Kleinigkeit/.test(h) && !/Rückruf Bank @Telefon/.test(h), 'das @… steht nicht im Titel der Liste');
+    S.kopfZeichnen();
+    const kopf = S.agWocheHtml(heute, 'pmTagGehe');
+    pruefe(/pmTagGehe\('/.test(kopf) && !/clKalGehe/.test(kopf) && /kopfZeichnen[\s\S]{0,1200}agWocheHtml\(pmTagDatum\(\), 'pmTagGehe'\)/.test(SKRIPT), 'im Kopf von To Do dieselbe Wochenleiste — sie blättert To Do, nicht den Kalender');
+    S.pmTagGehe(morgen); h = inhalt();
+    pruefe(/Morgen dran/.test(h) && !/Angebot Carport/.test(h) && !/@Kleinigkeit<small>/.test(h), 'ein anderer Tag: seine Aufgaben, ohne Kleinigkeiten');
+    S.pmTagGehe(heute);
+    pruefe(S.cl.pm.tag === '', 'zurück auf heute');
+    pruefe(S.pmTabsHtml().indexOf("pmTab('woche')") < 0 && !S.PM_DATUM.some(x => x[0] === 'woche') && typeof S.pmWocheHtml === 'undefined', 'keine Woche: weder Reiter noch „Diese Woche“');
+    /* @Kontexte */
+    pruefe(S.ctxVon('Rückruf Bank @Telefon @Kleinigkeit').join() === '@Telefon,@Kleinigkeit' && S.ctxVon('mail@firma.de').length === 0, 'Kontexte aus dem Titel: @Wort, keine Mailadressen');
+    pruefe(S.ctxOhne('Rückruf Bank @Telefon @Kleinigkeit') === 'Rückruf Bank', 'ohne Kontexte bleibt der Titel');
+    pruefe(S.ctxAlle().map(k => k[0] + k[1]).join() === '@Kleinigkeit2,@Telefon1', 'im ▼: jeder Kontext mit Zahl');
+    S.cl.aufklapp = 'kat'; S.aufklappZeichnen();
+    const dd = S.document.getElementById('aufklapp').innerHTML; S.aufklappZu();
+    pruefe(dd.indexOf("ctxSetzen('@Kleinigkeit')") > 0 && dd.indexOf("ctxSetzen('@Kleinigkeit')") < dd.indexOf('katSetzen('), 'die Kontexte stehen über den Kategorien');
+    S.ctxSetzen('@Telefon'); S.pmTab('alle'); h = inhalt();
+    pruefe(/Rückruf Bank/.test(h) && !/Batterien|Angebot Carport/.test(h), 'Kontext gewählt: nur seine Aufgaben');
+    S.kopfZeichnen();
+    pruefe(S.document.getElementById('katKnopf').textContent === '▼ @Telefon', 'oben steht der Kontext');
+    S.ctxSetzen('');
+    /* Kleine Aufgaben → @Kleinigkeit */
+    S.DB.gedanken = vorherG.concat([{ id: 'g-kl', titel: 'Kleine Aufgaben', text: 'Typ: Checkliste\n[] Mail an Handwerker\n[x] Erledigt schon\n[-] egal\n[] Kabel @Haus', inAgenda: true, kontext: 'privat', geaendert: 1 }]);
+    const vor = S.DB.aufgaben.length;
+    const n = S.klUebernehmen();
+    const neu = S.DB.aufgaben.slice(vor).map(a => a.titel);
+    pruefe(n === 2 && neu.join('|') === 'Mail an Handwerker @Kleinigkeit|Kabel @Haus', 'offene Punkte werden Aufgaben mit @Kleinigkeit (ein eigener Kontext bleibt) — Erledigtes und [-] nicht');
+    pruefe(S.DB.aufgaben.slice(vor).every(a => a.planung === 'backlog' && a.status === 'offen'), 'ohne Datum, offen');
+    const g = S.DB.gedanken.filter(x => x.id === 'g-kl')[0];
+    pruefe(g.inAgenda === undefined && g.klUebernommen && /Mail an Handwerker/.test(g.text) && S.klUebernehmen() === 0, 'der Schalter ist weg, das Memo bleibt, kein zweites Mal');
+    pruefe(!/pmMAgenda|agKlein[A-Z(]|in der Agenda zeigen/.test(SKRIPT.replace(/\/\*[\s\S]*?\*\//g, '')), 'kein Schalter „in der Agenda zeigen“ mehr');
+    pruefe(/klJetztUebernehmen\(\)/.test(SKRIPT.split('function clNachpflegen')[1].split('\n}\n')[0]), 'Übernahme beim Nachpflegen');
+  } finally { S.clTermineAm = alt; S.DB.aufgaben = vorherA; S.DB.gedanken = vorherG; S.cl.pm.kontext = ''; S.cl.pm.tag = ''; }
+  /* Projekte (Bonsai) */
+  const vorherB = (S.DB.bonsai || []).slice(), vorherA2 = (S.DB.aufgaben || []).slice();
+  try {
+    S.DB.bonsai = []; S.DB.grabsteine = [];
+    pruefe(S.SAMMLUNGEN.indexOf('bonsai') >= 0 && Array.isArray(S.leereDatenbank().bonsai) && S.CL_APPS.some(a => a.id === 'bonsai' && a.raster !== false) && S.CL_BILD.bonsai, 'Projekte: eigene App auf Home mit Symbol, Daten werden abgeglichen');
+    S.oeffne('bonsai');
+    const fuellen = (t, k, kat, f) => { S.document.getElementById('boTitel').value = t; if (k !== undefined) { S.document.getElementById('boKuerzel').value = k; S.document.getElementById('boKat').value = kat || ''; } S.document.getElementById('boFaellig').value = f || ''; };
+    S.cl.bo.wahl = ''; S.boNeu(); fuellen('Carport stellen', 'cp', '', '2027-06-30'); S.boSpeichern();
+    const v = S.DB.bonsai[0];
+    pruefe(v && !v.eltern && v.kuerzel === 'CP' && v.faellig === '2027-06-30', 'Neu ohne Wahl: ein Vorhaben, Kürzel groß');
+    S.boNeu(); fuellen('Planung', 'x', ''); S.boSpeichern();
+    const p = S.DB.bonsai[1];
+    pruefe(!p.eltern && p.rang > v.rang, 'Neu mit Wahl: dahinter auf derselben Ebene');
+    S.boEinruecken();
+    pruefe(p.eltern === v.id, '⇥: wird Unterpunkt der Zeile darüber');
+    S.cl.bo.wahl = p.id; S.boNeu(); S.document.getElementById('boTitel').value = 'Angebot einholen'; S.document.getElementById('boFaellig').value = ''; S.boSpeichern();
+    const sch = S.DB.bonsai[2];
+    S.boEinruecken();
+    pruefe(sch.eltern === p.id, 'Schritt unter „Planung“');
+    S.cl.bo.wahl = p.id; S.boNeu(); S.document.getElementById('boTitel').value = 'Maße nehmen'; S.document.getElementById('boFaellig').value = ''; S.boSpeichern();
+    const m2 = S.DB.bonsai[3]; S.boEinruecken();
+    pruefe(m2.eltern === p.id && S.boKinder(p.id).map(x => x.titel).join() === 'Angebot einholen,Maße nehmen', 'Reihenfolge bleibt');
+    S.cl.bo.wahl = m2.id; S.boAusruecken();
+    pruefe(m2.eltern === v.id && S.boKinder(v.id).map(x => x.titel).join() === 'Planung,Maße nehmen', '⇤: eine Ebene hinauf, gleich hinter den Eltern');
+    S.cl.bo.wahl = m2.id; S.boEinruecken();
+    let html = S.boHtml();
+    pruefe(/class="bo-z p[^"]*"[\s\S]*?>CP<\/small> Carport stellen/.test(html) && /▼/.test(html) && /bo-bar/.test(html), 'Baum: Vorhaben fett mit Kürzel, ▼, Balken für den Stand');
+    /* → To Do */
+    S.cl.bo.wahl = sch.id; S.boZuTodo();
+    const auf = S.pmAufgabeFinden(sch.auf);
+    pruefe(auf && auf.titel === 'CP: Angebot einholen' && auf.status === 'offen', '→ To Do: Aufgabe mit Kürzel vorn');
+    const zahl = S.DB.aufgaben.length; S.boZuTodo();
+    pruefe(S.DB.aufgaben.length === zahl, 'zweimal → To Do: keine zweite Aufgabe');
+    pruefe(/bo-lnk/.test(S.boHtml()), 'der Schritt trägt ↗');
+    S.cl.bo.wahl = v.id; S.boZuTodo();
+    pruefe(S.DB.aufgaben.length === zahl, 'ein Vorhaben selbst geht nicht nach To Do');
+    S.pmHaken(auf.id);
+    pruefe(S.boErledigt(sch) && S.boStand(p).join() === '1,2', 'in To Do abgehakt → im Baum erledigt, Stand 1 von 2');
+    S.boHaken(sch.id);
+    pruefe(auf.status === 'offen' && !S.boErledigt(sch), 'im Baum zurückgenommen → auch in To Do offen');
+    S.boHaken(m2.id);
+    pruefe(m2.erledigt === true, 'Schritt ohne Aufgabe: Kästchen im Baum');
+    S.boZuUm(p.id);
+    pruefe(!/Angebot einholen/.test(S.boHtml()) && /▶/.test(S.boHtml()), 'zuklappen versteckt die Unterpunkte');
+    S.boZuUm(p.id);
+    /* Löschen */
+    S.boDetails(p.id); S.boLoeschen();
+    pruefe(!S.boFinden(p.id) && !S.boFinden(sch.id) && !S.boFinden(m2.id) && S.pmAufgabeFinden(auf.id) && S.DB.grabsteine.some(g => g.s === 'bonsai' && g.id === sch.id), 'Löschen nimmt die Unterpunkte mit (Grabsteine), die Aufgabe in To Do bleibt');
+  } finally { S.DB.bonsai = vorherB; S.DB.aufgaben = vorherA2; S.DB.grabsteine = []; S.aufklappZu(); }
+  pruefe(/<title>CLIE 0\.170\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.170\.0'/.test(SKRIPT), 'Fassung 0.170.0 im Titel und in APP_VERSION');
   S.oeffne('uebersicht');
 }
 
@@ -14811,14 +14961,14 @@ function huellenTest() {
   try { typTTest(); } catch (e) { fail('0.94 Typ T warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { typReihenfolgeTest(); } catch (e) { fail('0.94.1 Reihenfolge warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { vlStummTest(); } catch (e) { fail('0.94.3 Vorlesen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { syncWocheTest(); } catch (e) { fail('0.95.0 Sync/Woche warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { syncWocheTest(); } catch (e) { abgeloest('0.95.0 Sync/Woche warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { sammlungLetzteTest(); } catch (e) { fail('0.97.7 Letzte warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { sammlungWahlTest(); } catch (e) { fail('0.97.6 Sammlung Auswahl warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { janeinFilterTest(); } catch (e) { fail('0.97.5 Ja/Nein-Filter warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { schreibenKopfTest(); } catch (e) { fail('0.97.4 Schreiben-Kopf warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { verweisEditTest(); } catch (e) { fail('0.97.2 Verweise im Schreiben warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { routineMemoTest(); } catch (e) { fail('0.97.9 Routine im Memo warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { wochenStatTest(); } catch (e) { fail('0.97.11 Wochenstatistik warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { wochenStatTest(); } catch (e) { abgeloest('0.97.11 Wochenstatistik warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { syncServerVorrangTest(); } catch (e) { fail('0.97.12 Sync-Vorrang warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { terminEndeTest(); } catch (e) { fail('0.97.14 Termin-Ende warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { memoMarkeTest(); } catch (e) { fail('0.97.15 Memo-Marke warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
@@ -14897,14 +15047,15 @@ function huellenTest() {
   try { agendaTodayTest(); } catch (e) { fail('0.164.0 Agenda warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { agendaHakenGanzTest(); } catch (e) { fail('0.164.1 Abhaken warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { gewohnheitenSammlungTest(); } catch (e) { fail('0.165.0 Gewohnheiten warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { agendaChecklisteTest(); } catch (e) { fail('0.166.0 Agenda-Checklisten warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { agendaChecklisteTest(); } catch (e) { abgeloest('0.166.0 Agenda-Checklisten warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { tagesblattTest(); } catch (e) { fail('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { bonsaiTest(); } catch (e) { fail('0.170.0 Projekte warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
 
   /* ============================================================
      ERGEBNIS
      ============================================================ */
-  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (ausgebaute Teile, seit 0.80, 0.139.0 bis 0.142.0, 0.158.0, 0.162.0, 0.164.0, 0.165.0, 0.167.0, 0.168.0 und 0.169.0)' : ''));
+  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (ausgebaute Teile, seit 0.80, 0.139.0 bis 0.142.0, 0.158.0, 0.162.0, 0.164.0, 0.165.0, 0.167.0, 0.168.0, 0.169.0 und 0.170.0)' : ''));
   process.exit(anzFail ? 1 : 0);
 })();
