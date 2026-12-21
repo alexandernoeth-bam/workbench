@@ -292,6 +292,13 @@ const ABGELOEST_0164 = [
 /* Seit 0.171.0: Projekte zeigen erst die Liste der Vorhaben, die Gliederung beginnt unter dem
    geöffneten Vorhaben; Kürzel nicht mehr in der Ansicht. Das Neue prüft Kategorie 0.171.0. */
 /* Seit 0.172.0: die App „Projekte“ ist nach Mappen umgezogen; CLIE gleicht DB.bonsai nur ab. */
+/* Seit 0.173.0: Projekte (Bonsai) ganz ausgebaut, auch aus dem Abgleich — die Daten bleiben als fremdes Feld. */
+const ABGELOEST_0173 = [
+"DB.bonsai wird weiter abgeglichen",
+"der alte Weg „bonsai“ führt nach To Do",
+"die übergebene Aufgabe steht in To Do",
+"Fassung 0.172.0 im Titel und in APP_VERSION"
+];
 const ABGELOEST_0172 = [
 "Projekte: eigene App auf Home mit Symbol, Daten werden abgeglichen",
 "Fassung 0.171.0 im Titel und in APP_VERSION"
@@ -379,7 +386,7 @@ let anzAbgeloest = 0;
 function abgeloest(text) { console.log('  abgl ' + text); anzAbgeloest++; }
 function pruefe(bedingung, text) {
   if (bedingung) { ok(text); return; }
-  if (ABGELOEST_080.concat(ABGELOEST_0139, ABGELOEST_0158, ABGELOEST_0162, ABGELOEST_0164, ABGELOEST_0165, ABGELOEST_0167, ABGELOEST_0168, ABGELOEST_0169, ABGELOEST_0170, ABGELOEST_0171, ABGELOEST_0172).some(x => String(text).indexOf(x) === 0)) { abgeloest(text); return; }
+  if (ABGELOEST_080.concat(ABGELOEST_0139, ABGELOEST_0158, ABGELOEST_0162, ABGELOEST_0164, ABGELOEST_0165, ABGELOEST_0167, ABGELOEST_0168, ABGELOEST_0169, ABGELOEST_0170, ABGELOEST_0171, ABGELOEST_0172, ABGELOEST_0173).some(x => String(text).indexOf(x) === 0)) { abgeloest(text); return; }
   fail(text);
 }
 
@@ -14270,6 +14277,25 @@ function bonsaiTest() {
    das Kürzel taucht wieder in der Ansicht auf oder fehlt vor der Aufgabe in To Do.
    ============================================================ */
 /* ============================================================
+   0.173.0 Projekte (Bonsai) ganz ausgebaut
+   Fehlerarten: Reste der App bleiben (Home, Funktionen, Abgleich); die Sammlung „bonsai“ aus der
+   workbench.json geht beim Abgleich verloren; ein alter Weg „bonsai“ führt ins Leere.
+   ============================================================ */
+function bonsaiAusTest() {
+  console.log('\n0.173.0 Projekte ausgebaut');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  const roh = SKRIPT.replace(/\/\*[\s\S]*?\*\//g, '');
+  pruefe(!S.CL_APPS.some(a => a.id === 'bonsai') && S.SAMMLUNGEN.indexOf('bonsai') < 0 && !('bonsai' in S.leereDatenbank()) && !/function bo[A-Z]/.test(roh), 'keine App, keine Sammlung, keine Funktionen mehr');
+  const ziel = {};
+  S.clFremdfelderUebernehmen({ bonsai: [{ id: 'bv', titel: 'Carport stellen' }], aufgaben: [] }, ziel);
+  pruefe(Array.isArray(ziel.bonsai) && ziel.bonsai[0].titel === 'Carport stellen' && !('aufgaben' in ziel), 'eine Sammlung „bonsai“ in der workbench.json bleibt als fremdes Feld erhalten');
+  S.oeffne('bonsai');
+  pruefe(S.cl.app === 'uebersicht', 'ein alter Weg „bonsai“ führt nach Home');
+  pruefe(/<title>CLIE 0\.173\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.173\.0'/.test(SKRIPT), 'Fassung 0.173.0 im Titel und in APP_VERSION');
+}
+
+/* ============================================================
    0.172.0 Projekte in Mappen — CLIE zeigt sie nicht mehr, gleicht sie aber ab
    Fehlerarten: die App „Projekte“ steht wieder auf Home; CLIE vergisst DB.bonsai beim Abgleich
    (dann löscht ein Gerät die Gliederungen des anderen); der alte Weg „bonsai“ führt ins Leere;
@@ -15215,13 +15241,14 @@ function huellenTest() {
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { projekteInMappenTest(); } catch (e) { fail('0.172.0 Projekte in Mappen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { bonsaiAusTest(); } catch (e) { fail('0.173.0 Projekte ausgebaut warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { projekteInMappenTest(); } catch (e) { abgeloest('0.172.0 Projekte in Mappen (seit 0.173.0 ausgebaut) warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { boAnsichtTest(); } catch (e) { abgeloest('0.171.0 Projekte-Ansicht (seit 0.172.0 in Mappen) warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { bonsaiTest(); } catch (e) { abgeloest('0.170.0 Projekte (seit 0.171.0 erst die Liste der Vorhaben) warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
 
   /* ============================================================
      ERGEBNIS
      ============================================================ */
-  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (ausgebaute Teile, seit 0.80, 0.139.0 bis 0.142.0, 0.158.0, 0.162.0, 0.164.0, 0.165.0, 0.167.0, 0.168.0, 0.169.0, 0.170.0, 0.171.0 und 0.172.0)' : ''));
+  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (ausgebaute Teile, seit 0.80, 0.139.0 bis 0.142.0, 0.158.0, 0.162.0, 0.164.0, 0.165.0, 0.167.0, 0.168.0, 0.169.0, 0.170.0, 0.171.0, 0.172.0 und 0.173.0)' : ''));
   process.exit(anzFail ? 1 : 0);
 })();

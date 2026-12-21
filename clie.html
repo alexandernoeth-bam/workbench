@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.172.0</title>
+<title>CLIE 0.173.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -1408,7 +1408,7 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.172.0';
+var APP_VERSION = '0.173.0';
 
 /* ---------- Seit 0.161.0: CLIE als PDA auf dem Schreibtisch von Mappen ----------
    Mappen lädt diese Datei mit ?eingebettet=1 in einen Rahmen. Dann — und nur dann — gilt:
@@ -1471,9 +1471,6 @@ var SAMMLUNGEN = ['aufgaben','ziele','themen','projekte','ablaeufe','durchlaeufe
                   /* seit v6.2.3: die App „Sammlungen“ im CLIE — die Workbench
                      bewahrt und gleicht sie nur ab, sie zeigt sie nicht an */
                   'sammlungen','datensaetze',
-                  /* seit CLIE 0.170.0: Projekte (Gliederung wie Bonsai) — seit CLIE 0.172.0 in Mappen;
-                     CLIE gleicht die Sammlung weiter ab, zeigt sie aber nicht an */
-                  'bonsai',
                   /* seit v6.3.1: Favoriten der App „Drive“ im CLIE — ebenso */
                   'drivefavoriten',
                   /* seit v6.3.2: App „Lernkartei“ im CLIE — Kästen und
@@ -2491,7 +2488,6 @@ function leereDatenbank() {
     outlooktermine:    [],
     impact:            [],
     terminhaken:       [],
-    bonsai:            [],
     grabsteine:        [],
     einstellungen: {
       clientId:      CLIENT_ID,
@@ -3782,7 +3778,6 @@ var CL_APPS = [
   { id: 'checklisten', name: 'To Do List', stufe: '', was: '', raster: false },
   /* Seit 0.71: Notizen, Projekte, Abläufe, Checklisten und Ziele in einer App wie das Memo Pad */
   { id: 'memo',     name: 'Memo Pad',  stufe: '',    was: 'Alles Geschriebene und Geplante wie das Memo Pad am Palm — oben rechts die Art.' },
-  /* 0.170.0–0.171.0: App „Projekte“ (Bonsai) — seit 0.172.0 in Mappen, in To Do kommt nur der übergebene Schritt */
   { id: 'sammlungen', name: 'Collections', stufe: '', was: '' },
   /* Seit 0.98.1: Fokus steht im Raster; Öffnen startet den Fokus-Dialog */
   { id: 'fokus', name: 'Fokus', stufe: '', was: 'Der Fokus-Timer: fest mit Uhrzeit-Ende oder flexibel als Stoppuhr, mit Overlay.' },
@@ -5432,8 +5427,8 @@ function oeffne(id) {
   if (id === 'agenda') { cl.kal.ansicht = 'agenda'; cl.kal.datum = ''; id = 'kalender'; }
   /* Seit 0.164.0 ist Impact eine Sammlung in Collections */
   if (id === 'impact') { imZurSammlung(); return; }
-  /* Seit 0.172.0 liegen die Projekte (Bonsai) in Mappen — der alte Weg führt nach To Do */
-  if (id === 'bonsai') { melde('Projekte liegen jetzt in Mappen — hier steht, was du dort mit „→ To Do“ übergibst.', null); id = 'aufgaben'; }
+  /* 0.170.0–0.172.0 gab es die App „Projekte“ (Bonsai); seit 0.173.0 ausgebaut — ein alter Weg dorthin führt nach Home */
+  if (id === 'bonsai') { id = 'uebersicht'; }
   /* Das Weekly beginnt von außen immer bei CONTROL (seit 0.143.0) */
   if (id === 'weekly' && cl.app !== 'weekly') { cl.wk = wkFrisch(); }
   /* Fokus ist kein Blatt, sondern der Dialog (seit 0.98.1) */
@@ -27858,9 +27853,9 @@ function pmZeileHtml(a, opt) {
 
 /* Ende der laufenden Woche (Sonntag) für „Diese Woche“ (seit 0.95.0) */
 
-/* 0.170.0–0.171.0: Projekte (Gliederung wie Bonsai) lagen hier. Seit 0.172.0 leben sie in Mappen
-   (Schreibtisch, Schublade „Projekte“); CLIE gleicht DB.bonsai nur noch ab. Was Mappen mit „→ To Do“
-   übergibt, ist eine gewöhnliche Aufgabe — Abhaken hier hakt dort den Schritt ab (Mappen liest den Status). */
+/* 0.170.0–0.172.0 gab es Projekte (Gliederung wie Bonsai), seit 0.173.0 ganz ausgebaut — auch aus Mappen.
+   Eine Sammlung „bonsai“ in der workbench.json bleibt als fremdes Feld unangetastet (clFremdfelderUebernehmen);
+   was daraus nach To Do ging („CP: …“), sind gewöhnliche Aufgaben. */
 
 /* ---------- @Kontexte (seit 0.170.0) ----------
    Wie bei den Palm-Profis (@Telefon, @PC …): ein Wort mit @ im Titel einer Aufgabe. Im ▼ von To Do
