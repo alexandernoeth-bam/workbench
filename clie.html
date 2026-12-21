@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.173.0</title>
+<title>CLIE 0.174.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -1258,6 +1258,7 @@ button.sa-pkt.heute{width:1.05em;height:1.05em;outline:2px solid #2a7a3a;outline
 /* Seit 0.85: Haken ohne Browser-Blau — CLIE ist einfarbig */
 input[type=checkbox]{accent-color:var(--px)}
 .memo-zeile.pm.aus .tx{color:var(--px-mitte)}
+.memo-zeile.pm.pin .tx{font-weight:600}
 .memo-zeile.pm .pm-ausgebl{flex:0 0 auto;font-size:15.5px;color:var(--px-mitte)}
 .pm-tabs{display:flex;flex:1 0 100%;border:2px solid var(--px);margin-top:2px}
 .pm-tabs button{flex:1;text-align:center;padding:2px 0;font-size:18px}
@@ -1408,7 +1409,7 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.173.0';
+var APP_VERSION = '0.174.0';
 
 /* ---------- Seit 0.161.0: CLIE als PDA auf dem Schreibtisch von Mappen ----------
    Mappen lädt diese Datei mit ?eingebettet=1 in einen Rahmen. Dann — und nur dann — gilt:
@@ -28618,17 +28619,47 @@ function pmMemoListeHtml() {
   var zahl = {};
   l.forEach(function (s) { var g = schluessel(s); zahl[g] = (zahl[g] || 0) + 1; });
   var letzte = null;
-  return h + l.map(function (s) {
+  var zeile = function (s, kopf) {
     var gew = sicht === 'archiv' && cl.pm.memoWahl === s.id;
     var k = pmKuerzel(s);
-    var g = schluessel(s);
-    var kopf = (gruppe && g !== letzte) ? '<div class="pm-bal">' + esc(nachKat ? pmKatName(g) : PM_GRUPPEN[k]) + '<small>' + zahl[g] + '</small></div>' : '';
-    letzte = g;
-    var aus = pmIstAusgeblendet(s), mappe = memoMappeName(s);
-    return kopf + prZeile(s, null, '<button type="button" class="memo-zeile pm' + (gew ? ' gewaehlt' : '') + (aus ? ' aus' : '') + '" onclick="pmMemoTipp(\'' + esc(s.id) + '\')">'
-      + (((gruppe && !nachKat) || !pmSpalte()) ? '' : '<span class="mz kz">' + PM_ZEICHEN[k] + '</span>') + '<span class="tx">' + esc(s.titel) + (mappe ? ' <small class="leise">· 📁 ' + esc(mappe) + '</small>' : '') + '</span>'
+    var aus = pmIstAusgeblendet(s), mappe = memoMappeName(s), db = memoIstDeckblatt(s);
+    return kopf + prZeile(s, null, '<button type="button" class="memo-zeile pm' + (gew ? ' gewaehlt' : '') + (aus ? ' aus' : '') + (pmAngepinnt(s) && !sicht ? ' pin' : '') + '" onclick="pmMemoTipp(\'' + esc(s.id) + '\')">'
+      + (((gruppe && !nachKat) || !pmSpalte()) ? '' : '<span class="mz kz">' + PM_ZEICHEN[k] + '</span>') + '<span class="tx">' + (db ? '📁 ' : '') + esc(s.titel) + (mappe && !db ? ' <small class="leise">· 📁 ' + esc(mappe) + '</small>' : '') + '</span>'
       + (aus ? '<small class="pm-ausgebl">ausgebl.</small>' : '') + '</button>');
-  }).join('');
+  };
+  /* Seit 0.174.0: Angepinntes steht oben in einer eigenen Gruppe (etwa die Deckblätter aus Mappen) */
+  var oben = sicht ? [] : l.filter(pmAngepinnt);
+  if (oben.length) {
+    l = l.filter(function (s) { return !pmAngepinnt(s); });
+    zahl = {};
+    l.forEach(function (s) { var g = schluessel(s); zahl[g] = (zahl[g] || 0) + 1; });
+  }
+  return h + (oben.length ? '<div class="pm-bal pm-pin">📌 Angepinnt<small>' + oben.length + '</small></div>' + oben.map(function (s) { return zeile(s, ''); }).join('')
+      + (l.length && !gruppe ? '<div class="pm-bal">Memos<small>' + l.length + '</small></div>' : '') : '')
+    + l.map(function (s) {
+      var g = schluessel(s);
+      var kopf = (gruppe && g !== letzte) ? '<div class="pm-bal">' + esc(nachKat ? pmKatName(g) : PM_GRUPPEN[pmKuerzel(s)]) + '<small>' + zahl[g] + '</small></div>' : '';
+      letzte = g;
+      return zeile(s, kopf);
+    }).join('');
+}
+/* ---- Anpinnen (seit 0.174.0) ----
+   Ein Memo kann oben angepinnt sein (Feld „angepinnt“ am Satz). Mappen pinnt ein Deckblatt an, wenn es
+   mit 📱 „auch in CLIE“ steht; hier lässt es sich lösen und wieder anpinnen. */
+function pmAngepinnt(s) { return !!(s && s.__satz && s.__satz.angepinnt === true && !pmArchiviert(s)); }
+function memoIstDeckblatt(s) {
+  var g = s && s.__satz;
+  return !!(g && typeof g.mappeSeite === 'string' && g.mappeSeite.indexOf('db-') === 0);
+}
+function pmAnpinnenUm(id) {
+  var s = kpSeiteFinden(id);
+  if (!s || !s.__satz) { return; }
+  var x = s.__satz;
+  if (x.angepinnt === true) { delete x.angepinnt; melde('„' + s.titel + '“ ist nicht mehr angepinnt.', null); }
+  else { x.angepinnt = true; melde('„' + s.titel + '“ steht oben angepinnt.', 'gut'); }
+  x.geaendert = jetzt();
+  spaeterSichern();
+  zeichne();
 }
 
 function pmMemoTipp(id) {
@@ -28757,7 +28788,8 @@ function pmMemoFussHtml() {
   return '<button type="button" class="knopf" onclick="pmMemoZuListe()">Fertig</button>'
     + (pmArchiviert(s) && !pmIstVorlage(s) ? '<button type="button" class="knopf" onclick="pmArchivUm(\'' + esc(s.id) + '\')">Zurückholen</button>'
       : '<button type="button" class="knopf" onclick="pmSchreibenUm()">Schreiben</button>')
-    + '<button type="button" class="knopf" onclick="pmMemoDetails()">Details…</button>';
+    + '<button type="button" class="knopf" onclick="pmMemoDetails()">Details…</button>'
+    + (pmArchiviert(s) || pmIstVorlage(s) ? '' : '<button type="button" class="knopf' + (pmAngepinnt(s) ? ' voll' : '') + '" onclick="pmAnpinnenUm(\'' + esc(s.id) + '\')" aria-label="' + (pmAngepinnt(s) ? 'nicht mehr anpinnen' : 'oben anpinnen') + '">📌</button>');
 }
 
 /* ---- Schreiben: echte Knöpfe statt Zeichen ----

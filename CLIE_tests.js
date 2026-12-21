@@ -293,6 +293,8 @@ const ABGELOEST_0164 = [
    geöffneten Vorhaben; Kürzel nicht mehr in der Ansicht. Das Neue prüft Kategorie 0.171.0. */
 /* Seit 0.172.0: die App „Projekte“ ist nach Mappen umgezogen; CLIE gleicht DB.bonsai nur ab. */
 /* Seit 0.173.0: Projekte (Bonsai) ganz ausgebaut, auch aus dem Abgleich — die Daten bleiben als fremdes Feld. */
+/* Seit 0.174.0 prüft Kategorie 0.174.0 die Fassung. */
+const ABGELOEST_0174 = ["Fassung 0.173.0 im Titel und in APP_VERSION"];
 const ABGELOEST_0173 = [
 "DB.bonsai wird weiter abgeglichen",
 "der alte Weg „bonsai“ führt nach To Do",
@@ -386,7 +388,7 @@ let anzAbgeloest = 0;
 function abgeloest(text) { console.log('  abgl ' + text); anzAbgeloest++; }
 function pruefe(bedingung, text) {
   if (bedingung) { ok(text); return; }
-  if (ABGELOEST_080.concat(ABGELOEST_0139, ABGELOEST_0158, ABGELOEST_0162, ABGELOEST_0164, ABGELOEST_0165, ABGELOEST_0167, ABGELOEST_0168, ABGELOEST_0169, ABGELOEST_0170, ABGELOEST_0171, ABGELOEST_0172, ABGELOEST_0173).some(x => String(text).indexOf(x) === 0)) { abgeloest(text); return; }
+  if (ABGELOEST_080.concat(ABGELOEST_0139, ABGELOEST_0158, ABGELOEST_0162, ABGELOEST_0164, ABGELOEST_0165, ABGELOEST_0167, ABGELOEST_0168, ABGELOEST_0169, ABGELOEST_0170, ABGELOEST_0171, ABGELOEST_0172, ABGELOEST_0173, ABGELOEST_0174).some(x => String(text).indexOf(x) === 0)) { abgeloest(text); return; }
   fail(text);
 }
 
@@ -14277,6 +14279,41 @@ function bonsaiTest() {
    das Kürzel taucht wieder in der Ansicht auf oder fehlt vor der Aufgabe in To Do.
    ============================================================ */
 /* ============================================================
+   0.174.0 Anpinnen im Memo Pad — Deckblätter aus Mappen stehen oben
+   Fehlerarten: Angepinntes steht nicht oben oder doppelt; ein Deckblatt zeigt den Mappen-Namen zweimal;
+   das Lösen/Anpinnen wird nicht gemerkt; Archiviertes bleibt oben; der Knopf fehlt in der Notiz.
+   ============================================================ */
+function anpinnenTest() {
+  console.log('\n0.174.0 Anpinnen im Memo Pad');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  const vorher = (S.DB.gedanken || []).slice();
+  try {
+    S.DB.gedanken = vorher.concat([
+      { id: 'g-n', titel: 'Ideen Wochenende', text: 'y', kontext: 'privat', geaendert: 2 },
+      { id: 'g-pin', titel: 'Carport & Pflaster — Deckblatt', text: '[] Statiker anrufen', kontext: 'privat', mappeSeite: 'db-p-carport', mappeName: 'Carport & Pflaster', angepinnt: true, geaendert: 1 },
+      { id: 'g-arch', titel: 'Altes', text: 'z', kontext: 'privat', angepinnt: true, archiv: true, geaendert: 1 }]);
+    S.oeffne('memo'); S.cl.memo.id = '';
+    let h = S.pmMemoListeHtml();
+    const pin = h.indexOf('📌 Angepinnt'), a = h.indexOf("pmMemoTipp('g-pin')"), b = h.indexOf("pmMemoTipp('g-n')");
+    pruefe(pin >= 0 && pin < a && a < b && h.split("pmMemoTipp('g-pin')").length === 2, 'Angepinntes steht oben in einer eigenen Gruppe, nur einmal');
+    pruefe(/📁 Carport &amp; Pflaster — Deckblatt<\/span>/.test(h) && !/Deckblatt <small class="leise">· 📁/.test(h), 'ein Deckblatt aus Mappen mit 📁 vorn, der Name nicht doppelt');
+    pruefe(h.indexOf("pmMemoTipp('g-arch')") < 0 || h.indexOf("pmMemoTipp('g-arch')") > b, 'Archiviertes steht nicht oben');
+    S.cl.memo.id = 'g-pin';
+    pruefe(/pmAnpinnenUm\('g-pin'\)/.test(S.pmMemoFussHtml()) && /knopf voll" onclick="pmAnpinnenUm/.test(S.pmMemoFussHtml()), 'in der Notiz: 📌 (gefüllt, solange angepinnt)');
+    S.pmAnpinnenUm('g-pin');
+    const g = S.DB.gedanken.filter(x => x.id === 'g-pin')[0];
+    pruefe(g.angepinnt === undefined && g.geaendert > 1, 'lösen — gemerkt');
+    S.cl.memo.id = '';
+    pruefe(S.pmMemoListeHtml().indexOf('📌 Angepinnt') < 0, 'nichts angepinnt: keine Gruppe');
+    S.pmAnpinnenUm('g-n');
+    pruefe(S.DB.gedanken.filter(x => x.id === 'g-n')[0].angepinnt === true && S.pmMemoListeHtml().indexOf('📌 Angepinnt') >= 0, 'jedes Memo lässt sich anpinnen');
+  } finally { S.DB.gedanken = vorher; S.cl.memo.id = ''; }
+  pruefe(/<title>CLIE 0\.174\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.174\.0'/.test(SKRIPT), 'Fassung 0.174.0 im Titel und in APP_VERSION');
+  S.oeffne('uebersicht');
+}
+
+/* ============================================================
    0.173.0 Projekte (Bonsai) ganz ausgebaut
    Fehlerarten: Reste der App bleiben (Home, Funktionen, Abgleich); die Sammlung „bonsai“ aus der
    workbench.json geht beim Abgleich verloren; ein alter Weg „bonsai“ führt ins Leere.
@@ -15241,6 +15278,7 @@ function huellenTest() {
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { anpinnenTest(); } catch (e) { fail('0.174.0 Anpinnen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { bonsaiAusTest(); } catch (e) { fail('0.173.0 Projekte ausgebaut warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { projekteInMappenTest(); } catch (e) { abgeloest('0.172.0 Projekte in Mappen (seit 0.173.0 ausgebaut) warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { boAnsichtTest(); } catch (e) { abgeloest('0.171.0 Projekte-Ansicht (seit 0.172.0 in Mappen) warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
@@ -15249,6 +15287,6 @@ function huellenTest() {
   /* ============================================================
      ERGEBNIS
      ============================================================ */
-  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (ausgebaute Teile, seit 0.80, 0.139.0 bis 0.142.0, 0.158.0, 0.162.0, 0.164.0, 0.165.0, 0.167.0, 0.168.0, 0.169.0, 0.170.0, 0.171.0, 0.172.0 und 0.173.0)' : ''));
+  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (ausgebaute Teile, seit 0.80, 0.139.0 bis 0.142.0, 0.158.0, 0.162.0, 0.164.0, 0.165.0, 0.167.0, 0.168.0, 0.169.0, 0.170.0, 0.171.0, 0.172.0, 0.173.0 und 0.174.0)' : ''));
   process.exit(anzFail ? 1 : 0);
 })();

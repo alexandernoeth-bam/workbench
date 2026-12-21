@@ -140,8 +140,14 @@ const ABGELOEST_064 = new Set(['Gerät höher als bisher (34:64), unten mittig i
   'Fassung 0.66.0 im Titel und in APP_VERSION','Register Plan & Ziele: Lebensweise mit Zahl in Übung', 'Reiter Gewohnheiten · Vision · Notizen, keine Aufgaben']);
 /* 0.68.0 gab es die Projekte (Bonsai) in Mappen, seit 0.69.0 wieder ausgebaut. Kategorie 92 prüft das. */
 const ABGELOEST_069 = new Set(['Fassung 0.67.0 im Titel und in APP_VERSION']);
+/* Seit 0.70.0 ist das Deckblatt einer Projektmappe eine Notiz: kein Feld „Worum es geht“ mehr (weder auf dem
+   Deckblatt noch in „Bearbeiten …“), und im Reiter Notizen steht das Deckblatt immer mit. Kategorie 93 prüft das Neue. */
+const ABGELOEST_070 = new Set(['ohne Mappen-Daten: Zielzustand und Ablage fehlen sichtbar', 'Bearbeiten: Zielzustand, Ablage, Plan (seit 0.41.0 Auswahl), Ziel',
+  'Mappe angelegt: mp-<Projekt> in der Sammlung „mappen“', 'eigene Änderungen sind auf dem Server', 'nur eine Notiz: gleich aufgeschlagen, mit „+ Notiz“',
+  'ab zwei Notizen: Übersicht mit Mini-Vorschau', 'offene Notiz: zurück, blättern, Titel', 'Deckblatt: „Worum es geht“, kein Verlauf, keine Meilensteine, kein Ende',
+  'Bearbeiten: kein „Ende geplant“', 'Fassung 0.69.0 im Titel und in APP_VERSION']);
 const ABGELOEST_062_ANFANG = ['eine Linie je Lebensbereich mit Mappen (', 'Landkarte in der Größe ihres Felds gezeichnet ('];
-function pruefe(b, t) { if (b) { ok(t); } else if (ABGELOEST_061.has(t) || ABGELOEST_062.has(t) || ABGELOEST_064.has(t) || ABGELOEST_069.has(t) || ABGELOEST_062_ANFANG.some(a => t.indexOf(a) === 0)) { anzAbgeloest++; console.log('  abgelöst ' + t); } else { fail(t); } }
+function pruefe(b, t) { if (b) { ok(t); } else if (ABGELOEST_061.has(t) || ABGELOEST_062.has(t) || ABGELOEST_064.has(t) || ABGELOEST_069.has(t) || ABGELOEST_070.has(t) || ABGELOEST_062_ANFANG.some(a => t.indexOf(a) === 0)) { anzAbgeloest++; console.log('  abgelöst ' + t); } else { fail(t); } }
 
 /* ---------- Sandbox ---------- */
 function element(id) {
@@ -4478,6 +4484,64 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/<title>Mappen 0\.69\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.69\.0'/.test(SKRIPT), 'Fassung 0.69.0 im Titel und in APP_VERSION');
   }
 
-  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (Today/To-Do seit 0.61.0 im PDA; Meilensteine, Aufgaben-Reiter, Ende, Zeitstrahl seit 0.62.0; Gewohnheiten der Lebensweise seit 0.64.0)' : ''));
+  /* ============================================================ */
+  console.log('\n93. Deckblatt als Notiz — 📎 an den Deckel, 📱 in CLIE angepinnt (0.70.0)');
+  {
+    /* Fehlerarten: Aufschlagen ändert schon etwas (legt das Deckblatt an); der alte Text „Worum es geht“ fehlt;
+       Schreiben/Abhaken landet nicht im Deckblatt oder wird nicht gemerkt; das Deckblatt lässt sich löschen,
+       verschieben, umbenennen oder ziehen; 📱 legt die Notiz ohne Anpinnen an oder überschreibt den Titel;
+       „Bearbeiten …“ löscht den alten Text; Plan-Mappen verlieren ihren Zielzustand; die alten Zettel verschwinden. */
+    const b = bestand();
+    b.mappen = [{ id: 'mp-p-carport', art: 'projekt', projektId: 'p-carport', zielzustand: 'Carport für zwei Autos auf der Baulücke.', geaendert: 1 }];
+    const sb = mitBestand(b), S = sb.S;
+    S.innerWidth = 1600; S.innerHeight = 1000;
+    S.mappeOeffnen('p-carport');
+    let h = inhalt(sb);
+    const satz = () => S.mappeSatz('mp-p-carport');
+    pruefe(/Deckblatt · Notiz/.test(h) && /<div class="mdp">Carport für zwei Autos auf der Baulücke\.<\/div>/.test(h) && !/Worum es geht/.test(h), 'Deckblatt zeigt den alten Text als Notiz — ohne das Feld „Worum es geht“');
+    pruefe(/schreibenAn\('seite','db-p-carport'\)/.test(h) && /nzDeckelUm\('db-p-carport'\)/.test(h) && /nzClieUm\('db-p-carport'\)/.test(h) && !/nzLoeschFrage\('db-|nzStern\('db-|nzVerschiebenFenster\('db-/.test(h), 'Werkzeuge: ✎ Bearbeiten, 📎, 📱 — kein Löschen, ★, Verschieben');
+    pruefe(!(satz().seiten || []).length, 'Aufschlagen legt nichts an');
+    pruefe(/reiterWahl\('notizen'\)/.test(h) && /reiterWahl\('dokumente'\)/.test(h), 'unten die Verweise auf Notizen und Dokumente');
+    S.mappeBearbeiten('p-carport');
+    pruefe(!/id="fZiel"/.test(fenster(sb)), '„Bearbeiten …“ ohne „Worum es geht“');
+    S.mappeOk('p-carport');
+    pruefe(satz().zielzustand === 'Carport für zwei Autos auf der Baulücke.', 'und lässt das alte Feld stehen');
+    /* Schreiben legt an */
+    S.schreibenAn('seite', 'db-p-carport');
+    const d = (satz().seiten || [])[0];
+    pruefe(d && d.deckblatt && d.id === 'db-p-carport' && d.text === 'Carport für zwei Autos auf der Baulücke.' && S.OFFEN['mappen|mp-p-carport'] && S.SCHREIBT && S.SCHREIBT.id === 'db-p-carport', 'Bearbeiten legt das Deckblatt an — mit dem alten Text, Editor offen');
+    S.ED.text = '## Worum es geht\nCarport für zwei Autos.\n[] Statiker anrufen'; S.ED.imDom = false; S.edSpeichern(); S.schreibenEnde();
+    pruefe(S.deckblattVon(satz()).text === '## Worum es geht\nCarport für zwei Autos.\n[] Statiker anrufen', 'Text gespeichert im Deckblatt');
+    S.mdHaken('seite', 'db-p-carport', 2);
+    pruefe(/\[x\] Statiker/.test(S.deckblattVon(satz()).text), 'Kästchen auf dem Deckblatt abhaken');
+    /* Reiter Notizen */
+    h = S.nzUebersichtHtml(S.finde('projekte', 'p-carport'));
+    const karte = h.match(/<div class="nzk db" data-nz="db-p-carport" data-erste="1"><span class="dbmark">Deckblatt<\/span>[\s\S]*?<div class="nzunt">(<span[^>]*><\/span>)/);
+    pruefe(karte && /nzgriff leer/.test(karte[1]) && h.indexOf('data-nz="db-p-carport"') < h.indexOf('data-nz="erste-p-carport"'), 'im Reiter Notizen vorn, als Deckblatt markiert, nicht zum Ziehen');
+    const vorher = JSON.stringify(satz());
+    S.nzLoeschen('db-p-carport'); S.nzVerschieben('db-p-carport', 'p-pv'); S.nzStern('db-p-carport'); S.nzUmbenennenFenster('db-p-carport');
+    pruefe(JSON.stringify(satz()) === vorher && !/Notiz umbenennen/.test(fenster(sb)), 'nicht löschbar, nicht verschiebbar, kein ★, nicht umbenennbar');
+    S.fensterZu();
+    /* 📎 */
+    S.nzDeckelUm('db-p-carport');
+    pruefe(S.istAngeheftet(satz(), 'db-p-carport'), '📎 heftet es an den Aktendeckel');
+    pruefe(/class="unterschrift">Deckblatt<\/span>/.test(S.deckelHtml(satz(), 'Carport')), 'auf dem Deckel als „Deckblatt“');
+    /* 📱 */
+    S.nzClieUm('db-p-carport');
+    const g = S.liste('gedanken').filter(x => x.mappeSeite === 'db-p-carport')[0];
+    pruefe(g && g.angepinnt === true && g.titel === 'Carport & Pflaster — Deckblatt' && g.mappeName === 'Carport & Pflaster' && S.deckblattVon(satz()).clie === g.id && S.OFFEN['gedanken|' + g.id], '📱: in CLIE als Notiz, oben angepinnt, mit Namen der Mappe');
+    g.text = 'in CLIE geändert'; g.titel = 'anders';
+    const d2 = S.deckblattVon(satz());
+    pruefe(d2.text === 'in CLIE geändert' && d2.titel === 'Deckblatt', 'Änderungen aus CLIE kommen an — der Titel bleibt „Deckblatt“');
+    /* andere Mappen-Arten */
+    S.mappeOeffnen('p-alt');
+    pruefe(S.istArchiviert(S.finde('projekte', 'p-alt')) && S.deckblattAnlegen(S.finde('projekte', 'p-alt')) === null, 'archiviert: kein Deckblatt angelegt');
+    S.mappeBearbeiten('mp-plan');
+    pruefe(S.istSonderId('mp-plan') && /id="fZiel"/.test(fenster(sb)), 'Plan-Mappen behalten ihren Zielzustand');
+    S.fensterZu();
+    pruefe(/<title>Mappen 0\.70\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.70\.0'/.test(SKRIPT), 'Fassung 0.70.0 im Titel und in APP_VERSION');
+  }
+
+  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (Today/To-Do seit 0.61.0 im PDA; Meilensteine, Aufgaben-Reiter, Ende, Zeitstrahl seit 0.62.0; Gewohnheiten der Lebensweise seit 0.64.0; „Worum es geht“ seit 0.70.0 im Deckblatt)' : ''));
   process.exit(anzFail ? 1 : 0);
 })();
