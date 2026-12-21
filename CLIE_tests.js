@@ -286,6 +286,20 @@ const ABGELOEST_0164 = [
    ausgeblendet. Das Neue prüft Kategorie 0.167.0. */
 /* Seit 0.168.0 ist die Agenda das Tagesblatt mit Stunden (keine Balken „Termine“/„Aufgaben heute“,
    keine Zeile „Morgen ›“, Kleine Aufgaben eingeklappt). Das Neue prüft Kategorie 0.168.0. */
+const ABGELOEST_0169 = [
+"der Reiter zeigt den Tag (seit 0.168.0 ohne „Agenda“)",
+"Reiter mit dem gezeigten Tag",
+"sieben Stufen (seit 0.167.0 auch 65 und 70)",
+"unten: + Einfügen, Neu — Gehe zu und Einlesen im Menü",
+"oben eine Wochenleiste Mo–So, heute gewählt — kein Kalenderblatt mehr",
+"◀ ▶ springen eine Woche",
+"jede Zeile einzeilig, zu Langes endet mit „…“",
+"im PDA auf dem Schreibtisch: 70 %, auch wenn das Gerät 110 % hat",
+"eine Wahl im PDA ändert die des Geräts nicht",
+"leere Stunden bleiben stehen, ein Tipp legt dort einen Termin an — belegte nicht",
+"Vergangenes grau, der nächste markiert, mit „bis“",
+"Fassung 0.168.0 im Titel und in APP_VERSION"
+];
 const ABGELOEST_0168 = [
 "eine Zeile für morgen, antippen öffnet den Tag in der Agenda",
 "die Zeile darunter nennt den Folgetag statt „Morgen“",
@@ -322,7 +336,7 @@ let anzAbgeloest = 0;
 function abgeloest(text) { console.log('  abgl ' + text); anzAbgeloest++; }
 function pruefe(bedingung, text) {
   if (bedingung) { ok(text); return; }
-  if (ABGELOEST_080.concat(ABGELOEST_0139, ABGELOEST_0158, ABGELOEST_0162, ABGELOEST_0164, ABGELOEST_0165, ABGELOEST_0167, ABGELOEST_0168).some(x => String(text).indexOf(x) === 0)) { abgeloest(text); return; }
+  if (ABGELOEST_080.concat(ABGELOEST_0139, ABGELOEST_0158, ABGELOEST_0162, ABGELOEST_0164, ABGELOEST_0165, ABGELOEST_0167, ABGELOEST_0168, ABGELOEST_0169).some(x => String(text).indexOf(x) === 0)) { abgeloest(text); return; }
   fail(text);
 }
 
@@ -1923,8 +1937,8 @@ function zurueckTest() {
   console.log('\n28. Android-Taste Zurück (0.7.2, Leiste seit 0.8 wieder da)');
   if (!CL) { return; }
   frisch();
-  pruefe(/<nav class="silk"/.test(QUELLE) && /onclick="oeffne\('uebersicht'\)"><b>⌂<\/b>Home/.test(QUELLE) && /onclick="menueUm\(\)" id="menueTaste"><b>≡<\/b>Menu/.test(QUELLE) && !/<b>⇅<\/b>Abgleich/.test(QUELLE),
-    'Tastenleiste unten (seit 0.8); seit 0.46 rechts ≡ Menü statt Abgleich');
+  pruefe(/<nav class="silk"/.test(QUELLE) && /onclick="oeffne\('uebersicht'\)" title="Home" aria-label="Home"><b>⌂<\/b>/.test(QUELLE) && /onclick="menueUm\(\)" id="menueTaste" title="Menu" aria-label="Menu"><b>≡<\/b>/.test(QUELLE) && !/<b>⇅<\/b>Abgleich/.test(QUELLE),
+    'Tastenleiste unten (seit 0.8); seit 0.46 rechts ≡ Menü statt Abgleich; seit 0.169.0 nur Symbole');
   pruefe(/<span class="reiter" id="reiter">/.test(QUELLE) && !/id="reiter" onclick/.test(QUELLE) && !/\.reiter::after/.test(QUELLE), 'seit 0.46 ist der Reiter nur der Titel — ohne ▾ und ohne Menü');
   pruefe(/addEventListener\('popstate', zurueckGedrueckt\)/.test(SKRIPT), 'die Android-Taste Zurück wird abgefangen');
   let gepusht = 0, zurueck = 0;
@@ -4466,7 +4480,7 @@ function menueInfoTest() {
   if (!CL) { return; }
   frisch();
   const S = CL;
-  pruefe(/<span class="reiter" id="reiter">/.test(QUELLE) && /onclick="menueUm\(\)" id="menueTaste"><b>≡<\/b>Menu<\/button>\s*<\/nav>/.test(QUELLE), 'oben nur der Titel, unten rechts die Taste ≡ Menu');
+  pruefe(/<span class="reiter" id="reiter">/.test(QUELLE) && /onclick="menueUm\(\)" id="menueTaste" title="Menu" aria-label="Menu"><b>≡<\/b><\/button>\s*<\/nav>/.test(QUELLE), 'oben nur der Titel, unten rechts die Taste ≡ Menu');
   S.oeffne('kalender');
   S.menueUm();
   const m = S.document.getElementById('aufklapp').innerHTML;
@@ -7686,8 +7700,8 @@ function palmTodoTest() {
     'ein- und zweizeilig gemischt nach Bedarf — kein „kompakt/ausführlich“');
   pruefe(/aria-label="Erinnerung">◉</.test(h) && /aria-label="Wiederholung">↻</.test(h), 'Zeichen: ◉ Erinnerung, ↻ Routine');
   const f = S.document.getElementById('fuss').innerHTML;
-  pruefe(/pmNeu\(/.test(f) && /pmDetailsGewaehlt\(\)">Details…/.test(f) && /pmShowAuf\(\)">Show…/.test(f) && /class="pm-tabs"/.test(f) && /pmTab\('datum'\)">Datum/.test(f) && /pmTab\('kategorie'\)">Kategorie/.test(f),
-    'unten: Neu · Details… · Show…, darunter Alle | Datum | Kategorie');
+  pruefe(/pmNeu\(/.test(f) && /pmDetailsGewaehlt\(\)">Details…/.test(f) && /pmShowAuf\(\)">Show…/.test(f) && /class="pm-tabs oben"/.test(inhalt()) && /pmTab\('datum'\)">Datum/.test(inhalt()) && /pmTab\('kategorie'\)">Kategorie/.test(inhalt()),
+    'unten: Neu · Details… · Show…; die Reiter Datum | Kategorie | Alle | Woche seit 0.169.0 oben');
   /* Datum */
   S.pmTab('datum');
   h = inhalt();
@@ -9122,8 +9136,8 @@ function syncWocheTest() {
   const t = (inhalt().match(/<span class="tt">([^<]+)/g) || []).map(x => x.replace(/.*>/, '').trim());
   pruefe(['Heute dran', 'Am Sonntag fällig', 'Liegengeblieben'].every(x => t.indexOf(x) >= 0) && t.indexOf('Nächste Woche') < 0 && t.indexOf('Schon erledigt') < 0,
     'Diese Woche: Offenes bis Sonntag und Überfälliges; Erledigtes und nächste Woche ausgeblendet — ' + t.join(' | '));
-  const f = S.document.getElementById('fuss').innerHTML;
-  pruefe(/pmTab\('datum'\)">Datum<\/button>.*pmTab\('kategorie'\)">Kategorie<\/button>.*pmTab\('alle'\)">Alle<\/button>/.test(f), 'To Do unten: Datum · Kategorie · Alle');
+  const f = inhalt();
+  pruefe(/pmTab\('datum'\)">Datum<\/button>.*pmTab\('kategorie'\)">Kategorie<\/button>.*pmTab\('alle'\)">Alle<\/button>/.test(f), 'To Do oben (seit 0.169.0): Datum · Kategorie · Alle');
   pruefe(/cl\.pm = \{ (nurWdh: false, )?tab: 'datum', datum: 'woche'/.test(q) && /\['woche', 'Diese Woche'\]/.test(q), 'Start: Datum mit Filter „Diese Woche“');
   /* Memo Pad: Typ ist Standard, Kategorie danach */
   delete S.__ablage['clie-memo-gruppe-art'];
@@ -12193,7 +12207,7 @@ function todoSchlankTest() {
   pruefe(S.DB.themen.length === 1, 'neue Aufgabe legt keine Liste und keinen Sammler an');
 
   /* Reiter */
-  const fuss = S.pmTodoFussHtml();
+  const fuss = S.pmTabsHtml();
   const reiter = (fuss.match(/pmTab\('(\w+)'\)/g) || []).map(x => x.replace(/pmTab\('|'\)/g, ''));
   pruefe(reiter.join(',') === 'datum,kategorie,alle,woche', 'Reiter: Datum · Kategorie · Alle · Woche (' + reiter.join(',') + ')');
   S.pmTab('alle'); S.pmTab('liste');
@@ -14016,6 +14030,70 @@ function agendaKompaktTest() {
    Tagen; viele Aufgaben ohne Uhrzeit schieben den Tag weg (kein Einklappen); eingeplante Zeilen
    aus Listen gehen verloren; Kleine Aufgaben lassen sich nicht mehr aufklappen.
    ============================================================ */
+/* ============================================================
+   0.169.0 Tagesblatt und To Do wie am Palm Pilot · PDA 320 × 480 · Leiste nur Symbole
+   Fehlerarten: die Wochenleiste fällt aus dem Kopf zurück ins Blatt oder bleibt in anderen Apps
+   stehen; die Pfeile springen einen Tag statt einer Woche; Zeilen werden wieder unterschiedlich hoch
+   (Kästen, zweizeilige Aufgaben); die Dauerklammer endet falsch oder fehlt, wenn das Ende auf eine
+   halbe Stunde fällt; „+ Einfügen“ geht verloren statt unter „Neu“ zu wandern; die Leiste unten
+   bekommt wieder Wörter oder zeigt nicht, wo man ist; im PDA eine andere Schrift als 13 px.
+   ============================================================ */
+function palmBlattTest() {
+  console.log('\n0.169.0 Tagesblatt und To Do wie am Palm, PDA 320 × 480');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  const heute = S.isoDatum();
+  S.DB.terminhaken = [];
+  const alt = S.clTermineAm, altZeit = S.clUhrzeit;
+  S.clUhrzeit = () => '09:10';
+  S.clTermineAm = function (is) {
+    if (is !== heute) { return { zeit: [], ganztags: [] }; }
+    return { zeit: [{ id: 'z1', zeit: '08:30', bis: '09:00', titel: 'Daily', kontext: 'beruflich' },
+                    { id: 'z2', zeit: '10:00', bis: '11:00', titel: 'Planning-Meeting', kontext: 'beruflich' },
+                    { id: 'z3', zeit: '14:00', bis: '15:30', titel: 'Review', kontext: 'beruflich' },
+                    { id: 'z4', zeit: '16:00', bis: '16:00', titel: 'Kurz', kontext: 'privat' }],
+             ganztags: [] };
+  };
+  try {
+    S.oeffne('kalender'); S.clKalAnsicht('agenda'); S.clKalGehe(heute, 'agenda');
+    const kopf = S.document.querySelector('.kopf .luecke') ? S.document.querySelector('.kopf .luecke').innerHTML : S.agWocheHtml(heute);
+    const w = S.agWocheHtml(heute);
+    pruefe((w.match(/class="ag-wt[ "]/g) || []).length === 7 && />M<\/button>/.test(w) && /ag-wt an heute/.test(w), 'Wochenleiste wie am Palm: sieben Buchstaben, der Tag invertiert');
+    pruefe(w.indexOf("clKalGehe('" + S.tagePlus(heute, -7) + "','agenda')\" aria-label=\"Woche zurück\">◀") >= 0 && w.indexOf('◀') < w.indexOf('ag-wtage') && w.indexOf('▶') > w.lastIndexOf('ag-wt'),
+      '◀ links und ▶ rechts direkt an den Tagen, sie blättern eine Woche');
+    pruefe(/kopfZeichnen[\s\S]{0,900}agWocheHtml\(clKalDatum\(\)\)/.test(SKRIPT) && !/ag-woche/.test(S.agendaHtml(heute)), 'die Wochenleiste sitzt im Kopf, nicht im Blatt');
+    pruefe(S.clKalReiter() === S.clKurzDatum(heute) + heute.slice(2, 4), 'Reiter „21.12.26“ wie am Palm');
+    const h = S.agendaHtml(heute);
+    const zeilen = [...h.matchAll(/class="tb-r[^"]*"[^>]*>(<span class="tb-kl([^"]*)"><\/span>)?<span class="tb-zt">([^<]*)</g)].map(m => [m[3], (m[2] || '').trim()]);
+    const kl = z => (zeilen.filter(x => x[0] === z)[0] || ['', '?'])[1];
+    pruefe(kl('8:30') === 's' && kl('9:00') === 'e', 'Klammer 8:30–9:00: Beginn und Ende');
+    pruefe(kl('10:00') === 's' && kl('11:00') === 'e' && kl('12:00') === '', 'Klammer 10–11 Uhr, danach keine');
+    pruefe(kl('14:00') === 's' && kl('15:00') === 'm' && kl('15:30') === 'e', 'Ende auf halber Stunde: eigene Zeile 15:30, die Klammer reicht bis dorthin');
+    pruefe(kl('16:00') === 'se', 'ein Termin ohne Dauer: kleine Klammer in seiner Zeile');
+    pruefe(/class="tb-r tb-leer" onclick="terminNeu\('[^']+','15:30'\)"/.test(h) && /onclick="terminNeu\('[^']+','12:00'\)"/.test(h), 'leere Zeilen (auch 15:30) legen dort einen Termin an');
+    pruefe(zeilen.every(x => !/^0\d/.test(x[0])), 'Uhrzeit ohne führende Null');
+    pruefe(/class="tb-jetzt"/.test(h) && !/ag-jetzt|ag-in|tb-bis/.test(h), 'jetzt als gestrichelte Linie; kein ▸, kein „in …“, kein „–bis“ mehr');
+    pruefe(/\.tb-r\{display:flex;align-items:center;height:1\.55em/.test(QUELLE) && /\.tb \.aufg\.palm,\.tb \.aufg\.palm\.ausf\{align-items:center;min-height:0;height:100%/.test(QUELLE), 'alle Zeilen gleich hoch, auch mit Aufgabe');
+    const fuss = S.kalFussHtml();
+    pruefe(/tdNeuAuf\(\)">Neu</.test(fuss) && /clGeheZuOeffnen\(\)">Gehe zu</.test(fuss) && !/Einfügen/.test(fuss), 'Fuß: Neu · Gehe zu — kein „+ Einfügen“ mehr');
+    const neu = S.tdNeuHtml();
+    pruefe(/tdNeu\('termin'\)">◷ Termin/.test(neu) && /tdNeu\('aufgabe'\)">☐ Aufgabe/.test(neu) && /tdEinfuegenAuf\(\)">⇲ Vorhandene einfügen/.test(neu), '„Neu“ fragt: Termin, Aufgabe, Vorhandene einfügen');
+  } finally { S.clTermineAm = alt; S.clUhrzeit = altZeit; }
+  /* Leiste unten */
+  const silk = QUELLE.slice(QUELLE.indexOf('<nav class="silk"'), QUELLE.indexOf('</nav>', QUELLE.indexOf('<nav class="silk"')));
+  pruefe(!/<\/b>[A-Za-zÄÖÜäöü]/.test(silk) && (silk.match(/<button[^>]*aria-label="/g) || []).length === 4, 'unten nur Symbole (mit Namen für Vorlesen und Tooltip)');
+  S.oeffne('aufgaben'); S.kopfZeichnen();
+  pruefe(/\ban\b/.test(S.document.getElementById('silkAufgaben').className) && !/\ban\b/.test(S.document.getElementById('silkKalender').className), 'die App, in der man ist, ist markiert');
+  /* To Do */
+  const td = inhalt();
+  pruefe(td.indexOf('pm-tabs oben') >= 0 && td.indexOf('pm-tabs oben') < (td.indexOf('pm-gr') < 0 ? 1e9 : td.indexOf('pm-gr')) && !/pm-tabs/.test(S.pmTodoFussHtml()), 'To Do: die Reiter oben, unten nur Neu · Details… · Show…');
+  pruefe(/\.aufg\.palm\{gap:8px;min-height:1\.55em;padding:0;border-bottom:1px solid/.test(QUELLE) && /\.aufg\.palm\.gewaehlt\{background:var\(--px\);color:var\(--lcd\)\}/.test(QUELLE), 'To-Do-Zeilen wie am Palm: niedrig, durchgezogene Linie, gewählt invertiert');
+  /* PDA */
+  pruefe(S.CL_TEXT_PDA === 62 && Math.round(21 * 0.62) === 13, 'im PDA 62 %: 13 px Schrift auf dem 320 × 480-Bildschirm');
+  pruefe(/<title>CLIE 0\.169\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.169\.0'/.test(SKRIPT), 'Fassung 0.169.0 im Titel und in APP_VERSION');
+  S.oeffne('uebersicht');
+}
+
 function tagesblattTest() {
   console.log('\n0.168.0 Das Tagesblatt');
   if (!CL) { return; }
@@ -14822,10 +14900,11 @@ function huellenTest() {
   try { agendaChecklisteTest(); } catch (e) { fail('0.166.0 Agenda-Checklisten warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { tagesblattTest(); } catch (e) { fail('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
 
   /* ============================================================
      ERGEBNIS
      ============================================================ */
-  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (ausgebaute Teile, seit 0.80, 0.139.0 bis 0.142.0, 0.158.0, 0.162.0, 0.164.0, 0.165.0, 0.167.0 und 0.168.0)' : ''));
+  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (ausgebaute Teile, seit 0.80, 0.139.0 bis 0.142.0, 0.158.0, 0.162.0, 0.164.0, 0.165.0, 0.167.0, 0.168.0 und 0.169.0)' : ''));
   process.exit(anzFail ? 1 : 0);
 })();

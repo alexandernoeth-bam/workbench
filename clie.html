@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.168.0</title>
+<title>CLIE 0.169.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -61,7 +61,9 @@ button:focus-visible{outline:2px dotted var(--px);outline-offset:1px}
 .silk{flex:0 0 auto;display:grid;grid-template-columns:repeat(4,1fr);background:var(--lcd-hell);border-top:2px solid var(--px-mitte);
   padding:6px 4px calc(8px + env(safe-area-inset-bottom));text-align:center;font-size:16px;color:var(--px-mitte)}
 .silk button{color:var(--px-mitte);font-size:16px;padding:2px 0}
-.silk button b{display:block;font-size:28px;line-height:1.05;color:var(--px)}
+.silk button b{display:block;font-size:34px;line-height:1.1;color:var(--px)}
+/* Seit 0.169.0 nur Symbole, größer; die App, in der man ist, rot */
+.silk button.an b{color:var(--akzent, #8b1020)}
 .silk button:disabled b{color:var(--px-zart)}
 /* Die einzige Zahl: an „Heute“ — auf der Übersicht und unten (seit 0.9) */
 .silk button{position:relative}
@@ -304,43 +306,38 @@ html.schema-wb .tz-z.tz-ber{background:rgba(25,82,90,.10)}
 .pr-wahl button{flex:1;text-align:center;padding:4px 2px;font-size:16.5px}
 .th-z{display:flex;align-items:center}
 /* Agenda kompakt (0.167.0): Wochenleiste, einzeilige Zeilen */
-.ag-woche{display:flex;align-items:stretch;gap:2px;padding:3px 0 4px;border-bottom:2px solid var(--px)}
-.ag-wt{flex:1;text-align:center;line-height:1.1;padding:1px 0}
-.ag-wt small{display:block;font-size:.72em;color:var(--px-mitte)}
-.ag-wt.an{background:var(--px);color:var(--lcd)}.ag-wt.an small{color:var(--lcd)}
-.ag-wt.heute{text-decoration:underline;font-weight:700}
-.ag-wpf{border:2px solid var(--px);padding:0 5px;align-self:center}
-.ag-heute{font-size:.8em;padding:0 4px}
-.ag-kompakt .td-bal{margin-top:6px}
-.ag-kompakt .tz-z{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
-.ag-kompakt .tz-zt{flex:0 0 3.1em}
-.ag-kompakt .tz-zt small{display:none}
-.ag-kompakt .tz-tx,.ag-kompakt .aufg .tx,.ag-kompakt .aufg .tt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;text-align:left}
-.ag-kompakt .tz-tx{flex:1}
-.ag-kompakt .aufg{min-height:0;padding:2px 0}
-.ag-kompakt .th-z.ag-jetzt{background:var(--lcd-hell);font-weight:700}
-.ag-kompakt .th-z.ag-jetzt .tz-zt::before{content:"▸"}
-.ag-kompakt .ag-in{white-space:nowrap;margin:0 6px;color:var(--px-mitte)}
-.ag-kompakt .th-ganz .tz-zt{color:var(--px-mitte)}
-/* Tagesblatt (0.168.0) */
-.tb-oben{border-bottom:2px solid var(--px);padding-bottom:2px}
-.tb-z{display:flex;align-items:center;gap:6px;width:100%;min-width:0;border-bottom:1px dotted var(--px-zart)}
-.tb-z > .aufg{flex:1;min-width:0;border:0}
-.tb-zt{flex:0 0 3.1em;text-align:right;color:var(--px-mitte);font-variant-numeric:tabular-nums}
-.tb-leer{background:none;border:0;border-bottom:1px dotted var(--px-zart);font:inherit;text-align:left;padding:3px 0;cursor:pointer}
-.tb-pkt{color:var(--px-zart)}
-.tb .th-z.tb-termin{border-bottom:1px dotted var(--px-zart)}
-.tb .tb-termin .tz-tx{font-weight:700}
-.tb .tb-termin.th-weg .tz-tx{font-weight:400}
-.tb .tz-zt{text-align:right;padding-right:6px}
-.tb-bis{white-space:nowrap;color:var(--px-mitte);margin:0 4px}
-.tb-jetzt{border-top:2px solid #8b1020;height:0;position:relative;margin:1px 0}
-.tb-jetzt span{position:absolute;left:0;top:-.7em;background:#8b1020;color:#fff;font-size:.7em;padding:0 3px;border-radius:2px;line-height:1.3}
+/* Tagesblatt (0.168.0, seit 0.169.0 wie am Palm Pilot): gleich hohe Zeilen, durchgezogene Linien,
+   keine Kästen, Dauer als Klammer links; Wochenleiste im Kopf */
+.tb-oben{border-bottom:2px solid var(--px)}
+.tb-r{display:flex;align-items:center;height:1.55em;width:100%;box-sizing:border-box;border-bottom:1px solid var(--px-zart);white-space:nowrap;overflow:hidden}
+.tb-leer{background:none;border:0;border-bottom:1px solid var(--px-zart);font:inherit;color:inherit;padding:0;text-align:left;cursor:pointer}
+.tb-kl{flex:0 0 .34em;align-self:stretch;margin:0 .12em 0 .06em;box-sizing:border-box}
+.tb-kl.s{border-left:2px solid var(--px);border-top:2px solid var(--px);align-self:flex-end;height:68%}
+.tb-kl.m{border-left:2px solid var(--px)}
+.tb-kl.e{border-left:2px solid var(--px);border-bottom:2px solid var(--px);align-self:flex-start;height:62%}
+.tb-kl.se{border:2px solid var(--px);border-right:0;align-self:center;height:52%}
+.tb-zt{flex:0 0 2.6em;text-align:right;padding-right:.3em;font-variant-numeric:tabular-nums}
+.tb-tx{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:left;background:none;border:0;font:inherit;color:inherit;padding:0}
+.tb-r > .aufg{flex:1;min-width:0;border:0;padding:0;min-height:0;background:none}
+.tb .aufg .tx,.tb .aufg .tt,.tb .aufg.palm .tx.lang .tt,.tb .aufg.palm.gewaehlt .tx.lang .tt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;-webkit-line-clamp:unset}
+.tb .aufg.palm,.tb .aufg.palm.ausf{align-items:center;min-height:0;height:100%;border:0;padding:0}
+.tb .aufg.palm.ausf .k,.tb .aufg.palm.ausf .pd,.tb .aufg.palm.ausf .dt,.tb .aufg.palm.ausf .kt,.tb .aufg.palm.ausf .kz{margin-top:0}
+.tb .aufg.palm .tx{padding:0}
+.tb .th-ok{border:0;border-radius:0;background:none;width:auto;height:auto;min-width:0;font-size:.8em;color:var(--px-mitte);padding:0 .35em;flex:none}
+.tb-r.th-weg .tb-tx,.tb-r.th-weg .tb-zt{color:var(--px-zart)}
+.tb-jetzt{border-top:2px dashed #8b1020;height:0;margin-top:-1px;position:relative}
+/* Wochenleiste im Kopf: ◀ M D M D F S S ▶ */
+.kopf .luecke{flex:1;display:flex;justify-content:center;min-width:0}
+.ag-woche{display:inline-flex;align-items:center;gap:.15em}
+.ag-wtage{display:inline-flex;border:2px solid var(--px)}
+.ag-wt{width:1.15em;text-align:center;font-weight:700;font-size:.9em;line-height:1.25;border-left:1px solid var(--px);padding:0;background:none;color:var(--px)}
+.ag-wt:first-child{border-left:0}
+.ag-wt.an{background:var(--px);color:var(--lcd)}
+.ag-wt.heute:not(.an){text-decoration:underline}
+.ag-wpf{border:0;background:none;padding:0 .1em;font-size:.9em;color:var(--px)}
 .ag-kl-zeile{display:flex;align-items:center;border-top:2px solid var(--px);margin-top:6px}
 .ag-kl-zeile .ag-kl-kopf{flex:1;background:none;padding:3px 0}
 .ag-kl-auf{border:0;background:none;font:inherit;text-decoration:underline;color:var(--px-mitte);padding:0 2px;margin-left:10px}
-.ag-kompakt .aufg.palm .tx.lang .tt,.ag-kompakt .aufg.palm.gewaehlt .tx.lang .tt{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-line-clamp:unset}
-.ag-kompakt .aufg.palm .tx{padding:3px 0}
 .ag-kl-kopf{display:flex;width:100%;text-align:left;border:0;cursor:pointer;font:inherit}
 .ag-kl-kopf small{margin-left:auto}
 .aufg.ag-kl.erl .tx{text-decoration:line-through}
@@ -434,10 +431,10 @@ html.schema-wb .tz-z.tz-ber{background:rgba(25,82,90,.10)}
 .aufg.gewaehlt .k{border-color:var(--lcd)}
 .aufg.hervor{outline:3px dotted var(--px);outline-offset:-1px}
 /* To Do flach wie am Palm (seit 0.70): ☐ · Ziffer · Text · Datum */
-.aufg.palm{gap:8px;min-height:36px;padding:2px 0;border-bottom:1px dotted var(--px-zart)}
+.aufg.palm{gap:8px;min-height:1.55em;padding:0;border-bottom:1px solid var(--px-zart)}
 .aufg.palm .k{flex:0 0 20px}
 .aufg.palm .pd{flex:0 0 16px;font-size:16px;font-weight:700;text-align:center;padding:0;background:none;border:0}
-.aufg.palm .tx{flex:1;min-width:0;padding:5px 0}
+.aufg.palm .tx{flex:1;min-width:0;padding:1px 0}
 .aufg.palm .tx .tt{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .aufg.palm .tx.lang .tt{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25}
 .aufg.palm.gewaehlt .tx.lang .tt{-webkit-line-clamp:4}
@@ -447,9 +444,9 @@ html.schema-wb .tz-z.tz-ber{background:rgba(25,82,90,.10)}
 .aufg.palm .kt,.aufg.palm .kz{flex:0 0 auto;max-width:64px;font-size:15.5px;color:var(--px-mitte);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .aufg.palm.ausf{align-items:flex-start}
 .aufg.palm.ausf .k,.aufg.palm.ausf .pd,.aufg.palm.ausf .dt,.aufg.palm.ausf .kt,.aufg.palm.ausf .kz{margin-top:6px}
-.aufg.palm.gewaehlt{background:var(--lcd-hell);color:var(--px)}
-.aufg.palm.gewaehlt .k{border-color:var(--px)}
-.aufg.palm.gewaehlt .herkunft{color:var(--px-mitte)}
+.aufg.palm.gewaehlt{background:var(--px);color:var(--lcd)}   /* 0.169.0: gewählt wie am Palm, invertiert */
+.aufg.palm.gewaehlt .k{border-color:var(--lcd)}
+.aufg.palm.gewaehlt .herkunft,.aufg.palm.gewaehlt .kt,.aufg.palm.gewaehlt .kz{color:var(--lcd)}
 .aufg.palm.erl .tt{color:var(--px-zart);text-decoration:line-through}
 .ep-tage{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 6px}
 .ep-tage button{border:2px solid var(--px);border-radius:10px;padding:0 7px;font-size:16px}
@@ -1277,7 +1274,9 @@ input[type=checkbox]{accent-color:var(--px)}
 .aufg.pm .tx:not(.lang) .tt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .aufg.pm.erl .pd{color:var(--px-zart)}
 .pm-datwahl{border:2px solid var(--px);padding:0 8px;font-size:17px;margin:4px 0 2px}
-.pm-gr{font-size:15.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--px-mitte);margin:10px 0 0;border-bottom:1px solid var(--px-zart)}
+.pm-gr{display:flex;font-weight:700;color:var(--px);margin:6px 0 0;border-bottom:2px solid var(--px);line-height:1.4}   /* 0.169.0 wie am Palm */
+.pm-gr small{margin-left:auto;font-weight:400;color:var(--px-mitte)}
+.pm-tabs.oben{margin:0 0 4px}
 /* Seit 0.93: Balken für Typ (Memo Pad) und Kategorie (To Do, Memo Pad) */
 .pm-bal{display:flex;justify-content:space-between;align-items:center;background:var(--px);color:var(--lcd);font-weight:600;font-size:17px;padding:3px 8px;margin:10px 0 2px;border-radius:3px}
 .pm-bal small{font-weight:400;font-size:15.5px;opacity:.85}
@@ -1405,10 +1404,10 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
   <div class="rollbar" id="rollbar" aria-hidden="true"><button type="button" onclick="rbSeite(-1)" tabindex="-1">▲</button><div class="rb-bahn" id="rbBahn" onclick="rbBahnTipp(event)"><i id="rbSchieber" onpointerdown="rbZiehenStart(event)"></i></div><button type="button" onclick="rbSeite(1)" tabindex="-1">▼</button></div>
   <div class="fuss" id="fuss"></div>
   <nav class="silk" aria-label="Tasten">
-    <button type="button" onclick="oeffne('uebersicht')"><b>⌂</b>Home</button>
-    <button type="button" onclick="oeffne('kalender')"><b>▦</b>Kalender</button>
-    <button type="button" onclick="oeffne('aufgaben')"><b>☑</b>To Do</button>
-    <button type="button" onclick="menueUm()" id="menueTaste"><b>≡</b>Menu</button>
+    <button type="button" id="silkHome" onclick="oeffne('uebersicht')" title="Home" aria-label="Home"><b>⌂</b></button>
+    <button type="button" id="silkKalender" onclick="oeffne('kalender')" title="Kalender" aria-label="Kalender"><b>▦</b></button>
+    <button type="button" id="silkAufgaben" onclick="oeffne('aufgaben')" title="To Do" aria-label="To Do"><b>☑</b></button>
+    <button type="button" onclick="menueUm()" id="menueTaste" title="Menu" aria-label="Menu"><b>≡</b></button>
   </nav>
   <div class="schleier" id="schleier" onclick="aufklappZu()"></div>
   <div id="aufklapp"></div>
@@ -1427,7 +1426,7 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.168.0';
+var APP_VERSION = '0.169.0';
 
 /* ---------- Seit 0.161.0: CLIE als PDA auf dem Schreibtisch von Mappen ----------
    Mappen lädt diese Datei mit ?eingebettet=1 in einen Rahmen. Dann — und nur dann — gilt:
@@ -4953,6 +4952,14 @@ function inhaltZeichnen() {
 
 function kopfZeichnen() {
   var a = clApp(cl.app);
+  /* 0.169.0: die Leiste unten zeigt, wo man ist */
+  [['silkHome', 'uebersicht'], ['silkKalender', 'kalender'], ['silkAufgaben', 'aufgaben']].forEach(function (x) {
+    var b = document.getElementById(x[0]);
+    if (b) { b.className = (cl.app === x[1]) ? 'an' : ''; }
+  });
+  /* 0.169.0: im Tagesblatt sitzt die Wochenleiste im Kopf, wie am Palm */
+  var lu = document.querySelector ? document.querySelector('.kopf .luecke') : null;
+  if (lu) { lu.innerHTML = (cl.app === 'kalender' && cl.kal.ansicht === 'agenda') ? agWocheHtml(clKalDatum()) : ''; }
   var reiter = document.getElementById('reiter');
   var memoSeite = (cl.app === 'memo' && cl.memo.id) ? kpSeiteFinden(cl.memo.id) : null;
   if (reiter) {
@@ -5700,8 +5707,8 @@ function clKalReiter() {
   if (cl.kal.ansicht === 'bloecke' && cl.kal.tage === 3) { return clWt(d) + '–' + clWt(tagePlus(d, 2)); }
   if (cl.kal.ansicht === 'bloecke') { return 'KW ' + kalenderwoche(d); }
   if (cl.kal.ansicht === 'monat') { return KAL_MONATE[Number(d.slice(5, 7)) - 1] + ' ' + d.slice(0, 4); }
-  /* Seit 0.168.0 das Tagesblatt — im Kopf nur der Tag */
-  return clWt(d) + ' ' + clKurzDatum(d) + String(d).slice(2, 4);
+  /* Seit 0.168.0 das Tagesblatt — im Kopf nur der Tag (seit 0.169.0 wie am Palm „21.12.26“) */
+  return clKurzDatum(d) + String(d).slice(2, 4);
 }
 
 /* ---- Was an einem Tag steht ---- */
@@ -6032,16 +6039,15 @@ function agWocheHtml(is) {
   var tage = '';
   for (var i = 0; i < 7; i++) {
     var d = tagePlus(mo, i);
-    tage += '<button type="button" class="ag-wt' + (d === is ? ' an' : '') + (d === heute ? ' heute' : '') + '" onclick="clKalGehe(\'' + d + '\',\'agenda\')">'
-      + AG_WT[i] + '<small>' + Number(d.slice(8, 10)) + '</small></button>';
+    tage += '<button type="button" class="ag-wt' + (d === is ? ' an' : '') + (d === heute ? ' heute' : '') + '" onclick="clKalGehe(\'' + d + '\',\'agenda\')" title="' + esc(clWt(d) + ' ' + clKurzDatum(d)) + '">'
+      + AG_WT[i].charAt(0) + '</button>';
   }
-  var inWoche = heute >= mo && heute <= tagePlus(mo, 6);
-  return '<div class="ag-woche">'
+  /* Seit 0.169.0 wie am Palm Pilot: ◀ M D M D F S S ▶ — die Pfeile blättern eine Woche */
+  return '<span class="ag-woche">'
     + '<button type="button" class="ag-wpf" onclick="clKalGehe(\'' + tagePlus(is, -7) + '\',\'agenda\')" aria-label="Woche zurück">◀</button>'
-    + tage
+    + '<span class="ag-wtage">' + tage + '</span>'
     + '<button type="button" class="ag-wpf" onclick="clKalGehe(\'' + tagePlus(is, 7) + '\',\'agenda\')" aria-label="Woche vor">▶</button>'
-    + (inWoche ? '' : '<button type="button" class="ag-wpf ag-heute" onclick="clKalGehe(isoDatum(),\'agenda\')">Heute</button>')
-    + '</div>';
+    + '</span>';
 }
 
 /* Ein ✓-Knopf für Termine (abhaken / zurücknehmen) */
@@ -6083,7 +6089,7 @@ function agendaHtml(tag) {
   var nun = clUhrzeit();
   var t = clTermineAm(is);
   var show = { datum: false, prio: false, kat: false };
-  var h = agWocheHtml(is);
+  var h = '';   /* seit 0.169.0 sitzt die Wochenleiste im Kopf */
   /* Erledigtes zählen, verbergen, wenn nicht gezeigt */
   var weg = 0;
   var sichtbar = function (a) {
@@ -6097,8 +6103,8 @@ function agendaHtml(tag) {
   var aus = t.ganztags.concat(t.zeit).filter(function (x) { return thAbgehakt(is, x); }).length;
   /* Oben: Ganztägiges und Aufgaben ohne Uhrzeit */
   var oben = t.ganztags.filter(function (x) { return cl.th.alle || !thAbgehakt(is, x); }).map(function (x) {
-    return '<div class="th-z th-ganz' + (thAbgehakt(is, x) ? ' th-weg' : '') + '"><div class="tz-z"><span class="tz-zt">◆</span>'
-      + '<button type="button" class="tz-tx" onclick="' + clGanzAufruf(is, x) + '">' + esc(x.titel) + '</button></div>' + agOkHtml(is, x) + '</div>';
+    return '<div class="tb-r tb-ganz' + (thAbgehakt(is, x) ? ' th-weg' : '') + '"><span class="tb-kl"></span><span class="tb-zt">◆</span>'
+      + '<button type="button" class="tb-tx" onclick="' + clGanzAufruf(is, x) + '">' + esc(x.titel) + '</button>' + agOkHtml(is, x) + '</div>';
   }).join('');
   /* Eingeplante Zeilen aus Listen (vor 0.80): ohne Uhrzeit oben, mit Uhrzeit in ihrer Stunde */
   var altZeilen = [];
@@ -6113,7 +6119,7 @@ function agendaHtml(tag) {
   ohne = ohne.map(function (a) { return { auf: a }; }).concat(altZeilen.filter(function (z) { return !pmIstZeit(z.zeit); }).map(function (z) { return { alt: z }; }));
   var zeigOhne = (cl.kal.ohneAlle || ohne.length <= TB_OHNE_MAX) ? ohne : ohne.slice(0, TB_OHNE_MAX - 1);
   oben += zeigOhne.map(function (e) {
-    return '<div class="tb-z tb-ohne"><span class="tb-zt"></span>' + (e.auf ? pmZeileHtml(e.auf, { show: show, tag: is, zeit: false, mitDatum: false }) : altHtml(e.alt)) + '</div>';
+    return '<div class="tb-r tb-ohne"><span class="tb-kl"></span><span class="tb-zt"></span>' + (e.auf ? pmZeileHtml(e.auf, { show: show, tag: is, zeit: false, mitDatum: false }) : altHtml(e.alt)) + '</div>';
   }).join('');
   if (ohne.length > TB_OHNE_MAX) {
     oben += '<button type="button" class="erl-knopf tb-mehr" onclick="tbOhneUm()">' + (cl.kal.ohneAlle ? 'weniger zeigen' : '+ ' + (ohne.length - zeigOhne.length) + ' weitere ohne Uhrzeit') + '</button>';
@@ -6126,35 +6132,53 @@ function agendaHtml(tag) {
   eintraege.sort(function (x, y) { return x.z < y.z ? -1 : (x.z > y.z ? 1 : 0); });
   var von = TB_VON, bis = TB_BIS;
   eintraege.forEach(function (e) { von = Math.min(von, tbStunde(e.z)); bis = Math.max(bis, tbStunde(e.z)); });
-  var naechst = heute ? t.zeit.filter(function (x) { return x.zeit > nun && !thAbgehakt(is, x); })[0] : null;
   var jetztDa = !heute;
   var jetztLinie = function (z) {
     if (jetztDa || z <= nun) { return ''; }
     jetztDa = true;
-    return '<div class="tb-jetzt"><span>' + esc(clZeitText(nun)) + '</span></div>';
+    return '<div class="tb-jetzt" title="' + esc(clZeitText(nun)) + '"></div>';
   };
-  var zeile = function (e) {
-    var zt = '<span class="tb-zt">' + esc(clZeitText(e.z)) + '</span>';
-    if (e.termin) {
-      var x = e.termin;
-      var jz = naechst && x === naechst;
-      return '<div class="th-z tb-termin' + ((thAbgehakt(is, x) || thVorbei(is, x)) ? ' th-weg' : '') + (jz ? ' ag-jetzt' : '') + '">' + tzZeileHtml(is, x)
-        + (x.bis && pmIstZeit(x.bis) ? '<small class="tb-bis">–' + esc(clZeitText(x.bis)) + '</small>' : '') + agOkHtml(is, x) + '</div>';
-    }
-    if (e.auf) { return '<div class="tb-z">' + zt + pmZeileHtml(e.auf, { show: show, tag: is, zeit: false, mitDatum: false }) + '</div>'; }
-    return '<div class="tb-z">' + zt + altHtml(e.alt) + '</div>';
-  };
-  var stunden = '';
+  /* Die Zeilen des Blatts: Einträge, leere volle Stunden und (seit 0.169.0) das Ende eines Termins,
+     wenn es auf keine Zeile fällt — wie am Palm, damit die Klammer links bis dorthin reicht */
+  var zeilen = eintraege.slice();
   for (var st = von; st <= bis; st++) {
     var hz = (st < 10 ? '0' : '') + st + ':00';
-    var drin = eintraege.filter(function (e) { return tbStunde(e.z) === st; });
-    if (!drin.length) {
-      stunden += jetztLinie(hz) + '<button type="button" class="tb-z tb-leer" onclick="terminNeu(\'' + is + '\',\'' + hz + '\')" aria-label="Termin um ' + st + ' Uhr anlegen">'
-        + '<span class="tb-zt">' + st + ':00</span><span class="tb-pkt">·</span></button>';
-    } else {
-      drin.forEach(function (e) { stunden += jetztLinie(e.z) + zeile(e); });
-    }
+    if (!eintraege.some(function (e) { return tbStunde(e.z) === st; })) { zeilen.push({ z: hz, leer: true }); }
   }
+  t.zeit.forEach(function (x) {
+    if (!pmIstZeit(x.bis) || x.bis <= x.zeit || (!cl.th.alle && thAbgehakt(is, x))) { return; }
+    if (tbStunde(x.bis) > bis + 1) { return; }
+    if (!zeilen.some(function (r) { return r.z === x.bis; })) { zeilen.push({ z: x.bis, leer: true }); }
+  });
+  zeilen.sort(function (x, y) { return x.z < y.z ? -1 : (x.z > y.z ? 1 : 0); });
+  /* Die Klammer: vom Beginn eines Termins bis zur Zeile seines Endes (s · m · e, se für eine Zeile) */
+  var klammer = zeilen.map(function () { return ''; });
+  zeilen.forEach(function (r, i) {
+    if (!r.termin || !pmIstZeit(r.termin.bis) || r.termin.bis <= r.z) { if (r.termin) { klammer[i] = klammer[i] || 'se'; } return; }
+    var ende = r.termin.bis;
+    var j = i;
+    while (j + 1 < zeilen.length && zeilen[j + 1].z <= ende && zeilen[j + 1].z > r.z) { j++; }
+    if (j === i) { klammer[i] = 'se'; return; }
+    klammer[i] = 's';
+    for (var k = i + 1; k < j; k++) { if (!klammer[k]) { klammer[k] = 'm'; } }
+    if (!klammer[j]) { klammer[j] = 'e'; }
+  });
+  var zeile = function (r, i) {
+    var kl = '<span class="tb-kl' + (klammer[i] ? ' ' + klammer[i] : '') + '"></span>';
+    var zt = '<span class="tb-zt">' + esc(clZeitText(r.z)) + '</span>';
+    if (r.leer) {
+      return '<button type="button" class="tb-r tb-leer" onclick="terminNeu(\'' + is + '\',\'' + r.z + '\')" aria-label="Termin um ' + esc(clZeitText(r.z)) + ' anlegen">' + kl + zt + '</button>';
+    }
+    if (r.termin) {
+      var x = r.termin;
+      return '<div class="tb-r tb-termin' + ((thAbgehakt(is, x) || thVorbei(is, x)) ? ' th-weg' : '') + '">' + kl + zt
+        + '<button type="button" class="tb-tx" onclick="terminZeigen(\'' + esc(is) + '\',\'' + esc(x.id) + '\')">' + esc(x.titel) + '</button>' + agOkHtml(is, x) + '</div>';
+    }
+    if (r.auf) { return '<div class="tb-r">' + kl + zt + pmZeileHtml(r.auf, { show: show, tag: is, zeit: false, mitDatum: false }) + '</div>'; }
+    return '<div class="tb-r">' + kl + zt + altHtml(r.alt) + '</div>';
+  };
+  var stunden = '';
+  zeilen.forEach(function (r, i) { stunden += jetztLinie(r.z) + zeile(r, i); });
   stunden += jetztLinie('24:00');
   h += '<div class="tb-stunden">' + stunden + '</div>';
   if (aus) { h += '<button type="button" class="erl-knopf th-alle" onclick="thAlleUm()">' + (cl.th.alle ? 'Abgehakte ausblenden' : aus + ' abgehakt · zeigen') + '</button>'; }
@@ -6269,8 +6293,9 @@ function kalFussHtml() {
   /* Seit 0.164.0 in der Agenda wie früher in Today: „+ Einfügen“ und „Neu“ (Aufgabe oder Termin);
      „Gehe zu“ und „Einlesen…“ stehen im Menü ≡ */
   return (a === 'jahr' ? jaFussHtml()
-    : (a === 'agenda' ? '<button type="button" class="knopf voll" onclick="tdEinfuegenAuf()">+ Einfügen</button>'
-                        + '<button type="button" class="knopf" onclick="tdNeuAuf()">Neu</button>'
+    /* Seit 0.169.0 ein Knopf „Neu“ (Termin, Aufgabe oder Vorhandenes einfügen) und „Gehe zu“ */
+    : (a === 'agenda' ? '<button type="button" class="knopf" onclick="tdNeuAuf()">Neu</button>'
+                        + '<button type="button" class="knopf" onclick="clGeheZuOeffnen()">Gehe zu</button>'
       : '<button type="button" class="knopf" onclick="terminNeu(\'\',\'\')">Neu</button>'
         + '<button type="button" class="knopf" onclick="clGeheZuOeffnen()">Gehe zu</button>'
         /* Seit 0.153.0: Termine aus Outlook (JSON von Copilot) */
@@ -26505,11 +26530,12 @@ function clSchemaSetzen() {
    Dadurch bleibt auch die Regel „keine Schrift kleiner als 15,5 px“ gültig — sie
    beschreibt die Grundgröße bei 100 %. Je Gerät, wie die Farben. */
 var CL_TEXT_KEY = 'clie-text';
-var CL_TEXT_STUFEN = [65, 70, 80, 90, 100, 110, 125];
+var CL_TEXT_STUFEN = [62, 70, 80, 90, 100, 110, 125];
 /* Seit 0.167.0: im PDA auf dem Schreibtisch (Mappen, eingebettet) eine eigene Wahl —
-   dort arbeitet die Maus, nicht der Finger; voreingestellt 70 % */
+   dort arbeitet die Maus, nicht der Finger. Seit 0.169.0 voreingestellt 62 %: der Bildschirm ist
+   320 × 480 wie beim Clié, die Schrift 13 Pixel, eine Zeile im Tagesblatt 20 Pixel */
 var CL_TEXT_KEY_PDA = 'clie-text-pda';
-var CL_TEXT_PDA = 70;
+var CL_TEXT_PDA = 62;
 function clEingebettet() {
   try { return window.self !== window.top; } catch (e) { return true; }
 }
@@ -27939,8 +27965,8 @@ function pmWocheBis() {
 }
 
 function pmTodoHtml() {
-  var h = '';
   if (cl.pm.nurWdh) { return pmWdhHtml(); }
+  var h = pmTabsHtml();
   if (cl.pm.tab === 'woche') { return h + pmWocheHtml(); }
   var show = pmShow();
   var heute = isoDatum();
@@ -27972,7 +27998,7 @@ function pmTodoHtml() {
     });
     reihe.sort(function (x, y) { return x === 'ueber' ? -1 : (y === 'ueber' ? 1 : (x < y ? -1 : 1)); });
     reihe.forEach(function (k) {
-      h += '<div class="pm-gr">' + (k === 'ueber' ? 'Überfällig' : esc(clWt(k) + ' ' + clKurzDatum(k)) + (k === heute ? ' · heute' : '')) + '</div>'
+      h += '<div class="pm-gr">' + (k === 'ueber' ? 'Überfällig' : esc(clWt(k) + ' ' + clKurzDatum(k)) + (k === heute ? ' · heute' : '')) + '<small>' + gruppen[k].length + '</small></div>'
         + pmSortieren(gruppen[k], show.sort === 'datum' ? 'abc' : show.sort).map(function (a) { return pmZeileHtml(a, { show: show, mitDatum: k === 'ueber' }); }).join('');
     });
     return h;
@@ -28233,11 +28259,13 @@ function pmTodoFussHtml() {
     + '<button type="button" class="knopf" onclick="pmDetailsGewaehlt()">Details…</button>'
     /* Seit 0.149.0: solange es offene Denkpunkte gibt, die noch keine Aufgabe sind */
     + (tdDpOffen().length ? '<button type="button" class="knopf" onclick="tdDpAuf()">Denkpunkte…</button>' : '')
-    + '<button type="button" class="knopf" onclick="pmShowAuf()">Show…</button>'
-    /* Seit 0.139.0 vier Reiter — Listen und PDCA sind ausgebaut */
-    + '<div class="pm-tabs">' + [['datum', 'Datum'], ['kategorie', 'Kategorie'], ['alle', 'Alle'], ['woche', 'Woche']].map(function (t) {
-      return '<button type="button"' + (cl.pm.tab === t[0] ? ' class="an"' : '') + ' onclick="pmTab(\'' + t[0] + '\')">' + t[1] + '</button>';
-    }).join('') + '</div>';
+    + '<button type="button" class="knopf" onclick="pmShowAuf()">Show…</button>';
+}
+/* Seit 0.139.0 vier Reiter — seit 0.169.0 oben unter dem Kopf, wie eine Leiste am Palm */
+function pmTabsHtml() {
+  return '<div class="pm-tabs oben">' + [['datum', 'Datum'], ['kategorie', 'Kategorie'], ['alle', 'Alle'], ['woche', 'Woche']].map(function (t) {
+    return '<button type="button"' + (cl.pm.tab === t[0] ? ' class="an"' : '') + ' onclick="pmTab(\'' + t[0] + '\')">' + t[1] + '</button>';
+  }).join('') + '</div>';
 }
 
 /* Erster Tipp wählt, zweiter öffnet die Details */
@@ -30197,8 +30225,10 @@ function tdNeuAuf() {
 
 function tdNeuHtml() {
   return '<div class="fenster"><div class="titel">Neu</div><div class="rumpf td-neu">'
-    + '<button type="button" class="knopf" onclick="tdNeu(\'aufgabe\')">Aufgabe</button>'
-    + '<button type="button" class="knopf" onclick="tdNeu(\'termin\')">Termin</button>'
+    + '<button type="button" class="knopf" onclick="tdNeu(\'termin\')">◷ Termin …</button>'
+    + '<button type="button" class="knopf" onclick="tdNeu(\'aufgabe\')">☐ Aufgabe für den Tag …</button>'
+    /* 0.169.0: das frühere „+ Einfügen“ */
+    + '<button type="button" class="knopf" onclick="aufklappZu();tdEinfuegenAuf()">⇲ Vorhandene einfügen …</button>'
     + '<button type="button" class="knopf" onclick="aufklappZu()">Abbrechen</button></div></div>';
 }
 

@@ -136,7 +136,8 @@ const ABGELOEST_062 = new Set([
 ]);
 /* Namen mit wechselnder Zahl am Ende: per Anfang */
 /* 0.64.0: die Gewohnheiten sind aus der Lebensweise raus (Sammlung in CLIE); Kategorie 88 prüft das Neue */
-const ABGELOEST_064 = new Set(['Register Plan & Ziele: Lebensweise mit Zahl in Übung', 'Reiter Gewohnheiten · Vision · Notizen, keine Aufgaben']);
+const ABGELOEST_064 = new Set(['Gerät höher als bisher (34:64), unten mittig im Platz', 'wenig Höhe: der PDA nutzt die ganze Höhe, ohne Abzug für einen Schalter',
+  'Fassung 0.66.0 im Titel und in APP_VERSION','Register Plan & Ziele: Lebensweise mit Zahl in Übung', 'Reiter Gewohnheiten · Vision · Notizen, keine Aufgaben']);
 const ABGELOEST_062_ANFANG = ['eine Linie je Lebensbereich mit Mappen (', 'Landkarte in der Größe ihres Felds gezeichnet ('];
 function pruefe(b, t) { if (b) { ok(t); } else if (ABGELOEST_061.has(t) || ABGELOEST_062.has(t) || ABGELOEST_064.has(t) || ABGELOEST_062_ANFANG.some(a => t.indexOf(a) === 0)) { anzAbgeloest++; console.log('  abgelöst ' + t); } else { fail(t); } }
 
@@ -4436,6 +4437,23 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(!/pdaschalter|pdatasten|pdaMetapher/.test(QUELLE), 'kein Schalter „Metapher“, keine Tasten unten im Rahmen');
     pruefe(/e\.className = 'pda metapher';/.test(SKRIPT), 'immer im Gehäuse');
     pruefe(/<title>Mappen 0\.66\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.66\.0'/.test(SKRIPT), 'Fassung 0.66.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n91. PDA mit festem Bildschirm 320 × 480, als Ganzes skaliert (0.67.0)');
+  {
+    /* Fehlerart: der Bildschirm passt sich wieder dem Platz an (andere Breite → CLIE bricht anders um,
+       Home und Tagesblatt passen nicht mehr); das Gerät ragt aus dem Platz; es sitzt nicht unten mittig. */
+    const sb = mitBestand(bestand()), S = sb.S;
+    pruefe(S.PDA_SCHIRM_B === 320 && S.PDA_SCHIRM_H === 480 && /\.pda iframe\{flex:none;width:320px;height:480px/.test(QUELLE), 'Bildschirm immer 320 × 480');
+    const b = { left: 100, top: 200, width: 340, height: 900 };
+    const l = S.pdaLage(b);
+    pruefe(Math.abs(l.w / l.h - S.PDA_B / S.PDA_H) < 0.001 && l.w <= 340 - 8 + 0.01 && Math.abs(l.y + l.h - 1100) < 0.5 && Math.abs((l.x - 100) * 2 + l.w - 340) < 0.5,
+      'schmaler Platz: Gerät auf die Breite skaliert, unten mittig');
+    const n = S.pdaLage({ left: 0, top: 0, width: 900, height: 400 });
+    pruefe(Math.abs(n.h - 400) < 0.01 && Math.abs(n.k - 400 / S.PDA_H) < 0.0001, 'niedriger Platz: Gerät auf die Höhe skaliert');
+    pruefe(/e\.style\.transform = 'scale\(' \+ l\.k\.toFixed\(4\) \+ '\)'/.test(SKRIPT) && /e\.style\.width = PDA_B \+ 'px'/.test(SKRIPT), 'das Gerät hat seine Originalgröße und wird mit transform skaliert');
+    pruefe(/<title>Mappen 0\.67\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.67\.0'/.test(SKRIPT), 'Fassung 0.67.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (Today/To-Do seit 0.61.0 im PDA; Meilensteine, Aufgaben-Reiter, Ende, Zeitstrahl seit 0.62.0; Gewohnheiten der Lebensweise seit 0.64.0)' : ''));

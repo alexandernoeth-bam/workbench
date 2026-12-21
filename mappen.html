@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.66.0</title>
+<title>Mappen 0.67.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -317,8 +317,10 @@ main{max-width:900px;margin:0 auto;padding:20px 22px 40px}
 .hoch .hmitte.hpda{display:flex}.hoch .hmitte.hpda > .pdaplatz{flex:1;min-width:0}
 .pda{position:fixed;z-index:5;margin-top:0;display:none;flex-direction:column;border-radius:4px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.25);background:#c9d3b7}
 .pda .pdamarke{display:none}
-.pda .pdaglas{flex:1;min-height:0;display:flex}
-.pda iframe{flex:1;width:100%;height:100%;border:0;background:#c9d3b7}
+.pda .pdaglas{flex:none;display:flex}
+/* 0.67.0: der Bildschirm ist immer 320 × 480 wie beim Clié — das Gerät wird als Ganzes skaliert */
+.pda iframe{flex:none;width:320px;height:480px;border:0;background:#c9d3b7}
+.pda.metapher{transform-origin:0 0;box-sizing:border-box}
 .pda.metapher{background:linear-gradient(160deg,#4a4f57,#2b2e33 40%);border-radius:22px 22px 30px 30px;padding:16px 14px 14px;box-shadow:0 10px 22px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12)}
 .pda.metapher .pdamarke{display:block;color:#c7ccd3;font:600 10px "Segoe UI",sans-serif;letter-spacing:.3em;text-align:center;margin-bottom:7px}
 .pda.metapher .pdamarke b{color:#9fb7ff;letter-spacing:.2em}
@@ -890,7 +892,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.66.0';
+var APP_VERSION = '0.67.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -8530,12 +8532,16 @@ function zurueckInsRegal(pid) {
    zeichne() erneuert nur den Platzhalter #pdaPlatz, über den der Rahmen gelegt wird. So lädt CLIE
    nicht bei jedem Zeichnen neu.
    Seit 0.66.0 immer im Gehäuse eines Clié (der Schalter „Metapher“ und die Tasten unten sind weg),
-   etwas höher als zuvor (PDA_HOCH: Höhe zu Breite).
+   Seit 0.67.0 hat der Bildschirm wie beim Clié NX/UX genau 320 × 480 Pixel; das Gerät (PDA_B × PDA_H)
+   wird als Ganzes auf den Platz skaliert (transform), unten mittig.
    Nachrichten (nur vom eigenen Rahmen, quelle „clie“): „abgeglichen“ → Mappen gleicht ab;
    „mappe“ → Mappe aufschlagen. Mappen schickt nach eigenem Hochladen „abgleichen“.
    ============================================================ */
 var PDA_DATEI = 'clie.html?eingebettet=1';
-var PDA_HOCH = 64 / 34;
+var PDA_SCHIRM_B = 320;
+var PDA_SCHIRM_H = 480;
+var PDA_B = PDA_SCHIRM_B + 10 + 28;          /* Glas 2 × 5, Gehäuse 2 × 14 */
+var PDA_H = PDA_SCHIRM_H + 10 + 30 + 19;     /* Glas 2 × 5, Gehäuse 16 + 14, Schriftzug 19 */
 function pdaElement() { return document.getElementById('pda'); }
 function pdaRahmen() { var e = pdaElement(); return e && e.querySelector ? e.querySelector('iframe') : null; }
 function pdaSicherstellen() {
@@ -8548,10 +8554,11 @@ function pdaSicherstellen() {
   document.body.appendChild(e);
   return e;
 }
-/* Rahmen über den Platzhalter legen — als Gerät, höher als breit (PDA_HOCH), unten mittig */
+/* Rahmen über den Platzhalter legen — das Gerät in Originalgröße, skaliert (k), unten mittig */
 function pdaLage(b) {
-  var h = Math.min(b.height, (b.width - 8) * PDA_HOCH), w = h / PDA_HOCH;
-  return { x: b.left + (b.width - w) / 2, y: b.top + b.height - h, w: w, h: h };
+  var k = Math.max(0.3, Math.min((b.width - 8) / PDA_B, b.height / PDA_H));
+  var w = PDA_B * k, h = PDA_H * k;
+  return { x: b.left + (b.width - w) / 2, y: b.top + b.height - h, w: w, h: h, k: k };
 }
 function pdaPlatzieren() {
   var platz = document.getElementById('pdaPlatz');
@@ -8564,7 +8571,8 @@ function pdaPlatzieren() {
   e.className = 'pda metapher';
   e.style.display = 'flex';
   e.style.left = Math.round(l.x) + 'px'; e.style.top = Math.round(l.y) + 'px';
-  e.style.width = Math.round(l.w) + 'px'; e.style.height = Math.round(l.h) + 'px';
+  e.style.width = PDA_B + 'px'; e.style.height = PDA_H + 'px';
+  e.style.transform = 'scale(' + l.k.toFixed(4) + ')';
 }
 function pdaZiel() {
   var o = '';
