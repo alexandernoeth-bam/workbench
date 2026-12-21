@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.65.0</title>
+<title>Mappen 0.66.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -315,22 +315,15 @@ main{max-width:900px;margin:0 auto;padding:20px 22px 40px}
 .sbzeilen p{margin:0;font:15px/26px var(--hand,"Segoe Print","Comic Sans MS",cursive);color:#8a7d66}
 .pdaplatz{position:relative}
 .hoch .hmitte.hpda{display:flex}.hoch .hmitte.hpda > .pdaplatz{flex:1;min-width:0}
-.pdaschalter{position:absolute;right:0;top:0;z-index:6;white-space:nowrap;display:flex;align-items:center;gap:6px;border:0;background:rgba(0,0,0,.25);color:#f3e9d4;border-radius:11px;padding:2px 8px 2px 4px;font:12px "Segoe UI",sans-serif;cursor:pointer}
-.pdaschalter i{width:24px;height:14px;border-radius:7px;background:#6b6155;position:relative}
-.pdaschalter i::after{content:"";position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:#efe6cf}
-.pdaschalter.an i{background:#4f8a4a}.pdaschalter.an i::after{left:12px}
 .pda{position:fixed;z-index:5;margin-top:0;display:none;flex-direction:column;border-radius:4px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.25);background:#c9d3b7}
-.pda .pdamarke,.pda .pdatasten{display:none}
+.pda .pdamarke{display:none}
 .pda .pdaglas{flex:1;min-height:0;display:flex}
 .pda iframe{flex:1;width:100%;height:100%;border:0;background:#c9d3b7}
-.pda.metapher{background:linear-gradient(160deg,#4a4f57,#2b2e33 40%);border-radius:22px 22px 30px 30px;padding:16px 14px 0;box-shadow:0 10px 22px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12)}
+.pda.metapher{background:linear-gradient(160deg,#4a4f57,#2b2e33 40%);border-radius:22px 22px 30px 30px;padding:16px 14px 14px;box-shadow:0 10px 22px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12)}
 .pda.metapher .pdamarke{display:block;color:#c7ccd3;font:600 10px "Segoe UI",sans-serif;letter-spacing:.3em;text-align:center;margin-bottom:7px}
 .pda.metapher .pdamarke b{color:#9fb7ff;letter-spacing:.2em}
 .pda.metapher .pdaglas{background:#14161a;border-radius:6px;padding:5px}
 .pda.metapher iframe{border-radius:2px}
-.pda.metapher .pdatasten{display:flex;height:48px;justify-content:center;align-items:center;gap:12px}
-.pda.metapher .pdatasten span{width:30px;height:17px;border-radius:9px;background:#3a3e45;box-shadow:inset 0 1px 2px rgba(0,0,0,.6)}
-.pda.metapher .pdatasten span.m{width:40px;height:24px;border-radius:12px;background:#454a52}
 .trechts > .todo{flex:1 1 0;min-height:0}
 .teiler{flex:0 0 14px;cursor:row-resize;display:flex;align-items:center;justify-content:center;touch-action:none}
 .teiler span{width:64px;height:6px;border-radius:3px;background:rgba(255,255,255,.55);box-shadow:0 0 0 1px rgba(0,0,0,.25)}
@@ -897,7 +890,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.65.0';
+var APP_VERSION = '0.66.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -2220,7 +2213,7 @@ function teilerZurueck() { var v = pultLesen(); delete v.tdAnteil; pultSchreiben
 function rechtsHtml() {
   return '<div class="trechts" style="--th:' + Math.round(todayAnteil() * 1000) / 10 + '%"><section class="sblock">' + schreibblockHtml() + '</section>'
     + '<div class="teiler" onpointerdown="teilerStart(event)" ondblclick="teilerZurueck()" title="Ziehen verteilt die Höhe · Doppeltipp: 40 / 60" role="separator" aria-orientation="horizontal" aria-label="Today und To-Do: Höhe verteilen"><span></span></div>'
-    + '<section class="pdaplatz" id="pdaPlatz">' + pdaSchalterHtml() + '</section></div>';
+    + '<section class="pdaplatz" id="pdaPlatz"></section></div>';
 }
 function teilerStart(ev) {
   var r = ev && ev.target && ev.target.closest ? ev.target.closest('.trechts') : null;
@@ -2302,7 +2295,7 @@ function hochHtml(blaetter) {
   var kopf = document.getElementById('leiste'), kh = kopf && kopf.offsetHeight ? kopf.offsetHeight : 64;
   var frei = Math.max(560, H - kh - 70);
   if (hochSeite() === 'tag') {
-    return '<div class="hoch tagseite"><div class="hmitte hpda" style="height:' + frei + 'px"><section class="pdaplatz" id="pdaPlatz">' + pdaSchalterHtml() + '</section></div>'
+    return '<div class="hoch tagseite"><div class="hmitte hpda" style="height:' + frei + 'px"><section class="pdaplatz" id="pdaPlatz"></section></div>'
       + '<div class="hpunkte" aria-hidden="true">● ○</div></div>';
   }
   var alle = alleEintraege(blaetter), e = function (id) { return alle.filter(function (x) { return x.id === id; })[0]; };
@@ -8536,17 +8529,13 @@ function zurueckInsRegal(pid) {
    Pixel, eingebettet mit ?eingebettet=1. Der Rahmen (#pda) hängt einmal am Body und bleibt bestehen;
    zeichne() erneuert nur den Platzhalter #pdaPlatz, über den der Rahmen gelegt wird. So lädt CLIE
    nicht bei jedem Zeichnen neu.
-   Metapher an: CLIE im Gehäuse eines Clié. Aus: nur der Bildschirm, so groß wie der Platz. Je Gerät.
+   Seit 0.66.0 immer im Gehäuse eines Clié (der Schalter „Metapher“ und die Tasten unten sind weg),
+   etwas höher als zuvor (PDA_HOCH: Höhe zu Breite).
    Nachrichten (nur vom eigenen Rahmen, quelle „clie“): „abgeglichen“ → Mappen gleicht ab;
    „mappe“ → Mappe aufschlagen. Mappen schickt nach eigenem Hochladen „abgleichen“.
    ============================================================ */
 var PDA_DATEI = 'clie.html?eingebettet=1';
-function pdaMetapher() { return pultLesen().pdaMetapher !== false; }
-function pdaMetapherUm() { var v = pultLesen(); v.pdaMetapher = !pdaMetapher(); pultSchreiben(v); zeichne(); }
-function pdaSchalterHtml() {
-  return '<button type="button" class="pdaschalter' + (pdaMetapher() ? ' an' : '') + '" onclick="pdaMetapherUm()" title="Metapher an/aus: CLIE im Clié-Gehäuse oder nur der Bildschirm">'
-    + '<i></i>Metapher</button>';
-}
+var PDA_HOCH = 64 / 34;
 function pdaElement() { return document.getElementById('pda'); }
 function pdaRahmen() { var e = pdaElement(); return e && e.querySelector ? e.querySelector('iframe') : null; }
 function pdaSicherstellen() {
@@ -8555,15 +8544,13 @@ function pdaSicherstellen() {
   e = document.createElement('div');
   e.id = 'pda';
   e.className = 'pda';
-  e.innerHTML = '<div class="pdamarke"><b>SONY</b> · CLIÉ</div><div class="pdaglas"><iframe title="CLIE" src="' + PDA_DATEI + '" allow="clipboard-read; clipboard-write"></iframe></div>'
-    + '<div class="pdatasten" aria-hidden="true"><span></span><span></span><span class="m"></span><span></span><span></span></div>';
+  e.innerHTML = '<div class="pdamarke"><b>SONY</b> · CLIÉ</div><div class="pdaglas"><iframe title="CLIE" src="' + PDA_DATEI + '" allow="clipboard-read; clipboard-write"></iframe></div>';
   document.body.appendChild(e);
   return e;
 }
-/* Rahmen über den Platzhalter legen — mit Metapher als Gerät im Seitenverhältnis 34:56, unten mittig */
-function pdaLage(b, mitGehaeuse) {
-  if (!mitGehaeuse) { return { x: b.left, y: b.top + 26, w: b.width, h: b.height - 26 }; }
-  var h = Math.min(b.height - 28, (b.width - 8) * 56 / 34), w = h * 34 / 56;
+/* Rahmen über den Platzhalter legen — als Gerät, höher als breit (PDA_HOCH), unten mittig */
+function pdaLage(b) {
+  var h = Math.min(b.height, (b.width - 8) * PDA_HOCH), w = h / PDA_HOCH;
   return { x: b.left + (b.width - w) / 2, y: b.top + b.height - h, w: w, h: h };
 }
 function pdaPlatzieren() {
@@ -8573,14 +8560,11 @@ function pdaPlatzieren() {
   if (!e || !e.style) { return; }
   var b = platz.getBoundingClientRect();
   if (!b || b.width < 80 || b.height < 120) { e.style.display = 'none'; return; }
-  var an = pdaMetapher(), l = pdaLage(b, an);
-  e.className = 'pda' + (an ? ' metapher' : '');
+  var l = pdaLage(b);
+  e.className = 'pda metapher';
   e.style.display = 'flex';
   e.style.left = Math.round(l.x) + 'px'; e.style.top = Math.round(l.y) + 'px';
   e.style.width = Math.round(l.w) + 'px'; e.style.height = Math.round(l.h) + 'px';
-  /* der Schalter sitzt gleich über dem Gerät (ohne Metapher: oben rechts im Platz, über der Fläche) */
-  var sch = platz.querySelector ? platz.querySelector('.pdaschalter') : null;
-  if (sch && sch.style) { sch.style.top = Math.max(0, Math.round(l.y - b.top - 26)) + 'px'; sch.style.right = Math.max(0, Math.round(b.left + b.width - l.x - l.w)) + 'px'; }
 }
 function pdaZiel() {
   var o = '';

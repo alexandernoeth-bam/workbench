@@ -4240,16 +4240,7 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const sbh = S.schreibblockHtml();
     pruefe(frei.length >= 2 && frei.every(g => sbh.indexOf("blockOeffnen('" + g.id + "')") >= 0) && /onclick="notizNeu\(\)">\+ Notiz/.test(sbh) && new RegExp(frei.length + (frei.length === 1 ? ' Notiz<' : ' Notizen<')).test(sbh), 'Schreibblock: alle freien Notizen, antippen öffnet, „+ Notiz“ legt an');
     pruefe(S.PDA_DATEI === 'clie.html?eingebettet=1', 'im PDA läuft clie.html, eingebettet');
-    /* Metapher je Gerät */
-    pruefe(S.pdaMetapher() === true && /class="pdaschalter an"/.test(h), 'Metapher: Standard an');
-    S.pdaMetapherUm();
-    pruefe(S.pdaMetapher() === false && JSON.parse(S.localStorage.getItem('mappen-pult')).pdaMetapher === false && /class="pdaschalter"/.test(inhalt(sb)), 'Metapher aus: gemerkt je Gerät');
-    S.pdaMetapherUm();
-    /* Lage */
-    const b = { left: 100, top: 200, width: 340, height: 700 };
-    const ohne = S.pdaLage(b, false), mit = S.pdaLage(b, true);
-    pruefe(ohne.x === 100 && ohne.y === 226 && ohne.w === 340 && ohne.h === 674, 'ohne Metapher: der PDA füllt den Platz unter dem Schalter');
-    pruefe(Math.abs(mit.w / mit.h - 34 / 56) < 0.001 && mit.w <= 340 && Math.abs(mit.y + mit.h - 900) < 0.5 && Math.abs((mit.x - 100) * 2 + mit.w - 340) < 0.5, 'mit Metapher: Gerät 34:56, unten mittig im Platz');
+    /* Seit 0.66.0 ohne Schalter und ohne Tasten — immer im Gehäuse, Kategorie 90 prüft die Lage */
     pruefe(/function zeichne\(\) \{[\s\S]*?pdaPlatzieren\(\);\n\}/.test(SKRIPT) && /function pdaSicherstellen\(\) \{\s*var e = pdaElement\(\);\s*if \(e \|\|/.test(SKRIPT), 'der Rahmen wird einmal angelegt und bei jedem Zeichnen nur neu gelegt');
     pruefe(/\.pda\{position:fixed;z-index:5;/.test(QUELLE) && /\.schleier\{position:fixed;inset:0;[^}]*z-index:50/.test(QUELLE), 'der PDA liegt unter Fenstern (Ebene 5 < 50)');
     /* iPad hochkant: Seite „Tag“ */
@@ -4429,7 +4420,22 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(new RegExp('class="pinnwand" style="left:' + Math.round(L.pinX) + 'px;width:\\d+px;height:' + Math.round(L.pinH) + 'px').test(html), 'gezeichnet: die Pinnwand über die ganze Höhe');
     const E = S.aktenLage({ g: 14, h: 500, akb: 700 });
     pruefe(E.spalten === false && E.pinH === E.h, 'schmaler Schreibtisch: wie bisher (eine Reihe, überlappend)');
-    pruefe(/<title>Mappen 0\.65\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.65\.0'/.test(SKRIPT), 'Fassung 0.65.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n90. PDA ohne Schalter „Metapher“ und ohne Tasten, etwas höher (0.66.0)');
+  {
+    /* Fehlerart: Schalter oder Tasten kommen zurück; der PDA lässt oben Platz für den Schalter frei
+       oder ragt aus dem Platz; das Seitenverhältnis fällt auf das alte 34:56 zurück. */
+    const sb = mitBestand(bestand()), S = sb.S;
+    const b = { left: 100, top: 200, width: 340, height: 900 };
+    const l = S.pdaLage(b);
+    pruefe(Math.abs(l.h / l.w - 64 / 34) < 0.001 && l.w <= 340 && Math.abs(l.y + l.h - 1100) < 0.5 && Math.abs((l.x - 100) * 2 + l.w - 340) < 0.5, 'Gerät höher als bisher (34:64), unten mittig im Platz');
+    const n = S.pdaLage({ left: 0, top: 0, width: 600, height: 500 });
+    pruefe(n.h === 500 && n.y === 0, 'wenig Höhe: der PDA nutzt die ganze Höhe, ohne Abzug für einen Schalter');
+    pruefe(!/pdaschalter|pdatasten|pdaMetapher/.test(QUELLE), 'kein Schalter „Metapher“, keine Tasten unten im Rahmen');
+    pruefe(/e\.className = 'pda metapher';/.test(SKRIPT), 'immer im Gehäuse');
+    pruefe(/<title>Mappen 0\.66\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.66\.0'/.test(SKRIPT), 'Fassung 0.66.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (Today/To-Do seit 0.61.0 im PDA; Meilensteine, Aufgaben-Reiter, Ende, Zeitstrahl seit 0.62.0; Gewohnheiten der Lebensweise seit 0.64.0)' : ''));
