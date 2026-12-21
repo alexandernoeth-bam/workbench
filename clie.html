@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.175.0</title>
+<title>CLIE 0.176.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -1414,7 +1414,7 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.175.0';
+var APP_VERSION = '0.176.0';
 
 /* ---------- Seit 0.161.0: CLIE als PDA auf dem Schreibtisch von Mappen ----------
    Mappen lädt diese Datei mit ?eingebettet=1 in einen Rahmen. Dann — und nur dann — gilt:
@@ -30586,8 +30586,9 @@ function vhSeiteHtml(s, textHtml, hatText) {
    Die beruflichen Termine leben in Outlook. Copilot gibt sie als JSON
    aus, CLIE liest sie per Einfügen ein (Date Book, „Einlesen…“) — nur
    in eine Richtung, geändert wird in Outlook.
-   { "quelle": "outlook", "stand": "…T15:40", "von": "JJJJ-MM-TT", "bis": "JJJJ-MM-TT",
-     "termine": [ { "id", "titel", "start", "ende", "ganztags", "ort" } ] }
+   { "quelle": "outlook", "stand": "…T15:40", "von": "JJJJ-MM-TT", "bis": "JJJJ-MM-TT", ["zeitzone": "UTC"],
+     "termine": [ { "id", "titel", "start", "ende", "ganztags", "ort", ["zeitzone"] } ] }
+   Ganztägiges: Ende wie in Outlook exklusiv (Folgetag 0:00) — seit 0.176.0 richtig gelesen.
    Ein Import ersetzt alle Outlook-Termine in seinem Zeitraum von–bis:
    so stimmen auch gelöschte und verschobene, ohne dass Copilot echte
    Änderungen liefern muss. Sammlung „outlooktermine“, je Termin ein
@@ -30652,6 +30653,17 @@ function olZeitpunkt(s) {
   return { datum: m[1], zeit: m[2] + ':' + m[3] };
 }
 
+/* Seit 0.176.0: Datum und Uhrzeit, wie sie dastehen — ohne Umrechnung (für Ganztägiges) */
+function olRoh(s) {
+  var m = String(s || '').trim().match(/^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}):(\d{2}))?/);
+  return (m && pmIstDatum(m[1])) ? { datum: m[1], zeit: m[2] ? m[2] + ':' + m[3] : '' } : null;
+}
+/* Seit 0.176.0: „zeitzone": "UTC" (je Termin oder für den Block) — Zeiten ohne Angabe sind dann UTC */
+function olMitZone(s, utc) {
+  var t = String(s || '').trim();
+  return (utc && /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(t)) ? t + 'Z' : t;
+}
+
 /* Eine stabile Kennung: gleiche Outlook-ID am gleichen Tag zur gleichen Zeit → gleiche Kennung */
 function olKennung(oid, datum, zeit, titel) {
   var s = String(oid || titel || '') + '|' + datum + '|' + (zeit || '');
@@ -30672,14 +30684,25 @@ function olLesen(text) {
   var falsch = 0;
   j.termine.forEach(function (x) {
     if (!x || typeof x !== 'object') { falsch++; return; }
-    var s = olZeitpunkt(x.start);
-    if (!s) { falsch++; return; }
-    var e = olZeitpunkt(x.ende) || { datum: s.datum, zeit: '' };
-    var ganz = x.ganztags === true || !s.zeit;
     var titel = String(x.titel || '').replace(/\s+/g, ' ').trim().slice(0, 300) || '(ohne Titel)';
-    liste.push({ oid: String(x.id || '').slice(0, 300), titel: titel, datum: s.datum, zeit: ganz ? '' : s.zeit,
-                 bisDatum: ganz ? (e.datum >= s.datum ? e.datum : s.datum) : s.datum, bis: ganz ? '' : (e.datum === s.datum ? e.zeit : ''),
-                 ganztags: ganz, ort: String(x.ort || '').slice(0, 300) });
+    var roh = olRoh(x.start);
+    if (!roh) { falsch++; return; }
+    /* Seit 0.176.0: Ganztägiges ohne Umrechnung, und das Ende zählt wie in Outlook als „vorbei ab“:
+       ein Ende um 0:00 (oder ohne Uhrzeit) nach dem Start meint den Tag davor als letzten Tag.
+       Bis dahin stand ein Termin bis 23.12. auch am 24.12. */
+    if (x.ganztags === true || !roh.zeit) {
+      var eRoh = olRoh(x.ende), letzter = roh.datum;
+      if (eRoh && eRoh.datum > roh.datum) { letzter = (!eRoh.zeit || eRoh.zeit === '00:00') ? tagePlus(eRoh.datum, -1) : eRoh.datum; }
+      liste.push({ oid: String(x.id || '').slice(0, 300), titel: titel, datum: roh.datum, zeit: '', bisDatum: letzter, bis: '', ganztags: true, ort: String(x.ort || '').slice(0, 300) });
+      return;
+    }
+    var utc = String(x.zeitzone || j.zeitzone || '').trim().toUpperCase() === 'UTC';
+    var s = olZeitpunkt(olMitZone(x.start, utc));
+    if (!s) { falsch++; return; }
+    var e = olZeitpunkt(olMitZone(x.ende, utc)) || { datum: s.datum, zeit: '' };
+    liste.push({ oid: String(x.id || '').slice(0, 300), titel: titel, datum: s.datum, zeit: s.zeit,
+                 bisDatum: s.datum, bis: e.datum === s.datum ? e.zeit : '',
+                 ganztags: false, ort: String(x.ort || '').slice(0, 300) });
   });
   var tage = liste.map(function (x) { return x.datum; }).sort();
   var von = pmIstDatum(j.von) ? j.von : (tage[0] || '');

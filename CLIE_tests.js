@@ -294,7 +294,7 @@ const ABGELOEST_0164 = [
 /* Seit 0.172.0: die App „Projekte“ ist nach Mappen umgezogen; CLIE gleicht DB.bonsai nur ab. */
 /* Seit 0.173.0: Projekte (Bonsai) ganz ausgebaut, auch aus dem Abgleich — die Daten bleiben als fremdes Feld. */
 /* Seit 0.174.0 prüft Kategorie 0.174.0 die Fassung. */
-const ABGELOEST_0174 = ["Fassung 0.173.0 im Titel und in APP_VERSION", "Fassung 0.174.0 im Titel und in APP_VERSION"];
+const ABGELOEST_0174 = ["Fassung 0.173.0 im Titel und in APP_VERSION", "Fassung 0.174.0 im Titel und in APP_VERSION", "Fassung 0.175.0 im Titel und in APP_VERSION"];
 const ABGELOEST_0173 = [
 "DB.bonsai wird weiter abgeglichen",
 "der alte Weg „bonsai“ führt nach To Do",
@@ -14280,6 +14280,43 @@ function bonsaiTest() {
    das Kürzel taucht wieder in der Ansicht auf oder fehlt vor der Aufgabe in To Do.
    ============================================================ */
 /* ============================================================
+   0.176.0 Outlook: ganztägige Termine enden wie in Outlook exklusiv; Zeitzone UTC
+   Fehlerart: ein ganztägiger Termin bis 23.12. (Outlook: Ende 24.12. 0:00) stand auch am 24.12.;
+   ein Ende mit „Z“ wurde umgerechnet (24.12. 1:00) und blieb dann ganz stehen; Zeiten in UTC ohne
+   Angabe kamen eine Stunde zu früh.
+   ============================================================ */
+function olGanztagTest() {
+  console.log('\n0.176.0 Outlook-Import: ganztägig und Zeitzone');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  const lies = (termine, extra) => S.olLesen(JSON.stringify(Object.assign({ quelle: 'outlook', von: '2026-12-20', bis: '2026-12-31', termine: termine }, extra || {})));
+  let r = lies([{ id: 'a', titel: 'Urlaub', start: '2026-12-21T00:00:00', ende: '2026-12-24T00:00:00', ganztags: true }]);
+  pruefe(r.liste[0].datum === '2026-12-21' && r.liste[0].bisDatum === '2026-12-23', 'ganztägig bis 23.12. (Ende 24.12. 0:00): letzter Tag 23.12.');
+  r = lies([{ id: 'b', titel: 'Urlaub', start: '2026-12-21T00:00:00Z', ende: '2026-12-24T00:00:00Z', ganztags: true }]);
+  pruefe(r.liste[0].datum === '2026-12-21' && r.liste[0].bisDatum === '2026-12-23', 'mit „Z“: nicht umgerechnet, letzter Tag 23.12.');
+  r = lies([{ id: 'c', titel: 'Feiertag', start: '2026-12-24', ende: '2026-12-25' }]);
+  pruefe(r.liste[0].ganztags && r.liste[0].bisDatum === '2026-12-24', 'nur Datum, ein Tag (Ende Folgetag): nur dieser Tag');
+  r = lies([{ id: 'd', titel: 'Tag', start: '2026-12-24', ende: '2026-12-24' }]);
+  pruefe(r.liste[0].bisDatum === '2026-12-24', 'Ende gleich Start: dieser Tag');
+  r = lies([{ id: 'e', titel: 'Tag', start: '2026-12-24' }]);
+  pruefe(r.liste[0].bisDatum === '2026-12-24', 'ohne Ende: dieser Tag');
+  const vorher = (S.DB.outlooktermine || []).slice();
+  try {
+    S.DB.outlooktermine = [];
+    S.olUebernehmen(lies([{ id: 'a', titel: 'Urlaub', start: '2026-12-21T00:00:00', ende: '2026-12-24T00:00:00', ganztags: true }]), '');
+    pruefe(S.olAm('2026-12-23').length === 1 && S.olAm('2026-12-24').length === 0, 'im Date Book: am 23.12. ja, am 24.12. nicht mehr');
+  } finally { S.DB.outlooktermine = vorher; }
+  r = lies([{ id: 'f', titel: 'Meeting', start: '2026-12-21T08:00:00', ende: '2026-12-21T09:00:00' }]);
+  pruefe(r.liste[0].zeit === '08:00' && r.liste[0].bis === '09:00', 'Zeiten ohne Angabe: Ortszeit wie bisher');
+  const utcZeit = z => { const d = new Date('2026-12-21T' + z + ':00Z'); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  r = lies([{ id: 'g', titel: 'Meeting', start: '2026-12-21T08:00:00', ende: '2026-12-21T09:00:00' }], { zeitzone: 'UTC' });
+  pruefe(r.liste[0].zeit === utcZeit('08:00') && r.liste[0].bis === utcZeit('09:00'), '„zeitzone": "UTC" für den Block: umgerechnet');
+  r = lies([{ id: 'h', titel: 'Meeting', start: '2026-12-21T08:00:00.0000000', ende: '2026-12-21T09:00:00.0000000', zeitzone: 'UTC' }]);
+  pruefe(r.liste[0].zeit === utcZeit('08:00'), '„zeitzone" je Termin, auch mit Nachkommastellen');
+  pruefe(/<title>CLIE 0\.176\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.176\.0'/.test(SKRIPT), 'Fassung 0.176.0 im Titel und in APP_VERSION');
+}
+
+/* ============================================================
    0.175.0 Date Book kompakt (ohne leere Stunden) und ☑ Aufgaben des Tags mit eigener Kategorie
    Fehlerarten: kompakt zeigt leere Stunden oder verliert die Enden; ⇕ schaltet nicht zurück; die Aufgaben
    zeigen Überfälliges oder Künftiges, ignorieren die Kategorie oder nehmen das ▼ von To Do; Abhaken geht
@@ -15345,6 +15382,7 @@ function huellenTest() {
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { olGanztagTest(); } catch (e) { fail('0.176.0 Outlook ganztägig warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { kompaktTest(); } catch (e) { fail('0.175.0 Date Book kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { anpinnenTest(); } catch (e) { fail('0.174.0 Anpinnen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { bonsaiAusTest(); } catch (e) { fail('0.173.0 Projekte ausgebaut warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
@@ -15355,6 +15393,6 @@ function huellenTest() {
   /* ============================================================
      ERGEBNIS
      ============================================================ */
-  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (ausgebaute Teile, seit 0.80, 0.139.0 bis 0.142.0, 0.158.0, 0.162.0, 0.164.0, 0.165.0, 0.167.0, 0.168.0, 0.169.0, 0.170.0, 0.171.0, 0.172.0, 0.173.0, 0.174.0 und 0.175.0)' : ''));
+  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (ausgebaute Teile, seit 0.80, 0.139.0 bis 0.142.0, 0.158.0, 0.162.0, 0.164.0, 0.165.0, 0.167.0, 0.168.0, 0.169.0, 0.170.0, 0.171.0, 0.172.0, 0.173.0, 0.174.0, 0.175.0 und 0.176.0)' : ''));
   process.exit(anzFail ? 1 : 0);
 })();
