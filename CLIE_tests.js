@@ -281,6 +281,23 @@ const ABGELOEST_0164 = [
 ];
 /* Seit 0.165.0 ausgebaut: Roots mit seinen Sichten und das Gewohnheiten-Modul. Routinen stehen
    in To Do (▼ ↻ Wiederkehrend), Gewohnheiten sind eine Sammlung mit Tracker-Feld. Das Neue prüft Kategorie 0.165.0. */
+/* Seit 0.167.0 ist die Agenda kompakt: Wochenleiste statt Kalenderblatt, kein „Als Nächstes“, Termine
+   zuerst (Ganztägiges darin), Routinen und Geplantes als „Aufgaben heute“, Vergangenes grau statt
+   ausgeblendet. Das Neue prüft Kategorie 0.167.0. */
+const ABGELOEST_0167 = [
+"oben: als Nächstes mit Abstand",
+"oben der Tag, darunter „Daran arbeite ich heute …“",
+"Balken wie die Gruppen im To Do — ohne Zähler",
+"Daran arbeite ich heute: auf heute Geplantes",
+"Today: Balken „Erinnerungen …“",
+"Aufbau wie Today: Kalenderblatt",
+"Aufgaben des Tages und „Als Nächstes“",
+"jeder Termin mit ✓; Vergangenes ist ausgeblendet",
+"✓ hakt ab: in der workbench.json, der Termin verschwindet",
+"„zeigen“: grau zurück",
+"Erinnerungen: jeder ganztägige Termin mit ✓",
+"abgehakt: verschwindet aus den Erinnerungen"
+];
 const ABGELOEST_0165 = [
 "Heute: fällige zum Abhaken, pausierte nicht",
 "Pausierte eingeklappt, gewöhnliche Aufgaben gar nicht",
@@ -291,7 +308,7 @@ let anzAbgeloest = 0;
 function abgeloest(text) { console.log('  abgl ' + text); anzAbgeloest++; }
 function pruefe(bedingung, text) {
   if (bedingung) { ok(text); return; }
-  if (ABGELOEST_080.concat(ABGELOEST_0139, ABGELOEST_0158, ABGELOEST_0162, ABGELOEST_0164, ABGELOEST_0165).some(x => String(text).indexOf(x) === 0)) { abgeloest(text); return; }
+  if (ABGELOEST_080.concat(ABGELOEST_0139, ABGELOEST_0158, ABGELOEST_0162, ABGELOEST_0164, ABGELOEST_0165, ABGELOEST_0167).some(x => String(text).indexOf(x) === 0)) { abgeloest(text); return; }
   fail(text);
 }
 
@@ -5202,7 +5219,7 @@ function suchenTest() {
   S.suRoutine('r1');
   pruefe(S.cl.app === 'aufgaben' && S.cl.aufklapp === 'routine', 'Routinen-Treffer öffnet die Routine (seit 0.165.0 aus To Do)');
   S.aufklappZu();
-  pruefe(/onclick="oeffne\('suchen'\)"><b>⌕<\/b>Find/.test(QUELLE) && !/disabled title="Kommt später"/.test(QUELLE), 'Suchen unten ist kein Platzhalter mehr');
+  pruefe(/menueWahl\(\\'suchen\\'\)">Find…/.test(QUELLE) && !/disabled title="Kommt später"/.test(QUELLE), 'Suchen ist kein Platzhalter (seit 0.167.0 im Menü ≡)');
   S.cl.su = { text: '', erl: false, auf: {}, zuletzt: [] };
   S.oeffne('uebersicht');
 }
@@ -10553,7 +10570,7 @@ function textgroesseTest() {
   });
 
   /* Die fünf Stufen */
-  pruefe(S.CL_TEXT_STUFEN.join(',') === '80,90,100,110,125', 'fünf Stufen: ' + S.CL_TEXT_STUFEN.join(' · ') + ' %');
+  pruefe(S.CL_TEXT_STUFEN.join(',') === '65,70,80,90,100,110,125', 'sieben Stufen (seit 0.167.0 auch 65 und 70): ' + S.CL_TEXT_STUFEN.join(' · ') + ' %');
   S.clTextWaehlen(90);
   pruefe(S.clTextWahl() === 90, 'gewählt wird 90 %');
   pruefe(S.window.localStorage.getItem('clie-text') === '90', 'gespeichert in localStorage — je Gerät, wie die Farben');
@@ -13891,7 +13908,88 @@ function agendaChecklisteTest() {
     const nach = S.kpSeiteFinden('g-kl');
     pruefe(nach && nach.__satz.inAgenda === undefined && !S.agKleinListen().length, 'zur Notiz gemacht: nicht mehr in der Agenda');
   } finally { S.DB.gedanken = vorher; S.cl.th.alle = false; S.aufklappZu(); }
-  pruefe(/<title>CLIE 0\.166\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.166\.0'/.test(SKRIPT), 'Fassung 0.166.0 im Titel und in APP_VERSION');
+  S.oeffne('uebersicht');
+}
+
+/* ============================================================
+   0.167.0 Agenda kompakt · Schrift im PDA · Kalender und To Do unten
+   Fehlerarten: der erste Termin steht wieder unter Routinen und Kopfzeilen; Ganztägiges landet
+   außerhalb der Termine oder verliert sein ✓; ein vergangener Termin verschwindet statt grau zu
+   werden; der nächste Termin ist nicht markiert; Routinen und Geplantes stehen getrennt; mehr-
+   zeilige Zeilen; der PDA auf dem Schreibtisch erbt die große Schrift des Handys (gleicher
+   Speicher) oder überschreibt sie; Find und Bookmarks sind nach dem Umbau der Leiste nicht mehr
+   erreichbar.
+   ============================================================ */
+function agendaKompaktTest() {
+  console.log('\n0.167.0 Agenda kompakt, Schrift im PDA, Leiste unten');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  const heute = S.isoDatum();
+  S.DB.terminhaken = []; S.DB.grabsteine = [];
+  const alt = S.clTermineAm, altZeit = S.clUhrzeit;
+  S.clUhrzeit = () => '12:00';
+  S.clTermineAm = function (is) {
+    if (is !== heute) { return { zeit: [], ganztags: [] }; }
+    return { zeit: [{ id: 'z1', zeit: '08:30', bis: '09:00', titel: 'Daily', kontext: 'beruflich' },
+                    { id: 'z2', zeit: '14:00', bis: '15:00', titel: 'Planning-Meeting', kontext: 'beruflich' },
+                    { id: 'z3', zeit: '16:00', bis: '17:00', titel: 'Review', kontext: 'beruflich' }],
+             ganztags: [{ id: 'gz', titel: 'Geburtstag Oma', ganztags: true }] };
+  };
+  const vorher = (S.DB.aufgaben || []).slice();
+  S.DB.aufgaben = vorher.concat([
+    { id: 'ar1', titel: 'Installationstests weekly begutachten', wiederholung: { takt: 'woche', tage: [S.ausIso(heute).getDay()], intervall: 1 }, uhrzeit: '07:00', kontext: 'privat', geaendert: 1 },
+    { id: 'ag1', titel: 'Angebot Carport vergleichen', planung: heute, status: 'offen', kontext: 'privat', geaendert: 1 }]);
+  try {
+    S.oeffne('kalender'); S.clKalAnsicht('agenda'); S.clKalGehe(heute, 'agenda');
+    let h = S.agendaHtml(heute);
+    pruefe(/class="ag-woche"/.test(h) && (h.match(/class="ag-wt/g) || []).length === 7 && /ag-wt an heute/.test(h) && !/td-datum/.test(h),
+      'oben eine Wochenleiste Mo–So, heute gewählt — kein Kalenderblatt mehr');
+    pruefe(h.indexOf("clKalGehe('" + S.tagePlus(heute, 7) + "','agenda')") >= 0 && h.indexOf("clKalGehe('" + S.tagePlus(heute, -7) + "','agenda')") >= 0, '◀ ▶ springen eine Woche');
+    pruefe(!/Als Nächstes|ag-naechst|Erinnerungen …|Daran arbeite ich/.test(h), 'kein „Als Nächstes“, keine Erinnerungen, kein „Daran arbeite ich“');
+    const iT = h.indexOf('>Termine<'), iA = h.indexOf('>Aufgaben heute<');
+    pruefe(iT > 0 && iA > iT && h.indexOf('Daily') < iA && h.indexOf('Installationstests') > iA, 'zuerst die Termine, dann „Aufgaben heute“');
+    const term = h.slice(iT, iA);
+    pruefe(term.indexOf('Geburtstag Oma') >= 0 && term.indexOf('Geburtstag Oma') < term.indexOf('Daily') && term.indexOf("thUm('th|" + heute + "|g|gz')") >= 0,
+      'Ganztägiges steht bei den Terminen, vorneweg, mit ✓');
+    pruefe(/th-z th-weg"><div class="tz-z[^"]*"><span class="tz-zt">08:30/.test(term), 'Vergangenes bleibt sichtbar, grau');
+    pruefe(/th-z ag-jetzt">[\s\S]*?Planning-Meeting[\s\S]*?class="ag-in">in 2 Std\.</.test(term) && !/ag-jetzt">[\s\S]*?Review/.test(term.replace(/[\s\S]*Planning-Meeting/, '')),
+      'nur der nächste Termin ist markiert, mit „in 2 Std.“');
+    const aufg = h.slice(iA);
+    pruefe(aufg.indexOf('Installationstests') >= 0 && aufg.indexOf('Angebot Carport') > aufg.indexOf('Installationstests'), 'Routinen und Geplantes in einer Liste, die mit Uhrzeit zuerst');
+    S.thUm('th|' + heute + '|g|z2');
+    h = S.agendaHtml(heute);
+    pruefe(!/Planning-Meeting/.test(h) && /1 abgehakt · zeigen/.test(h) && /th-z ag-jetzt">[\s\S]*?Review/.test(h), 'abgehakt: ausgeblendet, „1 abgehakt · zeigen“, der nächste rückt nach');
+    S.thAlleUm(); h = S.agendaHtml(heute);
+    pruefe(/Planning-Meeting/.test(h) && /Abgehakte ausblenden/.test(h), '„zeigen“ holt es grau zurück');
+    S.thAlleUm(); S.thUm('th|' + heute + '|g|z2');
+    pruefe(/\.ag-kompakt \.tz-tx,\.ag-kompakt \.aufg \.tx,\.ag-kompakt \.aufg \.tt\{white-space:nowrap;overflow:hidden;text-overflow:ellipsis/.test(QUELLE), 'jede Zeile einzeilig, zu Langes endet mit „…“');
+    const morgen = S.agendaHtml(S.tagePlus(heute, 1));
+    pruefe(/Aufgaben am /.test(morgen) && !/ag-jetzt/.test(morgen) && /ag-wpf ag-heute|ag-wt an"/.test(morgen), 'ein anderer Tag: „Aufgaben am …“, nichts markiert');
+  } finally { S.clTermineAm = alt; S.clUhrzeit = altZeit; S.DB.aufgaben = vorher; S.DB.terminhaken = []; }
+  /* Schrift: im PDA eine eigene Wahl */
+  const altTop = S.window.top;
+  try {
+    S.window.localStorage.setItem('clie-text', '110');
+    S.window.localStorage.removeItem('clie-text-pda');
+    S.window.top = {};
+    pruefe(S.clEingebettet() && S.clTextWahl() === 70, 'im PDA auf dem Schreibtisch: 70 %, auch wenn das Gerät 110 % hat');
+    S.clTextWaehlen(65);
+    pruefe(S.window.localStorage.getItem('clie-text-pda') === '65' && S.window.localStorage.getItem('clie-text') === '110', 'eine Wahl im PDA ändert die des Geräts nicht');
+    S.window.top = S.window.self = S.window;
+    pruefe(!S.clEingebettet() && S.clTextWahl() === 110, 'allein geöffnet: wieder die Wahl des Geräts');
+  } finally { S.window.top = altTop; S.window.localStorage.removeItem('clie-text'); S.window.localStorage.removeItem('clie-text-pda'); S.clTextSetzen(); S.aufklappZu(); }
+  /* Leiste unten */
+  const silk = QUELLE.slice(QUELLE.indexOf('<nav class="silk"'), QUELLE.indexOf('</nav>', QUELLE.indexOf('<nav class="silk"')));
+  pruefe(/oeffne\('uebersicht'\)[\s\S]*oeffne\('kalender'\)[\s\S]*oeffne\('aufgaben'\)[\s\S]*menueUm\(\)/.test(silk) && !/suchen|lesezeichen/.test(silk), 'unten: Home · Kalender · To Do · Menu');
+  S.cl.aufklapp = 'menue'; S.aufklappZeichnen();
+  const men = S.document.getElementById('aufklapp').innerHTML;
+  S.aufklappZu();
+  pruefe(/menueWahl\('suchen'\)/.test(men) && /menueWahl\('lesezeichen'\)/.test(men), 'Find und Bookmarks stehen im Menü ≡');
+  S.menueWahl('suchen');
+  pruefe(S.cl.app === 'suchen', 'Find… öffnet die Suche');
+  S.menueWahl('lesezeichen');
+  pruefe(S.cl.app === 'lesezeichen', 'Bookmarks öffnet die Lesezeichen');
+  pruefe(/<title>CLIE 0\.167\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.167\.0'/.test(SKRIPT), 'Fassung 0.167.0 im Titel und in APP_VERSION');
   S.oeffne('uebersicht');
 }
 
@@ -14637,10 +14735,11 @@ function huellenTest() {
   try { agendaHakenGanzTest(); } catch (e) { fail('0.164.1 Abhaken warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { gewohnheitenSammlungTest(); } catch (e) { fail('0.165.0 Gewohnheiten warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { agendaChecklisteTest(); } catch (e) { fail('0.166.0 Agenda-Checklisten warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
 
   /* ============================================================
      ERGEBNIS
      ============================================================ */
-  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (ausgebaute Teile, seit 0.80, 0.139.0 bis 0.142.0, 0.158.0, 0.162.0, 0.164.0 und 0.165.0)' : ''));
+  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (ausgebaute Teile, seit 0.80, 0.139.0 bis 0.142.0, 0.158.0, 0.162.0, 0.164.0, 0.165.0 und 0.167.0)' : ''));
   process.exit(anzFail ? 1 : 0);
 })();

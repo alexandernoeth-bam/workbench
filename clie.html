@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.166.0</title>
+<title>CLIE 0.167.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -303,6 +303,27 @@ html.schema-wb .tz-z.tz-ber{background:rgba(25,82,90,.10)}
 .pr-wahl{display:flex;gap:4px;padding:2px 10px 6px}
 .pr-wahl button{flex:1;text-align:center;padding:4px 2px;font-size:16.5px}
 .th-z{display:flex;align-items:center}
+/* Agenda kompakt (0.167.0): Wochenleiste, einzeilige Zeilen */
+.ag-woche{display:flex;align-items:stretch;gap:2px;padding:3px 0 4px;border-bottom:2px solid var(--px)}
+.ag-wt{flex:1;text-align:center;line-height:1.1;padding:1px 0}
+.ag-wt small{display:block;font-size:.72em;color:var(--px-mitte)}
+.ag-wt.an{background:var(--px);color:var(--lcd)}.ag-wt.an small{color:var(--lcd)}
+.ag-wt.heute{text-decoration:underline;font-weight:700}
+.ag-wpf{border:2px solid var(--px);padding:0 5px;align-self:center}
+.ag-heute{font-size:.8em;padding:0 4px}
+.ag-kompakt .td-bal{margin-top:6px}
+.ag-kompakt .tz-z{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
+.ag-kompakt .tz-zt{flex:0 0 3.1em}
+.ag-kompakt .tz-zt small{display:none}
+.ag-kompakt .tz-tx,.ag-kompakt .aufg .tx,.ag-kompakt .aufg .tt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;text-align:left}
+.ag-kompakt .tz-tx{flex:1}
+.ag-kompakt .aufg{min-height:0;padding:2px 0}
+.ag-kompakt .th-z.ag-jetzt{background:var(--lcd-hell);font-weight:700}
+.ag-kompakt .th-z.ag-jetzt .tz-zt::before{content:"▸"}
+.ag-kompakt .ag-in{white-space:nowrap;margin:0 6px;color:var(--px-mitte)}
+.ag-kompakt .th-ganz .tz-zt{font-style:italic;color:var(--px-mitte)}
+.ag-kompakt .aufg.palm .tx.lang .tt,.ag-kompakt .aufg.palm.gewaehlt .tx.lang .tt{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-line-clamp:unset}
+.ag-kompakt .aufg.palm .tx{padding:3px 0}
 .ag-kl-kopf{display:flex;width:100%;text-align:left;border:0;cursor:pointer;font:inherit}
 .ag-kl-kopf small{margin-left:auto}
 .aufg.ag-kl.erl .tx{text-decoration:line-through}
@@ -312,7 +333,6 @@ html.schema-wb .tz-z.tz-ber{background:rgba(25,82,90,.10)}
 .th-ganz{align-items:center}
 .th-ganz.th-weg .tt{color:var(--px-mitte)}
 .th-ok.zurueck{border-color:var(--px-zart);color:var(--px-mitte)}
-.ag-naechst{background:var(--px);color:var(--lcd);padding:6px 9px;margin:6px 0 4px;font-size:18.5px}
 .ag-gr{display:flex;justify-content:space-between;align-items:baseline;width:100%;text-align:left}
 .ag-gr small{font-size:15.5px;color:var(--px-mitte);font-weight:400}
 .ag-zeile{display:flex;gap:8px;align-items:center;border-bottom:2px dotted var(--px-zart);padding:4px 0}
@@ -1369,8 +1389,8 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
   <div class="fuss" id="fuss"></div>
   <nav class="silk" aria-label="Tasten">
     <button type="button" onclick="oeffne('uebersicht')"><b>⌂</b>Home</button>
-    <button type="button" onclick="oeffne('lesezeichen')"><b>☆</b>Bookmarks</button>
-    <button type="button" onclick="oeffne('suchen')"><b>⌕</b>Find</button>
+    <button type="button" onclick="oeffne('kalender')"><b>▦</b>Kalender</button>
+    <button type="button" onclick="oeffne('aufgaben')"><b>☑</b>To Do</button>
     <button type="button" onclick="menueUm()" id="menueTaste"><b>≡</b>Menu</button>
   </nav>
   <div class="schleier" id="schleier" onclick="aufklappZu()"></div>
@@ -1390,7 +1410,7 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.166.0';
+var APP_VERSION = '0.167.0';
 
 /* ---------- Seit 0.161.0: CLIE als PDA auf dem Schreibtisch von Mappen ----------
    Mappen lädt diese Datei mit ?eingebettet=1 in einen Rahmen. Dann — und nur dann — gilt:
@@ -5257,6 +5277,10 @@ function aufklappZeichnen() {
     /* Seit 0.46 öffnet das Menü die Taste ≡ unten rechts — es steht über der Leiste */
     el.innerHTML = '<div class="aufklapp menue-unten">'
       + '<div class="menue-zeile"><span>CLIE ' + esc(APP_VERSION) + '</span></div>'
+      /* Seit 0.167.0: unten stehen Kalender und To Do — Find und Bookmarks sind hier */
+      + '<button type="button" onclick="menueWahl(\'suchen\')">Find…</button>'
+      + '<button type="button" onclick="menueWahl(\'lesezeichen\')">Bookmarks</button>'
+      + '<div class="trenn"></div>'
       + '<button type="button" class="sos-menue" onclick="menueWahl(\'sos\')">SOS…</button>'
       + '<button type="button" onclick="menueWahl(\'abgleich\')">HotSync…</button>'
       /* Seit 0.155.0: Roots steht nicht mehr im Raster, aber hier */
@@ -5491,6 +5515,8 @@ function menueWahl(was) {
   /* Seit 0.46 öffnet „Abgleich…“ nur die App — abgeglichen wird dort oder von selbst */
   if (was === 'abgleich') { oeffne('abgleich'); return; }
   if (was === 'sos') { oeffne('sos'); return; }
+  if (was === 'suchen') { oeffne('suchen'); return; }
+  if (was === 'lesezeichen') { oeffne('lesezeichen'); return; }
   if (was === 'drive') { oeffne('drive'); return; }
   if (was === 'kategorien') { oeffne('kategorien'); return; }
   if (was === 'rechner') { oeffne('rechner'); return; }
@@ -5979,36 +6005,65 @@ function thAufraeumen() {
   spaeterSichern();
   return alt.length;
 }
-function thZeileHtml(is, x) {
+
+/* Die Wochenleiste (seit 0.167.0, wie das Date Book am Palm): Mo–So der Woche,
+   der gewählte Tag schwarz, heute unterstrichen; ◀ ▶ springen eine Woche */
+var AG_WT = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+function agWocheHtml(is) {
+  var heute = isoDatum();
+  var mo = tagePlus(is, -((ausIso(is).getDay() + 6) % 7));
+  var tage = '';
+  for (var i = 0; i < 7; i++) {
+    var d = tagePlus(mo, i);
+    tage += '<button type="button" class="ag-wt' + (d === is ? ' an' : '') + (d === heute ? ' heute' : '') + '" onclick="clKalGehe(\'' + d + '\',\'agenda\')">'
+      + AG_WT[i] + '<small>' + Number(d.slice(8, 10)) + '</small></button>';
+  }
+  var inWoche = heute >= mo && heute <= tagePlus(mo, 6);
+  return '<div class="ag-woche">'
+    + '<button type="button" class="ag-wpf" onclick="clKalGehe(\'' + tagePlus(is, -7) + '\',\'agenda\')" aria-label="Woche zurück">◀</button>'
+    + tage
+    + '<button type="button" class="ag-wpf" onclick="clKalGehe(\'' + tagePlus(is, 7) + '\',\'agenda\')" aria-label="Woche vor">▶</button>'
+    + (inWoche ? '' : '<button type="button" class="ag-wpf ag-heute" onclick="clKalGehe(isoDatum(),\'agenda\')">Heute</button>')
+    + '</div>';
+}
+
+/* Ein ✓-Knopf für Termine (abhaken / zurücknehmen) */
+function agOkHtml(is, x) {
   var hak = thAbgehakt(is, x);
-  var grau = hak || thVorbei(is, x);
   var k = thSchluessel(is, x);
-  return '<div class="th-z' + (grau ? ' th-weg' : '') + '">' + tzZeileHtml(is, x)
-    + '<button type="button" class="th-ok' + (hak ? ' zurueck' : '') + '" onclick="thUm(\'' + esc(k).replace(/'/g, '\\\'') + '\')" aria-label="'
-    + (hak ? 'Häkchen zurücknehmen' : 'für heute abhaken') + '">' + (hak ? '↺' : '✓') + '</button></div>';
+  return '<button type="button" class="th-ok' + (hak ? ' zurueck' : '') + '" onclick="thUm(\'' + esc(k).replace(/'/g, '\\\'') + '\')" aria-label="'
+    + (hak ? 'Häkchen zurücknehmen' : 'für heute abhaken') + '">' + (hak ? '↺' : '✓') + '</button>';
 }
 
-/* Die Datumszeile als Kalenderblatt (aus Today, seit 0.164.0 in der Agenda) */
-function agDatumHtml(is) {
-  var heute = is === isoDatum();
-  return '<div class="td-datum"><span class="td-zahl">' + Number(is.slice(8, 10)) + '</span>'
-    + '<span class="td-wt"><b>' + esc(TD_WOCHENTAGE[ausIso(is).getDay()]) + '</b><small>' + esc(KAL_MONATE[Number(is.slice(5, 7)) - 1] + ' ' + is.slice(0, 4)) + (heute ? ' · heute' : '') + '</small></span>'
-    + '<span class="td-pf">' + (heute ? '' : '<button type="button" class="knopf" onclick="clKalGehe(isoDatum(), \'agenda\')">Heute</button>')
-    + clPfeilHtml(-1) + clPfeilHtml(1) + '</span></div>';
-}
-
+/* Seit 0.167.0 kompakt: Wochenleiste · Termine (Ganztägiges zuerst, der nächste markiert,
+   Vergangenes grau, Abgehaktes ausgeblendet) · Aufgaben heute (Routinen und Geplantes in
+   einer Liste nach Uhrzeit) · Checklisten · Morgen. Alles einzeilig. */
 function agendaHtml(tag) {
   var is = pmIstDatum(tag) ? tag : isoDatum();
   var heute = is === isoDatum();
   var nun = clUhrzeit();
   var t = clTermineAm(is);
-  var h = agDatumHtml(is);
-  /* Als Nächstes — nur heute, ohne Abgehaktes */
-  if (heute) {
-    var naechst = t.zeit.filter(function (x) { return x.zeit > nun && !thAbgehakt(is, x); })[0];
-    h += '<div class="ag-naechst">' + (naechst ? 'Als Nächstes: ' + esc(naechst.titel) + ' · ' + esc(agZeitText(clMinuten(naechst.zeit) - clMinuten(nun)))
-      : 'Heute keine Termine mehr.') + '</div>';
-  }
+  var h = agWocheHtml(is);
+  /* Termine */
+  var alleT = t.ganztags.concat(t.zeit);
+  var aus = alleT.filter(function (x) { return thAbgehakt(is, x); }).length;
+  var naechst = heute ? t.zeit.filter(function (x) { return x.zeit > nun && !thAbgehakt(is, x); })[0] : null;
+  var ganz = t.ganztags.filter(function (x) { return cl.th.alle || !thAbgehakt(is, x); }).map(function (x) {
+    return '<div class="th-z th-ganz' + (thAbgehakt(is, x) ? ' th-weg' : '') + '"><div class="tz-z"><span class="tz-zt">ganzt.</span>'
+      + '<button type="button" class="tz-tx" onclick="' + clGanzAufruf(is, x) + '">' + esc(x.titel) + '</button></div>' + agOkHtml(is, x) + '</div>';
+  }).join('');
+  var zeit = t.zeit.filter(function (x) { return cl.th.alle || !thAbgehakt(is, x); }).map(function (x) {
+    var hak = thAbgehakt(is, x);
+    var jetztZ = naechst && x === naechst;
+    return '<div class="th-z' + ((hak || thVorbei(is, x)) ? ' th-weg' : '') + (jetztZ ? ' ag-jetzt' : '') + '">' + tzZeileHtml(is, x)
+      + (jetztZ ? '<small class="ag-in">' + esc(agZeitText(clMinuten(x.zeit) - clMinuten(nun))) + '</small>' : '') + agOkHtml(is, x) + '</div>';
+  }).join('');
+  h += '<div class="pm-bal td-bal">Termine' + (alleT.length ? '<small>' + alleT.length + '</small>' : '') + '</div>'
+    + ganz + zeit
+    + (!alleT.length ? '<p class="leise">Keine Termine.</p>' : '')
+    + (aus ? '<button type="button" class="erl-knopf th-alle" onclick="thAlleUm()">' + (cl.th.alle ? 'Abgehakte ausblenden' : aus + ' abgehakt · zeigen') + '</button>' : '')
+    + olStandHtml(alleT);
+  /* Aufgaben: Routinen und Geplantes in einer Liste */
   var weg = 0;
   var sichtbar = function (a) {
     var erl = a.wiederholung ? istErledigtAn(a, is) : a.status === 'erledigt';
@@ -6023,32 +6078,7 @@ function agendaHtml(tag) {
     return (zx < zy ? -1 : (zx > zy ? 1 : 0)) || pmTitel(x).localeCompare(pmTitel(y), 'de');
   };
   var show = { datum: false, prio: false, kat: false };
-  var alle = pmAmTag(is);
-  /* Erinnerungen: ganztägig und Routinen */
-  var rout = alle.filter(function (a) { return a.wiederholung; }).filter(sichtbar).sort(nachZeit);
-  /* Seit 0.164.1 auch Ganztägiges mit ✓ (Google, Outlook, eigene Jahrestermine) — Routinen haben ihr Kästchen */
-  var ganzAus = t.ganztags.filter(function (x) { return thAbgehakt(is, x); }).length;
-  var erin = t.ganztags.filter(function (x) { return cl.th.alle || !thAbgehakt(is, x); }).map(function (x) {
-    var hak = thAbgehakt(is, x);
-    var k = thSchluessel(is, x);
-    return '<div class="aufg palm td-z ausf th-ganz' + (hak ? ' th-weg' : '') + '">' + TD_SYM_KALENDER
-      + '<button type="button" class="tx lang" onclick="' + clGanzAufruf(is, x) + '"><span class="tt">' + esc(x.titel) + '</span></button>'
-      + '<button type="button" class="th-ok' + (hak ? ' zurueck' : '') + '" onclick="thUm(\'' + esc(k).replace(/'/g, '\\\'') + '\')" aria-label="'
-      + (hak ? 'Häkchen zurücknehmen' : 'für heute abhaken') + '">' + (hak ? '↺' : '✓') + '</button></div>';
-  }).join('') + rout.map(function (a) { return pmZeileHtml(a, { show: show, tag: is, zeit: true, mitDatum: false }); }).join('');
-  h += '<div class="pm-bal td-bal">Erinnerungen …</div><div class="td-tag">' + (erin || (ganzAus ? '' : '<p class="leise">Nichts für diesen Tag.</p>')) + '</div>'
-    + (ganzAus ? '<button type="button" class="erl-knopf th-alle" onclick="thAlleUm()">' + (cl.th.alle ? 'Abgehakte ausblenden' : ganzAus + ' abgehakt · zeigen') + '</button>' : '');
-  /* Termine — mit ✓ */
-  var aus = t.zeit.filter(function (x) { return thAbgehakt(is, x) || thVorbei(is, x); }).length;
-  var zeigen = t.zeit.filter(function (x) { return cl.th.alle || !(thAbgehakt(is, x) || thVorbei(is, x)); });
-  h += '<div class="pm-bal td-bal">Termine …' + (t.zeit.length ? '<small>' + t.zeit.length + '</small>' : '') + '</div>'
-    + zeigen.map(function (x) { return thZeileHtml(is, x); }).join('')
-    + (!t.zeit.length ? '<p class="leise">Keine Termine.</p>' : '')
-    + (aus ? '<button type="button" class="erl-knopf th-alle" onclick="thAlleUm()">' + (cl.th.alle ? 'alle Termine zu sehen · Abgehakte und Vergangene ausblenden'
-      : aus + ' ausgeblendet · zeigen') + '</button>' : '')
-    + olStandHtml(t.zeit.concat(t.ganztags));
-  /* Daran arbeite ich … */
-  var work = alle.filter(function (a) { return !a.wiederholung; }).filter(sichtbar).sort(nachZeit);
+  var auf = pmAmTag(is).filter(sichtbar).sort(nachZeit);
   /* Eingeplante Zeilen aus Listen (vor 0.80) — nur, wenn es welche gibt */
   var alt = '';
   clTagZeilen(is).filter(function (z) { return z.a && z.a.text; }).forEach(function (z) {
@@ -6056,8 +6086,9 @@ function agendaHtml(tag) {
     alt += '<div class="aufg' + (z.a.erledigt ? ' erl' : '') + '">' + (z.zeit ? '<span class="ag-zt">' + esc(clZeitText(z.zeit)) + '</span>' : '')
       + clKastenHtml(z.a.erledigt, 'clTagZeileUm(\'' + is + '\',' + z.nr + ')') + '<span class="tx">' + clPrioHtml(z.a.text) + clHerkunftHtml('☑', z.cls) + '</span></div>';
   });
-  h += '<div class="pm-bal td-bal">Daran arbeite ich ' + esc(heute ? 'heute' : 'am ' + clWt(is) + ' ' + clKurzDatum(is)) + ' …</div>'
-    + ((work.length || alt) ? work.map(function (a) { return pmZeileHtml(a, { show: show, tag: is, zeit: true, mitDatum: false }); }).join('') + alt
+  var offen = auf.filter(function (a) { return !(a.wiederholung ? istErledigtAn(a, is) : a.status === 'erledigt'); }).length;
+  h += '<div class="pm-bal td-bal">Aufgaben ' + esc(heute ? 'heute' : 'am ' + clWt(is) + ' ' + clKurzDatum(is)) + (offen ? '<small>' + offen + '</small>' : '') + '</div>'
+    + ((auf.length || alt) ? auf.map(function (a) { return pmZeileHtml(a, { show: show, tag: is, zeit: true, mitDatum: false }); }).join('') + alt
       : '<p class="leise">Nichts geplant — „+ Einfügen“ oder „Neu“.</p>');
   if (weg) {
     h += '<button type="button" class="erl-knopf" onclick="clErlUm()">' + (cl.kal.erlZeigen ? 'Erledigtes verbergen' : weg + ' erledigt · zeigen') + '</button>';
@@ -6070,7 +6101,7 @@ function agendaHtml(tag) {
   var am = pmAmTag(m).filter(function (a) { return !a.wiederholung && a.status !== 'erledigt'; }).length;
   h += '<button type="button" class="gruppe ag-gr ag-morgen" onclick="clKalGehe(\'' + m + '\',\'agenda\')"><span>' + (heute ? 'Morgen' : esc(clWt(m) + ' ' + clKurzDatum(m))) + ' ›</span><small>'
     + (tm.zeit.length + tm.ganztags.length) + ' Termine · ' + am + ' To Dos</small></button>';
-  return '<div class="td">' + h + '</div>';
+  return '<div class="td ag-kompakt">' + h + '</div>';
 }
 
 /* ---------- Checklisten in der Agenda (seit 0.166.0) ----------
@@ -26408,12 +26439,20 @@ function clSchemaSetzen() {
    Dadurch bleibt auch die Regel „keine Schrift kleiner als 15,5 px“ gültig — sie
    beschreibt die Grundgröße bei 100 %. Je Gerät, wie die Farben. */
 var CL_TEXT_KEY = 'clie-text';
-var CL_TEXT_STUFEN = [80, 90, 100, 110, 125];
+var CL_TEXT_STUFEN = [65, 70, 80, 90, 100, 110, 125];
+/* Seit 0.167.0: im PDA auf dem Schreibtisch (Mappen, eingebettet) eine eigene Wahl —
+   dort arbeitet die Maus, nicht der Finger; voreingestellt 70 % */
+var CL_TEXT_KEY_PDA = 'clie-text-pda';
+var CL_TEXT_PDA = 70;
+function clEingebettet() {
+  try { return window.self !== window.top; } catch (e) { return true; }
+}
+function clTextSchluessel() { return clEingebettet() ? CL_TEXT_KEY_PDA : CL_TEXT_KEY; }
 
 function clTextWahl() {
   var n = 0;
-  try { n = Number(window.localStorage.getItem(CL_TEXT_KEY) || 0); } catch (e) { n = 0; }
-  return (CL_TEXT_STUFEN.indexOf(n) >= 0) ? n : 100;
+  try { n = Number(window.localStorage.getItem(clTextSchluessel()) || 0); } catch (e) { n = 0; }
+  return (CL_TEXT_STUFEN.indexOf(n) >= 0) ? n : (clEingebettet() ? CL_TEXT_PDA : 100);
 }
 
 function clTextSetzen() {
@@ -26430,7 +26469,7 @@ function clTextSetzen() {
 
 function clTextWaehlen(n) {
   if (CL_TEXT_STUFEN.indexOf(Number(n)) < 0) { return; }
-  try { window.localStorage.setItem(CL_TEXT_KEY, String(n)); } catch (e) { /* nur für jetzt */ }
+  try { window.localStorage.setItem(clTextSchluessel(), String(n)); } catch (e) { /* nur für jetzt */ }
   clTextSetzen();
   cl.aufklapp = '';
   zeichne();
@@ -26452,7 +26491,7 @@ function clTextWahlHtml() {
   return '<div class="aufklapp liste-aufklapp todo-wahl text-wahl" style="right:6px">'
     + CL_TEXT_STUFEN.map(function (n) {
       return '<button type="button"' + (n === jetzt ? ' class="an"' : '') + ' onclick="clTextWaehlen(' + n + ')">'
-        + '<span>' + n + ' %</span>' + (n === 100 ? '<small>normal</small>' : '') + '</button>';
+        + '<span>' + n + ' %</span>' + (n === 100 ? '<small>normal</small>' : (clEingebettet() && n === CL_TEXT_PDA ? '<small>Schreibtisch</small>' : '')) + '</button>';
     }).join('')
     + '</div>';
 }
@@ -30065,7 +30104,6 @@ var TD_WOCHENTAGE = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 
 
 
 /* Kleine Symbole an der Stelle des Kästchens (seit 0.150.0; das der Deadline entfiel mit 0.158.0) */
-var TD_SYM_KALENDER = '<svg class="td-sym" viewBox="0 0 20 20" aria-label="ganztägig"><rect x="2" y="3.5" width="16" height="14.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/>'
   + '<path d="M2 8h16M6.5 1.5v4M13.5 1.5v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 
 /* Die Datumszeile als Kalenderblatt: Tageszahl groß, Wochentag, Monat; Pfeile rechts,
