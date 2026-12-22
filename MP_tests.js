@@ -152,8 +152,10 @@ const ABGELOEST_071 = new Set(["Deckblatt: Name, Stempel, Bereich","Deckblatt ze
 /* Seit 0.72.0 hat das iPad hochkant drei Seiten (Tag · Mappen · Haftzettel) — „Mappen“ ist nicht mehr die letzte. Kategorie 95 prüft das Wischen neu. */
 const ABGELOEST_072 = new Set(['nach links wischen auf „Mappen“: bleibt (letzte Seite)', 'nach rechts wischen: „Tag“', 'eher senkrecht (Scrollen): kein Wechsel',
   'auf einem Zettel oder Eingabefeld: kein Wechsel', 'nach links wischen: „Mappen“', 'Fassung 0.71.0 im Titel und in APP_VERSION']);
+/* Seit 0.73.0 ist auch die kleine Pinnwand am Schreibtisch eingeteilt (class "pinnwand wand klein"). Kategorie 96 prüft das. */
+const ABGELOEST_073 = new Set(['Pinnwand mit fünf Farben', 'gezeichnet: die Pinnwand über die ganze Höhe', 'Fassung 0.72.0 im Titel und in APP_VERSION']);
 const ABGELOEST_062_ANFANG = ['eine Linie je Lebensbereich mit Mappen (', 'Landkarte in der Größe ihres Felds gezeichnet ('];
-function pruefe(b, t) { if (b) { ok(t); } else if (ABGELOEST_061.has(t) || ABGELOEST_062.has(t) || ABGELOEST_064.has(t) || ABGELOEST_069.has(t) || ABGELOEST_070.has(t) || ABGELOEST_071.has(t) || ABGELOEST_072.has(t) || ABGELOEST_062_ANFANG.some(a => t.indexOf(a) === 0)) { anzAbgeloest++; console.log('  abgelöst ' + t); } else { fail(t); } }
+function pruefe(b, t) { if (b) { ok(t); } else if (ABGELOEST_061.has(t) || ABGELOEST_062.has(t) || ABGELOEST_064.has(t) || ABGELOEST_069.has(t) || ABGELOEST_070.has(t) || ABGELOEST_071.has(t) || ABGELOEST_072.has(t) || ABGELOEST_073.has(t) || ABGELOEST_062_ANFANG.some(a => t.indexOf(a) === 0)) { anzAbgeloest++; console.log('  abgelöst ' + t); } else { fail(t); } }
 
 /* ---------- Sandbox ---------- */
 function element(id) {
@@ -4681,6 +4683,40 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.zumRegal();
     pruefe(/class="tisch"/.test(inhalt(sb)), 'zurück am Schreibtisch');
     pruefe(/<title>Mappen 0\.72\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.72\.0'/.test(SKRIPT), 'Fassung 0.72.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n96. Kleine Pinnwand am PC eingeteilt (0.73.0)');
+  {
+    /* Fehlerarten: die Pinnwand am Schreibtisch zeigt die Bereiche nicht; die Zettel sind zu groß für die Spalten;
+       ein Zettel landet klein in einem anderen Bereich als groß; Ziehen rechnet mit der vollen Zettelgröße;
+       die niedrige Pinnwand auf dem iPad (Seite Mappen) wird unlesbar eingeteilt. */
+    const sb = mitBestand(bestand()), S = sb.S;
+    S.innerWidth = 1600; S.innerHeight = 1000; S.mp.filter = 'privat'; S.zeichne();
+    S.zettelNeu(S.ZETTEL_FARBEN[0]); S.zettelNeu(S.ZETTEL_FARBEN[2]);
+    const z = S.zettelListe()[0]; z.wb = 's2'; z.wx = 0.5; z.wy = 0.2;
+    let h = S.pinnwandHtml(900, 420, 700);
+    pruefe(/class="pinnwand wand klein" style="left:900px;width:420px;height:700px"/.test(h) && /data-zwb="oben"/.test(h) && /data-zwb="s3"/.test(h), 'am Schreibtisch: die Pinnwand mit Bereichen, an ihrer Stelle');
+    pruefe((h.match(/zettelNeu\('#/g) || []).length === 5 && /wandAuf\(\)/.test(h) && !/zwEingeteiltUm/.test(h), 'oben die fünf Farben und ⤢ (der Schalter nur groß)');
+    const k = Number((h.match(/data-k="([\d.]+)"/) || [])[1]);
+    const B = S.zwBereiche(420, 700 - 34, true);
+    pruefe(k < 1 && k >= 0.45 && 180 * k <= B[1].w - 10 && new RegExp('scale\\(' + k + '\\)').test(h), 'Zettel verkleinert, damit sie in die Spalten passen');
+    pruefe(/>Diese Woche<small>1<\/small>/.test(h), 'derselbe Bereich wie groß');
+    const p = S.zwLage(z, B[2], 0, k);
+    pruefe(p.x >= B[2].x && p.x + 180 * k <= B[2].x + B[2].w + 1, 'und darin an der anteiligen Stelle');
+    /* ablegen auf der kleinen Pinnwand */
+    const feld = { getAttribute: a => ({ 'data-w': '420', 'data-h': String(700 - 34), 'data-ein': '1', 'data-k': String(k) })[a] };
+    S.zwAblegen(z, { parentNode: feld, style: { left: String(B[1].x + 2) + 'px', top: String(B[1].y + 60) + 'px' } });
+    pruefe(z.wb === 's1' && z.wx >= 0 && z.wx <= 0.1, 'klein abgelegt in Spalte 1 — mit der kleinen Zettelgröße gerechnet');
+    /* niedrig: frei wie bisher */
+    h = S.pinnwandHtml(0, 600, 190);
+    pruefe(/<div class="pinnwand" style=/.test(h) && !/data-zwb/.test(h), 'niedrige Pinnwand (iPad, Seite Mappen): frei wie bisher');
+    S.zwEingeteiltUm();
+    pruefe(/<div class="pinnwand" style=/.test(S.pinnwandHtml(900, 420, 700)), 'Eingeteilt aus: auch am Schreibtisch frei');
+    S.zwEingeteiltUm();
+    S.innerWidth = 2200; S.innerHeight = 1400; S.zeichne();
+    pruefe(/class="pinnwand wand klein"/.test(inhalt(sb)), 'im Schreibtisch gezeichnet');
+    pruefe(/<title>Mappen 0\.73\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.73\.0'/.test(SKRIPT), 'Fassung 0.73.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (Today/To-Do seit 0.61.0 im PDA; Meilensteine, Aufgaben-Reiter, Ende, Zeitstrahl seit 0.62.0; Gewohnheiten der Lebensweise seit 0.64.0; „Worum es geht“ seit 0.70.0 im Deckblatt; Deckblatt nur Titel und Notiz seit 0.71.0)' : ''));
