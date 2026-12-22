@@ -154,8 +154,10 @@ const ABGELOEST_072 = new Set(['nach links wischen auf „Mappen“: bleibt (let
   'auf einem Zettel oder Eingabefeld: kein Wechsel', 'nach links wischen: „Mappen“', 'Fassung 0.71.0 im Titel und in APP_VERSION']);
 /* Seit 0.73.0 ist auch die kleine Pinnwand am Schreibtisch eingeteilt (class "pinnwand wand klein"). Kategorie 96 prüft das. */
 const ABGELOEST_073 = new Set(['Pinnwand mit fünf Farben', 'gezeichnet: die Pinnwand über die ganze Höhe', 'Fassung 0.72.0 im Titel und in APP_VERSION', 'Fassung 0.73.0 im Titel und in APP_VERSION']);
+/* Seit 0.75.0 lassen sich auch die festen Mappen (12-Monats-Plan, Private Ziele, Lebensweise) löschen. Kategorie 98 prüft das. */
+const ABGELOEST_075 = new Set(['12-Monats-Plan: kein Löschen', 'Ziel-Mappe weg, Ziele bleiben und stehen wieder bei Private Ziele', 'der 12-Monats-Plan: kein Löschen', 'Fassung 0.74.0 im Titel und in APP_VERSION']);
 const ABGELOEST_062_ANFANG = ['eine Linie je Lebensbereich mit Mappen (', 'Landkarte in der Größe ihres Felds gezeichnet ('];
-function pruefe(b, t) { if (b) { ok(t); } else if (ABGELOEST_061.has(t) || ABGELOEST_062.has(t) || ABGELOEST_064.has(t) || ABGELOEST_069.has(t) || ABGELOEST_070.has(t) || ABGELOEST_071.has(t) || ABGELOEST_072.has(t) || ABGELOEST_073.has(t) || ABGELOEST_062_ANFANG.some(a => t.indexOf(a) === 0)) { anzAbgeloest++; console.log('  abgelöst ' + t); } else { fail(t); } }
+function pruefe(b, t) { if (b) { ok(t); } else if (ABGELOEST_061.has(t) || ABGELOEST_062.has(t) || ABGELOEST_064.has(t) || ABGELOEST_069.has(t) || ABGELOEST_070.has(t) || ABGELOEST_071.has(t) || ABGELOEST_072.has(t) || ABGELOEST_073.has(t) || ABGELOEST_075.has(t) || ABGELOEST_062_ANFANG.some(a => t.indexOf(a) === 0)) { anzAbgeloest++; console.log('  abgelöst ' + t); } else { fail(t); } }
 
 /* ---------- Sandbox ---------- */
 function element(id) {
@@ -4742,6 +4744,51 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     const g2 = S.finde('gedanken', g.id);
     pruefe(g2 && !g2.mappeSeite, 'das Deckblatt bleibt in CLIE als freie Notiz');
     pruefe(/<title>Mappen 0\.74\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.74\.0'/.test(SKRIPT), 'Fassung 0.74.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n98. Alle Mappen löschbar — auch 12-Monats-Plan, Private Ziele, Lebensweise (0.75.0)');
+  {
+    /* Fehlerarten: die festen Mappen tauchen nach dem Löschen von selbst wieder auf (auch nach dem Abgleich);
+       Projektmappen hängen weiter am gelöschten Plan; Ziele verschwinden; ein Lehrplan des gelöschten Plans
+       zählt weiter; das Zurückholen fehlt oder bringt alte Inhalte mit; Projektmappen sind im ⋯ nicht löschbar. */
+    const b = bestand();
+    b.mappen = [{ id: 'mp-p-carport', art: 'projekt', projektId: 'p-carport', imPlan: true, geaendert: 1 }, { id: 'mp-plan', art: 'plan', name: '12-Monats-Plan', jahr: '26/27', zielzustand: 'Alt', geaendert: 1 }];
+    const sb = mitBestand(b), S = sb.S;
+    S.innerWidth = 1600; S.innerHeight = 1000; S.zeichne();
+    /* Menüs */
+    for (const id of ['mp-plan', 'mp-ziele', 'mp-sp-lebensweise']) {
+      S.mappeOeffnen(id); S.reiterWahl('deckblatt'); S.dbMenueUm(id);
+      pruefe(new RegExp("sonderLoeschFrage\\('" + id + "'\\)").test(inhalt(sb)), id + ': im ⋯ „Löschen …“');
+    }
+    S.mappeOeffnen('p-carport'); S.dbMenueUm('p-carport');
+    pruefe(/mappeLoeschFrage\('p-carport'\)/.test(inhalt(sb)), 'Projektmappe: im ⋯ „Löschen …“');
+    /* 12-Monats-Plan */
+    S.sonderLoeschFrage('mp-plan');
+    pruefe(/Plan löschen\?/.test(fenster(sb)) && /Schublade „Plan & Ziele“/.test(fenster(sb)), 'Nachfrage sagt, wo man ihn zurückholt');
+    S.sonderLoeschen('mp-plan');
+    pruefe(S.festGeloescht('mp-plan') && S.mappeSatz('mp-plan').geloescht === true && !S.mappeSatz('mp-plan').zielzustand && S.OFFEN['mappen|mp-plan'], 'gelöscht: ein Satz „gelöscht“, ohne Inhalt, abgeglichen');
+    pruefe(!S.registerBlaetter()[0].e.some(e => e.id === 'mp-plan') && !S.allePlaene().some(m => m.id === 'mp-plan') && S.lpPlaene().indexOf('mp-plan') < 0, 'nirgends mehr: Register, Pläne, Lehrpläne');
+    pruefe(!S.mappeSatz('mp-p-carport').imPlan && S.planVon(S.mappeSatz('mp-p-carport')) === '', 'die Mappe im Plan bleibt — ohne Plan');
+    S.mappeOeffnen('mp-plan');
+    pruefe(S.mp.sicht === 'regal', 'aufschlagen geht nicht mehr');
+    /* Private Ziele */
+    S.sonderLoeschen('mp-ziele');
+    pruefe(S.festGeloescht('mp-ziele') && S.finde('ziele', 'z-78') && S.zielMappeVon(S.finde('ziele', 'z-78')) === '' && !S.alleZielMappen().some(m => m.id === 'mp-ziele'), 'Private Ziele weg — die Ziele bleiben (CLIE), in keiner Mappe');
+    S.zielFenster('', '');
+    pruefe(/<option value="" selected>– keiner –<\/option>/.test(fenster(sb)), 'neues Ziel: ohne Ziel-Mappe');
+    S.fensterZu();
+    /* Lebensweise */
+    S.sonderLoeschen('mp-sp-lebensweise');
+    pruefe(S.festGeloescht('mp-sp-lebensweise') && !S.registerBlaetter()[0].e.some(e => e.id === 'mp-sp-lebensweise'), 'Lebensweise weg');
+    /* zurückholen */
+    S.mp.lade = 'plan'; S.zeichne();
+    const h = inhalt(sb);
+    pruefe(/festZurueckholen\('mp-plan'\)">↺ 12-Monats-Plan/.test(h) && /festZurueckholen\('mp-ziele'\)">↺ Private Ziele/.test(h) && /↺ Lebensweise/.test(h), 'Schublade „Plan & Ziele“: ↺ zum Zurückholen');
+    S.festZurueckholen('mp-plan');
+    pruefe(!S.festGeloescht('mp-plan') && S.mp.id === 'mp-plan' && S.sonderMappe('mp-plan').name === '12-Monats-Plan' && !S.sonderMappe('mp-plan').zielzustand, 'zurückgeholt: wieder da, leer');
+    pruefe(S.registerBlaetter()[0].e.some(e => e.id === 'mp-plan'), 'und im Register');
+    pruefe(/<title>Mappen 0\.75\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.75\.0'/.test(SKRIPT), 'Fassung 0.75.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (Today/To-Do seit 0.61.0 im PDA; Meilensteine, Aufgaben-Reiter, Ende, Zeitstrahl seit 0.62.0; Gewohnheiten der Lebensweise seit 0.64.0; „Worum es geht“ seit 0.70.0 im Deckblatt; Deckblatt nur Titel und Notiz seit 0.71.0)' : ''));

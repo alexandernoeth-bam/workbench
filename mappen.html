@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.74.0</title>
+<title>Mappen 0.75.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -932,7 +932,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.74.0';
+var APP_VERSION = '0.75.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -1419,9 +1419,7 @@ function mappeZumAendern(p) {
 function sonderMappeZumAendern(id) {
   var m = mappeSatz(id);
   if (m) { return m; }
-  m = id === PLAN_ID ? { id: PLAN_ID, art: 'plan', name: '12-Monats-Plan', jahr: '26/27', dokumente: [] }
-    : (id === LW_ID ? { id: LW_ID, art: 'plan', lebensweise: true, name: 'Lebensweise', jahr: '', dokumente: [] }
-                    : { id: ZIELE_ID, art: 'ziele', name: 'Private Ziele', jahr: '2027', dokumente: [] });
+  m = festVorgabe(id);
   if (!Array.isArray(ROH.mappen)) { ROH.mappen = []; }
   ROH.mappen.push(m);
   return m;
@@ -1445,9 +1443,34 @@ function istSonderId(id) {
 }
 /* 0.46.0: die Lebensweise ist eine feste Mappe, kein weiterer Plan (nicht löschbar, nicht zuordenbar) */
 function istWeitereSonder(id) { return id !== PLAN_ID && id !== ZIELE_ID && id !== LW_ID && istSonderId(id); }
+/* ---------- 0.75.0: auch die festen Mappen (12-Monats-Plan, Private Ziele, Lebensweise) lassen sich löschen ----------
+   Weil sie ohne Satz von selbst da wären, bleibt ein Satz { id, geloescht: true } stehen (er wird abgeglichen).
+   Die Mappen im Plan bleiben (gehören dann zu keinem Plan), Ziele bleiben (CLIE), Notizen und Lehrplan sind weg.
+   In der Schublade „Plan & Ziele“ lassen sie sich zurückholen — dann leer, wie neu. */
+/* so sieht eine feste Mappe aus, bevor man etwas an ihr ändert */
+function festVorgabe(id) {
+  return id === PLAN_ID ? { id: PLAN_ID, art: 'plan', name: '12-Monats-Plan', jahr: '26/27', dokumente: [] }
+    : (id === LW_ID ? { id: LW_ID, art: 'plan', lebensweise: true, name: 'Lebensweise', jahr: '', dokumente: [] }
+                    : { id: ZIELE_ID, art: 'ziele', name: 'Private Ziele', jahr: '2027', dokumente: [] });
+}
+function istFest(id) { return id === PLAN_ID || id === ZIELE_ID || id === LW_ID; }
+function festGeloescht(id) { var m = istFest(id) ? mappeSatz(id) : null; return !!(m && m.geloescht === true); }
+function istLoeschbarSonder(id) { return istFest(id) ? !festGeloescht(id) : istWeitereSonder(id); }
+function festeGeloeschte() { return [PLAN_ID, LW_ID, ZIELE_ID].filter(festGeloescht); }
+function festZurueckholen(id) {
+  if (!festGeloescht(id)) { return; }
+  var m = mappeSatz(id);
+  var v = festVorgabe(id);
+  Object.keys(m).forEach(function (k) { if (k !== 'id') { delete m[k]; } });
+  Object.keys(v).forEach(function (k) { m[k] = v[k]; });
+  merken('mappen', m);
+  mp.lade = '';
+  melde('„' + sonderMappe(id).name + '“ ist wieder da.');
+  mappeOeffnen(id);
+}
 function weiterePlaene() { return liste('mappen').filter(function (m) { return m && m.art === 'plan' && istWeitereSonder(m.id); }); }
 function weitereZielMappen() { return liste('mappen').filter(function (m) { return m && m.art === 'ziele' && istWeitereSonder(m.id); }); }
-function alleZielMappen() { return [sonderMappe(ZIELE_ID)].concat(weitereZielMappen()); }
+function alleZielMappen() { return (festGeloescht(ZIELE_ID) ? [] : [sonderMappe(ZIELE_ID)]).concat(weitereZielMappen()); }
 function sonderFarbe(m) {
   if (m && farbeOk(m.farbe)) { return m.farbe; }
   if (!m || m.id === PLAN_ID) { return 'var(--grau)'; }
@@ -1463,6 +1486,7 @@ function zielMappeVon(z) {
   var da = alleZielMappen().filter(function (m) { return Array.isArray(m.zielIds) && m.zielIds.indexOf(z.id) >= 0; })[0];
   if (da) { return da.id; }
   if (zielBeruflich(z)) { var b = weitereZielMappen().filter(function (m) { return m.kontext === 'beruflich'; })[0]; return b ? b.id : ''; }
+  if (festGeloescht(ZIELE_ID)) { var pz = weitereZielMappen().filter(function (m) { return m.kontext !== 'beruflich'; })[0]; return pz ? pz.id : ''; }
   return ZIELE_ID;
 }
 function zieleVonMappe(id) {
@@ -1485,9 +1509,9 @@ function zielZuordnen(zid, mid) {
 function planVon(m) {
   if (!m) { return ''; }
   if (m.planId && istWeitereSonder(m.planId)) { return m.planId; }
-  return m.imPlan ? PLAN_ID : '';
+  return (m.imPlan && !festGeloescht(PLAN_ID)) ? PLAN_ID : '';
 }
-function allePlaene() { return [sonderMappe(PLAN_ID)].concat(weiterePlaene()); }
+function allePlaene() { return (festGeloescht(PLAN_ID) ? [] : [sonderMappe(PLAN_ID)]).concat(weiterePlaene()); }
 function sonderNeuFenster(art) {
   var ziele = art === 'ziele';
   fensterAuf('<h3>' + (ziele ? 'Neue Ziel-Mappe' : 'Neuer Plan') + '</h3>'
@@ -1511,27 +1535,35 @@ function sonderNeuOk(art) {
   mappeOeffnen(m.id);
 }
 function sonderLoeschFrage(id) {
-  if (!istWeitereSonder(id)) { return; }
-  var m = mappeSatz(id), plan = m.art === 'plan';
-  var n = plan ? liste('projekte').filter(function (p) { return planVon(mappeVon(p)) === id; }).length : zieleVonMappe(id).length;
+  if (!istLoeschbarSonder(id)) { return; }
+  var m = sonderMappe(id), plan = m.art === 'plan' && id !== LW_ID;
+  var n = plan ? liste('projekte').filter(function (p) { return planVon(mappeVon(p)) === id; }).length : (id === LW_ID ? 0 : zieleVonMappe(id).length);
   var na = aufgabenVon(id).length, nn = seitenWeitere(m).length;
-  fensterAuf('<h3>' + (plan ? 'Plan' : 'Ziel-Mappe') + ' löschen?</h3><p class="hinweis">„' + esc(m.name) + '“ wird gelöscht. '
+  fensterAuf('<h3>' + (id === LW_ID ? 'Mappe' : (plan ? 'Plan' : 'Ziel-Mappe')) + ' löschen?</h3><p class="hinweis">„' + esc(m.name) + '“ wird gelöscht. '
     + (plan ? (n ? n + (n === 1 ? ' Mappe gehört' : ' Mappen gehören') + ' dazu — sie bleiben, gehören dann zu keinem Plan.' : '')
-            : (n ? (n === 1 ? 'Das Ziel bleibt' : 'Die ' + n + ' Ziele bleiben') + ' (auch in CLIE) und stehen danach wieder in „Private Ziele“ bzw. der ersten beruflichen Ziel-Mappe.' : ''))
+            : (n ? (n === 1 ? 'Das Ziel bleibt' : 'Die ' + n + ' Ziele bleiben') + ' (auch in CLIE)' + (id === ZIELE_ID ? '.' : ' und stehen danach wieder in „Private Ziele“ bzw. der ersten beruflichen Ziel-Mappe.') : ''))
+    + (istFest(id) ? ' Zurückholen kannst du sie in der Schublade „Plan & Ziele“ — dann leer.' : '')
     + (na ? ' ' + (na === 1 ? '1 Aufgabe bleibt' : na + ' Aufgaben bleiben') + ' als lose Aufgabe.' : '')
     + (nn ? ' ' + (nn === 1 ? '1 Notiz wird' : nn + ' Notizen werden') + ' mitgelöscht.' : '')
     + '</p><div class="knopfreihe"><button type="button" class="knopf rot" onclick="sonderLoeschen(\'' + esc(id) + '\')">Löschen</button><button type="button" class="knopf" onclick="fensterZu()">Abbrechen</button></div>');
 }
 function sonderLoeschen(id) {
-  if (!istWeitereSonder(id)) { fensterZu(); return; }
+  if (!istLoeschbarSonder(id)) { fensterZu(); return; }
   liste('mappen').forEach(function (m) { if (m && m.planId === id) { delete m.planId; merken('mappen', m); } });
+  if (id === PLAN_ID) { liste('mappen').forEach(function (m) { if (m && m.imPlan) { delete m.imPlan; merken('mappen', m); } }); }
   /* 0.42.0: Aufgaben bleiben (lose), Verweise auf Notizen der Mappe fallen weg */
   liste('aufgaben').forEach(function (a) { if (a && a.mappeId === id) { delete a.mappeId; merken('aufgaben', a); } });
   seitenWeitere(mappeSatz(id)).forEach(function (sx) { verweiseUmhaengen('seite', sx.id, null); seiteClieFreigeben(sx); });
   /* 0.74.0: auch das Deckblatt (eine Notiz) — steht es in CLIE, bleibt es dort als freie Notiz */
   var dbl = deckblattVon(mappeSatz(id));
   if (dbl) { verweiseUmhaengen('seite', dbl.id, null); seiteClieFreigeben(dbl); }
-  entfernen('mappen', id);
+  if (istFest(id)) {
+    /* feste Mappe: ein Satz „gelöscht“ bleibt, sonst wäre sie gleich wieder da */
+    var mf = sonderMappeZumAendern(id);
+    Object.keys(mf).forEach(function (k) { if (k !== 'id') { delete mf[k]; } });
+    mf.geloescht = true;
+    merken('mappen', mf);
+  } else { entfernen('mappen', id); }
   fensterZu();
   if (mp.id === id) { zumRegal(); } else { zeichne(); }
   melde('Gelöscht.');
@@ -1951,15 +1983,15 @@ function eintragVon(p) {
 }
 function registerBlaetter() {
   var plan = sonderMappe(PLAN_ID), ziele = sonderMappe(ZIELE_ID);
-  var pz = [{ id: PLAN_ID, name: plan.name || '12-Monats-Plan', info: plan.jahr || '', frist: false, datum: '', text: '', ruht: false, farbe: 'var(--grau)', bereich: 'Plan & Ziele' }];
+  var pz = festGeloescht(PLAN_ID) ? [] : [{ id: PLAN_ID, name: plan.name || '12-Monats-Plan', info: plan.jahr || '', frist: false, datum: '', text: '', ruht: false, farbe: 'var(--grau)', bereich: 'Plan & Ziele' }];
   var sonderE = function (m, fallback) { return { id: m.id, name: m.name || fallback, info: m.jahr || '', frist: false, datum: '', text: '', ruht: false, farbe: sonderFarbe(m), bereich: 'Plan & Ziele' }; };
   /* 0.46.0: gleich nach dem 12-Monats-Plan die Lebensweise (nicht unter „Beruf“) */
-  if (mp.filter !== 'beruf') {
+  if (mp.filter !== 'beruf' && !festGeloescht(LW_ID)) {
     var lw = lwMappe();
     pz.push({ id: LW_ID, name: lw.name || 'Lebensweise', info: 'Vision & Notizen', frist: false, datum: '', text: '', ruht: false, farbe: LW_FARBE, bereich: 'Plan & Ziele' });
   }
   weiterePlaene().forEach(function (m) { pz.push(sonderE(m, 'Plan')); });
-  if (mp.filter !== 'beruf') { pz.push({ id: ZIELE_ID, name: ziele.name || 'Private Ziele', info: ziele.jahr || '', frist: false, datum: '', text: '', ruht: false, farbe: 'var(--sand)', bereich: 'Plan & Ziele' }); }
+  if (mp.filter !== 'beruf' && !festGeloescht(ZIELE_ID)) { pz.push({ id: ZIELE_ID, name: ziele.name || 'Private Ziele', info: ziele.jahr || '', frist: false, datum: '', text: '', ruht: false, farbe: 'var(--sand)', bereich: 'Plan & Ziele' }); }
   weitereZielMappen().filter(function (m) { return mp.filter === 'alle' || (mp.filter === 'beruf') === (m.kontext === 'beruflich'); })
     .forEach(function (m) { pz.push(sonderE(m, 'Ziele')); });
   var l = [{ id: 'plan', name: 'Plan & Ziele', farbe: 'var(--grau)', e: pz }];
@@ -2095,7 +2127,9 @@ function schubladeHtml(blaetter) {
         + (e.info ? '<small' + (e.frist && e.datum && e.datum < isoDatum() ? ' class="ue"' : '') + '>' + esc(e.info) + '</small>' : '') + '</button>';
     }).join('') + (b.e.length ? '' : '<p class="lleer">Keine Mappe in dieser Auswahl.</p>')
       + (id !== 'plan' ? '<p class="lfuss"><button type="button" class="knopf" onclick="schubladeNeu(\'' + esc(id === '-' ? '' : id) + '\')">＋ Mappe in diesem Bereich</button></p>'
-        : '<p class="lfuss"><button type="button" class="knopf" onclick="sonderNeuFenster(\'ziele\')">＋ Ziel-Mappe</button><button type="button" class="knopf" onclick="sonderNeuFenster(\'plan\')">＋ Plan</button></p>');
+        : '<p class="lfuss"><button type="button" class="knopf" onclick="sonderNeuFenster(\'ziele\')">＋ Ziel-Mappe</button><button type="button" class="knopf" onclick="sonderNeuFenster(\'plan\')">＋ Plan</button>'
+          /* 0.75.0: gelöschte feste Mappen zurückholen */
+          + festeGeloeschte().map(function (fid) { return '<button type="button" class="knopf" onclick="festZurueckholen(\'' + fid + '\')">↺ ' + esc({ 'mp-plan': '12-Monats-Plan', 'mp-ziele': 'Private Ziele' }[fid] || 'Lebensweise') + '</button>'; }).join('') + '</p>');
   } else if (id === 'ablage') {
     var doks = dokOrdnerAlle().filter(dokPasstFilter).sort(function (x, y) {
       return dokRueckenText(x).localeCompare(dokRueckenText(y), 'de', { numeric: true, sensitivity: 'base' });
@@ -5041,6 +5075,7 @@ function abschlussText(a) {
    Anzeige: Ordner
    ============================================================ */
 function mappeOeffnen(id, reiter) {
+  if (festGeloescht(String(id || ''))) { melde('Diese Mappe ist gelöscht — in der Schublade „Plan & Ziele“ zurückholen.'); zumRegal(); return; }
   mp.lade = '';
   mp.sicht = 'ordner';
   mp.id = String(id || '');
@@ -5973,13 +6008,14 @@ function dbMenueHtml(t, d, offen) {
     if (t.id === LW_ID) { h += dbMenuePunkt('lwVisionFenster()', 'Vision bearbeiten …', ''); }
     else { h += dbMenuePunkt('mappeBearbeiten(' + q(t.id) + ')', 'Bearbeiten …', 'Name, Jahr, Ablage'); }
     /* 0.74.0: weitere Pläne und Ziel-Mappen direkt im ⋯ löschen (bis dahin nur über „Bearbeiten …“) */
-    if (istWeitereSonder(t.id)) { h += dbMenuePunkt('sonderLoeschFrage(' + q(t.id) + ')', 'Löschen …', '', 'rot'); }
+    if (istLoeschbarSonder(t.id)) { h += dbMenuePunkt('sonderLoeschFrage(' + q(t.id) + ')', 'Löschen …', '', 'rot'); }
   } else if (!offen) {
     h += dbMenuePunkt('zurueckInsRegal(' + q(t.id) + ')', 'Zurück ins Register', m.archiv ? 'archiviert ' + esc(langDatum(m.archiv.datum)) + ' · ' + esc(abschlussText(m.archiv)) : '');
   } else {
     h += dbMenuePunkt('mappeBearbeiten(' + q(t.id) + ')', 'Bearbeiten …', 'Name, Bereich, Ablage, Plan, Ziel')
       + dbMenuePunkt('vorziehenUm(' + q(t.id) + ')', (mappeVon(t) && mappeVon(t).vorgezogen) ? 'Nicht mehr vorn' : 'Nach vorn holen', '')
-      + dbMenuePunkt('archivFenster(' + q(t.id) + ')', 'Archivieren …', '');
+      + dbMenuePunkt('archivFenster(' + q(t.id) + ')', 'Archivieren …', '')
+      + dbMenuePunkt('mappeLoeschFrage(' + q(t.id) + ')', 'Löschen …', '', 'rot');
   }
   return h + '</div>';
 }
@@ -6507,7 +6543,7 @@ function mitReiter(l, r) { return l.slice(0, l.map(function (x) { return x[0]; }
    ob er beruflich ist (beruflich) und ob er als Ganzes ruht (ruht). Im 12-Monats-Plan gelten ohne Angaben die
    festen Werte oben (LP_FAECHER, LP_SCHICHT, LP_PAAR, Schicht 0). */
 function lpIstPlan(id) {
-  if (id === PLAN_ID) { return true; }
+  if (id === PLAN_ID) { return !festGeloescht(PLAN_ID); }
   var m = /^mp-sp-/.test(String(id || '')) ? mappeSatz(id) : null;
   return !!(m && m.art === 'plan' && lpOk(m.lehrplan));
 }
@@ -6516,7 +6552,7 @@ function sonderReiter(id) {
   return mitReiter(lpIstPlan(id) ? PLAN_REITER : SONDER_REITER, ['mappen', 'Mappen']);
 }
 /* Alle Pläne mit Lehrplan: der 12-Monats-Plan zuerst */
-function lpPlaene() { return [PLAN_ID].concat(weiterePlaene().filter(function (m) { return lpOk(m.lehrplan); }).map(function (m) { return m.id; })); }
+function lpPlaene() { return (festGeloescht(PLAN_ID) ? [] : [PLAN_ID]).concat(weiterePlaene().filter(function (m) { return lpOk(m.lehrplan); }).map(function (m) { return m.id; })); }
 function lpQ(pid) { return '\'' + esc(pid) + '\''; }
 
 function lpStart() {
@@ -6953,7 +6989,7 @@ function lpGeuebtUm(pid, d) {
 function impLpPlan(name) {
   var n = impName(name);
   if (!n) { return null; }
-  if (n === impName(sonderMappe(PLAN_ID).name) || n === '12-monats-plan') { return sonderMappe(PLAN_ID); }
+  if (!festGeloescht(PLAN_ID) && (n === impName(sonderMappe(PLAN_ID).name) || n === '12-monats-plan')) { return sonderMappe(PLAN_ID); }
   return weiterePlaene().filter(function (m) { return impName(m.name) === n; })[0] || null;
 }
 function impLpFaecher(x) {
@@ -7523,7 +7559,7 @@ function mappeBearbeiten(id) {
       + '<label for="fJahr">Jahr auf dem Rücken</label><input id="fJahr" type="text" maxlength="12" value="' + esc(s.jahr || '') + '">'
       + (istWeitereSonder(id) && s.art === 'ziele' ? '<label for="fKontext">Welche Ziele gehören hinein?</label><select id="fKontext"><option value="privat">privat</option><option value="beruflich"' + (s.kontext === 'beruflich' ? ' selected' : '') + '>beruflich</option></select>' : '')
       + (istWeitereSonder(id) ? farbwahlHtml(s.farbe, sonderFarbe({ id: s.id, art: s.art, kontext: s.kontext })) : '')
-      + linkFelderHtml(s) + knopfreihe('sonderMappeOk(\'' + esc(id) + '\')', istWeitereSonder(id) ? '<button type="button" class="knopf rot" onclick="sonderLoeschFrage(\'' + esc(id) + '\')">Löschen …</button>' : ''));
+      + linkFelderHtml(s) + knopfreihe('sonderMappeOk(\'' + esc(id) + '\')', istLoeschbarSonder(id) ? '<button type="button" class="knopf rot" onclick="sonderLoeschFrage(\'' + esc(id) + '\')">Löschen …</button>' : ''));
     return;
   }
   var p = finde('projekte', id);
@@ -8631,7 +8667,7 @@ function onFallen(e) {
 /* ---------- Ziele (DB.ziele — dieselben wie in CLIE) ---------- */
 function zielFenster(zid, mid) {
   var z = zid ? finde('ziele', zid) : null;
-  var jetztIn = z ? zielMappeVon(z) : (mid && istSonderId(mid) ? mid : ZIELE_ID);
+  var jetztIn = z ? zielMappeVon(z) : (mid && istSonderId(mid) ? mid : (festGeloescht(ZIELE_ID) ? '' : ZIELE_ID));
   fensterAuf('<h3>' + (z ? 'Ziel' : 'Neues Ziel') + '</h3>'
     + '<label for="fName">Ziel</label><input id="fName" type="text" maxlength="200" value="' + esc(z ? z.name : '') + '">'
     + '<label for="fDatum">Bis wann</label><input id="fDatum" type="date" value="' + esc(z && istDatum(z.zieltermin) ? z.zieltermin : '') + '">'
