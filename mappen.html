@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.71.0</title>
+<title>Mappen 0.72.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -172,6 +172,23 @@ main{max-width:900px;margin:0 auto;padding:20px 22px 40px}
 .zettel textarea{flex:1;min-height:0;border:0;background:transparent;resize:none;padding:4px 10px;font:16px/1.3 "Segoe Print","Bradley Hand","Noteworthy",Georgia,serif;color:#2a2a2a;outline:none}
 .zettel .zf{display:flex;justify-content:space-between;padding:0 8px 4px}
 .zettel .zf button{border:0;background:none;font:600 11.5px "Segoe UI",sans-serif;color:rgba(0,0,0,.55);cursor:pointer;padding:0}
+/* 0.72.0: Haftzettel groß, mit Bereichen */
+.pinnwand .pgross{border:1px solid rgba(255,247,230,.6);background:none;color:#fff7e6;border-radius:4px;font-size:13px;line-height:1;padding:2px 5px;cursor:pointer;margin-left:4px}
+.wandseite{padding:14px 18px}
+.pinnwand.wand{top:auto;overflow:visible}
+.pinnwand.wand .pkopf{height:44px;box-sizing:border-box;justify-content:flex-start;gap:14px}
+.pinnwand.wand .pkopf .luecke{flex:1}
+.zwein{display:flex;align-items:center;gap:8px;border:0;background:none;color:#fff7e6;font:13.5px "Segoe UI",sans-serif;letter-spacing:0;text-transform:none;cursor:pointer}
+.zwein .sch{width:38px;height:21px;border-radius:11px;background:#5d4633;position:relative;border:1px solid #3c2c1f;display:inline-block}
+.zwein .sch::after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:#e9dcc6}
+.zwein .sch.an{background:#2e7d5b}.zwein .sch.an::after{left:19px}
+.zwfeld{position:relative}
+.zwb{position:absolute;border:2px dashed rgba(255,247,230,.55);border-radius:6px;box-sizing:border-box}
+.zwb.ziel{border:2px solid #ffd87a;background:rgba(255,216,122,.16)}
+.zwt{position:absolute;top:0;left:10px;transform:translateY(-55%);display:inline-flex;align-items:center;gap:6px;background:#7a5a3a;color:#fff7e6;border:0;border-radius:10px;padding:2px 10px;font:600 13px "Segoe UI",sans-serif;cursor:pointer;white-space:nowrap;z-index:2}
+.zwt small{font-weight:400;opacity:.75}.zwt i{font-style:normal;opacity:.7;font-weight:400}
+input.zwt.edit{background:#fff;color:#222;outline:2px solid #ffd87a;font-weight:400;min-width:180px;cursor:text}
+.hoch.wandhoch{align-items:center}
 .notizen{display:flex;gap:12px;flex-wrap:wrap;margin:4px 0 8px}
 .notizen .nz{position:relative;width:180px;min-height:96px;padding:10px 12px 22px;font:15px/1.3 "Segoe Print","Bradley Hand","Noteworthy",Georgia,serif;box-shadow:0 4px 8px rgba(0,0,0,.2);white-space:pre-wrap;overflow-wrap:anywhere}
 .notizen .nz small{position:absolute;left:12px;bottom:4px;font:600 11px "Segoe UI",sans-serif;color:rgba(0,0,0,.45)}
@@ -909,7 +926,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.71.0';
+var APP_VERSION = '0.72.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -1838,12 +1855,12 @@ function leisteHtml() {
         return '<button type="button"' + (mp.filter === f[0] ? ' class="an"' : '') + ' onclick="filterSetzen(\'' + f[0] + '\')">' + f[1] + '</button>';
       }).join('') + '</span>' + (istQuer() ? katAuswahlHtml() : '');
   } else {
-    h += '<span class="logo">Mappen<small>' + APP_VERSION + '</small></span><button type="button" class="zurueck" onclick="zumRegal()">‹ ' + (istQuer() ? 'Schreibtisch' : (hochkantPult() ? (hochSeite() === 'mappen' ? 'Mappen' : 'Tag') : 'Pult')) + '</button>'
+    h += '<span class="logo">Mappen<small>' + APP_VERSION + '</small></span><button type="button" class="zurueck" onclick="zumRegal()">‹ ' + (istQuer() ? 'Schreibtisch' : (hochkantPult() ? ({ mappen: 'Mappen', haftzettel: 'Haftzettel' }[hochSeite()] || 'Tag') : 'Pult')) + '</button>'
       + (istQuer() && !tischEng() ? katAuswahlHtml() : '');
   }
   h += '<span class="luecke"></span>';
   if (mp.sicht === 'regal' && hochkantPult()) {
-    h += '<span class="hseiten">' + [['tag', 'Tag'], ['mappen', 'Mappen']].map(function (x) {
+    h += '<span class="hseiten">' + [['tag', 'Tag'], ['mappen', 'Mappen'], ['haftzettel', 'Haftzettel']].map(function (x) {
       return '<button type="button"' + (hochSeite() === x[0] ? ' class="an"' : '') + (x[0] === 'tag' ? ' data-ablage="heute"' : '') + ' onclick="hochSeiteSetzen(\'' + x[0] + '\')">' + x[1] + '</button>';
     }).join('') + '</span><span class="luecke"></span>';
   }
@@ -2309,15 +2326,21 @@ function tischStil(m) {
 function hochkantPult() { return !istQuer() && Number(window.innerWidth || 0) >= 700; }
 /* 0.21.0: zwei Seiten — „Tag“ (Heute, To-Do) und „Mappen“ (Strahl, Akten, Register, Ablage, Notizen).
    Welche offen ist, merkt sich das Gerät (mappen-pult.hochSeite). */
-function hochSeite() { return pultLesen().hochSeite === 'mappen' ? 'mappen' : 'tag'; }
-function hochSeiteSetzen(s) { var v = pultLesen(); v.hochSeite = s === 'mappen' ? 'mappen' : 'tag'; pultSchreiben(v); zeichne(); }
+/* 0.72.0: dritte Seite „Haftzettel“ */
+var HOCH_SEITEN = ['tag', 'mappen', 'haftzettel'];
+function hochSeite() { var s = pultLesen().hochSeite; return HOCH_SEITEN.indexOf(s) >= 0 ? s : 'tag'; }
+function hochSeiteSetzen(s) { var v = pultLesen(); v.hochSeite = HOCH_SEITEN.indexOf(s) >= 0 ? s : 'tag'; pultSchreiben(v); zeichne(); }
+function hochPunkte(s) { return HOCH_SEITEN.map(function (x) { return x === s ? '●' : '○'; }).join(' '); }
 function hochHtml(blaetter) {
   var W = Number(window.innerWidth || 820), H = Number(window.innerHeight || 1180);
   var kopf = document.getElementById('leiste'), kh = kopf && kopf.offsetHeight ? kopf.offsetHeight : 64;
   var frei = Math.max(560, H - kh - 70);
   if (hochSeite() === 'tag') {
     return '<div class="hoch tagseite"><div class="hmitte hpda" style="height:' + frei + 'px"><section class="pdaplatz" id="pdaPlatz"></section></div>'
-      + '<div class="hpunkte" aria-hidden="true">● ○</div></div>';
+      + '<div class="hpunkte" aria-hidden="true">' + hochPunkte('tag') + '</div></div>';
+  }
+  if (hochSeite() === 'haftzettel') {
+    return '<div class="hoch wandhoch">' + wandHtml(Math.max(320, W - 28), frei) + '<div class="hpunkte" aria-hidden="true">' + hochPunkte('haftzettel') + '</div></div>';
   }
   var alle = alleEintraege(blaetter), e = function (id) { return alle.filter(function (x) { return x.id === id; })[0]; };
   var oben = aktenIds(blaetter), unten = zuletztIds(blaetter).slice(0, 3);
@@ -2333,7 +2356,7 @@ function hochHtml(blaetter) {
     + (alle.length ? '' : '<p class="leer">Noch keine Mappe — „+ Mappe“ legt eine an.</p>') + '</div>'
     + schrankHtml(blaetter)
     + '<div class="hunten"><div class="hpin">' + pinnwandHtml(0, Math.max(220, W - 140 - 230 - 12), 190) + '</div></div></div>'
-    + '<div class="hpunkte" aria-hidden="true">○ ●</div></div>';
+    + '<div class="hpunkte" aria-hidden="true">' + hochPunkte('mappen') + '</div></div>';
 }
 /* Wischen (hochkant, Startseite): waagerecht mit einem Finger wechselt die Seite.
    Nicht auf Zetteln, Eingabefeldern und während ein Zettel gezogen wird. */
@@ -2350,9 +2373,9 @@ function wischEnde(ev) {
   if (!w || !ev || !hochkantPult() || mp.sicht !== 'regal') { return; }
   var dx = ev.clientX - w.x, dy = ev.clientY - w.y;
   if (Math.abs(dx) < 90 || Math.abs(dy) > Math.abs(dx) * 0.5 || Date.now() - w.t > 900) { return; }
-  var s = hochSeite();
-  if (dx < 0 && s === 'tag') { hochSeiteSetzen('mappen'); }
-  else if (dx > 0 && s === 'mappen') { hochSeiteSetzen('tag'); }
+  var i = HOCH_SEITEN.indexOf(hochSeite());
+  if (dx < 0 && i < HOCH_SEITEN.length - 1) { hochSeiteSetzen(HOCH_SEITEN[i + 1]); }
+  else if (dx > 0 && i > 0) { hochSeiteSetzen(HOCH_SEITEN[i - 1]); }
 }
 function schreibtischHtml(blaetter) {
   var m = tischMasse();
@@ -2582,15 +2605,148 @@ function pinnwandHtml(x, b, h) {
   var l = zettelListe();
   return '<div class="pinnwand" style="left:' + Math.round(x) + 'px;width:' + Math.round(b) + 'px;height:' + Math.round(h) + 'px"><div class="pkopf"><span>Haftzettel</span><span class="farben">'
     + ZETTEL_FARBEN.map(function (f) { return '<button type="button" style="background:' + f + '" onclick="zettelNeu(\'' + f + '\')" aria-label="Neuer Zettel"></button>'; }).join('')
-    + '<span>+ Zettel</span></span></div>'
+    + '<span>+ Zettel</span><button type="button" class="pgross" onclick="wandAuf()" title="Groß, mit Bereichen" aria-label="Haftzettel groß">⤢</button></span></div>'
     + (l.length ? '' : '<div class="leer2">Farbe antippen — ein neuer Zettel klebt hier.</div>')
     + l.map(function (z) {
       var zx = Math.max(0, Math.min(b - ZETTEL_B - 6, Number(z.x) || 0)), zy = Math.max(30, Math.min(h - ZETTEL_H - 6, Number(z.y) || 40));
-      return '<div class="zettel" data-zettel="' + esc(z.id) + '" style="left:' + Math.round(zx) + 'px;top:' + Math.round(zy) + 'px;background:' + esc(z.farbe || ZETTEL_FARBEN[0]) + ';transform:rotate(' + (Number(z.dreh) || 0) + 'deg)">'
-        + '<div class="griff" onpointerdown="zettelZiehen(event,\'' + esc(z.id) + '\')" title="Ziehen — auf eine Akte, auf Today oder ins To-Do"></div>'
-        + '<textarea aria-label="Zettel" oninput="zettelTippen(\'' + esc(z.id) + '\', this.value)" onchange="zettelText(\'' + esc(z.id) + '\', this.value)">' + esc(z.text || '') + '</textarea>'
-        + '<div class="zf"><button type="button" onclick="zettelZielFenster(\'' + esc(z.id) + '\')">→ Akte</button><button type="button" onclick="zettelWegFrage(\'' + esc(z.id) + '\')" aria-label="Wegwerfen">✕</button></div></div>';
+      return zettelHtml(z, zx, zy, '');
     }).join('') + '</div>';
+}
+/* ein Zettel (kleine Pinnwand und seit 0.72.0 die große Wand, dort mit data-wo="wand") */
+function zettelHtml(z, zx, zy, wo) {
+  return '<div class="zettel" data-zettel="' + esc(z.id) + '"' + (wo ? ' data-wo="' + wo + '"' : '') + ' style="left:' + Math.round(zx) + 'px;top:' + Math.round(zy) + 'px;background:' + esc(z.farbe || ZETTEL_FARBEN[0]) + ';transform:rotate(' + (Number(z.dreh) || 0) + 'deg)">'
+    + '<div class="griff" onpointerdown="zettelZiehen(event,\'' + esc(z.id) + '\')" title="Ziehen — ' + (wo === 'wand' ? 'in einen anderen Bereich, ' : '') + 'auf eine Akte, auf Today oder ins To-Do"></div>'
+    + '<textarea aria-label="Zettel" oninput="zettelTippen(\'' + esc(z.id) + '\', this.value)" onchange="zettelText(\'' + esc(z.id) + '\', this.value)">' + esc(z.text || '') + '</textarea>'
+    + '<div class="zf"><button type="button" onclick="zettelZielFenster(\'' + esc(z.id) + '\')">→ Akte</button><button type="button" onclick="zettelWegFrage(\'' + esc(z.id) + '\')" aria-label="Wegwerfen">✕</button></div></div>';
+}
+/* ---------- Haftzettel groß, mit Bereichen (0.72.0) ----------
+   Auf dem iPad hochkant die dritte Seite „Haftzettel“, am PC über ⤢ an der Pinnwand. Eingeteilt:
+   oben 30 % ein Bereich, unten 70 % drei gleich breite Spalten; die Titel sind änderbar und gelten
+   auf allen Geräten (Sammlung „zettelwand“, Satz „zw“). Jeder Zettel merkt sich hier seinen Bereich
+   und seine Lage darin als Anteil (wb, wx, wy; frei: fx, fy) — so passt es auf iPad und PC gleich.
+   Die kleine Pinnwand behält ihre eigenen Lagen (x, y). */
+var ZW_ID = 'zw', ZW_KOPF = 44, ZW_TITELH = 26;
+var ZW_TITEL = { oben: 'Eingang', s1: 'Heute', s2: 'Diese Woche', s3: 'Später' };
+function zwLesen() {
+  var r = finde('zettelwand', ZW_ID);
+  var t = {};
+  Object.keys(ZW_TITEL).forEach(function (k) { t[k] = (r && r.titel && String(r.titel[k] || '').trim()) ? String(r.titel[k]).trim() : ZW_TITEL[k]; });
+  return { eingeteilt: !(r && r.eingeteilt === false), titel: t };
+}
+function zwSchreiben(aendern) {
+  var r = finde('zettelwand', ZW_ID) || { id: ZW_ID, titel: {} };
+  if (!r.titel || typeof r.titel !== 'object') { r.titel = {}; }
+  aendern(r);
+  merken('zettelwand', r);
+}
+/* die Bereiche in Pixeln des Feldes (b × h) */
+function zwBereiche(b, h, ein) {
+  if (!ein) { return [{ k: 'frei', x: 0, y: 0, w: b, h: h }]; }
+  var g = 12, oh = Math.round(h * 0.3), sw = (b - 4 * g) / 3, sy = oh + g;
+  return [{ k: 'oben', x: g, y: g, w: b - 2 * g, h: oh - g }].concat(['s1', 's2', 's3'].map(function (k, i) {
+    return { k: k, x: Math.round(g + i * (sw + g)), y: sy, w: Math.round(sw), h: h - sy - g };
+  }));
+}
+function zwBereichVon(z) { return ['oben', 's1', 's2', 's3'].indexOf(z.wb) >= 0 ? z.wb : 'oben'; }
+/* welcher Bereich liegt unter dem Punkt — der nächste, wenn keiner genau */
+function zwBereichBei(l, x, y) {
+  var best = null, bd = Infinity;
+  l.forEach(function (r) {
+    var dx = Math.max(r.x - x, 0, x - (r.x + r.w)), dy = Math.max(r.y - y, 0, y - (r.y + r.h)), d = dx * dx + dy * dy;
+    if (d < bd) { bd = d; best = r; }
+  });
+  return best;
+}
+function zwAnteil(v) { var n = Number(v); return isFinite(n) ? Math.max(0, Math.min(1, n)) : null; }
+function zwLage(z, r, i) {
+  var fw = Math.max(0, r.w - ZETTEL_B - 8), fh = Math.max(0, r.h - ZW_TITELH - ZETTEL_H - 6);
+  var ax = r.k === 'frei' ? zwAnteil(z.fx) : zwAnteil(z.wx), ay = r.k === 'frei' ? zwAnteil(z.fy) : zwAnteil(z.wy);
+  if (ax !== null && ay !== null && (r.k === 'frei' || z.wb === r.k)) { return { x: r.x + 4 + ax * fw, y: r.y + ZW_TITELH + ay * fh }; }
+  var sp = Math.max(1, Math.floor((r.w - 8) / (ZETTEL_B + 10)));
+  return { x: r.x + 8 + (i % sp) * (ZETTEL_B + 10), y: Math.min(r.y + ZW_TITELH + Math.floor(i / sp) * 70, r.y + Math.max(ZW_TITELH, r.h - ZETTEL_H - 6)) };
+}
+function wandHtml(b, h) {
+  var w = zwLesen(), fh = Math.max(200, h - ZW_KOPF), l = zettelListe();
+  var bereiche = zwBereiche(b, fh, w.eingeteilt);
+  var kopf = '<div class="pkopf"><span>Haftzettel</span><span class="farben">'
+    + ZETTEL_FARBEN.map(function (f) { return '<button type="button" style="background:' + f + '" onclick="zettelNeu(\'' + f + '\')" aria-label="Neuer Zettel"></button>'; }).join('')
+    + '<span>+ Zettel</span></span><span class="luecke"></span><button type="button" class="zwein" onclick="zwEingeteiltUm()" aria-pressed="' + w.eingeteilt + '">Eingeteilt <i class="sch' + (w.eingeteilt ? ' an' : '') + '"></i></button></div>';
+  var h2 = '<div class="zwfeld" data-w="' + Math.round(b) + '" data-h="' + Math.round(fh) + '" data-ein="' + (w.eingeteilt ? 1 : 0) + '" style="height:' + Math.round(fh) + 'px">';
+  bereiche.forEach(function (r) {
+    if (r.k === 'frei') { return; }
+    var n = l.filter(function (z) { return zwBereichVon(z) === r.k; }).length;
+    var titel = mp.zwTitel === r.k
+      ? '<input id="zwTitelEd" class="zwt edit" maxlength="40" value="' + esc(mp.zwTitelText !== undefined ? mp.zwTitelText : w.titel[r.k]) + '" oninput="mp.zwTitelText=this.value" onkeydown="zwTitelTaste(event,\'' + r.k + '\')" onblur="zwTitelSetzen(\'' + r.k + '\',this.value)">'
+      : '<button type="button" class="zwt" onclick="zwTitelAuf(\'' + r.k + '\')" title="Titel ändern">' + esc(w.titel[r.k]) + '<small>' + n + '</small><i>✎</i></button>';
+    h2 += '<div class="zwb" data-zwb="' + r.k + '" style="left:' + r.x + 'px;top:' + r.y + 'px;width:' + r.w + 'px;height:' + r.h + 'px">' + titel + '</div>';
+  });
+  var zaehler = {};
+  l.forEach(function (z) {
+    var k = w.eingeteilt ? zwBereichVon(z) : 'frei';
+    var r = bereiche.filter(function (x) { return x.k === k; })[0];
+    zaehler[k] = (zaehler[k] || 0) + 1;
+    var p = zwLage(z, r, zaehler[k] - 1);
+    h2 += zettelHtml(z, p.x, p.y, 'wand');
+  });
+  if (!l.length) { h2 += '<div class="leer2">Farbe antippen — ein neuer Zettel klebt hier.</div>'; }
+  return '<div class="pinnwand wand" style="position:relative;width:' + Math.round(b) + 'px;height:' + Math.round(h) + 'px">' + kopf + h2 + '</div></div>';
+}
+/* am PC (und auf dem Telefon) seitenfüllend, auf dem iPad hochkant die dritte Seite */
+function wandSeiteHtml() {
+  var W = Number(window.innerWidth || 1280), H = Number(window.innerHeight || 900);
+  var kopf = document.getElementById('leiste'), kh = kopf && kopf.offsetHeight ? kopf.offsetHeight : 64;
+  /* der Inhalt hat eigenen Rand — die Wand misst sich an ihm */
+  var inh = document.getElementById('inhalt'), iw = inh && inh.clientWidth ? inh.clientWidth : W;
+  var oben = inh && inh.getBoundingClientRect ? Math.max(kh, inh.getBoundingClientRect().top || 0) : kh;
+  var cs = (inh && window.getComputedStyle) ? window.getComputedStyle(inh) : null;
+  var pl = cs ? (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0) : 0, pt = cs ? (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0) : 0;
+  return '<div class="wandseite">' + wandHtml(Math.max(320, iw - pl - 36), Math.max(400, H - oben - pt - 28)) + '</div>';
+}
+function wandAuf() {
+  if (hochkantPult()) { mp.sicht = 'regal'; mp.id = ''; hochSeiteSetzen('haftzettel'); return; }
+  mp.sicht = 'wand'; mp.id = ''; mp.lade = '';
+  zeichne();
+}
+function zwEingeteiltUm() { zwSchreiben(function (r) { r.eingeteilt = !zwLesen().eingeteilt; }); zeichne(); }
+function zwTitelAuf(k) {
+  mp.zwTitel = k; mp.zwTitelText = undefined;
+  zeichne();
+  var e = document.getElementById('zwTitelEd');
+  if (e && e.focus) { try { e.focus(); if (e.select) { e.select(); } } catch (x) { /* egal */ } }
+}
+function zwTitelTaste(ev, k) {
+  if (!ev) { return; }
+  if (ev.key === 'Enter') { if (ev.preventDefault) { ev.preventDefault(); } zwTitelSetzen(k, ev.target ? ev.target.value : mp.zwTitelText); }
+  else if (ev.key === 'Escape') { mp.zwTitel = ''; mp.zwTitelText = undefined; zeichne(); }
+}
+function zwTitelSetzen(k, wert) {
+  if (mp.zwTitel !== k) { return; }   /* Enter und danach blur: nur einmal */
+  mp.zwTitel = ''; mp.zwTitelText = undefined;
+  var t = String(wert || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  if (t !== zwLesen().titel[k]) { zwSchreiben(function (r) { if (t) { r.titel[k] = t; } else { delete r.titel[k]; } }); }
+  zeichne();
+}
+/* losgelassen auf der Wand: Bereich und Lage darin merken */
+function zwAblegen(zs, el) {
+  var feld = el.parentNode;
+  var b = Number(feld && feld.getAttribute ? feld.getAttribute('data-w') : 0) || 800, h = Number(feld && feld.getAttribute ? feld.getAttribute('data-h') : 0) || 600;
+  var ein = !(feld && feld.getAttribute && feld.getAttribute('data-ein') === '0');
+  var x = parseFloat(el.style.left) || 0, y = parseFloat(el.style.top) || 0;
+  var r = zwBereichBei(zwBereiche(b, h, ein), x + ZETTEL_B / 2, y + ZETTEL_H / 2);
+  var fw = Math.max(1, r.w - ZETTEL_B - 8), fh = Math.max(1, r.h - ZW_TITELH - ZETTEL_H - 6);
+  var ax = Math.round(Math.max(0, Math.min(1, (x - r.x - 4) / fw)) * 1000) / 1000, ay = Math.round(Math.max(0, Math.min(1, (y - r.y - ZW_TITELH) / fh)) * 1000) / 1000;
+  if (r.k === 'frei') { zs.fx = ax; zs.fy = ay; } else { zs.wb = r.k; zs.wx = ax; zs.wy = ay; }
+  merken('zettel', zs);
+}
+/* beim Ziehen leuchtet der Bereich auf, in dem der Zettel landen würde */
+function zwZielMarke(el) {
+  var feld = el.parentNode;
+  if (!feld || !feld.querySelectorAll || !feld.getAttribute || feld.getAttribute('data-ein') !== '1') { return; }
+  var b = Number(feld.getAttribute('data-w')) || 800, h = Number(feld.getAttribute('data-h')) || 600;
+  var x = parseFloat(el.style.left) || 0, y = parseFloat(el.style.top) || 0;
+  var r = zwBereichBei(zwBereiche(b, h, true), x + ZETTEL_B / 2, y + ZETTEL_H / 2);
+  var l = feld.querySelectorAll('[data-zwb]');
+  for (var i = 0; i < l.length; i++) { if (l[i].getAttribute('data-zwb') === r.k) { l[i].classList.add('ziel'); } else { l[i].classList.remove('ziel'); } }
 }
 function zettelNeu(farbe) {
   var n = zettelListe().length;
@@ -2693,6 +2849,7 @@ function zettelBewegen(ev) {
   if (!ZIEHEN) { return; }
   ZIEHEN.el.style.left = (ZIEHEN.l0 + ev.clientX - ZIEHEN.x0) + 'px';
   ZIEHEN.el.style.top = (ZIEHEN.t0 + ev.clientY - ZIEHEN.y0) + 'px';
+  if (ZIEHEN.el.getAttribute && ZIEHEN.el.getAttribute('data-wo') === 'wand') { zwZielMarke(ZIEHEN.el); }
   var ab = akteUnter(ev.clientX, ev.clientY, ZIEHEN.el) ? '' : ablageUnter(ev.clientX, ev.clientY, ZIEHEN.el);
   if (ab !== (ZIEHEN.ablage || '')) { ablageMarke(ZIEHEN.ablage, false); ablageMarke(ab, true); ZIEHEN.ablage = ab; }
   if (ZIEHEN.frei) {
@@ -2727,6 +2884,8 @@ function zettelLoslassen(ev) {
   if (z.ziel) { zettelInAkte(z.id, z.ziel); return; }
   if (z.ablage) { ablageMarke(z.ablage, false); zeichne(); zettelAufgabeFenster(z.id, z.ablage); return; }
   if (z.frei) { zeichne(); return; }
+  /* 0.72.0: auf der großen Wand: Bereich und Lage als Anteil */
+  if (z.el.getAttribute && z.el.getAttribute('data-wo') === 'wand') { zwAblegen(zs, z.el); zeichne(); return; }
   zs.x = Math.round(parseFloat(z.el.style.left) || 0);
   zs.y = Math.round(parseFloat(z.el.style.top) || 0);
   merken('zettel', zs);
@@ -7215,7 +7374,7 @@ function zeichne() {
   if (l) { l.innerHTML = leisteHtml(); }
   var i = document.getElementById('inhalt');
   var schreibVorher = schreibFeldVorher(), zettelVorher = zettelFokusVorher();
-  var html = mp.sicht === 'ordner' ? ((querZuletzt && !tischEng()) ? tischOffenHtml() : ordnerHtml()) : (mp.sicht === 'archiv' ? archivHtml() : regalHtml());
+  var html = mp.sicht === 'ordner' ? ((querZuletzt && !tischEng()) ? tischOffenHtml() : ordnerHtml()) : (mp.sicht === 'archiv' ? archivHtml() : mp.sicht === 'wand' ? wandSeiteHtml() : regalHtml());
   if (i) { i.innerHTML = html; }
   schreibFeldNachher(schreibVorher, html);
   zettelFokusNachher(zettelVorher);

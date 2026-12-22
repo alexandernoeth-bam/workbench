@@ -149,8 +149,11 @@ const ABGELOEST_070 = new Set(['ohne Mappen-Daten: Zielzustand und Ablage fehlen
 /* Seit 0.71.0 ist das Deckblatt jeder Mappe nur Titel und Notiz (Stempel, Bereich, „Gehört zu“, Verweise,
    Ziele-Liste, Mappen im Plan, Lehrplan-Verweis und Knöpfe sind weg oder in Reitern bzw. im ⋯). Kategorie 94 prüft das Neue. */
 const ABGELOEST_071 = new Set(["Deckblatt: Name, Stempel, Bereich","Deckblatt zeigt Ablage und „Gehört zu“","archivierter Ordner bleibt lesbar, mit „Zurück ins Regal“","Private Ziele: nur private, mit Termin","Plan: noch keine Mappe darin","Mappe dem Plan zugeordnet — steht im Plan","die archivierte Mappe bleibt lesbar, auch wenn der Ordner fehlt","stattdessen der Verweis: Zahl, Typen (je einmal), Ablage","Plan: ebenso nur der Verweis","Private Ziele: ebenso nur der Verweis","auf dem Deckblatt im Abschnitt „Notizen“","Deckblatt: Verweis mit erster Zeile statt der Zettel selbst (seit 0.62.0 ohne „auch in CLIE“)","★ Schlüsselnotiz steht im Deckblatt","steht im neuen Plan","Deckblatt „Gehört zu“: der neue Plan","Deckblatt: Notizen-Verweis","Ziel-Mappe: Notizen ohne erste (CLIE-)Seite","in den Plan verschoben","Plan-Deckblatt zählt die Notiz","Deckblatt: Reiter Lehrplan und Verweis auf die aktive Lektion","Deckblatt verweist auf die aktive Lektion","Planmappe: ohne Meilensteine und ohne Reiter „Aufgaben“","Hinweis: die Gewohnheiten stehen in CLIE (Collections)","Deckblatt zeigt den alten Text als Notiz — ohne das Feld „Worum es geht“","Werkzeuge: ✎ Bearbeiten, 📎, 📱 — kein Löschen, ★, Verschieben","Plan-Mappen behalten ihren Zielzustand","Fassung 0.70.0 im Titel und in APP_VERSION"]);
+/* Seit 0.72.0 hat das iPad hochkant drei Seiten (Tag · Mappen · Haftzettel) — „Mappen“ ist nicht mehr die letzte. Kategorie 95 prüft das Wischen neu. */
+const ABGELOEST_072 = new Set(['nach links wischen auf „Mappen“: bleibt (letzte Seite)', 'nach rechts wischen: „Tag“', 'eher senkrecht (Scrollen): kein Wechsel',
+  'auf einem Zettel oder Eingabefeld: kein Wechsel', 'nach links wischen: „Mappen“', 'Fassung 0.71.0 im Titel und in APP_VERSION']);
 const ABGELOEST_062_ANFANG = ['eine Linie je Lebensbereich mit Mappen (', 'Landkarte in der Größe ihres Felds gezeichnet ('];
-function pruefe(b, t) { if (b) { ok(t); } else if (ABGELOEST_061.has(t) || ABGELOEST_062.has(t) || ABGELOEST_064.has(t) || ABGELOEST_069.has(t) || ABGELOEST_070.has(t) || ABGELOEST_071.has(t) || ABGELOEST_062_ANFANG.some(a => t.indexOf(a) === 0)) { anzAbgeloest++; console.log('  abgelöst ' + t); } else { fail(t); } }
+function pruefe(b, t) { if (b) { ok(t); } else if (ABGELOEST_061.has(t) || ABGELOEST_062.has(t) || ABGELOEST_064.has(t) || ABGELOEST_069.has(t) || ABGELOEST_070.has(t) || ABGELOEST_071.has(t) || ABGELOEST_072.has(t) || ABGELOEST_062_ANFANG.some(a => t.indexOf(a) === 0)) { anzAbgeloest++; console.log('  abgelöst ' + t); } else { fail(t); } }
 
 /* ---------- Sandbox ---------- */
 function element(id) {
@@ -4608,6 +4611,76 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     h = seite(inhalt(sb));
     pruefe(/zurueckInsRegal\('p-alt'\)/.test(h) && !/schreibenAn|archivFenster/.test(h), 'archiviert: nur lesen, im ⋯ „Zurück ins Register“');
     pruefe(/<title>Mappen 0\.71\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.71\.0'/.test(SKRIPT), 'Fassung 0.71.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n95. Haftzettel groß: dritte Seite (iPad), ⤢ am PC, Bereiche 30 % / 3 Spalten mit Titeln (0.72.0)');
+  {
+    /* Fehlerarten: die dritte Seite fehlt oder Wischen springt falsch; die Bereiche haben nicht 30 % / drei gleiche
+       Spalten; Titel lassen sich nicht ändern, werden doppelt gespeichert oder nicht abgeglichen; ein Zettel landet
+       nach dem Ziehen im falschen Bereich oder verliert seine Lage; die kleine Pinnwand verschiebt sich mit;
+       der Schalter „Eingeteilt“ geht verloren. */
+    const sb = mitBestand(bestand()), S = sb.S;
+    S.innerWidth = 820; S.innerHeight = 1180; S.mp.filter = 'privat'; S.zeichne();
+    pruefe(/hochSeiteSetzen\('haftzettel'\)">Haftzettel/.test(sb.el('leiste').innerHTML), 'iPad hochkant: oben Tag · Mappen · Haftzettel');
+    S.hochSeiteSetzen('mappen');
+    pruefe(/class="hoch mappenseite"/.test(inhalt(sb)) && /class="pinnwand"/.test(inhalt(sb)) && /wandAuf\(\)/.test(inhalt(sb)), 'Seite Mappen behält die kleine Pinnwand, mit ⤢');
+    const ev = (x, y, ziel) => ({ clientX: x, clientY: y, isPrimary: true, target: ziel || { closest: () => null } });
+    S.wischStart(ev(600, 500)); S.wischEnde(ev(400, 510));
+    pruefe(S.hochSeite() === 'haftzettel', 'von Mappen nach links wischen: Haftzettel');
+    S.wischStart(ev(600, 500)); S.wischEnde(ev(400, 510));
+    pruefe(S.hochSeite() === 'haftzettel', 'Haftzettel ist die letzte Seite');
+    S.wischStart(ev(300, 500)); S.wischEnde(ev(500, 505));
+    pruefe(S.hochSeite() === 'mappen', 'nach rechts: zurück zu Mappen');
+    S.wischStart(ev(600, 500, { closest: () => ({}) })); S.wischEnde(ev(300, 500));
+    pruefe(S.hochSeite() === 'mappen', 'auf einem Zettel: kein Wechsel');
+    S.hochSeiteSetzen('haftzettel');
+    let h = inhalt(sb);
+    pruefe(/class="hoch wandhoch"/.test(h) && /class="pinnwand wand"/.test(h) && /○ ○ ●/.test(h), 'dritte Seite: die Wand seitenfüllend');
+    /* Bereiche */
+    const B = S.zwBereiche(800, 1000, true);
+    pruefe(B.length === 4 && B[0].k === 'oben' && Math.abs(B[0].h + B[0].y + 12 - 300) <= 12 && B[1].w === B[2].w && B[2].w === B[3].w && B[1].y === B[2].y && B[3].x + B[3].w <= 800, 'oben 30 %, darunter drei gleich breite Spalten');
+    pruefe(['Eingang', 'Heute', 'Diese Woche', 'Später'].every(t => h.indexOf('>' + t + '<small>') >= 0) && /data-zwb="s3"/.test(h) && /aria-pressed="true"/.test(h), 'Titel Eingang · Heute · Diese Woche · Später, Schalter an');
+    /* Titel ändern */
+    S.zwTitelAuf('s2');
+    pruefe(/id="zwTitelEd"/.test(inhalt(sb)), 'Titel antippen: Eingabefeld');
+    S.zwTitelTaste({ key: 'Enter', target: { value: '  Warten auf …  ' }, preventDefault() {} }, 's2');
+    S.zwTitelSetzen('s2', 'nochmal');   /* blur danach: darf nichts mehr tun */
+    pruefe(S.zwLesen().titel.s2 === 'Warten auf …' && S.OFFEN['zettelwand|zw'], 'Enter speichert (einmal), wird abgeglichen');
+    S.zwTitelAuf('s1'); S.zwTitelSetzen('s1', '   ');
+    pruefe(S.zwLesen().titel.s1 === 'Heute', 'leerer Titel: wieder der Vorgabe-Titel');
+    /* Zettel ablegen */
+    S.zettelNeu(S.ZETTEL_FARBEN[0]); S.zettelNeu(S.ZETTEL_FARBEN[1]);
+    const zl = S.zettelListe();
+    pruefe(zl.length > 0 && zl.every(z => S.zwBereichVon(z) === 'oben'), 'Zettel ohne Bereich stehen im Eingang');
+    const z = zl[0], xAlt = z.x, yAlt = z.y;
+    const feld = { getAttribute: a => ({ 'data-w': '800', 'data-h': '1000', 'data-ein': '1' })[a] };
+    const el = { parentNode: feld, style: { left: String(B[3].x + 20) + 'px', top: String(B[3].y + 200) + 'px' } };
+    S.zwAblegen(z, el);
+    pruefe(z.wb === 's3' && z.wx > 0 && z.wx < 1 && z.wy > 0 && z.wy < 1 && z.x === xAlt && z.y === yAlt && S.OFFEN['zettel|' + z.id], 'losgelassen in der dritten Spalte: Bereich und Lage als Anteil — die kleine Pinnwand bleibt');
+    const p = S.zwLage(z, B[3], 0);
+    pruefe(Math.abs(p.x - (B[3].x + 20)) <= 1 && Math.abs(p.y - (B[3].y + 200)) <= 1, 'und liegt genau dort wieder');
+    const B2 = S.zwBereiche(1600, 800, true);
+    const p2 = S.zwLage(z, B2[3], 0);
+    pruefe(p2.x >= B2[3].x && p2.x + 180 <= B2[3].x + B2[3].w + 1 && p2.y >= B2[3].y, 'am PC (anderes Format): im selben Bereich');
+    S.zeichne(); h = inhalt(sb);
+    pruefe(/>Später<small>1<\/small>/.test(h), 'die Zahl am Titel zählt mit');
+    /* Schalter */
+    S.zwEingeteiltUm(); h = inhalt(sb);
+    pruefe(!S.zwLesen().eingeteilt && !/data-zwb=/.test(h) && /aria-pressed="false"/.test(h), 'Eingeteilt aus: freie Wand ohne Bereiche');
+    const el2 = { parentNode: { getAttribute: a => ({ 'data-w': '800', 'data-h': '1000', 'data-ein': '0' })[a] }, style: { left: '300px', top: '400px' } };
+    S.zwAblegen(z, el2);
+    pruefe(z.wb === 's3' && typeof z.fx === 'number' && typeof z.fy === 'number', 'frei abgelegt: eigene Lage, der Bereich bleibt gemerkt');
+    S.zwEingeteiltUm();
+    pruefe(S.zwLesen().eingeteilt, 'wieder an');
+    /* PC */
+    S.innerWidth = 1600; S.innerHeight = 1000; S.zumRegal();
+    pruefe(/class="tisch"/.test(inhalt(sb)) && /wandAuf\(\)/.test(inhalt(sb)), 'am PC: die kleine Pinnwand mit ⤢');
+    S.wandAuf(); h = inhalt(sb);
+    pruefe(S.mp.sicht === 'wand' && /class="wandseite"/.test(h) && /data-zwb="oben"/.test(h) && /‹ Schreibtisch/.test(sb.el('leiste').innerHTML), '⤢ am PC: die große Wand mit den Bereichen, zurück zum Schreibtisch');
+    S.zumRegal();
+    pruefe(/class="tisch"/.test(inhalt(sb)), 'zurück am Schreibtisch');
+    pruefe(/<title>Mappen 0\.72\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.72\.0'/.test(SKRIPT), 'Fassung 0.72.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (Today/To-Do seit 0.61.0 im PDA; Meilensteine, Aufgaben-Reiter, Ende, Zeitstrahl seit 0.62.0; Gewohnheiten der Lebensweise seit 0.64.0; „Worum es geht“ seit 0.70.0 im Deckblatt; Deckblatt nur Titel und Notiz seit 0.71.0)' : ''));
