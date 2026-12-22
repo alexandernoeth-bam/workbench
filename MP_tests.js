@@ -153,7 +153,7 @@ const ABGELOEST_071 = new Set(["Deckblatt: Name, Stempel, Bereich","Deckblatt ze
 const ABGELOEST_072 = new Set(['nach links wischen auf „Mappen“: bleibt (letzte Seite)', 'nach rechts wischen: „Tag“', 'eher senkrecht (Scrollen): kein Wechsel',
   'auf einem Zettel oder Eingabefeld: kein Wechsel', 'nach links wischen: „Mappen“', 'Fassung 0.71.0 im Titel und in APP_VERSION']);
 /* Seit 0.73.0 ist auch die kleine Pinnwand am Schreibtisch eingeteilt (class "pinnwand wand klein"). Kategorie 96 prüft das. */
-const ABGELOEST_073 = new Set(['Pinnwand mit fünf Farben', 'gezeichnet: die Pinnwand über die ganze Höhe', 'Fassung 0.72.0 im Titel und in APP_VERSION']);
+const ABGELOEST_073 = new Set(['Pinnwand mit fünf Farben', 'gezeichnet: die Pinnwand über die ganze Höhe', 'Fassung 0.72.0 im Titel und in APP_VERSION', 'Fassung 0.73.0 im Titel und in APP_VERSION']);
 const ABGELOEST_062_ANFANG = ['eine Linie je Lebensbereich mit Mappen (', 'Landkarte in der Größe ihres Felds gezeichnet ('];
 function pruefe(b, t) { if (b) { ok(t); } else if (ABGELOEST_061.has(t) || ABGELOEST_062.has(t) || ABGELOEST_064.has(t) || ABGELOEST_069.has(t) || ABGELOEST_070.has(t) || ABGELOEST_071.has(t) || ABGELOEST_072.has(t) || ABGELOEST_073.has(t) || ABGELOEST_062_ANFANG.some(a => t.indexOf(a) === 0)) { anzAbgeloest++; console.log('  abgelöst ' + t); } else { fail(t); } }
 
@@ -4717,6 +4717,31 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.innerWidth = 2200; S.innerHeight = 1400; S.zeichne();
     pruefe(/class="pinnwand wand klein"/.test(inhalt(sb)), 'im Schreibtisch gezeichnet');
     pruefe(/<title>Mappen 0\.73\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.73\.0'/.test(SKRIPT), 'Fassung 0.73.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n97. Pläne und Ziel-Mappen löschen über das ⋯ (0.74.0)');
+  {
+    /* Fehlerarten: Löschen ist nur noch hinter „Bearbeiten …“ zu finden; der 12-Monats-Plan (fest) lässt sich löschen;
+       das Deckblatt einer gelöschten Mappe bleibt als Mappen-Notiz in CLIE hängen; die Mappen im Plan gehen mit verloren. */
+    const sb = mitBestand(bestand()), S = sb.S;
+    S.innerWidth = 1600; S.innerHeight = 1000; S.zeichne();
+    S.sonderNeuFenster('plan'); sb.el('fName').value = 'Plan 2027'; S.sonderNeuOk('plan');
+    const id = S.weiterePlaene()[0].id;
+    S.dbMenueUm(id);
+    pruefe(new RegExp("sonderLoeschFrage\\('" + id + "'\\)").test(inhalt(sb)), 'weiterer Plan: im ⋯ „Löschen …“');
+    S.mappeOeffnen('mp-plan'); S.dbMenueUm('mp-plan');
+    pruefe(!/sonderLoeschFrage/.test(inhalt(sb)), 'der 12-Monats-Plan: kein Löschen');
+    S.mappeOeffnen('p-carport'); const m = S.mappeZumAendern(S.finde('projekte', 'p-carport')); m.planId = id; S.merken('mappen', m);
+    S.mappeOeffnen(id); S.nzClieUm('db-' + id);
+    const g = S.liste('gedanken').filter(x => x.mappeSeite === 'db-' + id)[0];
+    S.sonderLoeschFrage(id);
+    pruefe(/Plan löschen\?/.test(fenster(sb)) && /1 Mappe gehört dazu/.test(fenster(sb)), 'fragt nach, nennt die Mappen im Plan');
+    S.sonderLoeschen(id);
+    pruefe(!S.mappeSatz(id) && S.mp.sicht === 'regal' && S.finde('projekte', 'p-carport') && !S.mappeVon(S.finde('projekte', 'p-carport')).planId, 'gelöscht — die Mappe bleibt, gehört zu keinem Plan mehr');
+    const g2 = S.finde('gedanken', g.id);
+    pruefe(g2 && !g2.mappeSeite, 'das Deckblatt bleibt in CLIE als freie Notiz');
+    pruefe(/<title>Mappen 0\.74\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.74\.0'/.test(SKRIPT), 'Fassung 0.74.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (Today/To-Do seit 0.61.0 im PDA; Meilensteine, Aufgaben-Reiter, Ende, Zeitstrahl seit 0.62.0; Gewohnheiten der Lebensweise seit 0.64.0; „Worum es geht“ seit 0.70.0 im Deckblatt; Deckblatt nur Titel und Notiz seit 0.71.0)' : ''));

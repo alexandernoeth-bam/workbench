@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.73.0</title>
+<title>Mappen 0.74.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -614,6 +614,7 @@ section.heute.zziel,section.todo.zziel{outline:4px solid #fff59d;outline-offset:
 .dbmenue button{display:flex;justify-content:space-between;align-items:baseline;gap:12px;width:100%;border:0;background:none;padding:7px 14px;font:14px "Segoe UI",sans-serif;color:var(--tinte,#2b2622);text-align:left;cursor:pointer}
 .dbmenue button:hover{background:#f6f0e2}
 .dbmenue button.an small{color:#2e7d5b;font-weight:600}
+.dbmenue button.rot{color:var(--rot,#a33)}
 .dbmenue small{color:#8a8070;font-size:11.5px;white-space:nowrap}
 .dbmenue button span{white-space:nowrap}
 .dbmenue hr{border:0;border-top:1px solid #e6dccb;margin:4px 0}
@@ -931,7 +932,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.73.0';
+var APP_VERSION = '0.74.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -1527,6 +1528,9 @@ function sonderLoeschen(id) {
   /* 0.42.0: Aufgaben bleiben (lose), Verweise auf Notizen der Mappe fallen weg */
   liste('aufgaben').forEach(function (a) { if (a && a.mappeId === id) { delete a.mappeId; merken('aufgaben', a); } });
   seitenWeitere(mappeSatz(id)).forEach(function (sx) { verweiseUmhaengen('seite', sx.id, null); seiteClieFreigeben(sx); });
+  /* 0.74.0: auch das Deckblatt (eine Notiz) — steht es in CLIE, bleibt es dort als freie Notiz */
+  var dbl = deckblattVon(mappeSatz(id));
+  if (dbl) { verweiseUmhaengen('seite', dbl.id, null); seiteClieFreigeben(dbl); }
   entfernen('mappen', id);
   fensterZu();
   if (mp.id === id) { zumRegal(); } else { zeichne(); }
@@ -5968,6 +5972,8 @@ function dbMenueHtml(t, d, offen) {
     if (sonderMappe(t.id).art === 'ziele') { h += dbMenuePunkt('zielFenster(\'\',' + q(t.id) + ')', '+ Ziel', ''); }
     if (t.id === LW_ID) { h += dbMenuePunkt('lwVisionFenster()', 'Vision bearbeiten …', ''); }
     else { h += dbMenuePunkt('mappeBearbeiten(' + q(t.id) + ')', 'Bearbeiten …', 'Name, Jahr, Ablage'); }
+    /* 0.74.0: weitere Pläne und Ziel-Mappen direkt im ⋯ löschen (bis dahin nur über „Bearbeiten …“) */
+    if (istWeitereSonder(t.id)) { h += dbMenuePunkt('sonderLoeschFrage(' + q(t.id) + ')', 'Löschen …', '', 'rot'); }
   } else if (!offen) {
     h += dbMenuePunkt('zurueckInsRegal(' + q(t.id) + ')', 'Zurück ins Register', m.archiv ? 'archiviert ' + esc(langDatum(m.archiv.datum)) + ' · ' + esc(abschlussText(m.archiv)) : '');
   } else {
