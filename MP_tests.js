@@ -155,7 +155,7 @@ const ABGELOEST_072 = new Set(['nach links wischen auf „Mappen“: bleibt (let
 /* Seit 0.73.0 ist auch die kleine Pinnwand am Schreibtisch eingeteilt (class "pinnwand wand klein"). Kategorie 96 prüft das. */
 const ABGELOEST_073 = new Set(['Pinnwand mit fünf Farben', 'gezeichnet: die Pinnwand über die ganze Höhe', 'Fassung 0.72.0 im Titel und in APP_VERSION', 'Fassung 0.73.0 im Titel und in APP_VERSION']);
 /* Seit 0.75.0 lassen sich auch die festen Mappen (12-Monats-Plan, Private Ziele, Lebensweise) löschen. Kategorie 98 prüft das. */
-const ABGELOEST_075 = new Set(['12-Monats-Plan: kein Löschen', 'Ziel-Mappe weg, Ziele bleiben und stehen wieder bei Private Ziele', 'der 12-Monats-Plan: kein Löschen', 'Fassung 0.74.0 im Titel und in APP_VERSION']);
+const ABGELOEST_075 = new Set(['12-Monats-Plan: kein Löschen', 'Ziel-Mappe weg, Ziele bleiben und stehen wieder bei Private Ziele', 'der 12-Monats-Plan: kein Löschen', 'Fassung 0.74.0 im Titel und in APP_VERSION', 'Fassung 0.75.0 im Titel und in APP_VERSION', 'Fassung 0.76.0 im Titel und in APP_VERSION']);
 const ABGELOEST_062_ANFANG = ['eine Linie je Lebensbereich mit Mappen (', 'Landkarte in der Größe ihres Felds gezeichnet ('];
 function pruefe(b, t) { if (b) { ok(t); } else if (ABGELOEST_061.has(t) || ABGELOEST_062.has(t) || ABGELOEST_064.has(t) || ABGELOEST_069.has(t) || ABGELOEST_070.has(t) || ABGELOEST_071.has(t) || ABGELOEST_072.has(t) || ABGELOEST_073.has(t) || ABGELOEST_075.has(t) || ABGELOEST_062_ANFANG.some(a => t.indexOf(a) === 0)) { anzAbgeloest++; console.log('  abgelöst ' + t); } else { fail(t); } }
 
@@ -4789,6 +4789,126 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(!S.festGeloescht('mp-plan') && S.mp.id === 'mp-plan' && S.sonderMappe('mp-plan').name === '12-Monats-Plan' && !S.sonderMappe('mp-plan').zielzustand, 'zurückgeholt: wieder da, leer');
     pruefe(S.registerBlaetter()[0].e.some(e => e.id === 'mp-plan'), 'und im Register');
     pruefe(/<title>Mappen 0\.75\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.75\.0'/.test(SKRIPT), 'Fassung 0.75.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n99. „‹ Alle Notizen“ führt zur Übersicht — auch bei Deckblatt und einer Notiz (0.76.0)');
+  {
+    /* Fehlerart: mit Deckblatt und genau einer weiteren Notiz („2 / 2“) schlug der Reiter Notizen immer die
+       Notiz auf; „‹ Alle Notizen“ führte zurück auf dieselbe Notiz, die Übersicht war nicht zu erreichen. */
+    const b = bestand();
+    b.mappen = [{ id: 'mp-p-carport', art: 'projekt', projektId: 'p-carport', zielzustand: 'Carport.', geaendert: 1 }];
+    const sb = mitBestand(b), S = sb.S;
+    S.innerWidth = 1600; S.innerHeight = 1000;
+    const p = S.finde('projekte', 'p-carport');
+    S.mappeOeffnen('p-carport', 'notizen');
+    let h = inhalt(sb);
+    pruefe(S.seitenVon(p).length === 2 && /2 \/ 2/.test(h) && /onclick="nzZu\(\)">‹ Alle Notizen/.test(h), 'Deckblatt + eine Notiz: die Notiz schlägt sich auf, „2 / 2“, „‹ Alle Notizen“');
+    S.nzZu(); h = inhalt(sb);
+    pruefe(S.nzOffen(p) === '' && /nzNeuFenster\('p-carport'\)/.test(h) && !/class="nzpos"/.test(h), '„‹ Alle Notizen“: die Übersicht aller Notizen');
+    S.nzAuf('p-carport', 'erste-p-carport');
+    pruefe(S.nzOffen(p) === 'erste-p-carport', 'aus der Übersicht eine Notiz wählen: sie schlägt sich auf');
+    S.nzZu(); S.reiterWahl('aufgaben'); S.reiterWahl('notizen');
+    pruefe(S.nzOffen(p) === 'erste-p-carport', 'Reiter neu gewählt: wie bisher gleich die Notiz');
+    S.nzZu(); S.mappeOeffnen('p-pv', 'notizen');
+    pruefe(S.nzOffen(S.finde('projekte', 'p-pv')) === 'erste-p-pv', 'Übersicht gilt nur für die Mappe, in der sie gewählt wurde');
+    pruefe(/<title>Mappen 0\.76\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.76\.0'/.test(SKRIPT), 'Fassung 0.76.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n100. Eigene Reiter: anlegen, ordnen, umbenennen, löschen, verschieben, Vorlagen (0.77.0)');
+  {
+    /* Fehlerarten: Notizen eines eigenen Reiters tauchen im Standard-Reiter auf (oder umgekehrt), ein gelöschter
+       Reiter nimmt seinen Inhalt mit, eine Vorlage verliert Reiter oder Notiz-Inhalt, Reiter-Namen ungeschützt im HTML. */
+    const b = bestand();
+    b.mappen = [{ id: 'mp-p-carport', art: 'projekt', projektId: 'p-carport', zielzustand: 'Carport.', geaendert: 1,
+      seiten: [{ id: 'sn-a', titel: 'Allgemein', text: 'A', geaendert: 1 }],
+      dokumente: [{ id: 'dok-1', name: 'Bauantrag', typ: 'sonstiges', datum: '2026-12-01', link: 'https://example.org/a' }] }];
+    const sb = mitBestand(b), S = sb.S;
+    S.innerWidth = 1600; S.innerHeight = 1000;
+    const p = S.finde('projekte', 'p-carport');
+    S.mappeOeffnen('p-carport', 'deckblatt');
+    let h = inhalt(sb);
+    pruefe(/class="t\d rtplus" onclick="reiterNeuFenster\(\)"/.test(h) && /reiterWahl\('notizen'\)">Notizen/.test(h) && /reiterWahl\('dokumente'\)">Dokumente/.test(h), 'Trennblätter: Notizen, Dokumente und „+“');
+    S.reiterNeuFenster();
+    pruefe(/id="fRtName"/.test(fenster(sb)) && /<option value="dokumente">Dokumente/.test(fenster(sb)), '„+“: Name und Art');
+    sb.el('fRtName').value = 'Bau<planung>'; sb.el('fRtArt').value = 'notizen'; S.reiterNeuOk();
+    const m0 = S.mappeLesen(p), rb = m0.reiter.filter(r => r.art === 'notizen' && /^rt-/.test(r.id))[0];
+    pruefe(rb && rb.name === 'Bau<planung>' && S.mp.reiter === rb.id, 'neuer Notizen-Reiter gespeichert und aufgeschlagen');
+    h = inhalt(sb);
+    pruefe(/>Bau&lt;planung&gt;<\/button>/.test(h) && !/>Bau<planung>/.test(h), 'Reiter-Name im HTML geschützt');
+    pruefe(S.seitenVon(p).length === 0 && /Noch keine Notizen/.test(h), 'eigener Reiter beginnt leer — die Notizen des Standards stehen nicht darin');
+    S.nzNeuFenster('p-carport'); sb.el('fNzTitel').value = 'Fundament'; S.nzNeuOk('p-carport'); S.schreibenEnde();
+    const sf = S.mappeLesen(p).seiten.filter(x => x.titel === 'Fundament')[0];
+    pruefe(sf && sf.reiter === rb.id && S.seitenVon(p).length === 1, '+ Notiz im eigenen Reiter: liegt dort');
+    S.nzZu(); h = inhalt(sb);
+    pruefe(/class="nzzur"/.test(inhalt((S.nzAuf('p-carport', sf.id), sb))), 'eine Notiz im eigenen Reiter: „‹ Alle Notizen“ ist da');
+    S.reiterWahl('notizen');
+    pruefe(!S.seitenVon(p).some(x => x.id === sf.id) && S.seitenVon(p).some(x => x.id === 'sn-a'), 'Standard-Reiter zeigt die Notiz des eigenen Reiters nicht');
+    pruefe(S.alleSeitenVon(p).some(x => x.id === sf.id), 'alle Notizen (Suche, Löschen) enthalten sie weiter');
+    /* verschieben zwischen Reitern */
+    S.nzVerschiebenFenster('sn-a');
+    pruefe(/nzInReiter\('sn-a','rt-/.test(fenster(sb)), 'Verschieben: Reiter dieser Mappe stehen oben');
+    S.nzInReiter('sn-a', rb.id);
+    pruefe(S.mappeLesen(p).seiten.filter(x => x.id === 'sn-a')[0].reiter === rb.id, 'Notiz in den eigenen Reiter verschoben');
+    S.nzInReiter('sn-a', 'notizen');
+    pruefe(!('reiter' in S.mappeLesen(p).seiten.filter(x => x.id === 'sn-a')[0]), 'und zurück in den Standard');
+    S.seiteOeffnen(sf.id);
+    pruefe(S.mp.reiter === rb.id && S.nzOffen(p) === sf.id, 'Notiz öffnen (z. B. vom Deckel): schlägt ihren Reiter auf');
+    /* Dokumente-Reiter */
+    S.reiterNeuFenster(); sb.el('fRtName').value = 'Angebote'; sb.el('fRtArt').value = 'dokumente'; S.reiterNeuOk();
+    const ra = S.mappeLesen(p).reiter.filter(r => r.name === 'Angebote')[0];
+    h = inhalt(sb);
+    pruefe(ra && ra.art === 'dokumente' && /Noch keine Dokumente in diesem Reiter/.test(h) && !/Bauantrag/.test(h) && !/Schlüsseldokumente/.test(h), 'Dokumente-Reiter: eigene Liste, ohne Ablage');
+    S.dokumentFenster('mp-p-carport', ''); sb.el('fName').value = 'Angebot Zimmerei'; sb.el('fTyp').value = 'sonstiges'; sb.el('fDatum').value = '2026-12-20'; sb.el('fLink').value = 'https://example.org/z';
+    S.dokumentOk('mp-p-carport', '');
+    const dz = S.mappeLesen(p).dokumente.filter(d => d.name === 'Angebot Zimmerei')[0];
+    pruefe(dz && dz.reiter === ra.id && /Angebot Zimmerei/.test(inhalt(sb)), '+ Dokument im eigenen Reiter: liegt dort');
+    S.reiterWahl('dokumente'); h = inhalt(sb);
+    pruefe(/Bauantrag/.test(h) && !/Angebot Zimmerei/.test(h) && /dokReiterFenster\('mp-p-carport','dok-1'\)/.test(h), 'Standard-Dokumente: ohne die des Reiters, mit ↗');
+    S.dokInReiter('mp-p-carport', 'dok-1', ra.id);
+    pruefe(S.mappeLesen(p).dokumente.filter(d => d.id === 'dok-1')[0].reiter === ra.id, 'Dokument in einen anderen Reiter verschoben');
+    /* ordnen und umbenennen */
+    S.reiterOrdnenFenster();
+    pruefe(/reiterSchieben\('notizen',-1\)" disabled/.test(fenster(sb)) && !/reiterLoeschFrage\('notizen'\)/.test(fenster(sb)) && /reiterLoeschFrage\('rt-/.test(fenster(sb)), 'Ordnen: Standard nicht löschbar, eigene schon');
+    S.reiterSchieben(ra.id, -1); S.reiterSchieben(ra.id, -1);
+    pruefe(S.mappeLesen(p).reiter.map(r => r.id).join() === ['notizen', ra.id, 'dokumente', rb.id].join(), 'Reihenfolge gespeichert');
+    pruefe(S.rtTabs(p, false).map(r => r[0]).join() === ['notizen', ra.id, 'dokumente', rb.id].join(), 'Trennblätter in dieser Reihenfolge');
+    S.reiterUmbenennenFenster('notizen'); sb.el('fRtName').value = 'Allgemeines'; S.reiterUmbenennenOk('notizen');
+    pruefe(/reiterWahl\('notizen'\)">Allgemeines/.test(inhalt(sb)), 'Standard-Reiter umbenannt');
+    /* Vorlage speichern */
+    S.vorlagenFenster(); sb.el('fVlName').value = 'Bauprojekt'; S.vorlageSpeichern();
+    const v = S.vorlagen()[0];
+    pruefe(v && v.name === 'Bauprojekt' && v.reiter.length === 4 && v.seiten.some(x => x.titel === 'Fundament' && x.reiter === rb.id) && v.deckblatt === 'Carport.', 'Vorlage: Reiter, Notizen mit Reiter, Deckblatt');
+    pruefe(!JSON.stringify(v).includes('Zimmerei'), 'Vorlage ohne Dokumente');
+    /* löschen: Inhalt wandert */
+    S.reiterLoeschFrage(rb.id);
+    pruefe(/wandern|wandert/.test(fenster(sb)) && /gelöscht wird nichts/.test(fenster(sb)), 'Löschen fragt und sagt, wohin der Inhalt wandert');
+    S.reiterLoeschen(rb.id); S.reiterLoeschen(ra.id);
+    const m2 = S.mappeLesen(p);
+    pruefe(!m2.reiter.some(r => /^rt-/.test(r.id)) && m2.seiten.some(x => x.id === sf.id && !x.reiter) && m2.dokumente.every(d => !d.reiter), 'Reiter gelöscht, Notizen und Dokumente im Standard');
+    S.reiterWahl('notizen');
+    pruefe(S.seitenVon(p).some(x => x.id === sf.id), 'gewanderte Notiz steht im Standard-Reiter');
+    /* Vorlage in neue Mappe */
+    S.mappeNeuFenster('projekt');
+    pruefe(/id="fVorlage"[\s\S]*Bauprojekt/.test(fenster(sb)), 'Neue Mappe: Vorlage wählbar');
+    sb.el('fName').value = 'Gartenhaus'; sb.el('fVorlage').value = v.id; S.mappeNeuOk();
+    const pg = S.liste('projekte').filter(x => x.name === 'Gartenhaus')[0], mg = S.mappeLesen(pg);
+    const rg = mg.reiter.filter(r => /^rt-/.test(r.id));
+    pruefe(rg.length === 2 && rg.every(r => r.id !== ra.id && r.id !== rb.id) && rg.some(r => r.name === 'Bau<planung>'), 'neue Mappe: eigene Reiter mit neuen Kennungen');
+    const fg = mg.seiten.filter(x => x.titel === 'Fundament')[0];
+    pruefe(fg && fg.id !== sf.id && rg.some(r => r.id === fg.reiter), 'Notiz kopiert, im passenden Reiter');
+    pruefe(S.deckblattAnsicht(pg).text === 'Carport.' && !(mg.dokumente || []).length, 'Deckblatt aus der Vorlage, keine Dokumente');
+    S.vorlageEinfuegen(v.id);
+    pruefe(S.mappeLesen(pg).reiter.filter(r => /^rt-/.test(r.id)).length === 2, 'nochmals einfügen: gleichnamige Reiter werden mitbenutzt');
+    /* Plan und Lebensweise */
+    S.mappeOeffnen('mp-plan', 'deckblatt');
+    pruefe(/rtplus/.test(inhalt(sb)) && /reiterWahl\('mappen'\)/.test(inhalt(sb)), 'Plan: „+“ hinter den festen Reitern');
+    S.mappeOeffnen('mp-sp-lebensweise', 'deckblatt');
+    pruefe(/rtplus/.test(inhalt(sb)) && !/reiterWahl\('dokumente'\)/.test(inhalt(sb)), 'Lebensweise: „+“, weiterhin ohne Dokumente');
+    S.vorlageLoeschen(v.id);
+    pruefe(!S.vorlagen().length, 'Vorlage gelöscht');
+    pruefe(/<title>Mappen 0\.77\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.77\.0'/.test(SKRIPT), 'Fassung 0.77.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (Today/To-Do seit 0.61.0 im PDA; Meilensteine, Aufgaben-Reiter, Ende, Zeitstrahl seit 0.62.0; Gewohnheiten der Lebensweise seit 0.64.0; „Worum es geht“ seit 0.70.0 im Deckblatt; Deckblatt nur Titel und Notiz seit 0.71.0)' : ''));
