@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.81.0</title>
+<title>Mappen 0.82.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -960,7 +960,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.81.0';
+var APP_VERSION = '0.82.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -7796,7 +7796,8 @@ function rtSchreiben(t, l) {
   return m;
 }
 function rtMenueHtml() {
-  return dbMenuePunkt('reiterOrdnenFenster()', 'Reiter ordnen …', 'anlegen, sortieren, umbenennen')
+  return dbMenuePunkt('mappeLinkFenster(\'' + esc(mp.id) + '\')', 'Link zu dieser Mappe …', 'z. B. für CLIE-Collections')
+    + dbMenuePunkt('reiterOrdnenFenster()', 'Reiter ordnen …', 'anlegen, sortieren, umbenennen')
     + dbMenuePunkt('vorlagenFenster()', 'Vorlagen …', 'speichern, einfügen');
 }
 function reiterNeuFenster(frei) {
@@ -7903,6 +7904,68 @@ function reiterLoeschen(rid) {
   zeichne();
   reiterOrdnenFenster();
 }
+/* ---------- Link zu einer Mappe (0.82.0) ----------
+   mappen.html#mappe=<Kennung> schlägt die Mappe auf: beim Start, und wenn sich die Raute ändert. Der Link steht
+   unter ⋯ „Link zu dieser Mappe …“ zum Kopieren — z. B. für ein Link-Feld einer Collection in CLIE. Im PDA/iPad
+   auf dem Schreibtisch schickt CLIE solche Links nicht an ein neues Fenster, sondern als „mappe“ an Mappen. */
+var MAPPE_LINK_RE = /#mappe=([^&\s]+)/;
+function mappeLink(id) {
+  var basis = '';
+  try { basis = String(window.location.href || '').split('#')[0].split('?')[0]; } catch (e) { basis = ''; }
+  if (!basis) { basis = 'mappen.html'; }
+  return basis + '#mappe=' + encodeURIComponent(String(id || ''));
+}
+function mappeAusLink(t) {
+  var m = String(t || '').match(MAPPE_LINK_RE);
+  if (!m) { return ''; }
+  try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; }
+}
+function mappeGibtEs(id) {
+  id = String(id || '');
+  if (!id) { return false; }
+  if (istSonderId(id)) { return !(istFest(id) && festGeloescht(id)) && (istFest(id) || id === LW_ID || !!mappeSatz(id)); }
+  return !!(finde('projekte', id) || mappeSatz(id));
+}
+function mappeLinkFenster(id) {
+  mp.dbMenue = '';
+  if (!mappeGibtEs(id)) { return; }
+  var url = mappeLink(id);
+  fensterAuf('<h3>Link zu dieser Mappe</h3><p class="hinweis">Öffnet „' + esc(mappeTitelVon(id)) + '“ direkt — im Browser, oder in CLIE aus einem Link-Feld einer Collection.</p>'
+    + '<label for="fMappeLink">Link</label><input id="fMappeLink" type="text" readonly value="' + esc(url) + '" onfocus="this.select()">'
+    + '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="mappeLinkKopieren()">Kopieren</button><button type="button" class="knopf" onclick="fensterZu()">Fertig</button></div>');
+  var f = document.getElementById('fMappeLink');
+  if (f && f.select) { try { f.focus(); f.select(); } catch (e) { /* egal */ } }
+}
+function mappeTitelVon(id) {
+  if (istSonderId(id)) { return sonderMappe(id).name || 'Mappe'; }
+  var p = finde('projekte', id);
+  if (p) { return p.name; }
+  var m = mappeSatz(id);
+  return (m && m.name) || 'Mappe';
+}
+function mappeLinkKopieren() {
+  var url = feld('fMappeLink');
+  var ok = function () { melde('Link kopiert.'); fensterZu(); };
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(url).then(ok, function () { melde('Bitte markieren und mit Strg+C kopieren.', 'warn'); }); return; }
+  } catch (e) { /* weiter unten */ }
+  var f = document.getElementById('fMappeLink');
+  try { if (f && f.select) { f.select(); } if (document.execCommand && document.execCommand('copy')) { ok(); return; } } catch (e) { /* egal */ }
+  melde('Bitte markieren und mit Strg+C kopieren.', 'warn');
+}
+/* beim Start und bei neuer Raute: die Mappe aufschlagen, die Raute danach entfernen */
+function mappeLinkAufrufen() {
+  var h = '';
+  try { h = String(window.location.hash || ''); } catch (e) { h = ''; }
+  var id = mappeAusLink(h);
+  if (!id) { return false; }
+  try { if (window.history && window.history.replaceState) { window.history.replaceState(null, '', String(window.location.href).split('#')[0]); } } catch (e) { /* egal */ }
+  if (!mappeGibtEs(id)) { melde('Diese Mappe gibt es hier nicht (mehr).', 'warn'); return false; }
+  if (pdaIpadAn()) { pdaIpad(false); }
+  mappeOeffnen(id);
+  return true;
+}
+
 /* ---------- Pultordner und Fächer (0.80.0) ----------
    Ein Pultordner ist eine Projektmappe mit m.pult: statt der Reiter „Notizen“ und „Dokumente“ hat er Fächer.
    Ein Fach ist ein eigener Reiter der Art „fach“ mit Status (freies Wort) und Kurzbeschreibung; auf seinem Blatt
@@ -9598,7 +9661,7 @@ function pdaNachricht(ev) {
   if (d.typ === 'mappe' && d.id) {
     var id = String(d.id);
     if (pdaIpadAn()) { pdaIpad(false); }   /* 0.81.0: die Mappe soll man sehen */
-    if (finde('projekte', id) || mappeSatz(id)) { mappeOeffnen(id); }
+    if (mappeGibtEs(id)) { mappeOeffnen(id); }
     else { melde('Diese Mappe gibt es hier nicht.', 'warn'); }
   }
 }
@@ -9624,6 +9687,7 @@ function start() {
   mp.filter = filterGemerkt();
   tokenAusSitzung();
   zeichne();
+  mappeLinkAufrufen();   /* 0.82.0: mappen.html#mappe=… */
   if (tokenGueltig()) { abgleichen(); }
   if (hatKalRecht()) { termineHolen(tdTag()); }
   window.setInterval(taktHolen, HOLEN_TAKT);
@@ -9640,6 +9704,7 @@ function start() {
   window.addEventListener('resize', pdaPlatzieren);
   window.addEventListener('scroll', pdaPlatzieren, true);
   window.addEventListener('message', pdaNachricht);
+  window.addEventListener('hashchange', mappeLinkAufrufen);
   window.addEventListener('orientationchange', groesseGeaendert);
   document.addEventListener('fullscreenchange', zeichne);
   document.addEventListener('paste', onEinfuegen);

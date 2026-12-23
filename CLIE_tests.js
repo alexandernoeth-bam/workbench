@@ -294,7 +294,7 @@ const ABGELOEST_0164 = [
 /* Seit 0.172.0: die App „Projekte“ ist nach Mappen umgezogen; CLIE gleicht DB.bonsai nur ab. */
 /* Seit 0.173.0: Projekte (Bonsai) ganz ausgebaut, auch aus dem Abgleich — die Daten bleiben als fremdes Feld. */
 /* Seit 0.174.0 prüft Kategorie 0.174.0 die Fassung. */
-const ABGELOEST_0174 = ["Fassung 0.173.0 im Titel und in APP_VERSION", "Fassung 0.174.0 im Titel und in APP_VERSION", "Fassung 0.175.0 im Titel und in APP_VERSION", "Fassung 0.176.0 im Titel und in APP_VERSION", "Fassung 0.177.0 im Titel und in APP_VERSION", "Fassung 0.178.0 im Titel und in APP_VERSION", "Fassung 0.179.0 im Titel und in APP_VERSION"];
+const ABGELOEST_0174 = ["Fassung 0.173.0 im Titel und in APP_VERSION", "Fassung 0.174.0 im Titel und in APP_VERSION", "Fassung 0.175.0 im Titel und in APP_VERSION", "Fassung 0.176.0 im Titel und in APP_VERSION", "Fassung 0.177.0 im Titel und in APP_VERSION", "Fassung 0.178.0 im Titel und in APP_VERSION", "Fassung 0.179.0 im Titel und in APP_VERSION", "Fassung 0.180.0 im Titel und in APP_VERSION"];
 /* 0.178.0: Überschriften ab ## tragen ein ▾ zum Einklappen, die Leiste hat H — Trenner — Zitat — Wichtig */
 const ABGELOEST_0178 = [
 "Ein Ziel: Zieltermin mit Restzeit, darunter der Text (mit Aufgaben)",
@@ -14292,6 +14292,26 @@ function bonsaiTest() {
    ein Ende mit „Z“ wurde umgerechnet (24.12. 1:00) und blieb dann ganz stehen; Zeiten in UTC ohne
    Angabe kamen eine Stunde zu früh.
    ============================================================ */
+/* 0.181.0: iPad beginnt mit 55 %; Link zu einer Mappe im Link-Feld — Fehlerarten: der Link öffnet im PDA ein
+   neues Fenster statt die Mappe auf dem Schreibtisch, fremde Links werden als Mappe gedeutet, die Kennung kommt
+   nicht entschlüsselt an */
+function mappeLinkTest() {
+  console.log('\n— 0.181.0: iPad mit 55 %, Link zu einer Mappe —');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  const altE = S.clEingebettet;
+  S.clEingebettet = () => true; S.innerWidth = 540;
+  S.localStorage.removeItem('clie-text-ipad');
+  pruefe(S.clTextWahl() === 55, 'iPad in Mappen beginnt mit 55 %');
+  S.innerWidth = 320; S.localStorage.removeItem('clie-text-pda');
+  pruefe(S.clTextWahl() === 62, 'PDA weiter mit 62 %');
+  S.clEingebettet = altE;
+  const url = 'https://alexandernoeth-bam.github.io/workbench/mappen.html#mappe=mp-sp-a%C3%BCb';
+  pruefe(S.clMappeAusLink(url) === 'mp-sp-aüb' && S.clMappeAusLink('https://example.org/#mappe=x') === '' && S.clMappeAusLink('https://x.de/a.html') === '', 'Mappen-Link erkannt, Kennung entschlüsselt, fremde Links nicht');
+  pruefe(S.saLinkGueltig(url) && S.saLinkKurz(url) === 'Mappe', 'gültig für ein Link-Feld, in der Liste „Mappe“');
+  pruefe(/var mid = clMappeAusLink\(ziel\);\s*if \(mid && CL_EINGEBETTET && clMappenMelden\(\{ typ: 'mappe', id: mid \}\)\) \{ return; \}/.test(SKRIPT), 'eingebettet: an Mappen statt neues Fenster');
+  pruefe(/<title>CLIE 0\.181\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.181\.0'/.test(SKRIPT), 'Fassung 0.181.0 im Titel und in APP_VERSION');
+}
 /* 0.180.0: im iPad-Modus von Mappen 50/55/60 % — Fehlerarten: die kleinen Stufen tauchen am Pixel oder im PDA auf,
    iPad und PDA teilen sich die Wahl (der PDA würde unlesbar klein), eine gespeicherte 50 wird als ungültig verworfen */
 function textIpadTest() {
@@ -14316,7 +14336,6 @@ function textIpadTest() {
   pruefe(S.clTextModusPruefen() === true && S.clTextModusPruefen() === false, 'Wechsel der Rahmengröße wird erkannt (einmal)');
   S.localStorage.removeItem('clie-text-ipad'); S.localStorage.removeItem('clie-text-pda');
   S.clEingebettet = altE;
-  pruefe(/<title>CLIE 0\.180\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.180\.0'/.test(SKRIPT), 'Fassung 0.180.0 im Titel und in APP_VERSION');
 }
 /* 0.179.0: Reiter „Filter“ statt „Alle“ — Fehlerarten: der Filter vergleicht nur Teile (ein Wort genügt statt alle),
    Groß-/Kleinschreibung zählt, @Kontexte fehlen im Vergleich, Titel werden ungeschützt markiert, Tippen zeichnet alles
@@ -15502,6 +15521,7 @@ function huellenTest() {
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { mappeLinkTest(); } catch (e) { fail('0.181.0 Mappen-Link warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { textIpadTest(); } catch (e) { fail('0.180.0 Textgröße iPad warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { todoFilterTest(); } catch (e) { fail('0.179.0 To-Do-Filter warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { mdErweiterungTest(); } catch (e) { fail('0.178.0 Markdown-Erweiterung warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
