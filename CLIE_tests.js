@@ -294,7 +294,14 @@ const ABGELOEST_0164 = [
 /* Seit 0.172.0: die App „Projekte“ ist nach Mappen umgezogen; CLIE gleicht DB.bonsai nur ab. */
 /* Seit 0.173.0: Projekte (Bonsai) ganz ausgebaut, auch aus dem Abgleich — die Daten bleiben als fremdes Feld. */
 /* Seit 0.174.0 prüft Kategorie 0.174.0 die Fassung. */
-const ABGELOEST_0174 = ["Fassung 0.173.0 im Titel und in APP_VERSION", "Fassung 0.174.0 im Titel und in APP_VERSION", "Fassung 0.175.0 im Titel und in APP_VERSION"];
+const ABGELOEST_0174 = ["Fassung 0.173.0 im Titel und in APP_VERSION", "Fassung 0.174.0 im Titel und in APP_VERSION", "Fassung 0.175.0 im Titel und in APP_VERSION", "Fassung 0.176.0 im Titel und in APP_VERSION", "Fassung 0.177.0 im Titel und in APP_VERSION"];
+/* 0.178.0: Überschriften ab ## tragen ein ▾ zum Einklappen, die Leiste hat H — Trenner — Zitat — Wichtig */
+const ABGELOEST_0178 = [
+"Ein Ziel: Zieltermin mit Restzeit, darunter der Text (mit Aufgaben)",
+"Notiz: Text und Überschriften, ohne Schritte; unten „Schreiben“",
+"das Memo: Überschrift, Kästchen, Punkt, fett — ohne sichtbare Zeichen",
+"Leiste: genau B · U · S · • · ☐"
+];
 const ABGELOEST_0173 = [
 "DB.bonsai wird weiter abgeglichen",
 "der alte Weg „bonsai“ führt nach To Do",
@@ -388,7 +395,7 @@ let anzAbgeloest = 0;
 function abgeloest(text) { console.log('  abgl ' + text); anzAbgeloest++; }
 function pruefe(bedingung, text) {
   if (bedingung) { ok(text); return; }
-  if (ABGELOEST_080.concat(ABGELOEST_0139, ABGELOEST_0158, ABGELOEST_0162, ABGELOEST_0164, ABGELOEST_0165, ABGELOEST_0167, ABGELOEST_0168, ABGELOEST_0169, ABGELOEST_0170, ABGELOEST_0171, ABGELOEST_0172, ABGELOEST_0173, ABGELOEST_0174).some(x => String(text).indexOf(x) === 0)) { abgeloest(text); return; }
+  if (ABGELOEST_080.concat(ABGELOEST_0139, ABGELOEST_0158, ABGELOEST_0162, ABGELOEST_0164, ABGELOEST_0165, ABGELOEST_0167, ABGELOEST_0168, ABGELOEST_0169, ABGELOEST_0170, ABGELOEST_0171, ABGELOEST_0172, ABGELOEST_0173, ABGELOEST_0174, ABGELOEST_0178).some(x => String(text).indexOf(x) === 0)) { abgeloest(text); return; }
   fail(text);
 }
 
@@ -14285,6 +14292,55 @@ function bonsaiTest() {
    ein Ende mit „Z“ wurde umgerechnet (24.12. 1:00) und blieb dann ganz stehen; Zeiten in UTC ohne
    Angabe kamen eine Stunde zu früh.
    ============================================================ */
+/* 0.178.0: Markdown wie Mappen 0.79.0 — Fehlerarten: Einklappen verschluckt zu viel oder zu wenig, Kasten-Zeilen
+   zerfallen, Pfeile landen in Links oder im Editor (dann änderte sich der Text beim Speichern), Klappen ändert die
+   falsche Zeile, Zeilen-Knöpfe verlieren den Text */
+function mdErweiterungTest() {
+  console.log('\n— 0.178.0: Markdown — ####, Einklappen, Zitat, Wichtig, Pfeile —');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  const text = ['# Carport', '## Planung', '#### Randnotiz', 'Platte -> Statiker', 'A <- B <-> C => D', '> Wer billig baut,', '> baut zweimal.',
+    '>! Schneelast!', '>! Vor dem Bau klären.', '## Kosten …', '- Holz', '### Dach', '## Termine', 'Mai', '[Link](https://example.org/a->b)'].join('\n');
+  const s = { id: 'kp-md', art: 'notiz', titel: 'Carport', text: text, geaendert: 1 };
+  S.DB.gedanken.push(s);
+  const h = S.pmMemoSeiteHtml(s);
+  pruefe(/class="memo-h1">Carport</.test(h) && /class="memo-h4"><button[^>]*>▾<\/button>Randnotiz/.test(h), '# und #### als Überschrift');
+  pruefe(/class="memo-h2"><button type="button" class="memo-kl" onclick="event.stopPropagation\(\);clMdKlappen\('kp-md',1\)"/.test(h), '## klappbar mit Zeilennummer');
+  pruefe(/Platte → Statiker/.test(h) && /A ← B ↔ C ⇒ D/.test(h), 'Pfeile → ← ↔ ⇒');
+  pruefe(/href="https:\/\/example.org\/a-&gt;b"/.test(h) || /a->b|a-&gt;b/.test(h.match(/href="[^"]*"/) ? h.match(/href="[^"]*"/)[0] : 'a->b'), 'in Links bleibt -> unverändert');
+  pruefe(/<div class="memo-zitat"><div>Wer billig baut,<\/div><div>baut zweimal.<\/div><\/div>/.test(h), '> Zitat: ein Kasten');
+  pruefe(/<div class="memo-wicht"><div><b>Schneelast!<\/b><\/div><div>Vor dem Bau klären.<\/div><\/div>/.test(h), '>! Wichtig: ein Kasten, erste Zeile fett');
+  pruefe(/class="memo-h2 zu"><button[^>]*>▸<\/button>Kosten/.test(h) && !/Holz|Dach/.test(h) && /Termine/.test(h) && /Mai/.test(h), 'eingeklappt bis zur nächsten ##');
+  S.clMdKlappen('kp-md', 9);
+  pruefe(s.text.split('\n')[9] === '## Kosten', 'aufklappen: „ …“ fällt weg');
+  S.clMdKlappen('kp-md', 1);
+  pruefe(s.text.split('\n')[1] === '## Planung …' && !/Randnotiz/.test(S.pmMemoSeiteHtml(s)), 'zuklappen: „ …“ im Text, Inhalt verborgen');
+  pruefe(!S.clMdKlappen('kp-md', 3), 'normale Zeile klappt nicht');
+  /* Zeilen-Knöpfe */
+  const z = ['Zeile'];
+  const folge = [];
+  for (let i = 0; i < 5; i++) { S.clZeileUmbauen(z, 0, 'h'); folge.push(z[0]); }
+  pruefe(folge.join('|') === '## Zeile|### Zeile|#### Zeile|# Zeile|Zeile', 'H wechselt ## → ### → #### → # → keine');
+  const w = ['  Gedanke']; S.clZeileUmbauen(w, 0, 'wichtig'); const w1 = w[0]; S.clZeileUmbauen(w, 0, 'zitat'); const w2 = w[0]; S.clZeileUmbauen(w, 0, 'zitat');
+  pruefe(w1 === '  >! Gedanke' && w2 === '  > Gedanke' && w[0] === '  Gedanke', '! und ❝ setzen und nehmen das Zeichen, Einzug bleibt');
+  const tr = ['oben', 'unten']; S.clZeileUmbauen(tr, 0, 'trenner');
+  pruefe(tr.join('|') === 'oben|---|unten', '— setzt einen Trenner darunter');
+  /* Editor: Pfeile bleiben im Text, #### ist eine Überschriftzeile */
+  pruefe(!/→/.test(S.pmEdZeileHtml('a -> b')) && /pm-h/.test(S.pmEdZeileHtml('#### Klein')), 'Editor zeigt -> unverändert, #### als Überschrift');
+  pruefe(/pmFormat\('h'\)/.test(S.pmEditorHtml(s)) && /pmFormat\('wichtig'\)/.test(S.pmEditorHtml(s)) && /pmFormat\('zitat'\)/.test(S.pmEditorHtml(s)) && /pmFormat\('trenner'\)/.test(S.pmEditorHtml(s)), 'Leiste: H — ❝ !');
+  pruefe(S.MEMO_LEISTE.some(k => k[0] === 'zitat') && S.MEMO_LEISTE.some(k => k[0] === 'wichtig'), 'Schreibleiste im Projekt-Memo: ❝ und !');
+  pruefe(/<title>CLIE 0\.178\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.178\.0'/.test(SKRIPT), 'Fassung 0.178.0 im Titel und in APP_VERSION');
+}
+/* 0.177.0: Textgröße 66 % zwischen 62 und 70 — Fehlerart: eine gewünschte Stufe fehlt in der Auswahl
+   oder wird beim Lesen verworfen (die gespeicherte Wahl fällt dann still auf die Voreinstellung zurück) */
+function textStufe66Test() {
+  console.log('\n— 0.177.0: Textgröße 66 % —');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  pruefe(S.CL_TEXT_STUFEN.join(',') === '62,66,70,80,90,100,110,125', 'acht Stufen, 66 zwischen 62 und 70: ' + S.CL_TEXT_STUFEN.join(' · ') + ' %');
+  S.clTextWaehlen(66);
+  pruefe(S.clTextWahl() === 66, 'die Wahl 66 % bleibt gespeichert');
+}
 function olGanztagTest() {
   console.log('\n0.176.0 Outlook-Import: ganztägig und Zeitzone');
   if (!CL) { return; }
@@ -15382,6 +15438,8 @@ function huellenTest() {
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { mdErweiterungTest(); } catch (e) { fail('0.178.0 Markdown-Erweiterung warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { textStufe66Test(); } catch (e) { fail('0.177.0 Textgröße 66 % warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { olGanztagTest(); } catch (e) { fail('0.176.0 Outlook ganztägig warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { kompaktTest(); } catch (e) { fail('0.175.0 Date Book kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { anpinnenTest(); } catch (e) { fail('0.174.0 Anpinnen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.176.0</title>
+<title>CLIE 0.178.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -551,6 +551,10 @@ span.hs-thumb{display:block}
 .memo-h2{font-size:21px;font-weight:600;margin:10px 0 2px}
 .memo-h3{font-weight:600;color:var(--px-mitte);margin:8px 0 2px}
 .memo-trenn{border-top:2px solid var(--px);margin:8px 0}
+.memo-h4{font-style:italic;font-weight:600;margin:6px 0 2px}
+.memo-kl{border:0;background:none;padding:0 4px 0 0;min-width:0;height:auto;font-size:.8em;color:inherit;cursor:pointer;vertical-align:1px}
+.memo-zitat{border-left:3px solid var(--px);padding:2px 8px;margin:6px 0;font-style:italic}
+.memo-wicht{border:2px solid var(--px);border-radius:4px;padding:4px 8px;margin:6px 0;background:var(--lcd-hell,rgba(0,0,0,.04))}
 .memo-punkt,.memo-text{padding:3px 0}
 .memo-leer{height:10px}
 .schreibleiste{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 6px}
@@ -1414,7 +1418,7 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.176.0';
+var APP_VERSION = '0.178.0';
 
 /* ---------- Seit 0.161.0: CLIE als PDA auf dem Schreibtisch von Mappen ----------
    Mappen lädt diese Datei mit ?eingebettet=1 in einen Rahmen. Dann — und nur dann — gilt:
@@ -8624,7 +8628,12 @@ function memoSeiteHtml(s, ohneAufgaben, ohneKopf) {
     h += memoTabelleHtml(tabelle);
     tabelle = [];
   };
+  var leser = clMdLeser(s.id, 'kp');
   zeilen.forEach(function (z, nr) {
+    var lz = leser.zeile(z, nr);
+    if (lz.fertig) { tabelleAus(); }
+    h += lz.html;
+    if (lz.fertig) { return; }
     /* Tabellen: aufeinanderfolgende Zeilen mit | */
     if (/^\s*\|.*\|\s*$/.test(z)) { tabelle.push(z); return; }
     tabelleAus();
@@ -8641,8 +8650,6 @@ function memoSeiteHtml(s, ohneAufgaben, ohneKopf) {
          + clPlanMarke(s, a) + (!a.erledigt && ckZusatz(s, a.text).notiz ? '<button type="button" class="notiz-marke" onclick="aufDetails(\'' + esc(s.id) + '\',' + nr + ')" aria-label="Notiz">▤</button>' : '') + '</div>';
       return;
     }
-    var m = z.match(/^\s*(#{1,3})\s+(.*)$/);
-    if (m) { h += '<div class="memo-h' + m[1].length + '">' + pmAuszeichnen(m[2]) + '</div>'; return; }
     if (/^\s*(---+|\*\*\*+)\s*$/.test(z)) { h += '<div class="memo-trenn"></div>'; return; }
     var p = z.match(/^(\s*)[-•*]\s+(.*)$/);
     if (p) { h += '<div class="memo-punkt" style="padding-left:' + Math.min(4, Math.floor(p[1].length / 2)) * 16 + 'px">▪ ' + pmAuszeichnen(p[2]) + '</div>'; return; }
@@ -8651,6 +8658,7 @@ function memoSeiteHtml(s, ohneAufgaben, ohneKopf) {
     h += z.trim() ? '<div class="memo-text">' + pmAuszeichnen(z) + '</div>' : '<div class="memo-leer"></div>';
   });
   tabelleAus();
+  h = clPfeileHtml(h + leser.aus());
   /* Abgelegte Notizblätter (seit 0.65) */
   var blaetter = nbAnhaengeHtml('seite', s.id);
   if (ohneAufgaben && !h.replace(/<div class="memo-leer"><\/div>/g, '') && !blaetter) {
@@ -9333,7 +9341,7 @@ function memoTextGetippt() {
 var MEMO_LEISTE = [['kasten', '[ ]', 'Aufgabe'], ['nicht', '[–]', 'nicht relevant'], ['punkt', '•', 'Aufzählung'], ['zahl', '1.', 'Nummerierung'],
                    ['ein', '→', 'einrücken'], ['aus', '←', 'ausrücken'], ['h', 'H', 'Überschrift'], ['fett', '<b>F</b>', 'fett'],
                    ['unter', '<u>U</u>', 'unterstrichen'], ['durch', '<s>S</s>', 'durchgestrichen'], ['link', '🔗', 'Link'],
-                   ['trenner', '—', 'Trenner'], ['tabelle', '⊞', 'Tabelle']];
+                   ['trenner', '—', 'Trenner'], ['tabelle', '⊞', 'Tabelle'], ['zitat', '❝', 'Zitat'], ['wichtig', '!', 'Wichtiger Gedanke']];
 
 /* Zeichen an der Schreibstelle: Zeilenanfang, Auszeichnung um die Auswahl oder ein Block */
 function memoZeichen(was) {
@@ -9364,6 +9372,13 @@ function memoZeichen(was) {
     var block = (was === 'trenner') ? '---' : '| Spalte 1 | Spalte 2 |\n|---|---|\n|  |  |';
     neuWert = v.slice(0, ende) + '\n' + block + v.slice(ende);
     a = ende + 1 + block.length;
+    e = a;
+  } else if (was === 'h' || was === 'zitat' || was === 'wichtig') {
+    /* 0.178.0: H wechselt die Stufe, ❝ und ! setzen > bzw. >! (nochmals: wieder weg) */
+    var zl = [zeile];
+    clZeileUmbauen(zl, 0, was);
+    neuWert = v.slice(0, anfang) + zl[0] + v.slice(anfang + zeile.length);
+    a = anfang + zl[0].length;
     e = a;
   } else if (was === 'ein' || was === 'aus') {
     var neuZ = (was === 'ein') ? '  ' + zeile : zeile.replace(/^ {1,2}/, '');
@@ -26464,7 +26479,7 @@ function clSchemaSetzen() {
    Dadurch bleibt auch die Regel „keine Schrift kleiner als 15,5 px“ gültig — sie
    beschreibt die Grundgröße bei 100 %. Je Gerät, wie die Farben. */
 var CL_TEXT_KEY = 'clie-text';
-var CL_TEXT_STUFEN = [62, 70, 80, 90, 100, 110, 125];
+var CL_TEXT_STUFEN = [62, 66, 70, 80, 90, 100, 110, 125];   /* 0.177.0: 66 % dazwischen */
 /* Seit 0.167.0: im PDA auf dem Schreibtisch (Mappen, eingebettet) eine eigene Wahl —
    dort arbeitet die Maus, nicht der Finger. Seit 0.169.0 voreingestellt 62 %: der Bildschirm ist
    320 × 480 wie beim Clié, die Schrift 13 Pixel, eine Zeile im Tagesblatt 20 Pixel */
@@ -28756,6 +28771,72 @@ function pmAuszeichnungNach(t) {
   return t;
 }
 
+/* ---------- Markdown-Erweiterung (0.178.0, wie Mappen 0.79.0) ----------
+   #### Randüberschrift; Überschriften ab ## klappbar — eingeklappt steht „ …“ am Ende der Zeile (gilt auf allen
+   Geräten); > Zitat und >! wichtiger Gedanke als Kasten (aufeinanderfolgende Zeilen gehören zusammen, beim
+   Wichtigen ist die erste fett); -> <- <-> => werden beim Lesen als Pfeile gezeigt, im Text bleiben sie stehen. */
+var CL_MD_UEB = /^\s*(#{1,4})\s+(.*)$/;
+var CL_MD_ZU = /\s+…\s*$/;
+var CL_MD_ZITAT = /^\s*>(!?)(?:\s(.*))?$/;
+/* Pfeile nur im Text, nicht in Tags (Links, Attribute) — auf schon geschütztem HTML */
+function clPfeileHtml(h) {
+  return String(h).split(/(<[^>]*>)/).map(function (t, i) {
+    return i % 2 ? t : t.replace(/&lt;-&gt;/g, '↔').replace(/-&gt;/g, '→').replace(/&lt;-/g, '←').replace(/=&gt;/g, '⇒');
+  }).join('');
+}
+/* Leser für eine Seite: Einklappen, Kästen, Überschriften. zeile() gibt {html, fertig}; fertig = Zeile erledigt */
+function clMdLeser(seiteId, art) {
+  var st = { zu: 0, kasten: null };
+  var inl = function (t) { return art === 'kp' ? pmAuszeichnen(t) : pmInlineHtml(t); };
+  var aus = function () {
+    if (!st.kasten) { return ''; }
+    var k = st.kasten;
+    st.kasten = null;
+    return '<div class="' + (k.w ? 'memo-wicht' : 'memo-zitat') + '">' + k.z.map(function (t, i) {
+      var x = inl(t) || '&nbsp;';
+      return '<div>' + (k.w && i === 0 ? '<b>' + x + '</b>' : x) + '</div>';
+    }).join('') + '</div>';
+  };
+  return {
+    aus: aus,
+    zeile: function (z, nr) {
+      var u = z.match(CL_MD_UEB);
+      if (st.zu) { if (u && u[1].length <= st.zu) { st.zu = 0; } else { return { html: '', fertig: true }; } }
+      var q = z.match(CL_MD_ZITAT);
+      if (q) {
+        var h0 = (st.kasten && st.kasten.w !== (q[1] === '!')) ? aus() : '';
+        if (!st.kasten) { st.kasten = { w: q[1] === '!', z: [] }; }
+        st.kasten.z.push(q[2] || '');
+        return { html: h0, fertig: true };
+      }
+      var h = aus();
+      if (!u) { return { html: h, fertig: false }; }
+      var stufe = u[1].length, klapp = stufe >= 2, zu = klapp && CL_MD_ZU.test(u[2]);
+      var txt = klapp ? u[2].replace(CL_MD_ZU, '') : u[2];
+      var kn = !klapp ? '' : (seiteId
+        ? '<button type="button" class="memo-kl" onclick="event.stopPropagation();clMdKlappen(\'' + esc(seiteId) + '\',' + nr + ')" aria-expanded="' + (zu ? 'false' : 'true') + '" aria-label="' + (zu ? 'aufklappen' : 'zuklappen') + '">' + (zu ? '▸' : '▾') + '</button>'
+        : (zu ? '<span class="memo-kl">▸</span>' : ''));
+      if (zu) { st.zu = stufe; }
+      return { html: h + '<div class="memo-h' + stufe + (zu ? ' zu' : '') + '">' + kn + inl(txt) + '</div>', fertig: true };
+    }
+  };
+}
+/* Überschrift ein- und ausklappen: „ …“ im Text */
+function clMdKlappen(seiteId, nr) {
+  var s = kpSeiteFinden(seiteId);
+  if (!s) { return false; }
+  var zeilen = String(s.text || '').split('\n');
+  if (nr < 0 || nr >= zeilen.length) { return false; }
+  var u = zeilen[nr].match(CL_MD_UEB);
+  if (!u || u[1].length < 2) { return false; }
+  zeilen[nr] = CL_MD_ZU.test(zeilen[nr]) ? zeilen[nr].replace(CL_MD_ZU, '') : zeilen[nr].replace(/\s+$/, '') + ' …';
+  s.text = zeilen.join('\n');
+  s.geaendert = jetzt();
+  spaeterSichern();
+  zeichne();
+  return true;
+}
+
 function pmMemoSeiteHtml(s) {
   if (prPrivatVerborgen(s, null)) { return '<p class="leise">Dieser Eintrag ist privat.</p>' + prMaskeHtml(); }
   if (cl.memo.schreiben) { return pmEditorHtml(s); }
@@ -28773,8 +28854,13 @@ function pmMemoSeiteHtml(s) {
   var tabelle = [];
   var tabelleAus = function () { if (tabelle.length) { h += memoTabelleHtml(tabelle); tabelle = []; } };
   var id = esc(s.id);
+  var leser = clMdLeser(s.id, 'pm');
   zeilen.forEach(function (z, nr) {
     if (nr === typNr) { return; }
+    var lz = leser.zeile(pmOhneMarke(z), nr);
+    if (lz.fertig) { tabelleAus(); }
+    h += lz.html;
+    if (lz.fertig) { return; }
     if (/^\s*\|.*\|\s*$/.test(z)) { tabelle.push(z); return; }
     tabelleAus();
     var sk = z.match(HS_MUSTER);
@@ -28790,8 +28876,6 @@ function pmMemoSeiteHtml(s) {
         + '</div>';
       return;
     }
-    var m = z.match(/^\s*(#{1,3})\s+(.*)$/);
-    if (m) { h += '<div class="memo-h' + m[1].length + '">' + pmInlineHtml(m[2]) + '</div>'; return; }
     if (/^\s*(---+|\*\*\*+)\s*$/.test(z)) { h += '<div class="memo-trenn"></div>'; return; }
     var p = z.match(/^(\s*)[-•*]\s+(.*)$/);
     if (p) { h += '<div class="memo-punkt" style="padding-left:' + Math.min(4, Math.floor(p[1].length / 2)) * 16 + 'px">• ' + pmInlineHtml(p[2]) + '</div>'; return; }
@@ -28800,6 +28884,7 @@ function pmMemoSeiteHtml(s) {
     h += z.trim() ? '<div class="memo-text">' + pmAuszeichnen(z) + '</div>' : '<div class="memo-leer"></div>';
   });
   tabelleAus();
+  h = clPfeileHtml(h + leser.aus());
   return vh ? vhSeiteHtml(s, h + blaetter, true) : h + blaetter;
 }
 
@@ -28918,7 +29003,7 @@ function pmEdZeileHtml(z) {
   }
   var p = z.match(/^(\s*)[-•*]\s+(.*)$/);
   if (p) { return '<div class="pm-p" data-vor="' + esc(p[1] + '- ') + '"' + einzug(p[1]) + '>' + inhalt(p[2]) + '</div>'; }
-  var h = z.match(/^(\s*)(#{1,3})\s+(.*)$/);
+  var h = z.match(/^(\s*)(#{1,4})\s+(.*)$/);
   /* Seit 0.97.4: die ## bleiben als Text in der Zeile, damit sie sich bearbeiten lassen (Stufe ändern) */
   if (h) { return '<div class="pm-h">' + esc(h[1] + h[2]) + '&nbsp;' + inhalt(h[3]) + '</div>'; }
   var n = z.match(/^(\s*)(\d{1,3}[.)])\s+(.*)$/);
@@ -28932,7 +29017,8 @@ function pmEditorHtml(s) {
     return '<button type="button" onmousedown="event.preventDefault()" onclick="pmFormat(\'' + was + '\')" aria-label="' + name + '">' + bild + '</button>';
   };
   return '<div class="pm-leiste">' + knopf('fett', '<b>B</b>', 'fett') + knopf('unter', '<u>U</u>', 'unterstrichen') + knopf('durch', '<s>S</s>', 'durchgestrichen')
-    + knopf('punkt', '•', 'Aufzählung') + knopf('kasten', '☐', 'Kästchen') + '</div>'
+    + knopf('punkt', '•', 'Aufzählung') + knopf('kasten', '☐', 'Kästchen')
+    + knopf('h', 'H', 'Überschrift (## → ### → #### → # → keine)') + knopf('trenner', '—', 'Trenner') + knopf('zitat', '❝', 'Zitat') + knopf('wichtig', '!', 'Wichtiger Gedanke im Kasten') + '</div>'
     + '<div id="pmEditor" class="pm-editor" contenteditable="true" spellcheck="true" oninput="pmEdGetippt()" onkeyup="pmEdMarkeMerken()" onmouseup="pmEdMarkeMerken()" ontouchend="pmEdMarkeMerken()" onkeydown="pmEdTaste(event)" onpaste="pmEdEinfuegen(event)">'
     + String(s.text || '').split('\n').map(pmEdZeileHtml).join('') + '</div>';
 }
@@ -29093,6 +29179,39 @@ function pmEdIstArt(zeile, art) {
   return art === 'kasten' ? /^\s*\[[ xX-]?\]\s*$/.test(vor) : /^\s*-\s*$/.test(vor);
 }
 
+/* 0.178.0: H, Trenner, Zitat, Wichtig — die Zeile wird im Text geändert und der Editor neu aufgebaut */
+var CL_ED_ZEILE = { h: true, trenner: true, zitat: true, wichtig: true };
+var CL_ED_H_FOLGE = { 0: '## ', 2: '### ', 3: '#### ', 4: '# ', 1: '' };
+function clZeileUmbauen(zeilen, nr, was) {
+  var z = zeilen[nr] || '', ein = (z.match(/^\s*/) || [''])[0], rest = z.slice(ein.length);
+  if (was === 'trenner') { zeilen.splice(nr + 1, 0, '---'); return nr + 1; }
+  var ohne = rest.replace(/^(#{1,4}\s+|>!?\s?)/, '');
+  if (was === 'h') {
+    var hm = rest.match(/^(#{1,4})\s+/);
+    zeilen[nr] = ein + CL_ED_H_FOLGE[hm ? hm[1].length : 0] + ohne;
+  } else {
+    var vorn = was === 'wichtig' ? '>! ' : '> ', schon = was === 'wichtig' ? /^>!/.test(rest) : (/^>/.test(rest) && !/^>!/.test(rest));
+    zeilen[nr] = ein + (schon ? ohne : vorn + ohne);
+  }
+  return nr;
+}
+function pmEdZeileUmbauen(was) {
+  var ed = document.getElementById('pmEditor');
+  if (!ed) { return; }
+  var nr = pmEdZeileNr();
+  var zeilen = pmEdLesen(ed).split('\n');
+  if (nr < 0 || nr >= zeilen.length) { nr = zeilen.length - 1; }
+  var ziel = clZeileUmbauen(zeilen, nr, was);
+  ed.innerHTML = zeilen.map(pmEdZeileHtml).join('');
+  /* Schreibmarke ans Ende der geänderten Zeile (die Kinder entsprechen den Zeilen) */
+  var k = ed.childNodes && ed.childNodes[Math.min(ziel + (was === 'trenner' ? 0 : 0), ed.childNodes.length - 1)];
+  try {
+    var sel = window.getSelection ? window.getSelection() : null;
+    if (k && sel && document.createRange) { var r = document.createRange(); r.selectNodeContents(k); r.collapse(false); sel.removeAllRanges(); sel.addRange(r); }
+  } catch (e) { /* egal */ }
+  pmEdGetippt();
+}
+
 /* Knöpfe B U S • ☐ */
 function pmFormat(was) {
   var ed = document.getElementById('pmEditor');
@@ -29105,6 +29224,7 @@ function pmFormat(was) {
     pmEdGetippt();
     return;
   }
+  if (CL_ED_ZEILE[was]) { pmEdZeileUmbauen(was); return; }
   if (was !== 'punkt' && was !== 'kasten') { return; }
   var sel = window.getSelection ? window.getSelection() : null;
   if (!sel || !sel.rangeCount) { return; }

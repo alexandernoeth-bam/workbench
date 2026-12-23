@@ -155,7 +155,7 @@ const ABGELOEST_072 = new Set(['nach links wischen auf „Mappen“: bleibt (let
 /* Seit 0.73.0 ist auch die kleine Pinnwand am Schreibtisch eingeteilt (class "pinnwand wand klein"). Kategorie 96 prüft das. */
 const ABGELOEST_073 = new Set(['Pinnwand mit fünf Farben', 'gezeichnet: die Pinnwand über die ganze Höhe', 'Fassung 0.72.0 im Titel und in APP_VERSION', 'Fassung 0.73.0 im Titel und in APP_VERSION']);
 /* Seit 0.75.0 lassen sich auch die festen Mappen (12-Monats-Plan, Private Ziele, Lebensweise) löschen. Kategorie 98 prüft das. */
-const ABGELOEST_075 = new Set(['12-Monats-Plan: kein Löschen', 'Ziel-Mappe weg, Ziele bleiben und stehen wieder bei Private Ziele', 'der 12-Monats-Plan: kein Löschen', 'Fassung 0.74.0 im Titel und in APP_VERSION', 'Fassung 0.75.0 im Titel und in APP_VERSION', 'Fassung 0.76.0 im Titel und in APP_VERSION']);
+const ABGELOEST_075 = new Set(['12-Monats-Plan: kein Löschen', 'Ziel-Mappe weg, Ziele bleiben und stehen wieder bei Private Ziele', 'der 12-Monats-Plan: kein Löschen', 'Fassung 0.74.0 im Titel und in APP_VERSION', 'Fassung 0.75.0 im Titel und in APP_VERSION', 'Fassung 0.76.0 im Titel und in APP_VERSION', 'Fassung 0.77.0 im Titel und in APP_VERSION', 'Fassung 0.78.0 im Titel und in APP_VERSION', 'Überschriften # ## ###']);
 const ABGELOEST_062_ANFANG = ['eine Linie je Lebensbereich mit Mappen (', 'Landkarte in der Größe ihres Felds gezeichnet ('];
 function pruefe(b, t) { if (b) { ok(t); } else if (ABGELOEST_061.has(t) || ABGELOEST_062.has(t) || ABGELOEST_064.has(t) || ABGELOEST_069.has(t) || ABGELOEST_070.has(t) || ABGELOEST_071.has(t) || ABGELOEST_072.has(t) || ABGELOEST_073.has(t) || ABGELOEST_075.has(t) || ABGELOEST_062_ANFANG.some(a => t.indexOf(a) === 0)) { anzAbgeloest++; console.log('  abgelöst ' + t); } else { fail(t); } }
 
@@ -4909,6 +4909,105 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.vorlageLoeschen(v.id);
     pruefe(!S.vorlagen().length, 'Vorlage gelöscht');
     pruefe(/<title>Mappen 0\.77\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.77\.0'/.test(SKRIPT), 'Fassung 0.77.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n101. Plan-Mappe in Projektmappe umwandeln (0.78.0)');
+  {
+    /* Fehlerarten: beim Umwandeln geht Inhalt verloren (Deckblatt, Notizen, Dokumente, Reiter), Verweise oder die
+       CLIE-Notiz zeigen noch auf die alte Deckblatt-Kennung, Aufgaben hängen an einer Mappe, die es nicht mehr gibt. */
+    const b = bestand();
+    b.mappen = (b.mappen || []).concat([
+      { id: 'mp-sp-fahr', art: 'plan', name: 'Fahrplan', jahr: '2027', ablage: 'https://example.org/ablage', ruecken: 'FP', geaendert: 1,
+        reiter: [{ id: 'notizen', name: 'Notizen', art: 'notizen' }, { id: 'rt-x', name: 'Ideen', art: 'notizen' }, { id: 'dokumente', name: 'Dokumente', art: 'dokumente' }],
+        seiten: [{ id: 'db-mp-sp-fahr', deckblatt: true, titel: 'Deckblatt', text: 'Worum es geht.', clie: 'g-db', geaendert: 1 },
+                 { id: 'sn-f1', titel: 'Idee 1', text: 'Text', reiter: 'rt-x', geaendert: 1 }],
+        angeheftet: [{ id: 'db-mp-sp-fahr' }],
+        dokumente: [{ id: 'dok-f', name: 'Plan.pdf', typ: 'sonstiges', link: 'https://example.org/p' }] },
+      { id: 'mp-p-pv', art: 'projekt', projektId: 'p-pv', planId: 'mp-sp-fahr', geaendert: 1 }]);
+    b.gedanken = (b.gedanken || []).concat([{ id: 'g-db', text: 'Worum es geht.', mappeSeite: 'db-mp-sp-fahr', mappeName: 'Fahrplan', geaendert: 1 }]);
+    b.aufgaben = (b.aufgaben || []).concat([{ id: 'a-fp', titel: 'Am Plan', mappeId: 'mp-sp-fahr', verweise: [{ art: 'seite', id: 'db-mp-sp-fahr' }], geaendert: 1 }]);
+    const sb = mitBestand(b), S = sb.S;
+    S.innerWidth = 1600; S.innerHeight = 1000;
+    S.mappeOeffnen('mp-sp-fahr', 'deckblatt');
+    S.dbMenueUm('mp-sp-fahr');
+    pruefe(/planZuProjektFrage\('mp-sp-fahr'\)/.test(inhalt(sb)), '⋯ eines Plans: „In Projektmappe umwandeln …“');
+    pruefe(!S.istUmwandelbarPlan('mp-sp-lebensweise') && !S.istUmwandelbarPlan('mp-ziele') && S.istUmwandelbarPlan('mp-plan'), 'nicht für Lebensweise und Ziel-Mappen, auch für den 12-Monats-Plan');
+    S.planZuProjektFrage('mp-sp-fahr');
+    pruefe(/die eine Mappe im Plan bleibt/.test(fenster(sb)) && /das Jahr \(2027\)/.test(fenster(sb)), 'Rückfrage sagt, was entfällt');
+    const p = S.planZuProjekt('mp-sp-fahr');
+    const m = S.mappeLesen(p);
+    pruefe(p && S.finde('projekte', p.id).name === 'Fahrplan' && !S.finde('mappen', 'mp-sp-fahr'), 'neues Projekt „Fahrplan“, der Plan ist weg');
+    pruefe(m.ablage === 'https://example.org/ablage' && m.ruecken === 'FP' && !m.jahr && m.art === 'projekt' && m.projektId === p.id, 'Ablage und Rücken ziehen mit, Jahr nicht');
+    pruefe(m.dokumente.length === 1 && m.reiter.some(r => r.id === 'rt-x' && r.name === 'Ideen') && m.seiten.some(x => x.id === 'sn-f1' && x.reiter === 'rt-x'), 'Dokumente, Reiter und Notizen ziehen mit');
+    const d = S.deckblattVon(m);
+    pruefe(d && d.id === 'db-' + p.id && S.deckblattAnsicht(p).text === 'Worum es geht.', 'Deckblatt mit neuer Kennung und Text');
+    pruefe(S.finde('gedanken', 'g-db').mappeSeite === 'db-' + p.id && S.seiteClieNotiz(d), 'Deckblatt in CLIE bleibt verbunden');
+    pruefe(S.istAngeheftet(m, 'db-' + p.id), 'am Aktendeckel bleibt es angeheftet');
+    const a = S.finde('aufgaben', 'a-fp');
+    pruefe(a.projektId === p.id && !a.mappeId && a.verweise[0].id === 'db-' + p.id, 'Aufgabe hängt am Projekt, Verweis aufs Deckblatt umgehängt');
+    pruefe(!S.finde('mappen', 'mp-p-pv').planId, 'Mappe im Plan: bleibt, ohne Plan');
+    pruefe(S.mp.id === p.id && S.mp.reiter === 'deckblatt', 'die neue Projektmappe ist aufgeschlagen');
+    /* 12-Monats-Plan */
+    const sb2 = mitBestand(bestand()), S2 = sb2.S;
+    const p2 = S2.planZuProjekt('mp-plan');
+    pruefe(p2 && S2.festGeloescht('mp-plan') && S2.finde('projekte', p2.id).name === '12-Monats-Plan', '12-Monats-Plan: Projektmappe, der Plan als gelöscht vermerkt');
+    pruefe(!S2.istUmwandelbarPlan('mp-plan'), 'gelöschter Plan lässt sich nicht nochmals umwandeln');
+    pruefe(/<title>Mappen 0\.78\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.78\.0'/.test(SKRIPT), 'Fassung 0.78.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n102. Markdown: ####, Einklappen, Zitat und Wichtig-Kasten, Pfeile, Trenner-Knopf (0.79.0)');
+  {
+    /* Fehlerarten: eingeklappte Abschnitte verschlucken zu viel oder zu wenig, Kasten-Zeilen zerfallen in einzelne
+       Absätze, Pfeile werden in Links oder als rohes &gt; gezeigt, Einklappen ändert die falsche Zeile. */
+    const text = ['# Carport', '## Planung', '### Fundament', '#### Randnotiz', 'Platte -> Statiker', 'A <- B <-> C => D',
+      '---', '> Wer billig baut,', '> baut zweimal.', '>! Schneelast!', '>! Vor dem Bau klären.', '## Kosten …', '- Holz', '### Dach', 'Ziegel', '## Termine', 'Mai',
+      '[Link](https://example.org/a->b)'].join('\n');
+    const b = bestand();
+    b.projekte.forEach(p => { if (p.id === 'p-pv') { p.flaeche = text; } });
+    const sb = mitBestand(b), S = sb.S;
+    const h = S.mdHtml(text, 'projekt', 'p-pv');
+    pruefe(/<div class="mdh1">Carport<\/div>/.test(h) && /class="mdh4"><button[^>]*>▾<\/button>Randnotiz/.test(h), '# und #### als Überschrift');
+    pruefe(/class="mdh2"><button type="button" class="mdkl" onclick="event.stopPropagation\(\);mdKlappen\('projekt','p-pv',1\)" aria-expanded="true"/.test(h), '## klappbar (▾), mit Zeilennummer');
+    pruefe(!/mdKlappen\('projekt','p-pv',0\)/.test(h), '# (Titel) klappt nicht');
+    pruefe(/Platte → Statiker/.test(h) && /A ← B ↔ C ⇒ D/.test(h), 'Pfeile → ← ↔ ⇒');
+    pruefe(/href="https:\/\/example.org\/a-&gt;b"/.test(h), 'in Links bleibt -> unverändert');
+    pruefe(/<div class="mdzitat"><div>Wer billig baut,<\/div><div>baut zweimal.<\/div><\/div>/.test(h), '> Zitat: zwei Zeilen in einem Kasten');
+    pruefe(/<div class="mdwicht"><div><b>Schneelast!<\/b><\/div><div>Vor dem Bau klären.<\/div><\/div>/.test(h), '>! Wichtig: ein Kasten, erste Zeile fett');
+    pruefe(/class="mdh2 zu"><button[^>]*aria-expanded="false"[^>]*>▸<\/button>Kosten<\/div>/.test(h) && !/Holz|Ziegel|>Dach</.test(h), 'eingeklappt: ▸, Inhalt samt Unterüberschrift verborgen');
+    pruefe(/>Termine<\/div>/.test(h) && /Mai/.test(h), 'die nächste gleich hohe Überschrift beendet das Einklappen');
+    S.mdKlappen('projekt', 'p-pv', 11);
+    pruefe(S.finde('projekte', 'p-pv').flaeche.split('\n')[11] === '## Kosten', 'aufklappen: „ …“ fällt im Text weg');
+    S.mdKlappen('projekt', 'p-pv', 1);
+    pruefe(S.finde('projekte', 'p-pv').flaeche.split('\n')[1] === '## Planung …', 'zuklappen: „ …“ steht im Text (gilt überall)');
+    pruefe(!S.mdKlappen('projekt', 'p-pv', 4), 'eine normale Zeile lässt sich nicht klappen');
+    const h2 = S.mdHtml(S.finde('projekte', 'p-pv').flaeche, 'projekt', 'p-pv');
+    pruefe(!/Fundament|Schneelast/.test(h2) && /Kosten/.test(h2), 'eingeklappte Planung verbirgt alles bis „Kosten“');
+    pruefe(S.seiteLesbar('## Planung …') === 'Planung' && S.seiteLesbar('>! Wichtig') === 'Wichtig' && S.seiteLesbar('#### Klein') === 'Klein', 'Vorschau ohne Zeichen');
+    pruefe(S.reinerText('>! Achtung -> los\n### Kopf …') === 'Achtung → los\nKopf', 'reiner Text: ohne Zeichen, mit Pfeil');
+    pruefe(/\n> Wichtig\n/.test(S.spiegelMarkdown('T', 'a\n>! Wichtig\nb')) && /### Kopf\n/.test(S.spiegelMarkdown('T', '## Kopf …')), 'Google-Doc-Spiegel: Kasten als Zitat, ohne „ …“');
+    /* Schreibleiste */
+    S.innerWidth = 1600; S.innerHeight = 1000;
+    S.mappeOeffnen('p-pv', 'notizen');
+    S.schreibenAn('projekt', 'p-pv');
+    const ed = sb.el('edDoc');
+    pruefe(/edKnopf\('trenner'\)/.test(inhalt(sb)) && /edKnopf\('zitat'\)/.test(inhalt(sb)) && /edKnopf\('wichtig'\)/.test(inhalt(sb)), 'Leiste: —, ❝ und !');
+    if (ed) {
+      ed.value = 'Zeile'; ed.selectionStart = ed.selectionEnd = 2;
+      S.edKnopf('h'); const h1 = ed.value; S.edKnopf('h'); const h2b = ed.value; S.edKnopf('h'); const h3 = ed.value; S.edKnopf('h'); const h4 = ed.value; S.edKnopf('h'); const h5 = ed.value;
+      pruefe([h1, h2b, h3, h4, h5].join('|') === '## Zeile|### Zeile|#### Zeile|# Zeile|Zeile', 'H wechselt ## → ### → #### → # → keine: ' + [h1, h2b, h3, h4, h5].join(' | '));
+      ed.value = 'Gedanke'; ed.selectionStart = ed.selectionEnd = 0; S.edKnopf('wichtig');
+      pruefe(ed.value === '>! Gedanke', '! setzt „>! “');
+      S.edKnopf('zitat');
+      pruefe(ed.value === '> Gedanke', '❝ macht daraus ein Zitat');
+      S.edKnopf('zitat');
+      pruefe(ed.value === 'Gedanke', '❝ nochmals: wieder normal');
+      ed.value = 'oben'; ed.selectionStart = ed.selectionEnd = 4; S.edKnopf('trenner');
+      pruefe(ed.value === 'oben\n\n---\n', '— setzt einen Trenner darunter: ' + JSON.stringify(ed.value));
+    } else { pruefe(false, 'Editor-Feld fehlt'); }
+    S.schreibenEnde(true);
+    pruefe(/<title>Mappen 0\.79\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.79\.0'/.test(SKRIPT), 'Fassung 0.79.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (Today/To-Do seit 0.61.0 im PDA; Meilensteine, Aufgaben-Reiter, Ende, Zeitstrahl seit 0.62.0; Gewohnheiten der Lebensweise seit 0.64.0; „Worum es geht“ seit 0.70.0 im Deckblatt; Deckblatt nur Titel und Notiz seit 0.71.0)' : ''));

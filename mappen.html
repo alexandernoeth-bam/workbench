@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.77.0</title>
+<title>Mappen 0.79.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -210,6 +210,11 @@ input.zwt.edit{background:#fff;color:#222;outline:2px solid #ffd87a;font-weight:
 .md .mdcb.ok .mdbx{background:#3a3632}.md .mdcb.ok>span:last-child{text-decoration:line-through;color:var(--leise)}
 .md .mdcb.nein .mdbx{background:#e8e3da;color:var(--leise)}.md .mdcb.nein>span:last-child{color:var(--leise);font-style:italic}
 .md .mdtr{border:0;border-top:1px solid #cfc5b2;margin:10px 0}
+.md .mdh4{font:italic 600 14px Georgia,serif;color:var(--leise);margin:10px 0 2px}
+.md .mdkl{border:0;background:none;padding:0 4px 0 0;margin-left:-2px;font-size:11px;color:#9a8f7c;cursor:pointer;vertical-align:1px;font-style:normal;letter-spacing:0;text-transform:none}
+.md .zu{opacity:.85}
+.md .mdzitat{border-left:3px solid #b9ab8f;padding:4px 12px;margin:6px 0;font-style:italic;color:#5b5346}
+.md .mdwicht{border:1.5px solid #c9a227;background:#fdf6dc;border-radius:6px;padding:8px 12px;margin:8px 0}
 .md .mdtab{overflow-x:auto;margin:4px 0 8px}.md table{border-collapse:collapse;font:14px "Segoe UI",sans-serif}
 .md td,.md th{border:1px solid #cfc5b2;padding:4px 10px;text-align:left;vertical-align:top}.md th{background:#f3ead8}
 .nseite.md .vw,.md .vw{background:#eef3fa;border:1px solid #c9d6ea;border-radius:10px;padding:0 7px;text-decoration:none;font:13px "Segoe UI",sans-serif;white-space:nowrap}
@@ -937,7 +942,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.77.0';
+var APP_VERSION = '0.79.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -1552,6 +1557,82 @@ function sonderLoeschFrage(id) {
     + (nn ? ' ' + (nn === 1 ? '1 Notiz wird' : nn + ' Notizen werden') + ' mitgelöscht.' : '')
     + '</p><div class="knopfreihe"><button type="button" class="knopf rot" onclick="sonderLoeschen(\'' + esc(id) + '\')">Löschen</button><button type="button" class="knopf" onclick="fensterZu()">Abbrechen</button></div>');
 }
+/* ---------- Plan → Projektmappe (0.78.0) ----------
+   Ein Plan (der 12-Monats-Plan oder ein weiterer, nicht die Lebensweise) wird zur Projektmappe: ein neues Projekt,
+   seine Mappe übernimmt alles vom Plan-Satz (Deckblatt, Notizen, Dokumente, Reiter, Ablage, Leit-Doc, Rücken).
+   Das Deckblatt bekommt die Kennung der neuen Mappe; Verweise und die Notiz in CLIE ziehen mit. Aufgaben am Plan
+   hängen danach am Projekt. Was es bei Projektmappen nicht gibt, entfällt: Jahr, Lehrplan und die Zugehörigkeit
+   anderer Mappen zum Plan (die Mappen selbst bleiben). Der 12-Monats-Plan bleibt danach als gelöscht vermerkt —
+   in „Plan & Ziele“ lässt er sich leer zurückholen. */
+var PZP_WEG = ['id', 'art', 'name', 'jahr', 'lebensweise', 'lehrplan', 'geloescht', 'projektId', 'archiv'];
+function istUmwandelbarPlan(id) {
+  if (!istSonderId(id) || id === LW_ID || (istFest(id) && festGeloescht(id))) { return false; }
+  var m = sonderMappe(id);
+  return !!m && m.art === 'plan' && !m.lebensweise;
+}
+function planMappenIn(id) {
+  return liste('mappen').filter(function (m) { return m && (m.planId === id || (id === PLAN_ID && m.imPlan)); });
+}
+function planZuProjektFrage(id) {
+  if (!istUmwandelbarPlan(id)) { return; }
+  mp.dbMenue = '';
+  var m = sonderMappe(id), n = planMappenIn(id).length, lp = lpOk(m.lehrplan);
+  fensterAuf('<h3>In Projektmappe umwandeln?</h3><p class="hinweis">„' + esc(m.name) + '“ wird zur Projektmappe. '
+    + 'Deckblatt, Notizen, Dokumente, eigene Reiter, Ablage und Leit-Doc ziehen mit, Aufgaben am Plan hängen danach an der Mappe.</p>'
+    + '<p class="hinweis">Was es bei Projektmappen nicht gibt, entfällt: '
+    + (n ? (n === 1 ? 'die eine Mappe im Plan bleibt, gehört aber zu keinem Plan mehr' : 'die ' + n + ' Mappen im Plan bleiben, gehören aber zu keinem Plan mehr') + '; ' : '')
+    + (lp ? '<b>der Lehrplan geht verloren</b>; ' : '')
+    + (String(m.jahr || '').trim() ? 'das Jahr (' + esc(m.jahr) + ')' : 'nichts weiter') + '.</p>'
+    + (id === PLAN_ID ? '<p class="hinweis">Der 12-Monats-Plan lässt sich danach in der Schublade „Plan & Ziele“ leer zurückholen.</p>' : '')
+    + '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="planZuProjekt(\'' + esc(id) + '\')">Umwandeln</button>'
+    + '<button type="button" class="knopf" onclick="fensterZu()">Abbrechen</button></div>');
+}
+function planZuProjekt(id) {
+  if (!istUmwandelbarPlan(id)) { fensterZu(); return null; }
+  if (SCHREIBT) { schreibenEnde(true); }
+  var alt = mappeSatz(id) || sonderMappe(id), name = String(alt.name || 'Mappe').trim() || 'Mappe';
+  var p = { id: neueKennung(), name: name.slice(0, 200), kontext: 'privat', beschreibung: '', start: isoDatum(), ende: '', status: 'laufend',
+            meilensteine: [], zielzustaende: [], anlagen: [], flaeche: '' };
+  if (alt.bereich && bereichName(alt.bereich)) { bereichSchreiben(p, alt.bereich); }
+  merken('projekte', p);
+  /* Deckblatt: neue Kennung, Verweise und CLIE-Notiz ziehen mit */
+  var d = deckblattVon(alt);
+  if (d) {
+    var g = seiteClieNotiz(d), neuId = DECKBLATT_PRE + p.id;
+    verweiseUmhaengen('seite', d.id, { art: 'seite', id: neuId });
+    angeheftet(alt).forEach(function (x) { if (x.id === d.id) { x.id = neuId; } });
+    d.id = neuId;
+    if (g) { g.mappeSeite = neuId; g.mappeName = p.name; merken('gedanken', g); }
+  }
+  var m = mappeZumAendern(p);
+  Object.keys(alt).forEach(function (k) {
+    if (PZP_WEG.indexOf(k) >= 0) { return; }
+    m[k] = JSON.parse(JSON.stringify(alt[k]));
+  });
+  if (!Array.isArray(m.dokumente)) { m.dokumente = []; }
+  merken('mappen', m);
+  /* Mappen im Plan: gehören zu keinem Plan mehr */
+  planMappenIn(id).forEach(function (x) {
+    if (x.planId === id) { delete x.planId; }
+    if (id === PLAN_ID) { delete x.imPlan; }
+    merken('mappen', x);
+  });
+  /* Aufgaben am Plan hängen jetzt an der Projektmappe */
+  liste('aufgaben').forEach(function (a) { if (a && a.mappeId === id) { delete a.mappeId; a.projektId = p.id; merken('aufgaben', a); } });
+  /* den Plan-Satz entfernen — der feste 12-Monats-Plan bleibt als gelöscht vermerkt */
+  if (istFest(id)) {
+    var mf = sonderMappeZumAendern(id);
+    Object.keys(mf).forEach(function (k) { if (k !== 'id') { delete mf[k]; } });
+    mf.geloescht = true;
+    merken('mappen', mf);
+  } else { entfernen('mappen', id); }
+  fensterZu();
+  mp.nz = null;
+  mappeOeffnen(p.id, 'deckblatt');
+  melde('„' + p.name + '“ ist jetzt eine Projektmappe.');
+  return p;
+}
+
 function sonderLoeschen(id) {
   if (!istLoeschbarSonder(id)) { fensterZu(); return; }
   liste('mappen').forEach(function (m) { if (m && m.planId === id) { delete m.planId; merken('mappen', m); } });
@@ -3047,7 +3128,7 @@ function notizenHtml(m, mid) {
 function seiteText(p) { return String((p && p.flaeche) || ''); }
 /* Eine Zeile ohne Markdown-Zeichen — für Vorschauen (Deckblatt) */
 function seiteLesbar(t) {
-  return String(t || '').replace(MD_MARKE, '').replace(/^\s*(\[[ xX-]?\]|#{1,3}|[-•*]|\d{1,3}[.)])\s+/, '')
+  return String(t || '').replace(MD_MARKE, '').replace(MD_ZU, '').replace(/^\s*(\[[ xX-]?\]|#{1,4}|[-•*]|\d{1,3}[.)]|>!?)\s+/, '')
     .replace(/\[\[(projekt|ziel|flaeche|aufgabe|notiz):[A-Za-z0-9:_-]{1,40}\|([^\]]{0,80})\]\]/g, '$2')
     .replace(/\[([^\]]{1,200})\] ?\((https:\/\/[^\s)]+)\)/g, '$1').replace(/\*\*|__|~~/g, '');
 }
@@ -3057,13 +3138,23 @@ function seiteLesbar(t) {
    - • * Punkte (mit Einzug), 1. Nummern, --- Trenner, | Tabellen |, **fett**, __unterstrichen__,
    ~~durchgestrichen~~, [Text](https://…), blanke Links, Verweise [[projekt:id|Name]].
    Skizzen (!skizze:…) und alte Marken ⟦…⟧ bleiben im Text; gezeigt wird nur ein Hinweis bzw. nichts. */
+/* 0.79.0: #### Randüberschrift, Überschriften ab ## klappbar (eingeklappt: „ …“ am Ende der Zeile, gilt überall),
+   > Zitat und >! wichtiger Gedanke als Kasten (Folgezeilen gehören dazu), -> <- <-> => als Pfeile */
 var MD_KASTEN = /^(\s*)\[([ xX-]?)\]\s*(.*)$/;
+var MD_UEB = /^\s*(#{1,4})\s+(.*)$/;
+var MD_ZU = /\s+…\s*$/;
+var MD_ZITAT = /^\s*>(!?)(?:\s(.*))?$/;
 var MD_MARKE = /\s?⟦([A-Za-z0-9_-]{4,40})⟧\s*$/;
 var MD_SKIZZE = /^\s*!skizze:([A-Za-z0-9_-]{6,80})\s*$/;
 function mdBetonung(t) {
   t = t.replace(/(^|[\s(>_~])\*\*([^*\n\s](?:[^*\n]{0,398}[^*\n\s])?)\*\*(?=$|[\s.,;:!?)<_~])/g, '$1<b>$2</b>');
   t = t.replace(/(^|[\s(>*~])__([^_\n\s](?:[^_\n]{0,398}[^_\n\s])?)__(?=$|[\s.,;:!?)<*~])/g, '$1<u>$2</u>');
-  return t.replace(/(^|[\s(>*_])~~([^~\n\s](?:[^~\n]{0,398}[^~\n\s])?)~~(?=$|[\s.,;:!?)<*_])/g, '$1<s>$2</s>');
+  t = t.replace(/(^|[\s(>*_])~~([^~\n\s](?:[^~\n]{0,398}[^~\n\s])?)~~(?=$|[\s.,;:!?)<*_])/g, '$1<s>$2</s>');
+  return mdPfeile(t);
+}
+/* 0.79.0: Pfeile — im Text bleibt ->, gezeigt wird → (auf schon geschütztem Text: < und > sind &lt; &gt;) */
+function mdPfeile(t) {
+  return String(t).replace(/&lt;-&gt;/g, '↔').replace(/-&gt;/g, '→').replace(/&lt;-/g, '←').replace(/=&gt;/g, '⇒');
 }
 /* Text einer Zeile: Verweise und Links als Einheit, Betonung nur im übrigen Text */
 function mdInline(t) {
@@ -3099,10 +3190,31 @@ function mdTabelle(zeilen) {
 /* Ganzer Text → HTML. art/id: wem der Text gehört ('projekt' → flaeche, 'notiz' → gedanken.text), für Kästchen zum Abhaken */
 function mdHtml(text, art, id, ab) {
   ab = ab || 0;
-  var h = '', tab = [], haken = !!(art && id);
+  var h = '', tab = [], haken = !!(art && id), kasten = null, zuStufe = 0;
   var tabAus = function () { if (tab.length) { h += mdTabelle(tab); tab = []; } };
+  /* > Zitat / >! wichtiger Gedanke: aufeinanderfolgende Zeilen in einem Kasten, beim Wichtigen die erste fett */
+  var kastenAus = function () {
+    if (!kasten) { return; }
+    h += '<div class="' + (kasten.w ? 'mdwicht' : 'mdzitat') + '">' + kasten.z.map(function (t, i) {
+      var x = mdInline(t) || '&nbsp;';
+      return '<div>' + (kasten.w && i === 0 ? '<b>' + x + '</b>' : x) + '</div>';
+    }).join('') + '</div>';
+    kasten = null;
+  };
   String(text || '').split('\n').forEach(function (roh, nr) {
     var z = roh.replace(MD_MARKE, '');
+    var u = z.match(MD_UEB);
+    /* eingeklappt: alles bis zur nächsten gleich hohen oder höheren Überschrift fällt weg */
+    if (zuStufe) { if (u && u[1].length <= zuStufe) { zuStufe = 0; } else { return; } }
+    var q = z.match(MD_ZITAT);
+    if (q) {
+      tabAus();
+      if (kasten && kasten.w !== (q[1] === '!')) { kastenAus(); }
+      if (!kasten) { kasten = { w: q[1] === '!', z: [] }; }
+      kasten.z.push(q[2] || '');
+      return;
+    }
+    kastenAus();
     if (/^\s*\|.*\|\s*$/.test(z)) { tab.push(z); return; }
     tabAus();
     if (MD_SKIZZE.test(z)) { h += '<div class="mdskizze">✎ Skizze — in CLIE ansehen</div>'; return; }
@@ -3116,8 +3228,15 @@ function mdHtml(text, art, id, ab) {
         + '<span>' + (mdInline(k[3]) || '&nbsp;') + '</span></div>';
       return;
     }
-    var m = z.match(/^\s*(#{1,3})\s+(.*)$/);
-    if (m) { h += '<div class="mdh' + m[1].length + '">' + mdInline(m[2]) + '</div>'; return; }
+    if (u) {
+      var stufe = u[1].length, klapp = stufe >= 2, zu = klapp && MD_ZU.test(u[2]), txt = klapp ? u[2].replace(MD_ZU, '') : u[2];
+      var kn = !klapp ? '' : haken
+        ? '<button type="button" class="mdkl" onclick="event.stopPropagation();mdKlappen(\'' + art + '\',\'' + esc(id) + '\',' + (nr + ab) + ')" aria-expanded="' + (zu ? 'false' : 'true') + '" aria-label="' + (zu ? 'aufklappen' : 'zuklappen') + '">' + (zu ? '▸' : '▾') + '</button>'
+        : (zu ? '<span class="mdkl">▸</span>' : '');
+      h += '<div class="mdh' + stufe + (zu ? ' zu' : '') + '">' + kn + mdInline(txt) + '</div>';
+      if (zu) { zuStufe = stufe; }
+      return;
+    }
     if (/^\s*(---+|\*\*\*+)\s*$/.test(z)) { h += '<hr class="mdtr">'; return; }
     var p = z.match(/^(\s*)[-•*]\s+(.*)$/);
     if (p) { h += '<div class="mdli" style="margin-left:' + e(p[1]) + 'px"><span class="mdz">•</span><span>' + mdInline(p[2]) + '</span></div>'; return; }
@@ -3126,38 +3245,60 @@ function mdHtml(text, art, id, ab) {
     h += z.trim() ? '<div class="mdp">' + mdInline(z) + '</div>' : '<div class="mdleer"></div>';
   });
   tabAus();
+  kastenAus();
   return h;
 }
-/* Kästchen beim Lesen umschalten — wie CLIE: [] ↔ [x]; [-] (nicht relevant) wird wieder offen */
-function mdHaken(art, id, nr) {
+/* Eine Zeile beim Lesen ändern (Kästchen, Einklappen) — fn bekommt die Zeile ohne Marke und gibt die neue
+   zurück, oder null für „nichts zu tun“ */
+function mdZeileAendern(art, id, nr, fn) {
   /* während genau dieser Text im Editor offen ist: dort ändern (0.34.0: Abhaken nur beim Lesen) */
-  if (schreibtGerade(art, id)) { return; }
+  if (schreibtGerade(art, id)) { return false; }
+  var neu = function (zeilen) {
+    if (nr < 0 || nr >= zeilen.length) { return false; }
+    var mk = (zeilen[nr].match(MD_MARKE) || [''])[0], z = fn(zeilen[nr].replace(MD_MARKE, ''));
+    if (z === null || z === undefined) { return false; }
+    zeilen[nr] = z + mk;
+    return true;
+  };
   /* 0.40.0: Notizen einer Mappe (auch neben dem Aufgaben-Dialog) */
   if (art === 'seite' || art === 'afseite') {
-    if (schreibtGerade('seite', id)) { return; }
+    if (schreibtGerade('seite', id)) { return false; }
     deckblattSicher(id);
     var xs = seiteSuchen(id);
-    if (!xs) { return; }
-    var zs = seiteTextVon(xs).split('\n'), vs = (nr >= 0 && nr < zs.length) ? zs[nr].match(/^(\s*)\[([ xX-]?)\]/) : null;
-    if (!vs) { return; }
-    zs[nr] = vs[1] + (/[xX-]/.test(vs[2]) ? '[]' : '[x]') + zs[nr].slice(vs[0].length);
+    if (!xs) { return false; }
+    var zs = seiteTextVon(xs).split('\n');
+    if (!neu(zs)) { return false; }
     seiteTextSetzen(xs, zs.join('\n'));
     zeichne();
     if (art === 'afseite' && vwZustand() && mp.fenster) { aufgabeNeuZeichnen(); }
-    return;
+    return true;
   }
   var satz = art === 'projekt' ? finde('projekte', id) : finde('gedanken', id);
   var feldName = art === 'projekt' ? 'flaeche' : 'text';
-  if (!satz) { return; }
+  if (!satz) { return false; }
   var zeilen = String(satz[feldName] || '').split('\n');
-  var v = (nr >= 0 && nr < zeilen.length) ? zeilen[nr].match(/^(\s*)\[([ xX-]?)\]/) : null;
-  if (!v) { return; }
-  zeilen[nr] = v[1] + (/[xX-]/.test(v[2]) ? '[]' : '[x]') + zeilen[nr].slice(v[0].length);
+  if (!neu(zeilen)) { return false; }
   satz[feldName] = zeilen.join('\n');
   merken(art === 'projekt' ? 'projekte' : 'gedanken', satz);
   zeichne();
   /* 0.32.0: abgehakt in der Notiz neben dem Aufgaben-Dialog */
   if (art === 'afnotiz' && vwZustand() && mp.fenster) { aufgabeNeuZeichnen(); }
+  return true;
+}
+/* Kästchen beim Lesen umschalten — wie CLIE: [] ↔ [x]; [-] (nicht relevant) wird wieder offen */
+function mdHaken(art, id, nr) {
+  return mdZeileAendern(art, id, nr, function (z) {
+    var v = z.match(/^(\s*)\[([ xX-]?)\]/);
+    return v ? v[1] + (/[xX-]/.test(v[2]) ? '[]' : '[x]') + z.slice(v[0].length) : null;
+  });
+}
+/* 0.79.0: Überschrift ab ## ein- und ausklappen — der Vermerk „ …“ steht im Text und gilt auf allen Geräten */
+function mdKlappen(art, id, nr) {
+  return mdZeileAendern(art, id, nr, function (z) {
+    var u = z.match(MD_UEB);
+    if (!u || u[1].length < 2) { return null; }
+    return MD_ZU.test(z) ? z.replace(MD_ZU, '') : z.replace(/\s+$/, '') + ' …';
+  });
 }
 /* 0.40.0: Übersicht aller Notizen der Mappe — oder eine offene Notiz */
 function seiteHtml(p) {
@@ -4142,7 +4283,8 @@ function reinerText(text) {
     if (MD_SKIZZE.test(z)) { return '(Skizze)'; }
     var k = z.match(MD_KASTEN);
     if (k) { z = k[1] + (k[2] === '-' ? '☒ ' : (/[xX]/.test(k[2]) ? '☑ ' : '☐ ')) + k[3]; }
-    z = z.replace(/^(\s*)#{1,3}\s+/, '$1').replace(/^(\s*)[-*]\s+/, '$1• ')
+    z = z.replace(/^(\s*)#{1,4}\s+(.*?)(\s+…)?\s*$/, '$1$2').replace(/^(\s*)>!?\s?/, '$1').replace(/^(\s*)[-*]\s+/, '$1• ')
+      .replace(/<->/g, '↔').replace(/->/g, '→').replace(/<-/g, '←').replace(/=>/g, '⇒')
       .replace(/\[\[(projekt|ziel|flaeche|aufgabe|notiz):[A-Za-z0-9:_-]{1,40}\|([^\]]{0,80})\]\]/g, '$2')
       .replace(/\[([^\]]{1,200})\] ?\((https?:\/\/[^\s)]+)\)/g, '$1 ($2)').replace(/\*\*|__|~~/g, '');
     return z;
@@ -4251,7 +4393,8 @@ function spiegelMarkdown(titel, text, mitHinweis) {
     else if (p) { art = 'liste'; z = p[1] + '- ' + p[2]; }
     else if (/^\s*([-]|\d{1,3}[.)])\s+/.test(z)) { art = 'liste'; }
     else if (/^\s*\|.*\|\s*$/.test(z)) { art = 'tabelle'; }
-    else if (/^\s*#{1,3}\s/.test(z)) { art = 'kopf'; z = z.replace(/^\s*(#{1,3})/, function (x, r) { return r.length < 3 ? r + '#' : r; }); }
+    else if (/^\s*#{1,4}\s/.test(z)) { art = 'kopf'; z = z.replace(MD_ZU, '').replace(/^\s*(#{1,4})/, function (x, r) { return r.length < 3 ? r + '#' : r; }); }
+    else if (MD_ZITAT.test(z)) { art = 'zitat'; z = z.replace(/^\s*>!?\s?/, '> '); }
     else if (!z.trim()) { art = 'leer'; }
     if (art !== 'leer' && vorher !== 'leer' && (art !== vorher || art === 'kopf')) { aus.push(''); }
     if (art === 'text') { z = z + '  '; }
@@ -4362,7 +4505,7 @@ function spiegelVerweisHtml(art, id) {
    Die Leiste (Knöpfe + „Fertig“) steht über dem Feld und scrollt nicht weg; nur der Text darunter scrollt.
    Gespeichert wird von selbst (kurz nach dem Tippen) und bei „Fertig“ — derselbe Text wie in CLIE. */
 var ED = { text: '', imDom: false };
-var ED_LISTE = /^(\s*)(\[[ xX-]?\] |[-•*] |(\d{1,3})([.)]) )/;
+var ED_LISTE = /^(\s*)(\[[ xX-]?\] |[-•*] |(\d{1,3})([.)]) |>!? )/;   /* 0.79.0: auch Kasten-Zeilen > und >! gehen weiter */
 var SCHREIBT = null;
 var ED_UHR = null;
 function schreibtGerade(art, id) { return !!(SCHREIBT && SCHREIBT.art === art && SCHREIBT.id === id); }
@@ -4373,8 +4516,9 @@ function schreibSatz() {
 }
 function edLeisteHtml() {
   var k = function (was, zeichen, titel) { return '<button type="button" onpointerdown="event.preventDefault()" onclick="edKnopf(\'' + was + '\')" title="' + titel + '" data-was="' + was + '">' + zeichen + '</button>'; };
-  return '<div class="edleiste" id="edLeiste">' + k('h', 'H', 'Überschrift') + k('kasten', '☐', 'Kästchen') + k('punkt', '•', 'Aufzählung') + k('zahl', '1.', 'Nummerierung')
+  return '<div class="edleiste" id="edLeiste">' + k('h', 'H', 'Überschrift — wechselt ## → ### → #### → # → keine') + k('kasten', '☐', 'Kästchen') + k('punkt', '•', 'Aufzählung') + k('zahl', '1.', 'Nummerierung')
     + '<span class="tr"></span>' + k('fett', 'B', 'fett (Strg+B)') + k('unter', 'U', 'unterstrichen (Strg+U)') + k('durch', 'S', 'durchgestrichen')
+    + '<span class="tr"></span>' + k('trenner', '—', 'Trenner (---)') + k('zitat', '❝', 'Zitat (> )') + k('wichtig', '!', 'Wichtiger Gedanke im Kasten (>! )')
     + '<span class="tr"></span>' + k('tabelle', '⊞', 'Tabelle') + k('link', '🔗', 'Link') + k('verweis', '◎', 'Verweis auf eine Mappe')
     + '<span class="tr"></span>' + k('aus', '⇤', 'ausrücken (Umschalt+Tab)') + k('ein', '⇥', 'einrücken (Tab)') + k('zurueck', '↶', 'Rückgängig (Strg+Z)') + k('vor', '↷', 'Wiederholen (Strg+Y)')
     + '<span class="luecke"></span><span class="edstand" id="edStand"></span>'
@@ -4538,8 +4682,10 @@ function edZeilenBereich(v, a, b) {
   if (ende < 0) { ende = v.length; }
   return { start: start, ende: ende, zeilen: v.slice(start, ende).split('\n') };
 }
-var ED_VORNE = { h: /^##?#?\s+/, kasten: /^\[[ xX-]?\]\s+/, punkt: /^[-•*]\s+/, zahl: /^\d{1,3}[.)]\s+/ };
-var ED_ART = /^(\[[ xX-]?\]|#{1,3}|[-•*]|\d{1,3}[.)])\s+/;
+var ED_VORNE = { kasten: /^\[[ xX-]?\]\s+/, punkt: /^[-•*]\s+/, zahl: /^\d{1,3}[.)]\s+/, zitat: /^>(?!!)\s?/, wichtig: /^>!\s?/ };
+var ED_ART = /^(\[[ xX-]?\]\s+|#{1,4}\s+|[-•*]\s+|\d{1,3}[.)]\s+|>!?\s?)/;
+/* 0.79.0: H wechselt die Stufe: keine → ## → ### → #### → # → keine */
+var ED_H_FOLGE = { 0: '## ', 2: '### ', 3: '#### ', 4: '# ', 1: '' };
 function edKnopf(was) {
   var e = edFeld();
   if (!e) { return; }
@@ -4568,8 +4714,22 @@ function edKnopf(was) {
     return;
   }
   if (was === 'verweis') { edVerweisWahl(a, b); return; }
+  if (was === 'trenner') {
+    var zt = edZeilenBereich(v, a, b), vt = zt.ende > 0 && v.slice(0, zt.ende).split('\n').pop().trim() ? '\n\n' : '\n';
+    edErsetzen(zt.ende, zt.ende, (zt.ende === 0 ? '' : vt) + '---\n', zt.ende + (zt.ende === 0 ? 0 : vt.length) + 4, zt.ende + (zt.ende === 0 ? 0 : vt.length) + 4);
+    return;
+  }
   var r = edZeilenBereich(v, a, b), neu;
-  if (was === 'ein' || was === 'aus') {
+  if (was === 'h') {
+    /* Stufe der ersten Zeile mit Text bestimmt die nächste — für alle markierten Zeilen gleich */
+    var erste = r.zeilen.filter(function (z) { return z.trim(); })[0] || '', hm = erste.replace(/^\s*/, '').match(/^(#{1,4})\s+/);
+    var vorn = ED_H_FOLGE[hm ? hm[1].length : 0];
+    neu = r.zeilen.map(function (z) {
+      if (!z.trim() && r.zeilen.length > 1) { return z; }
+      var ein = (z.match(/^\s*/) || [''])[0];
+      return ein + vorn + z.slice(ein.length).replace(ED_ART, '');
+    });
+  } else if (was === 'ein' || was === 'aus') {
     neu = r.zeilen.map(function (z) { return was === 'ein' ? '  ' + z : z.replace(/^ {1,2}/, ''); });
   } else if (ED_VORNE[was]) {
     /* H, Kästchen, Punkt, Nummer für alle markierten Zeilen — haben alle sie schon, wird sie weggenommen */
@@ -4581,7 +4741,7 @@ function edKnopf(was) {
       var ein = (z.match(/^\s*/) || [''])[0], rest = z.slice(ein.length).replace(ED_ART, '');
       if (alle) { return ein + rest; }
       nr++;
-      return ein + ({ h: '## ', kasten: '[] ', punkt: '- ' }[was] || (nr + '. ')) + rest;
+      return ein + ({ kasten: '[] ', punkt: '- ', zitat: '> ', wichtig: '>! ' }[was] || (nr + '. ')) + rest;
     });
   } else { return; }
   var block = neu.join('\n');
@@ -6044,6 +6204,8 @@ function dbMenueHtml(t, d, offen) {
     if (t.id === LW_ID) { h += dbMenuePunkt('lwVisionFenster()', 'Vision bearbeiten …', ''); }
     else { h += dbMenuePunkt('mappeBearbeiten(' + q(t.id) + ')', 'Bearbeiten …', 'Name, Jahr, Ablage'); }
     h += rtMenueHtml();
+    /* 0.78.0: ein Plan wird zur Projektmappe — mit Deckblatt, Notizen, Dokumenten und Reitern */
+    if (istUmwandelbarPlan(t.id)) { h += dbMenuePunkt('planZuProjektFrage(' + q(t.id) + ')', 'In Projektmappe umwandeln …', ''); }
     /* 0.74.0: weitere Pläne und Ziel-Mappen direkt im ⋯ löschen (bis dahin nur über „Bearbeiten …“) */
     if (istLoeschbarSonder(t.id)) { h += dbMenuePunkt('sonderLoeschFrage(' + q(t.id) + ')', 'Löschen …', '', 'rot'); }
   } else if (!offen) {
