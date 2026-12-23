@@ -155,7 +155,7 @@ const ABGELOEST_072 = new Set(['nach links wischen auf „Mappen“: bleibt (let
 /* Seit 0.73.0 ist auch die kleine Pinnwand am Schreibtisch eingeteilt (class "pinnwand wand klein"). Kategorie 96 prüft das. */
 const ABGELOEST_073 = new Set(['Pinnwand mit fünf Farben', 'gezeichnet: die Pinnwand über die ganze Höhe', 'Fassung 0.72.0 im Titel und in APP_VERSION', 'Fassung 0.73.0 im Titel und in APP_VERSION']);
 /* Seit 0.75.0 lassen sich auch die festen Mappen (12-Monats-Plan, Private Ziele, Lebensweise) löschen. Kategorie 98 prüft das. */
-const ABGELOEST_075 = new Set(['12-Monats-Plan: kein Löschen', 'Ziel-Mappe weg, Ziele bleiben und stehen wieder bei Private Ziele', 'der 12-Monats-Plan: kein Löschen', 'Fassung 0.74.0 im Titel und in APP_VERSION', 'Fassung 0.75.0 im Titel und in APP_VERSION', 'Fassung 0.76.0 im Titel und in APP_VERSION', 'Fassung 0.77.0 im Titel und in APP_VERSION', 'Fassung 0.78.0 im Titel und in APP_VERSION', 'Überschriften # ## ###']);
+const ABGELOEST_075 = new Set(['12-Monats-Plan: kein Löschen', 'Ziel-Mappe weg, Ziele bleiben und stehen wieder bei Private Ziele', 'der 12-Monats-Plan: kein Löschen', 'Fassung 0.74.0 im Titel und in APP_VERSION', 'Fassung 0.75.0 im Titel und in APP_VERSION', 'Fassung 0.76.0 im Titel und in APP_VERSION', 'Fassung 0.77.0 im Titel und in APP_VERSION', 'Fassung 0.78.0 im Titel und in APP_VERSION', 'Überschriften # ## ###', 'Fassung 0.79.0 im Titel und in APP_VERSION']);
 const ABGELOEST_062_ANFANG = ['eine Linie je Lebensbereich mit Mappen (', 'Landkarte in der Größe ihres Felds gezeichnet ('];
 function pruefe(b, t) { if (b) { ok(t); } else if (ABGELOEST_061.has(t) || ABGELOEST_062.has(t) || ABGELOEST_064.has(t) || ABGELOEST_069.has(t) || ABGELOEST_070.has(t) || ABGELOEST_071.has(t) || ABGELOEST_072.has(t) || ABGELOEST_073.has(t) || ABGELOEST_075.has(t) || ABGELOEST_062_ANFANG.some(a => t.indexOf(a) === 0)) { anzAbgeloest++; console.log('  abgelöst ' + t); } else { fail(t); } }
 
@@ -5008,6 +5008,68 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     } else { pruefe(false, 'Editor-Feld fehlt'); }
     S.schreibenEnde(true);
     pruefe(/<title>Mappen 0\.79\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.79\.0'/.test(SKRIPT), 'Fassung 0.79.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n103. Pultordner mit Fächern (0.80.0)');
+  {
+    /* Fehlerarten: Notizen oder Dokumente eines Fachs erscheinen in einem anderen Fach, Status/Kurzbeschreibung gehen
+       beim Ordnen oder Umbenennen verloren, beim Löschen oder Herauslösen verschwindet Inhalt. */
+    const sb = mitBestand(bestand()), S = sb.S;
+    S.innerWidth = 1600; S.innerHeight = 1000;
+    S.mappeNeuFenster('pult');
+    pruefe(/mappeNeuFenster\('pult'\)"><b>Pultordner/.test(fenster(sb)), 'Neu ins Regal: Pultordner wählbar');
+    sb.el('fName').value = 'Haus & Garten'; S.mappeNeuOk();
+    const p = S.liste('projekte').filter(x => x.name === 'Haus & Garten')[0], m0 = S.mappeLesen(p);
+    pruefe(p && m0.pult === true && S.rtVonSatz(m0).length === 0, 'Pultordner: ohne Reiter Notizen/Dokumente');
+    let h = inhalt(sb);
+    pruefe(/class="pultschilder"/.test(h) && /fachFenster\(''\)"><span class="nr">\+/.test(h), 'Deckblatt zeigt die Schilder mit „+ Neues Fach“');
+    S.reiterNeuFenster();
+    pruefe(/id="fFachName"/.test(fenster(sb)) && /id="fFachStatus"/.test(fenster(sb)) && /id="fFachKurz"/.test(fenster(sb)), '„+“ am Rand: gleich ein Fach');
+    sb.el('fFachName').value = 'Carport'; sb.el('fFachStatus').value = 'läuft'; sb.el('fFachKurz').value = 'Auf der **Baulücke**.'; S.fachOk('');
+    S.fachFenster(''); sb.el('fFachName').value = 'Müll<dach>'; sb.el('fFachStatus').value = 'Idee'; sb.el('fFachKurz').value = ''; S.fachOk('');
+    const fl = S.fachListe(S.mappeLesen(p)), f1 = fl[0], f2 = fl[1];
+    pruefe(fl.length === 2 && f1.status === 'läuft' && f1.kurz === 'Auf der **Baulücke**.' && S.mp.reiter === f2.id, 'zwei Fächer mit Status und Kurzbeschreibung');
+    S.reiterWahl(f1.id); h = inhalt(sb);
+    pruefe(/class="fachkopf"><h2><span class="fnr">1<\/span> Carport/.test(h) && /class="fstatus">läuft/.test(h) && /<b>Baulücke<\/b>/.test(h), 'Fach-Blatt: Nummer, Name, Status, Kurzbeschreibung');
+    pruefe(/\+ Notiz/.test(h) && /<div class="lbl">Dokumente<\/div>/.test(h) && /Noch keine Dokumente in diesem Reiter/.test(h), 'Notizen und Dokumente auf einem Blatt');
+    pruefe(/reiterWahl\('rt-[^']+'\)">1 Carport/.test(h) && /class="t\d fach f1/.test(h), 'Reiter nummeriert und farbig');
+    S.nzNeuFenster(p.id); sb.el('fNzTitel').value = 'Maße'; S.nzNeuOk(p.id); S.schreibenEnde(true); S.nzZu();
+    S.dokumentFenster(S.mappeLesen(p).id, ''); sb.el('fName').value = 'Angebot.pdf'; sb.el('fTyp').value = 'sonstiges'; sb.el('fDatum').value = '2026-12-20'; sb.el('fLink').value = 'https://example.org/a';
+    S.dokumentOk(S.mappeLesen(p).id, '');
+    const m1 = S.mappeLesen(p);
+    pruefe(m1.seiten.some(x => x.titel === 'Maße' && x.reiter === f1.id) && m1.dokumente.some(d => d.name === 'Angebot.pdf' && d.reiter === f1.id), 'Notiz und Dokument liegen im Fach');
+    h = inhalt(sb);
+    pruefe(/Maße/.test(h) && /Angebot\.pdf/.test(h), 'beide auf dem Fach-Blatt');
+    S.reiterWahl(f2.id); h = inhalt(sb);
+    pruefe(!/Maße/.test(h) && !/Angebot\.pdf/.test(h) && /Müll&lt;dach&gt;/.test(h), 'anderes Fach: leer, Name geschützt');
+    S.reiterWahl('deckblatt'); h = inhalt(sb);
+    pruefe(/reiterWahl\('rt-[^']+'\)"><span class="nr">1<\/span><span class="nm">Carport<\/span><span class="st">läuft/.test(h), 'Schild: Nummer, Name, Status');
+    /* bearbeiten, ordnen */
+    S.fachFenster(f1.id); sb.el('fFachName').value = 'Carport'; sb.el('fFachStatus').value = 'wartet'; sb.el('fFachKurz').value = 'Neu.'; S.fachOk(f1.id);
+    S.reiterSchieben(f2.id, -1);
+    const fl2 = S.fachListe(S.mappeLesen(p));
+    pruefe(fl2[0].id === f2.id && fl2[1].status === 'wartet' && fl2[1].kurz === 'Neu.', 'Ordnen behält Status und Kurzbeschreibung');
+    /* Verschieben zwischen Fächern */
+    const sid = S.mappeLesen(p).seiten.filter(x => x.titel === 'Maße')[0].id;
+    S.nzVerschiebenFenster(sid);
+    pruefe(new RegExp("nzInReiter\\('" + sid + "','" + f2.id + "'\\)").test(fenster(sb)), 'Notiz: anderes Fach als Ziel');
+    /* herauslösen */
+    S.mappeOeffnen(p.id, f1.id);
+    const q = S.fachHerausloesen(f1.id), mq = S.mappeLesen(q), mp2 = S.mappeLesen(p);
+    pruefe(q && q.name === 'Carport' && q.beschreibung === 'wartet' && mq.zielzustand === 'Neu.', 'herausgelöst: eigene Projektmappe mit Kurzbeschreibung und Status');
+    pruefe(mq.seiten.some(x => x.id === sid && !x.reiter) && mq.dokumente.some(d => d.name === 'Angebot.pdf' && !d.reiter), 'Notiz und Dokument ziehen mit');
+    pruefe(!S.fachListe(mp2).some(r => r.id === f1.id) && !mp2.seiten.some(x => x.id === sid) && !(mp2.dokumente || []).some(d => d.name === 'Angebot.pdf'), 'aus dem Pultordner entfernt');
+    /* Fach mit Inhalt löschen: Notizen wandern in einen Reiter Notizen */
+    S.mappeOeffnen(p.id, f2.id);
+    S.nzNeuFenster(p.id); sb.el('fNzTitel').value = 'Idee'; S.nzNeuOk(p.id); S.schreibenEnde(true);
+    S.reiterLoeschen(f2.id);
+    const m3 = S.mappeLesen(p);
+    pruefe(m3.reiter.some(r => r.id === 'notizen') && m3.seiten.some(x => x.titel === 'Idee' && !x.reiter), 'Fach gelöscht: Notiz wandert in „Notizen“, den es dann gibt');
+    /* Fach auch in einer normalen Mappe */
+    S.mappeOeffnen('p-pv', 'deckblatt'); S.reiterNeuFenster();
+    pruefe(/<option value="fach">Fach/.test(fenster(sb)), 'normale Mappe: Reiter-Art „Fach“ wählbar');
+    pruefe(/<title>Mappen 0\.80\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.80\.0'/.test(SKRIPT), 'Fassung 0.80.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (Today/To-Do seit 0.61.0 im PDA; Meilensteine, Aufgaben-Reiter, Ende, Zeitstrahl seit 0.62.0; Gewohnheiten der Lebensweise seit 0.64.0; „Worum es geht“ seit 0.70.0 im Deckblatt; Deckblatt nur Titel und Notiz seit 0.71.0)' : ''));
