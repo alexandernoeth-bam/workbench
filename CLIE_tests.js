@@ -294,7 +294,7 @@ const ABGELOEST_0164 = [
 /* Seit 0.172.0: die App „Projekte“ ist nach Mappen umgezogen; CLIE gleicht DB.bonsai nur ab. */
 /* Seit 0.173.0: Projekte (Bonsai) ganz ausgebaut, auch aus dem Abgleich — die Daten bleiben als fremdes Feld. */
 /* Seit 0.174.0 prüft Kategorie 0.174.0 die Fassung. */
-const ABGELOEST_0174 = ["Fassung 0.173.0 im Titel und in APP_VERSION", "Fassung 0.174.0 im Titel und in APP_VERSION", "Fassung 0.175.0 im Titel und in APP_VERSION", "Fassung 0.176.0 im Titel und in APP_VERSION", "Fassung 0.177.0 im Titel und in APP_VERSION"];
+const ABGELOEST_0174 = ["Fassung 0.173.0 im Titel und in APP_VERSION", "Fassung 0.174.0 im Titel und in APP_VERSION", "Fassung 0.175.0 im Titel und in APP_VERSION", "Fassung 0.176.0 im Titel und in APP_VERSION", "Fassung 0.177.0 im Titel und in APP_VERSION", "Fassung 0.178.0 im Titel und in APP_VERSION"];
 /* 0.178.0: Überschriften ab ## tragen ein ▾ zum Einklappen, die Leiste hat H — Trenner — Zitat — Wichtig */
 const ABGELOEST_0178 = [
 "Ein Ziel: Zieltermin mit Restzeit, darunter der Text (mit Aufgaben)",
@@ -14292,6 +14292,46 @@ function bonsaiTest() {
    ein Ende mit „Z“ wurde umgerechnet (24.12. 1:00) und blieb dann ganz stehen; Zeiten in UTC ohne
    Angabe kamen eine Stunde zu früh.
    ============================================================ */
+/* 0.179.0: Reiter „Filter“ statt „Alle“ — Fehlerarten: der Filter vergleicht nur Teile (ein Wort genügt statt alle),
+   Groß-/Kleinschreibung zählt, @Kontexte fehlen im Vergleich, Titel werden ungeschützt markiert, Tippen zeichnet alles
+   neu (das Feld verlöre den Fokus), der Filter geht beim Reiterwechsel verloren */
+function todoFilterTest() {
+  console.log('\n— 0.179.0: To Do — Reiter Filter —');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  ['Angebot Zimmerei anfragen', 'Zimmerei Termin bestätigen', 'Batterien kaufen @Kleinigkeit', 'A<b>&c Angebot'].forEach((t, i) => {
+    S.DB.aufgaben.push({ id: 'af-f' + i, titel: t, status: 'offen', geaendert: 1 });
+  });
+  S.pmTab('alle');
+  let h = S.pmTodoHtml();
+  pruefe(/pmTab\('alle'\)">Filter</.test(h) && !/>Alle</.test(S.pmTabsHtml()), 'Reiter heißt „Filter“');
+  pruefe(/id="pmFilter"[^>]*oninput="pmFilterGetippt\(this.value\)"/.test(h), 'Feld für den Titel');
+  pruefe(/Zimmerei Termin/.test(h) && /Batterien/.test(h), 'leer: alle wie bisher');
+  S.cl.pm.filter = 'ZIMMEREI termin';
+  h = S.pmTodoHtml();
+  pruefe(/bestätigen/.test(h) && !/anfragen/.test(h) && !/Batterien/.test(h), 'alle Wörter müssen passen, Groß/klein egal');
+  pruefe(/<mark class="pm-tr">Zimmerei<\/mark> <mark class="pm-tr">Termin<\/mark>/.test(h), 'Fundstellen markiert');
+  S.cl.pm.filter = '@kleinigkeit';
+  pruefe(/Batterien/.test(S.pmTodoHtml()), '@Kontext im Titel wird gefunden');
+  S.cl.pm.filter = '<b>';
+  h = S.pmTodoHtml();
+  pruefe(/A<mark class="pm-tr">&lt;b&gt;<\/mark>&amp;c/.test(h) && !/<b>&c/.test(h), 'Titel bleibt geschützt');
+  S.cl.pm.filter = 'gibtsnicht';
+  pruefe(/Nichts gefunden/.test(S.pmTodoHtml()) && /0 von/.test(S.pmTodoHtml()), 'nichts gefunden: Hinweis und 0 von …');
+  /* Tippen: nur die Liste, gespeichert */
+  const liste = { innerHTML: '' };
+  const altGet = S.document.getElementById;
+  S.document.getElementById = (id) => id === 'pmFilterListe' ? liste : altGet.call(S.document, id);
+  S.pmFilterGetippt('angebot');
+  S.document.getElementById = altGet;
+  pruefe(/2 von/.test(liste.innerHTML) && /anfragen/.test(liste.innerHTML) && S.window.localStorage.getItem('clie-pm-filter') === 'angebot', 'Tippen: nur die Liste neu, Text gespeichert');
+  S.pmTab('tag'); S.pmTab('alle');
+  pruefe(/value="angebot"/.test(S.pmTodoHtml()), 'Reiterwechsel: der Filter bleibt stehen');
+  S.cl.pm.filter = undefined;
+  pruefe(S.pmFilterText() === 'angebot', 'nach Neustart aus dem Gerät gelesen');
+  S.window.localStorage.removeItem('clie-pm-filter'); S.cl.pm.filter = '';
+  pruefe(/<title>CLIE 0\.179\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.179\.0'/.test(SKRIPT), 'Fassung 0.179.0 im Titel und in APP_VERSION');
+}
 /* 0.178.0: Markdown wie Mappen 0.79.0 — Fehlerarten: Einklappen verschluckt zu viel oder zu wenig, Kasten-Zeilen
    zerfallen, Pfeile landen in Links oder im Editor (dann änderte sich der Text beim Speichern), Klappen ändert die
    falsche Zeile, Zeilen-Knöpfe verlieren den Text */
@@ -14329,7 +14369,6 @@ function mdErweiterungTest() {
   pruefe(!/→/.test(S.pmEdZeileHtml('a -> b')) && /pm-h/.test(S.pmEdZeileHtml('#### Klein')), 'Editor zeigt -> unverändert, #### als Überschrift');
   pruefe(/pmFormat\('h'\)/.test(S.pmEditorHtml(s)) && /pmFormat\('wichtig'\)/.test(S.pmEditorHtml(s)) && /pmFormat\('zitat'\)/.test(S.pmEditorHtml(s)) && /pmFormat\('trenner'\)/.test(S.pmEditorHtml(s)), 'Leiste: H — ❝ !');
   pruefe(S.MEMO_LEISTE.some(k => k[0] === 'zitat') && S.MEMO_LEISTE.some(k => k[0] === 'wichtig'), 'Schreibleiste im Projekt-Memo: ❝ und !');
-  pruefe(/<title>CLIE 0\.178\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.178\.0'/.test(SKRIPT), 'Fassung 0.178.0 im Titel und in APP_VERSION');
 }
 /* 0.177.0: Textgröße 66 % zwischen 62 und 70 — Fehlerart: eine gewünschte Stufe fehlt in der Auswahl
    oder wird beim Lesen verworfen (die gespeicherte Wahl fällt dann still auf die Voreinstellung zurück) */
@@ -15438,6 +15477,7 @@ function huellenTest() {
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { todoFilterTest(); } catch (e) { fail('0.179.0 To-Do-Filter warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { mdErweiterungTest(); } catch (e) { fail('0.178.0 Markdown-Erweiterung warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { textStufe66Test(); } catch (e) { fail('0.177.0 Textgröße 66 % warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { olGanztagTest(); } catch (e) { fail('0.176.0 Outlook ganztägig warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
