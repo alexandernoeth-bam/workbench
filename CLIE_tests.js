@@ -294,7 +294,7 @@ const ABGELOEST_0164 = [
 /* Seit 0.172.0: die App „Projekte“ ist nach Mappen umgezogen; CLIE gleicht DB.bonsai nur ab. */
 /* Seit 0.173.0: Projekte (Bonsai) ganz ausgebaut, auch aus dem Abgleich — die Daten bleiben als fremdes Feld. */
 /* Seit 0.174.0 prüft Kategorie 0.174.0 die Fassung. */
-const ABGELOEST_0174 = ["Fassung 0.173.0 im Titel und in APP_VERSION", "Fassung 0.174.0 im Titel und in APP_VERSION", "Fassung 0.175.0 im Titel und in APP_VERSION", "Fassung 0.176.0 im Titel und in APP_VERSION", "Fassung 0.177.0 im Titel und in APP_VERSION", "Fassung 0.178.0 im Titel und in APP_VERSION"];
+const ABGELOEST_0174 = ["Fassung 0.173.0 im Titel und in APP_VERSION", "Fassung 0.174.0 im Titel und in APP_VERSION", "Fassung 0.175.0 im Titel und in APP_VERSION", "Fassung 0.176.0 im Titel und in APP_VERSION", "Fassung 0.177.0 im Titel und in APP_VERSION", "Fassung 0.178.0 im Titel und in APP_VERSION", "Fassung 0.179.0 im Titel und in APP_VERSION"];
 /* 0.178.0: Überschriften ab ## tragen ein ▾ zum Einklappen, die Leiste hat H — Trenner — Zitat — Wichtig */
 const ABGELOEST_0178 = [
 "Ein Ziel: Zieltermin mit Restzeit, darunter der Text (mit Aufgaben)",
@@ -14292,6 +14292,32 @@ function bonsaiTest() {
    ein Ende mit „Z“ wurde umgerechnet (24.12. 1:00) und blieb dann ganz stehen; Zeiten in UTC ohne
    Angabe kamen eine Stunde zu früh.
    ============================================================ */
+/* 0.180.0: im iPad-Modus von Mappen 50/55/60 % — Fehlerarten: die kleinen Stufen tauchen am Pixel oder im PDA auf,
+   iPad und PDA teilen sich die Wahl (der PDA würde unlesbar klein), eine gespeicherte 50 wird als ungültig verworfen */
+function textIpadTest() {
+  console.log('\n— 0.180.0: Textgröße im iPad-Modus von Mappen —');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  const altE = S.clEingebettet;
+  S.clEingebettet = () => false; S.innerWidth = 412;
+  pruefe(S.clTextStufen()[0] === 62 && S.clTextSchluessel() === 'clie-text', 'Pixel: ab 62 %, eigene Wahl');
+  S.clEingebettet = () => true; S.innerWidth = 320;
+  pruefe(!S.clIpadModus() && S.clTextStufen()[0] === 62 && S.clTextSchluessel() === 'clie-text-pda', 'PDA in Mappen (320 breit): ab 62 %');
+  S.clTextWaehlen(66);
+  S.innerWidth = 540;
+  pruefe(S.clIpadModus() && S.clTextStufen().slice(0, 4).join(',') === '50,55,60,62' && S.clTextSchluessel() === 'clie-text-ipad', 'iPad in Mappen (540 breit): 50 · 55 · 60 · 62 … %, eigene Wahl');
+  S.clTextWaehlen(55);
+  pruefe(S.clTextWahl() === 55 && S.localStorage.getItem('clie-text-ipad') === '55', 'die Wahl 55 % bleibt gespeichert');
+  S.innerWidth = 320;
+  pruefe(S.clTextWahl() === 66, 'zurück zum PDA: seine Wahl (66 %) gilt wieder');
+  S.clTextWaehlen(50);
+  pruefe(S.clTextWahl() === 66, 'im PDA lässt sich 50 % nicht wählen');
+  S.innerWidth = 540; S.clTextModusZuletzt = false;
+  pruefe(S.clTextModusPruefen() === true && S.clTextModusPruefen() === false, 'Wechsel der Rahmengröße wird erkannt (einmal)');
+  S.localStorage.removeItem('clie-text-ipad'); S.localStorage.removeItem('clie-text-pda');
+  S.clEingebettet = altE;
+  pruefe(/<title>CLIE 0\.180\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.180\.0'/.test(SKRIPT), 'Fassung 0.180.0 im Titel und in APP_VERSION');
+}
 /* 0.179.0: Reiter „Filter“ statt „Alle“ — Fehlerarten: der Filter vergleicht nur Teile (ein Wort genügt statt alle),
    Groß-/Kleinschreibung zählt, @Kontexte fehlen im Vergleich, Titel werden ungeschützt markiert, Tippen zeichnet alles
    neu (das Feld verlöre den Fokus), der Filter geht beim Reiterwechsel verloren */
@@ -14330,7 +14356,6 @@ function todoFilterTest() {
   S.cl.pm.filter = undefined;
   pruefe(S.pmFilterText() === 'angebot', 'nach Neustart aus dem Gerät gelesen');
   S.window.localStorage.removeItem('clie-pm-filter'); S.cl.pm.filter = '';
-  pruefe(/<title>CLIE 0\.179\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.179\.0'/.test(SKRIPT), 'Fassung 0.179.0 im Titel und in APP_VERSION');
 }
 /* 0.178.0: Markdown wie Mappen 0.79.0 — Fehlerarten: Einklappen verschluckt zu viel oder zu wenig, Kasten-Zeilen
    zerfallen, Pfeile landen in Links oder im Editor (dann änderte sich der Text beim Speichern), Klappen ändert die
@@ -15477,6 +15502,7 @@ function huellenTest() {
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { textIpadTest(); } catch (e) { fail('0.180.0 Textgröße iPad warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { todoFilterTest(); } catch (e) { fail('0.179.0 To-Do-Filter warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { mdErweiterungTest(); } catch (e) { fail('0.178.0 Markdown-Erweiterung warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { textStufe66Test(); } catch (e) { fail('0.177.0 Textgröße 66 % warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }

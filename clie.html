@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.179.0</title>
+<title>CLIE 0.180.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -1423,7 +1423,7 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.179.0';
+var APP_VERSION = '0.180.0';
 
 /* ---------- Seit 0.161.0: CLIE als PDA auf dem Schreibtisch von Mappen ----------
    Mappen lädt diese Datei mit ?eingebettet=1 in einen Rahmen. Dann — und nur dann — gilt:
@@ -26493,12 +26493,29 @@ var CL_TEXT_PDA = 62;
 function clEingebettet() {
   try { return window.self !== window.top; } catch (e) { return true; }
 }
-function clTextSchluessel() { return clEingebettet() ? CL_TEXT_KEY_PDA : CL_TEXT_KEY; }
+/* 0.180.0: in Mappen als iPad (Schalter „▭ iPad“, Bildschirm 540 Pixel breit statt 320) eine eigene Wahl
+   mit den kleineren Stufen 50, 55 und 60 % — der PDA behält seine. Erkannt an der Breite des Rahmens. */
+var CL_TEXT_KEY_IPAD = 'clie-text-ipad';
+var CL_TEXT_STUFEN_IPAD = [50, 55, 60];
+function clIpadModus() { return clEingebettet() && (Number(window.innerWidth) || 0) >= 480; }
+function clTextStufen() { return clIpadModus() ? CL_TEXT_STUFEN_IPAD.concat(CL_TEXT_STUFEN) : CL_TEXT_STUFEN; }
+function clTextSchluessel() { return clIpadModus() ? CL_TEXT_KEY_IPAD : (clEingebettet() ? CL_TEXT_KEY_PDA : CL_TEXT_KEY); }
+/* Wechsel PDA ↔ iPad (die Rahmengröße ändert sich): die passende Wahl anwenden */
+var clTextModusZuletzt = null;
+function clTextModusPruefen() {
+  var m = clIpadModus();
+  if (clTextModusZuletzt === m) { return false; }
+  var erstes = clTextModusZuletzt === null;
+  clTextModusZuletzt = m;
+  clTextSetzen();
+  if (!erstes) { zeichne(); }
+  return true;
+}
 
 function clTextWahl() {
   var n = 0;
   try { n = Number(window.localStorage.getItem(clTextSchluessel()) || 0); } catch (e) { n = 0; }
-  return (CL_TEXT_STUFEN.indexOf(n) >= 0) ? n : (clEingebettet() ? CL_TEXT_PDA : 100);
+  return (clTextStufen().indexOf(n) >= 0) ? n : (clEingebettet() ? CL_TEXT_PDA : 100);
 }
 
 function clTextSetzen() {
@@ -26514,7 +26531,7 @@ function clTextSetzen() {
 }
 
 function clTextWaehlen(n) {
-  if (CL_TEXT_STUFEN.indexOf(Number(n)) < 0) { return; }
+  if (clTextStufen().indexOf(Number(n)) < 0) { return; }
   try { window.localStorage.setItem(clTextSchluessel(), String(n)); } catch (e) { /* nur für jetzt */ }
   clTextSetzen();
   cl.aufklapp = '';
@@ -26535,7 +26552,7 @@ function clTextWahlAuf() {
 function clTextWahlHtml() {
   var jetzt = clTextWahl();
   return '<div class="aufklapp liste-aufklapp todo-wahl text-wahl" style="right:6px">'
-    + CL_TEXT_STUFEN.map(function (n) {
+    + clTextStufen().map(function (n) {
       return '<button type="button"' + (n === jetzt ? ' class="an"' : '') + ' onclick="clTextWaehlen(' + n + ')">'
         + '<span>' + n + ' %</span>' + (n === 100 ? '<small>normal</small>' : (clEingebettet() && n === CL_TEXT_PDA ? '<small>Schreibtisch</small>' : '')) + '</button>';
     }).join('')
@@ -26553,7 +26570,8 @@ function clSchemaUm() {
 
 function start() {
   try { clSchemaSetzen(); } catch (e) { /* Farben sind kein Grund, nicht zu starten */ }
-  try { clTextSetzen(); } catch (e) { /* und der Maßstab auch nicht */ }
+  try { clTextSetzen(); clTextModusPruefen(); } catch (e) { /* und der Maßstab auch nicht */ }
+  window.addEventListener('resize', function () { try { clTextModusPruefen(); } catch (e) { /* egal */ } });
   /* Seit 0.85.1: unerwartete Fehler zeigen statt still eine leere Seite zu lassen */
   window.addEventListener('error', function (ev) { clFehlerZeigen(ev && (ev.error || ev.message), 'Skript'); });
   window.addEventListener('unhandledrejection', function (ev) { clFehlerZeigen(ev && ev.reason, 'Ablauf'); });
