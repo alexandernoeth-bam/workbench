@@ -155,7 +155,7 @@ const ABGELOEST_072 = new Set(['nach links wischen auf „Mappen“: bleibt (let
 /* Seit 0.73.0 ist auch die kleine Pinnwand am Schreibtisch eingeteilt (class "pinnwand wand klein"). Kategorie 96 prüft das. */
 const ABGELOEST_073 = new Set(['Pinnwand mit fünf Farben', 'gezeichnet: die Pinnwand über die ganze Höhe', 'Fassung 0.72.0 im Titel und in APP_VERSION', 'Fassung 0.73.0 im Titel und in APP_VERSION']);
 /* Seit 0.75.0 lassen sich auch die festen Mappen (12-Monats-Plan, Private Ziele, Lebensweise) löschen. Kategorie 98 prüft das. */
-const ABGELOEST_075 = new Set(['12-Monats-Plan: kein Löschen', 'Ziel-Mappe weg, Ziele bleiben und stehen wieder bei Private Ziele', 'der 12-Monats-Plan: kein Löschen', 'Fassung 0.74.0 im Titel und in APP_VERSION', 'Fassung 0.75.0 im Titel und in APP_VERSION', 'Fassung 0.76.0 im Titel und in APP_VERSION', 'Fassung 0.77.0 im Titel und in APP_VERSION', 'Fassung 0.78.0 im Titel und in APP_VERSION', 'Überschriften # ## ###', 'Fassung 0.79.0 im Titel und in APP_VERSION', 'Fassung 0.80.0 im Titel und in APP_VERSION', 'Fassung 0.81.0 im Titel und in APP_VERSION', 'Fassung 0.82.0 im Titel und in APP_VERSION', 'Schreibblock: alle freien Notizen, antippen öffnet, „+ Notiz“ legt an', 'Fassung 0.83.0 im Titel und in APP_VERSION', 'Deckblatt zeigt die Schilder mit „+ Neues Fach“', 'Schild: Nummer, Name, Status']);
+const ABGELOEST_075 = new Set(['12-Monats-Plan: kein Löschen', 'Ziel-Mappe weg, Ziele bleiben und stehen wieder bei Private Ziele', 'der 12-Monats-Plan: kein Löschen', 'Fassung 0.74.0 im Titel und in APP_VERSION', 'Fassung 0.75.0 im Titel und in APP_VERSION', 'Fassung 0.76.0 im Titel und in APP_VERSION', 'Fassung 0.77.0 im Titel und in APP_VERSION', 'Fassung 0.78.0 im Titel und in APP_VERSION', 'Überschriften # ## ###', 'Fassung 0.79.0 im Titel und in APP_VERSION', 'Fassung 0.80.0 im Titel und in APP_VERSION', 'Fassung 0.81.0 im Titel und in APP_VERSION', 'Fassung 0.82.0 im Titel und in APP_VERSION', 'Schreibblock: alle freien Notizen, antippen öffnet, „+ Notiz“ legt an', 'Fassung 0.83.0 im Titel und in APP_VERSION', 'Deckblatt zeigt die Schilder mit „+ Neues Fach“', 'Schild: Nummer, Name, Status', 'Fassung 0.84.0 im Titel und in APP_VERSION']);
 const ABGELOEST_062_ANFANG = ['eine Linie je Lebensbereich mit Mappen (', 'Landkarte in der Größe ihres Felds gezeichnet ('];
 function pruefe(b, t) { if (b) { ok(t); } else if (ABGELOEST_061.has(t) || ABGELOEST_062.has(t) || ABGELOEST_064.has(t) || ABGELOEST_069.has(t) || ABGELOEST_070.has(t) || ABGELOEST_071.has(t) || ABGELOEST_072.has(t) || ABGELOEST_073.has(t) || ABGELOEST_075.has(t) || ABGELOEST_062_ANFANG.some(a => t.indexOf(a) === 0)) { anzAbgeloest++; console.log('  abgelöst ' + t); } else { fail(t); } }
 
@@ -5207,6 +5207,62 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(!/class="aktedeckel marmor pultkarte"[^>]*mappeOeffnen\('p-pv'\)/.test(h), 'normale Akte ohne Marmor');
     pruefe(/\(e\.pult \? '<i class="pmarke" aria-hidden="true"><\/i>' : ''\) \+ esc\(e\.name\)/.test(SKRIPT), 'Register: kleines Pultordner-Zeichen vor dem Namen');
     pruefe(/<title>Mappen 0\.84\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.84\.0'/.test(SKRIPT), 'Fassung 0.84.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n108. Mappe in einen Pultordner einordnen; Links im Fach (0.85.0)');
+  {
+    /* Fehlerarten: beim Einordnen gehen Notizen, Dokumente, Deckblatt-Text oder Links verloren, Aufgaben wandern in
+       den Pultordner (sollen sie nicht) oder verschwinden, Verweise zeigen ins Leere, Pläne/Pultordner lassen sich
+       einordnen, ein Fach-Link schlägt das Fach nicht auf. */
+    const b = bestand();
+    b.mappen = (b.mappen || []).concat([{ id: 'mp-p-pv', art: 'projekt', projektId: 'p-pv', zielzustand: 'Anlage aufs Dach.', ablage: 'https://drive.google.com/drive/folders/abc',
+      leitdoc: 'https://example.org/leit', geaendert: 1, ersteTitel: 'Erste',
+      seiten: [{ id: 'sn-pv1', titel: 'Angebote', text: 'A', geaendert: 1 }], dokumente: [{ id: 'dok-pv', name: 'Vertrag.pdf', typ: 'sonstiges', link: 'https://example.org/v' }] }]);
+    b.projekte.forEach(x => { if (x.id === 'p-pv') { x.flaeche = 'Notiz aus CLIE'; } });
+    b.aufgaben = (b.aufgaben || []).concat([{ id: 'a-pv', titel: 'Zähler tauschen', projektId: 'p-pv', status: 'offen', verweise: [{ art: 'seite', id: 'sn-pv1' }], geaendert: 1 }]);
+    const sb = mitBestand(b), S = sb.S;
+    S.innerWidth = 1920; S.innerHeight = 1080;
+    S.mappeNeuFenster('pult'); sb.el('fName').value = 'Haus'; S.mappeNeuOk();
+    const q = S.liste('projekte').filter(x => x.name === 'Haus')[0];
+    pruefe(S.istEinordbar('p-pv') && !S.istEinordbar(q.id) && !S.istEinordbar('mp-plan'), 'einordbar: Projektmappen, nicht Pultordner oder Pläne');
+    S.mappeOeffnen('p-pv', 'deckblatt'); S.dbMenueUm('p-pv');
+    pruefe(/einordnenFenster\('p-pv'\)/.test(inhalt(sb)), '⋯: „In Pultordner einordnen …“');
+    S.einordnenFenster('p-pv');
+    pruefe(new RegExp("einordnenFrage\\('p-pv','" + q.id + "'\\)").test(fenster(sb)), 'Auswahl der Pultordner');
+    S.einordnenFrage('p-pv', q.id);
+    pruefe(/\d offene Aufgaben? bleib(t|en)<\/b> in CLIE, aber ohne Mappe/.test(fenster(sb)) && /Ablage und Leit-Doc werden Links des Fachs/.test(fenster(sb)), 'Rückfrage: Aufgaben bleiben ohne Mappe, Links ziehen mit');
+    const r = S.mappeInPult('p-pv', q.id);
+    const qm = S.mappeLesen(S.finde('projekte', q.id));
+    pruefe(r && r.art === 'fach' && r.name === 'PV, Speicher, Wallbox', 'neues Fach mit dem Namen der Mappe: ' + (r && r.name));
+    pruefe(r.kurz === 'Anlage aufs Dach.' && r.ablage === 'https://drive.google.com/drive/folders/abc' && r.leitdoc === 'https://example.org/leit', 'Deckblatt → Kurzbeschreibung, Ablage und Leit-Doc → Links des Fachs');
+    pruefe(qm.seiten.some(x => x.id === 'sn-pv1' && x.reiter === r.id) && qm.seiten.some(x => x.titel === 'Erste' && x.text === 'Notiz aus CLIE' && x.reiter === r.id), 'Notizen (auch die erste) im Fach');
+    pruefe(qm.dokumente.some(d => d.id === 'dok-pv' && d.reiter === r.id), 'Dokument im Fach');
+    const a = S.finde('aufgaben', 'a-pv');
+    pruefe(a && !a.projektId && a.verweise[0].id === 'sn-pv1', 'Aufgabe bleibt, ohne Mappe — Verweis auf die Notiz gilt weiter');
+    pruefe(!S.finde('projekte', 'p-pv') && !S.finde('mappen', 'mp-p-pv'), 'die Mappe ist aus dem Regal verschwunden');
+    pruefe(S.mp.id === q.id && S.mp.reiter === r.id, 'der Pultordner ist beim neuen Fach aufgeschlagen');
+    let h = inhalt(sb);
+    pruefe(/fachLinkOeffnen\('rt-[^']+','ablage'\)">📁 Ablage ›/.test(h) && /fachLinkOeffnen\('rt-[^']+','leitdoc'\)">Leit-Doc ›/.test(h), 'Fach zeigt seine Links');
+    pruefe(new RegExp("mappeLinkFenster\\('" + q.id + "','" + r.id + "'\\)").test(h), 'Fach hat einen eigenen Link (🔗)');
+    /* Fach bearbeiten: Links */
+    S.fachFenster(r.id);
+    pruefe(/id="fFachAblage"[^>]*value="https:\/\/drive.google.com\/drive\/folders\/abc"/.test(fenster(sb)) && /id="fFachLeit"/.test(fenster(sb)), 'Fach bearbeiten: Ablage und Leit-Doc');
+    sb.el('fFachName').value = r.name; sb.el('fFachStatus').value = ''; sb.el('fFachKurz').value = r.kurz; sb.el('fFachAblage').value = 'kein link'; sb.el('fFachLeit').value = '';
+    S.fachOk(r.id);
+    pruefe(S.rtFinde(S.mappeLesen(S.finde('projekte', q.id)), r.id).ablage === 'https://drive.google.com/drive/folders/abc', 'ungültiger Link wird abgewiesen');
+    S.fensterZu();
+    /* Fach-Link */
+    const url = S.mappeLink(q.id, r.id);
+    pruefe(S.fachAusLink(url) === r.id && S.mappeAusLink(url) === q.id, 'Fach-Link: …#mappe=<Pultordner>&fach=<Fach>');
+    S.zumRegal(); S.location.hash = '#mappe=' + q.id + '&fach=' + r.id;
+    pruefe(S.mappeLinkAufrufen() && S.mp.id === q.id && S.mp.reiter === r.id, 'Fach-Link schlägt das Fach auf');
+    /* vom Pultordner aus holen */
+    S.mappeOeffnen(q.id, 'deckblatt'); h = inhalt(sb);
+    pruefe(new RegExp("einordnenHolenFenster\\('" + q.id + "'\\)").test(h), 'Deckel: „Mappe einordnen …“');
+    S.einordnenHolenFenster(q.id);
+    pruefe(/einordnenFrage\('p-alt'|einordnenFrage\('p-/.test(fenster(sb)) && !new RegExp("einordnenFrage\\('" + q.id).test(fenster(sb)), 'Auswahl der Mappen, ohne den Pultordner selbst');
+    pruefe(/<title>Mappen 0\.85\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.85\.0'/.test(SKRIPT), 'Fassung 0.85.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (Today/To-Do seit 0.61.0 im PDA; Meilensteine, Aufgaben-Reiter, Ende, Zeitstrahl seit 0.62.0; Gewohnheiten der Lebensweise seit 0.64.0; „Worum es geht“ seit 0.70.0 im Deckblatt; Deckblatt nur Titel und Notiz seit 0.71.0)' : ''));

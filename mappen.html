@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.84.0</title>
+<title>Mappen 0.85.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -736,7 +736,8 @@ section.heute.zziel,section.todo.zziel{outline:4px solid #fff59d;outline-offset:
 .fachkopf{display:flex;align-items:center;gap:8px;border-bottom:1px solid #d9cfbd;padding-bottom:6px;margin-bottom:8px}
 .fachkopf h2{margin:0;font:600 20px Georgia,serif}.fachkopf .fnr{color:var(--leise)}.fachkopf .luecke{flex:1}
 .fstatus{font-size:12px;border:1px solid #b9ab8f;border-radius:10px;padding:1px 8px;color:#5b5346}
-.fachkurz{margin:0 0 10px}.rtz small{display:block;color:var(--leise);font-size:12px}
+.fachkurz{margin:0 0 10px}
+.fachlinks{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}.fachlinks .knopf{margin:0}.rtz small{display:block;color:var(--leise);font-size:12px}
 .t0{background:#f7f3ea}.t1{background:#f4e3b5}.t2{background:#d6e6cc}.t3{background:#d3dfeb}
 .kopf2{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .kopf2 h2{font:600 26px/1.2 Georgia,serif;margin:0}
@@ -987,7 +988,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.84.0';
+var APP_VERSION = '0.85.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -1119,7 +1120,8 @@ function pultDeckelSchilderHtml(m) {
   return '<div class="pdeckel">' + l.map(function (r, i) {
     return '<button type="button" class="pds' + (mp.reiter === r.id ? ' an' : '') + '" style="margin-left:' + Math.min(i, 9) * 10 + 'px" onclick="reiterWahl(\'' + esc(r.id) + '\')">'
       + '<b>' + (i + 1) + '</b><span>' + esc(r.name) + '</span>' + (r.status ? '<small>' + esc(r.status) + '</small>' : '') + '</button>';
-  }).join('') + '<button type="button" class="pds leer" style="margin-left:' + Math.min(l.length, 9) * 10 + 'px" onclick="fachFenster(\'\')"><b>+</b><span>Neues Fach</span></button></div>';
+  }).join('') + '<button type="button" class="pds leer" style="margin-left:' + Math.min(l.length, 9) * 10 + 'px" onclick="fachFenster(\'\')"><b>+</b><span>Neues Fach</span></button>'
+    + '<button type="button" class="pds leer" style="margin-left:' + Math.min(l.length, 9) * 10 + 'px" onclick="einordnenHolenFenster(\'' + esc(mp.id) + '\')"><b>⇲</b><span>Mappe einordnen …</span></button></div>';
 }
 function dokOrdnerFarbe(m) { return (m && farbeOk(m.farbe)) ? m.farbe : farbeVon(dokOrdnerBereich(m)); }
 function farbwahlHtml(aktuell, standard) {
@@ -6289,6 +6291,7 @@ function dbMenueHtml(t, d, offen) {
     h += dbMenuePunkt('mappeBearbeiten(' + q(t.id) + ')', 'Bearbeiten …', 'Name, Bereich, Ablage, Plan, Ziel')
       + dbMenuePunkt('vorziehenUm(' + q(t.id) + ')', (mappeVon(t) && mappeVon(t).vorgezogen) ? 'Nicht mehr vorn' : 'Nach vorn holen', '')
       + rtMenueHtml()
+      + (istEinordbar(t.id) ? dbMenuePunkt('einordnenFenster(\'' + esc(t.id) + '\')', 'In Pultordner einordnen …', 'wird ein Fach') : '')
       + dbMenuePunkt('archivFenster(' + q(t.id) + ')', 'Archivieren …', '')
       + dbMenuePunkt('mappeLoeschFrage(' + q(t.id) + ')', 'Löschen …', '', 'rot');
   }
@@ -7794,7 +7797,11 @@ function rtListe(m, std) {
   std.forEach(function (x) { if (!ges[x]) { l.push({ id: x, name: RT_STANDARD[x], art: x }); } });
   return l.map(function (r) {
     var x = { id: r.id, name: String(r.name || '').trim().slice(0, 40) || RT_STANDARD[r.id] || 'Reiter', art: r.art };
-    if (r.art === 'fach') { x.status = String(r.status || '').trim().slice(0, 30); x.kurz = String(r.kurz || '').slice(0, 600); }
+    if (r.art === 'fach') {
+      x.status = String(r.status || '').trim().slice(0, 30); x.kurz = String(r.kurz || '').slice(0, 600);
+      /* 0.85.0: Links des Fachs — Ablage (z. B. Drive-Ordner) und Leit-Doc (z. B. OneNote) */
+      x.ablage = linkOk(r.ablage) ? String(r.ablage).trim() : ''; x.leitdoc = linkOk(r.leitdoc) ? String(r.leitdoc).trim() : '';
+    }
     return x;
   });
 }
@@ -7803,7 +7810,7 @@ function rtHatNotizen(art) { return art === 'notizen' || art === 'fach'; }
 function rtHatDoks(art) { return art === 'dokumente' || art === 'fach'; }
 function rtKopie(r) {
   var x = { id: r.id, name: r.name, art: r.art };
-  if (r.art === 'fach') { x.status = r.status || ''; x.kurz = r.kurz || ''; }
+  if (r.art === 'fach') { x.status = r.status || ''; x.kurz = r.kurz || ''; x.ablage = r.ablage || ''; x.leitdoc = r.leitdoc || ''; }
   return x;
 }
 /* Lebensweise hat (ohne eigene Reiter) keinen Reiter „Dokumente“ */
@@ -7964,11 +7971,17 @@ function reiterLoeschen(rid) {
    unter ⋯ „Link zu dieser Mappe …“ zum Kopieren — z. B. für ein Link-Feld einer Collection in CLIE. Im PDA/iPad
    auf dem Schreibtisch schickt CLIE solche Links nicht an ein neues Fenster, sondern als „mappe“ an Mappen. */
 var MAPPE_LINK_RE = /#mappe=([^&\s]+)/;
-function mappeLink(id) {
+function mappeLink(id, fach) {
   var basis = '';
   try { basis = String(window.location.href || '').split('#')[0].split('?')[0]; } catch (e) { basis = ''; }
   if (!basis) { basis = 'mappen.html'; }
-  return basis + '#mappe=' + encodeURIComponent(String(id || ''));
+  return basis + '#mappe=' + encodeURIComponent(String(id || '')) + (fach ? '&fach=' + encodeURIComponent(String(fach)) : '');
+}
+/* 0.85.0: …#mappe=<Pultordner>&fach=<Reiter> schlägt das Fach auf */
+function fachAusLink(t) {
+  var m = String(t || '').match(/[#&]fach=([^&\s]+)/);
+  if (!m) { return ''; }
+  try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; }
 }
 function mappeAusLink(t) {
   var m = String(t || '').match(MAPPE_LINK_RE);
@@ -7981,11 +7994,12 @@ function mappeGibtEs(id) {
   if (istSonderId(id)) { return !(istFest(id) && festGeloescht(id)) && (istFest(id) || id === LW_ID || !!mappeSatz(id)); }
   return !!(finde('projekte', id) || mappeSatz(id));
 }
-function mappeLinkFenster(id) {
+function mappeLinkFenster(id, fach) {
   mp.dbMenue = '';
   if (!mappeGibtEs(id)) { return; }
-  var url = mappeLink(id);
-  fensterAuf('<h3>Link zu dieser Mappe</h3><p class="hinweis">Öffnet „' + esc(mappeTitelVon(id)) + '“ direkt — im Browser, oder in CLIE aus einem Link-Feld einer Collection.</p>'
+  var t = nzTraeger(id), r = fach && t ? rtFinde(nzLesen(t), fach) : null;
+  var url = mappeLink(id, r ? r.id : '');
+  fensterAuf('<h3>' + (r ? 'Link zu diesem Fach' : 'Link zu dieser Mappe') + '</h3><p class="hinweis">Öffnet „' + esc(mappeTitelVon(id)) + (r ? ' · ' + esc(r.name) : '') + '“ direkt — im Browser, oder in CLIE aus einem Link-Feld einer Collection.</p>'
     + '<label for="fMappeLink">Link</label><input id="fMappeLink" type="text" readonly value="' + esc(url) + '" onfocus="this.select()">'
     + '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="mappeLinkKopieren()">Kopieren</button><button type="button" class="knopf" onclick="fensterZu()">Fertig</button></div>');
   var f = document.getElementById('fMappeLink');
@@ -8017,7 +8031,8 @@ function mappeLinkAufrufen() {
   try { if (window.history && window.history.replaceState) { window.history.replaceState(null, '', String(window.location.href).split('#')[0]); } } catch (e) { /* egal */ }
   if (!mappeGibtEs(id)) { melde('Diese Mappe gibt es hier nicht (mehr).', 'warn'); return false; }
   if (pdaIpadAn()) { pdaIpad(false); }
-  mappeOeffnen(id);
+  var fach = fachAusLink(h), t = nzTraeger(id);
+  mappeOeffnen(id, fach && t && rtFinde(nzLesen(t), fach) ? fach : undefined);
   return true;
 }
 
@@ -8034,15 +8049,19 @@ function pultSchilderHtml(t, offen) {
   return '<div class="pultschilder">' + l.map(function (r, i) {
     return '<button type="button" class="schild" onclick="reiterWahl(\'' + esc(r.id) + '\')"><span class="nr">' + (i + 1) + '</span><span class="nm">' + esc(r.name) + '</span>'
       + (r.status ? '<span class="st">' + esc(r.status) + '</span>' : '') + '</button>';
-  }).join('') + (offen ? '<button type="button" class="schild leer" onclick="fachFenster(\'\')"><span class="nr">+</span><span class="nm">Neues Fach</span></button>' : '')
+  }).join('') + (offen ? '<button type="button" class="schild leer" onclick="fachFenster(\'\')"><span class="nr">+</span><span class="nm">Neues Fach</span></button>'
+    + '<button type="button" class="schild leer" onclick="einordnenHolenFenster(\'' + esc(t.id) + '\')"><span class="nr">⇲</span><span class="nm">Mappe einordnen …</span></button>' : '')
     + (!l.length && !offen ? '<p class="hinweis">Noch keine Fächer.</p>' : '') + '</div>';
 }
 function fachKopfHtml(t, r, offen) {
   var m = nzLesen(t);
   return '<div class="fachkopf"><h2><span class="fnr">' + fachNummer(m, r.id) + '</span> ' + esc(r.name) + '</h2>'
     + (r.status ? '<span class="fstatus">' + esc(r.status) + '</span>' : '')
-    + (offen ? '<span class="luecke"></span><button type="button" class="knopf" style="margin:0" onclick="fachFenster(\'' + esc(r.id) + '\')" title="Name, Status, Kurzbeschreibung">✎</button>'
+    + (offen ? '<span class="luecke"></span><button type="button" class="knopf" style="margin:0" onclick="mappeLinkFenster(\'' + esc(t.id) + '\',\'' + esc(r.id) + '\')" title="Link zu diesem Fach">🔗</button>'
+      + '<button type="button" class="knopf" style="margin:0" onclick="fachFenster(\'' + esc(r.id) + '\')" title="Name, Status, Kurzbeschreibung, Links">✎</button>'
       + '<button type="button" class="knopf" style="margin:0" onclick="fachHerausloesenFrage(\'' + esc(r.id) + '\')" title="als eigene Projektmappe herauslösen">⇱</button>' : '') + '</div>'
+    + (r.ablage || r.leitdoc ? '<div class="fachlinks">' + (r.ablage ? '<button type="button" class="knopf" onclick="fachLinkOeffnen(\'' + esc(r.id) + '\',\'ablage\')">📁 Ablage ›</button>' : '')
+      + (r.leitdoc ? '<button type="button" class="knopf" onclick="fachLinkOeffnen(\'' + esc(r.id) + '\',\'leitdoc\')">' + (istOneNoteLink(r.leitdoc) ? ON_ZEICHEN + ' ' : '') + 'Leit-Doc ›</button>' : '') + '</div>' : '')
     + (String(r.kurz || '').trim() ? '<div class="fachkurz md">' + mdHtml(r.kurz, '', '') + '</div>' : (offen ? '<p class="hinweis">Noch keine Kurzbeschreibung — ✎ ergänzt sie.</p>' : ''));
 }
 function fachFenster(rid) {
@@ -8055,23 +8074,125 @@ function fachFenster(rid) {
     + '<label for="fFachName">Name</label><input id="fFachName" type="text" maxlength="40" value="' + esc(r ? r.name : '') + '" placeholder="z. B. Carport">'
     + '<label for="fFachStatus">Status (ein Wort, optional)</label><input id="fFachStatus" type="text" maxlength="30" value="' + esc(r ? r.status : '') + '" placeholder="z. B. Idee, läuft, wartet, fertig ✓">'
     + '<label for="fFachKurz">Kurzbeschreibung (optional)</label><textarea id="fFachKurz" maxlength="600">' + esc(r ? r.kurz : '') + '</textarea>'
+    + '<label for="fFachAblage">Ablage — Link, z. B. Drive-Ordner (optional)</label><input id="fFachAblage" type="text" inputmode="url" value="' + esc(r ? r.ablage : '') + '" placeholder="https://…">'
+    + '<label for="fFachLeit">Leit-Doc — Link, z. B. OneNote (optional)</label><input id="fFachLeit" type="text" inputmode="url" value="' + esc(r ? r.leitdoc : '') + '" placeholder="https://… oder onenote:…">'
     + knopfreihe('fachOk(\'' + esc(rid || '') + '\')'));
 }
 function fachOk(rid) {
   var t = rtTraegerAktiv(), name = feld('fFachName').trim().slice(0, 40);
   if (!t) { fensterZu(); return; }
   if (!name) { melde('Bitte dem Fach einen Namen geben.', 'warn'); return; }
-  var l = rtVonSatz(nzLesen(t)), werte = { name: name, status: feld('fFachStatus').trim().slice(0, 30), kurz: feld('fFachKurz').slice(0, 600) };
+  var ab = linkAusText(feld('fFachAblage')), ld = linkAusText(feld('fFachLeit'));
+  if ((feld('fFachAblage').trim() && !linkOk(ab)) || (feld('fFachLeit').trim() && !linkOk(ld))) { melde('Ein Link beginnt mit https:// oder onenote:', 'warn'); return; }
+  var l = rtVonSatz(nzLesen(t)), werte = { name: name, status: feld('fFachStatus').trim().slice(0, 30), kurz: feld('fFachKurz').slice(0, 600), ablage: linkOk(ab) ? ab : '', leitdoc: linkOk(ld) ? ld : '' };
   var r = rid ? l.filter(function (x) { return x.id === rid && x.art === 'fach'; })[0] : null;
   if (rid && !r) { fensterZu(); return; }
   if (!r) { r = { id: RT_PRE + neueKennung(), art: 'fach' }; l.push(r); }
-  r.name = werte.name; r.status = werte.status; r.kurz = werte.kurz;
+  r.name = werte.name; r.status = werte.status; r.kurz = werte.kurz; r.ablage = werte.ablage; r.leitdoc = werte.leitdoc;
   rtSchreiben(t, l);
   fensterZu();
   mp.nz = null;
   mp.reiter = r.id;
   melde(rid ? 'Fach gespeichert.' : 'Fach „' + name + '“ angelegt.');
   zeichne();
+}
+function fachLinkOeffnen(rid, art) {
+  var t = nzTraeger(mp.id), r = t ? rtFinde(nzLesen(t), rid) : null;
+  if (r && (art === 'ablage' || art === 'leitdoc')) { linkOeffnen(r[art]); }
+}
+/* ---------- Mappe in einen Pultordner einordnen (0.85.0) ----------
+   Gegenstück zum Herauslösen: Eine Projektmappe wird ein Fach eines Pultordners. Deckblatt → Kurzbeschreibung,
+   Ablage und Leit-Doc → Links des Fachs, alle Notizen (auch die erste und die aus eigenen Reitern) und
+   Schlüsseldokumente ziehen ins Fach; Angepinntes in CLIE bleibt verbunden. Aufgaben wandern NICHT mit: sie
+   verlieren nur die Mappe und bleiben in CLIE als freie Aufgaben. Verweise auf die Mappe zeigen danach auf den
+   Pultordner. Danach ist die Mappe aus dem Regal verschwunden. */
+function pultordner() {
+  return liste('projekte').filter(function (p) { return p && !istArchiviert(p) && istPultMappe(p); })
+    .sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || ''), 'de'); });
+}
+function istEinordbar(pid) { var p = finde('projekte', pid); return !!(p && !istArchiviert(p) && !istPultMappe(p)); }
+/* von der Mappe aus: welcher Pultordner? — vom Pultordner aus: welche Mappe? */
+function einordnenFenster(pid) {
+  mp.dbMenue = '';
+  if (!istEinordbar(pid)) { return; }
+  var l = pultordner();
+  fensterAuf('<h3>In Pultordner einordnen</h3><p class="hinweis">„' + esc(finde('projekte', pid).name) + '“ wird ein Fach in …</p>'
+    + (l.length ? '<div class="wahlliste">' + l.map(function (q) {
+      return '<button type="button" onclick="einordnenFrage(\'' + esc(pid) + '\',\'' + esc(q.id) + '\')"><span><i class="pmarke" aria-hidden="true"></i>' + esc(q.name) + '</span><span>' + fachListe(mappeLesen(q)).length + ' Fächer ›</span></button>';
+    }).join('') + '</div>' : '<p class="hinweis">Noch kein Pultordner — „+ Mappe“ → „Pultordner“ legt einen an.</p>')
+    + '<div class="knopfreihe"><button type="button" class="knopf" onclick="fensterZu()">Abbrechen</button></div>');
+}
+function einordnenHolenFenster(pultId) {
+  var l = aktiveMappen().filter(function (q) { return istEinordbar(q.id); }).sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || ''), 'de'); });
+  fensterAuf('<h3>Mappe einordnen</h3><p class="hinweis">Welche Mappe wird ein Fach in „' + esc((finde('projekte', pultId) || {}).name || '') + '“?</p>'
+    + (l.length ? '<div class="wahlliste">' + l.map(function (q) {
+      return '<button type="button" onclick="einordnenFrage(\'' + esc(q.id) + '\',\'' + esc(pultId) + '\')"><span>📁 ' + esc(q.name) + '</span><span>›</span></button>';
+    }).join('') + '</div>' : '<p class="hinweis">Keine Mappe zum Einordnen.</p>')
+    + '<div class="knopfreihe"><button type="button" class="knopf" onclick="fensterZu()">Abbrechen</button></div>');
+}
+function einordnenFrage(pid, pultId) {
+  var p = finde('projekte', pid), q = finde('projekte', pultId);
+  if (!p || !q || !istEinordbar(pid) || !istPultMappe(q)) { fensterZu(); return; }
+  var m = mappeLesen(p), na = liste('aufgaben').filter(function (a) { return a && a.projektId === pid && a.status !== 'erledigt'; }).length;
+  var nn = alleSeitenVon(p).filter(function (s) { return !s.deckblatt && !(s.erste && !seiteText(p).trim()); }).length;
+  var nd = (Array.isArray(m.dokumente) ? m.dokumente : []).length;
+  fensterAuf('<h3>„' + esc(p.name) + '“ einordnen?</h3><p class="hinweis">Die Mappe wird ein Fach in „' + esc(q.name) + '“: '
+    + 'das Deckblatt wird die Kurzbeschreibung' + (m.ablage || m.leitdoc ? ', Ablage und Leit-Doc werden Links des Fachs' : '')
+    + ', ' + nn + (nn === 1 ? ' Notiz' : ' Notizen') + ' und ' + nd + (nd === 1 ? ' Dokument ziehen' : ' Dokumente ziehen') + ' mit. Die Mappe verschwindet aus dem Regal.</p>'
+    + (na ? '<p class="hinweis"><b>' + na + (na === 1 ? ' offene Aufgabe bleibt' : ' offene Aufgaben bleiben') + '</b> in CLIE, aber ohne Mappe (sie wandern nicht in den Pultordner).</p>' : '')
+    + '<div class="knopfreihe"><button type="button" class="knopf voll" onclick="mappeInPult(\'' + esc(pid) + '\',\'' + esc(pultId) + '\')">Einordnen</button><button type="button" class="knopf" onclick="fensterZu()">Abbrechen</button></div>');
+}
+function mappeInPult(pid, pultId) {
+  var p = finde('projekte', pid), q = finde('projekte', pultId);
+  if (!p || !q || !istEinordbar(pid) || !istPultMappe(q)) { fensterZu(); return null; }
+  if (SCHREIBT) { schreibenEnde(true); }
+  var m = mappeLesen(p), alt = mappeVon(p), key = deckelSchluessel(m);
+  var d = deckblattAnsicht(p);
+  var r = rtKopie({ id: RT_PRE + neueKennung(), art: 'fach', name: String(p.name || 'Fach').slice(0, 40), status: p.status === 'ruht' ? 'ruht' : '',
+                   kurz: String(d && d.text || '').slice(0, 600), ablage: linkOk(m.ablage) ? m.ablage : '', leitdoc: linkOk(m.leitdocApp) ? m.leitdocApp : (linkOk(m.leitdoc) ? m.leitdoc : '') });
+  var qm = mappeZumAendern(q);
+  var l = rtVonSatz(qm);
+  l.push(r);
+  qm.reiter = l.map(rtKopie);
+  if (!Array.isArray(qm.seiten)) { qm.seiten = []; }
+  if (!Array.isArray(qm.dokumente)) { qm.dokumente = []; }
+  /* erste Notiz (CLIE-Fläche des Projekts) als Notiz im Fach */
+  var erste = seiteText(p);
+  if (erste.trim()) { qm.seiten.push({ id: 'sn-' + neueKennung(), titel: String(m.ersteTitel || '').trim() || 'Notizen', text: erste, reiter: r.id, angelegt: jetzt(), geaendert: jetzt() }); }
+  /* Deckblatt: Text ist jetzt die Kurzbeschreibung — Verweise und CLIE-Notiz lösen */
+  var db = deckblattVon(m);
+  if (db) { verweiseUmhaengen('seite', db.id, null); seiteClieFreigeben(db); }
+  /* die übrigen Notizen und die Dokumente ziehen um (Kennungen bleiben, Verweise gelten weiter) */
+  seitenWeitere(m).forEach(function (s) {
+    var x = JSON.parse(JSON.stringify(s));
+    x.reiter = r.id;
+    qm.seiten.push(x);
+    var g = seiteClieNotiz(s);
+    if (g) { g.mappeName = q.name; merken('gedanken', g); }
+  });
+  (Array.isArray(m.dokumente) ? m.dokumente : []).forEach(function (dk) {
+    if (!dk || !dk.id) { return; }
+    var y = JSON.parse(JSON.stringify(dk));
+    y.reiter = r.id;
+    qm.dokumente.push(y);
+  });
+  merken('mappen', qm);
+  /* Aufgaben bleiben, nur ohne Mappe; Verweise auf die Mappe zeigen auf den Pultordner */
+  liste('aufgaben').forEach(function (a) { if (a && a.projektId === pid) { a.projektId = null; merken('aufgaben', a); } });
+  verweiseUmhaengen('mappe', pid, { art: 'mappe', id: pultId });
+  mappeZettel(key).forEach(function (z) {
+    var n = zettelListe().length;
+    delete z.mappe; delete z.an; delete z.ax; delete z.ay;
+    z.x = 16 + (n % 4) * 200; z.y = 40 + (Math.floor(n / 4) % 3) * 160;
+    merken('zettel', z);
+  });
+  if (alt) { entfernen('mappen', alt.id); }
+  entfernen('projekte', pid);
+  fensterZu();
+  mp.nz = null;
+  mappeOeffnen(pultId, r.id);
+  melde('„' + r.name + '“ ist jetzt ein Fach in „' + q.name + '“.');
+  return r;
 }
 function fachHerausloesenFrage(rid) {
   var t = rtTraegerAktiv(), r = t ? rtFinde(nzLesen(t), rid) : null;
@@ -8093,6 +8214,8 @@ function fachHerausloesen(rid) {
   merken('projekte', p);
   var mn = mappeZumAendern(p);
   if (String(r.kurz || '').trim()) { mn.zielzustand = String(r.kurz); }
+  if (r.ablage) { mn.ablage = r.ablage; }
+  if (r.leitdoc) { mn.leitdoc = r.leitdoc; }
   var seiten = Array.isArray(m.seiten) ? m.seiten : [], docs = Array.isArray(m.dokumente) ? m.dokumente : [];
   mn.seiten = seiten.filter(function (s) { return s && s.reiter === rid; });
   mn.seiten.forEach(function (s) {
