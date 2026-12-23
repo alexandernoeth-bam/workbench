@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.83.0</title>
+<title>Mappen 0.84.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -282,6 +282,22 @@ input.zwt.edit{background:#fff;color:#222;outline:2px solid #ffd87a;font-weight:
 .akte:hover{z-index:9 !important}
 .akte .aktedeckel{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;width:100%;height:100%;border:0;border-radius:3px;padding:34px 18px 18px;text-align:left;cursor:pointer;
   box-shadow:3px 3px 0 rgba(255,255,255,.35),6px 6px 0 rgba(0,0,0,.08),0 10px 16px rgba(0,0,0,.35)}
+.marmor{background-image:radial-gradient(ellipse at 18% 22%,rgba(255,255,255,.10) 0 7%,transparent 19%),radial-gradient(ellipse at 72% 38%,rgba(255,255,255,.07) 0 9%,transparent 24%),radial-gradient(ellipse at 35% 70%,rgba(255,255,255,.08) 0 6%,transparent 17%),radial-gradient(ellipse at 82% 86%,rgba(255,255,255,.06) 0 8%,transparent 20%),radial-gradient(ellipse at 55% 12%,rgba(0,0,0,.18) 0 10%,transparent 26%) !important}
+.pultkarte{position:relative;overflow:visible}
+.pultkarte .pschilder{display:flex;flex-direction:column;gap:7%;margin-top:10%;flex:1;min-height:0}
+.pultkarte .pschilder i{display:block;height:6px;max-height:9px;background:#f4f2ec;border-radius:2px;opacity:.9}
+.pultkarte .preiter{position:absolute;right:-7px;top:18%;display:flex;flex-direction:column;gap:3px}
+.pultkarte .preiter i{display:block;width:7px;height:14px;border-radius:0 3px 3px 0}
+.pmarke{display:inline-block;width:9px;height:11px;margin-right:6px;border-radius:2px;background:#262626;box-shadow:2px 0 0 #d9473b,4px 0 0 #3f86c4;vertical-align:-1px}
+.pdeckel{display:flex;flex-direction:column;gap:7px;margin:4px 0 14px}
+.pdeckel .pds{display:flex;align-items:center;gap:8px;max-width:330px;background:#f4f2ec;color:#222;border:0;border-radius:2px;padding:4px 9px;font:14px "Segoe UI",sans-serif;text-align:left;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.35)}
+.pdeckel .pds b{width:16px;color:#888;font-weight:600}.pdeckel .pds span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pdeckel .pds small{font-size:11px;color:#777}
+.pdeckel .pds.an{outline:2px solid #e6c034}
+.pdeckel .pds.leer{background:rgba(255,255,255,.18);color:#ddd;box-shadow:none}
+.spread.pultspread .deckel{background:transparent;background-image:none;box-shadow:inset -12px 0 16px -10px rgba(0,0,0,.45)}
+.spread.pultspread .deckel .aufdruck,.spread.pultspread .deckel .hinweis{color:rgba(244,242,236,.8)}
+.spread.pultspread .deckel .mini2{color:rgba(244,242,236,.9);border-color:rgba(244,242,236,.45)}
 .akte .aktedeckel .etik{display:block;background:var(--papier);padding:12px 16px;border-radius:2px;box-shadow:0 1px 2px rgba(0,0,0,.15);font:600 19px/1.25 Georgia,serif;color:var(--tinte);overflow-wrap:anywhere}
 .aktenneun .akte .aktedeckel .etik{font-size:var(--af9,19px);padding:10px 12px}
 .aktenneun .akte .aktedeckel{padding:32px 12px 12px}
@@ -971,7 +987,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.83.0';
+var APP_VERSION = '0.84.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -1078,7 +1094,32 @@ var MAPPEN_FARBWAHL = [['#c9a46e', 'Kraftpapier'], ['#c48f2c', 'Ocker'], ['#d98a
 function farbeOk(f) { return /^#[0-9a-f]{6}$/i.test(String(f || '')); }
 function mappeFarbe(p) {
   var m = p ? mappeVon(p) : null;
+  if (m && m.pult && !farbeOk(m.farbe)) { return PULT_SCHWARZ; }   /* 0.84.0: Pultordner — schwarz wie der Leitz */
   return (m && farbeOk(m.farbe)) ? m.farbe : farbeVon(p ? projektBereich(p) : '');
+}
+/* ---------- Pultordner sichtbar machen (0.84.0) ----------
+   Marmorierter Deckel (in der gewählten Farbe, voreingestellt schwarz), gestaffelte weiße Schilder und bunte
+   Reiter am Rand — auf der Akte, oben auf dem Pult, im Register und aufgeschlagen auf dem Deckel. */
+var PULT_SCHWARZ = '#262626';
+var PULT_REITERFARBEN = ['#d9473b', '#4aa05a', '#3f86c4', '#e6c034'];
+function istPultMappe(p) { var m = p ? mappeVon(p) : null; return !!(m && m.pult); }
+/* Schilder (je Fach eins, mind. 3, höchstens 8) und Reiter-Streifen für eine Karte */
+function pultKarteHtml(id) {
+  var p = finde('projekte', id), m = p ? mappeVon(p) : null;
+  if (!m || !m.pult) { return ''; }
+  var n = Math.max(3, Math.min(8, fachListe(m).length)), h = '<span class="pschilder" aria-hidden="true">';
+  for (var i = 0; i < n; i++) { h += '<i style="width:' + (88 - i * 6) + '%"></i>'; }
+  h += '</span><span class="preiter" aria-hidden="true">';
+  for (var j = 0; j < n; j++) { h += '<i style="background:' + PULT_REITERFARBEN[j % 4] + '"></i>'; }
+  return h + '</span>';
+}
+/* aufgeschlagen: die Schilder auf dem Deckel, gestaffelt wie beim Leitz */
+function pultDeckelSchilderHtml(m) {
+  var l = fachListe(m);
+  return '<div class="pdeckel">' + l.map(function (r, i) {
+    return '<button type="button" class="pds' + (mp.reiter === r.id ? ' an' : '') + '" style="margin-left:' + Math.min(i, 9) * 10 + 'px" onclick="reiterWahl(\'' + esc(r.id) + '\')">'
+      + '<b>' + (i + 1) + '</b><span>' + esc(r.name) + '</span>' + (r.status ? '<small>' + esc(r.status) + '</small>' : '') + '</button>';
+  }).join('') + '<button type="button" class="pds leer" style="margin-left:' + Math.min(l.length, 9) * 10 + 'px" onclick="fachFenster(\'\')"><b>+</b><span>Neues Fach</span></button></div>';
 }
 function dokOrdnerFarbe(m) { return (m && farbeOk(m.farbe)) ? m.farbe : farbeVon(dokOrdnerBereich(m)); }
 function farbwahlHtml(aktuell, standard) {
@@ -2094,7 +2135,7 @@ function eintragVon(p) {
   var vorn = istVorgezogen(p);
   var info = p.status === 'ruht' ? 'ruht' : (vorn ? 'vorn' : '');
   return { id: p.id, name: p.name || 'ohne Namen', info: info, frist: vorn && p.status !== 'ruht', datum: '', text: '',
-           ruht: p.status === 'ruht', farbe: mappeFarbe(p), bereich: bereichName(projektBereich(p)) || 'Ohne Bereich' };
+           ruht: p.status === 'ruht', farbe: mappeFarbe(p), bereich: bereichName(projektBereich(p)) || 'Ohne Bereich', pult: istPultMappe(p) };
 }
 function registerBlaetter() {
   var plan = sonderMappe(PLAN_ID), ziele = sonderMappe(ZIELE_ID);
@@ -2143,8 +2184,8 @@ function pultMappe(blaetter) {
 }
 function pultStapelHtml(e) {
   if (!e) { return '<div class="stapel"><p class="leer">Noch keine Mappe — „+ Mappe“ legt eine an.</p></div>'; }
-  var h = '<div class="stapel"><button type="button" class="obenauf" style="background:' + e.farbe + '" onclick="mappeOeffnen(\'' + esc(e.id) + '\')">'
-    + '<span class="etik"><b>' + esc(e.name) + '</b><small>' + esc(e.bereich) + (e.ruht ? ' · ruht' : '') + '</small></span>'
+  var h = '<div class="stapel"><button type="button" class="obenauf' + (e.pult ? ' marmor pultkarte' : '') + '" style="background:' + e.farbe + '" onclick="mappeOeffnen(\'' + esc(e.id) + '\')">'
+    + '<span class="etik"><b>' + esc(e.name) + '</b><small>' + (e.pult ? 'Pultordner · ' : '') + esc(e.bereich) + (e.ruht ? ' · ruht' : '') + '</small></span>' + (e.pult ? pultKarteHtml(e.id) : '')
     + bearbHtml(e.id, 3);
   if (e.text) {
     h += '<span class="notiz' + (e.frist ? ' frist' : '') + '"><i>Als Nächstes</i>' + esc(e.text) + (e.datum ? ' · ' + esc(kurzDatum(e.datum)) : '') + '</span>';
@@ -2176,8 +2217,8 @@ function registerHtml(blaetter, oben) {
     h += '<button type="button" class="rdeckel zu" onclick="blattWahl(\'\')"><span>▲ Register zuklappen</span></button><div class="rblaetter">'
       + '<div class="rblatt" style="--f:' + b.farbe + '"><h3>' + esc(b.name) + '<small>' + b.e.length + (b.e.length === 1 ? ' Mappe' : ' Mappen') + '</small></h3>'
       + b.e.map(function (e) {
-        return '<button type="button" class="eintrag' + (e.ruht ? ' ruht' : '') + (oben && oben.id === e.id ? ' an' : '') + '" onclick="aufsPult(\'' + esc(e.id) + '\')" title="' + esc(e.name) + '">'
-          + '<span>' + esc(e.name) + '</span>' + (e.info ? '<small' + (e.frist ? ' class="frist"' : '') + '>' + esc(e.info) + '</small>' : '') + '</button>';
+        return '<button type="button" class="eintrag' + (e.ruht ? ' ruht' : '') + (oben && oben.id === e.id ? ' an' : '') + '" onclick="aufsPult(\'' + esc(e.id) + '\')" title="' + esc(e.name) + (e.pult ? ' (Pultordner)' : '') + '">'
+          + '<span>' + (e.pult ? '<i class="pmarke" aria-hidden="true"></i>' : '') + esc(e.name) + '</span>' + (e.info ? '<small' + (e.frist ? ' class="frist"' : '') + '>' + esc(e.info) + '</small>' : '') + '</button>';
       }).join('');
     for (var z = b.e.length; z < 6; z++) { h += '<div class="zeile0"></div>'; }
     h += '</div>' + blaetter.map(function (x, i) { return i > k ? staffelHtml(x, i, n) : ''; }).join('') + '</div>';
@@ -2505,7 +2546,7 @@ function hochHtml(blaetter) {
   var oben = aktenIds(blaetter), unten = zuletztIds(blaetter).slice(0, 3);
   var akte = function (id, klein) {
     var x = e(id);
-    return x ? '<button type="button" class="hakte" data-akte="' + esc(x.id) + '" style="background:' + x.farbe + '" onclick="mappeOeffnen(\'' + esc(x.id) + '\')"><span class="etik">' + esc(x.name) + '</span>' + bearbHtml(x.id, 0)
+    return x ? '<button type="button" class="hakte' + (x.pult ? ' marmor pultkarte' : '') + '" data-akte="' + esc(x.id) + '" style="background:' + x.farbe + '" onclick="mappeOeffnen(\'' + esc(x.id) + '\')"><span class="etik">' + esc(x.name) + '</span>' + (x.pult ? pultKarteHtml(x.id) : '') + bearbHtml(x.id, 0)
       + '<small>' + esc(klein) + '</small></button>' : '';
   };
   /* Akten in A4: drei nebeneinander links vom Register — Breite und Höhe macht das CSS (aspect-ratio) */
@@ -2625,7 +2666,7 @@ function aktenLage(m) {
 }
 function akteHtml(e, x, y, z, kopf, knopf) {
   return '<div class="akte" data-akte="' + esc(e.id) + '" style="left:' + Math.round(x) + 'px;top:' + Math.round(y) + 'px;z-index:' + z + '"><div class="pin"><span>' + esc(kopf) + '</span>'
-    + knopf + '</div><button type="button" class="aktedeckel" style="background:' + e.farbe + '" onclick="mappeOeffnen(\'' + esc(e.id) + '\')"><span class="etik">' + esc(e.name) + '</span>' + bearbHtml(e.id, 0) + '</button></div>';
+    + knopf + '</div><button type="button" class="aktedeckel' + (e.pult ? ' marmor pultkarte' : '') + '" style="background:' + e.farbe + '" onclick="mappeOeffnen(\'' + esc(e.id) + '\')"><span class="etik">' + esc(e.name) + '</span>' + (e.pult ? pultKarteHtml(e.id) : '') + bearbHtml(e.id, 0) + '</button></div>';
 }
 function aktenHtml(blaetter, m) {
   var alle = alleEintraege(blaetter), L = aktenLage(m);
@@ -5338,13 +5379,13 @@ function ordnerRahmen(inner, deck, reiter, farbe) {
 }
 
 /* Doppelseite (0.4.0): links das Deckblatt, rechts das aufgeschlagene Trennblatt */
-function ordnerDoppel(deckel, rechts, reiter, aktiv, farbe) {
+function ordnerDoppel(deckel, rechts, reiter, aktiv, farbe, pult) {
   var tabs = reiter.map(function (r, i) { return reiterKnopfHtml(r, i, aktiv); }).join('');
   var f = farbe || 'var(--schiefer)';
   var vorne = String(deckel).indexOf('class="vorderseite"') >= 0;
-  return '<div class="spread"><div class="blatt links" style="background:' + f + '">' + (vorne ? '' : zettelLeisteHtml()) + '<div class="deckel' + (vorne ? ' vorne' : '') + '">' + deckel + '</div></div>'
+  return '<div class="spread' + (pult ? ' pultspread' : '') + '"><div class="blatt links' + (pult ? ' marmor' : '') + '" style="background:' + f + '">' + (vorne ? '' : zettelLeisteHtml()) + '<div class="deckel' + (vorne ? ' vorne' : '') + '">' + deckel + '</div></div>'
     + '<div class="bund" style="background-color:' + f + '"><i style="top:180px"></i><i style="top:560px"></i></div>'
-    + '<div class="blatt rechts" style="background:' + f + '"><div class="papier' + (aktiv === 'deckblatt' ? ' deck' : '') + '">' + rechts + '</div>'
+    + '<div class="blatt rechts' + (pult ? ' marmor' : '') + '" style="background-color:' + f + '"><div class="papier' + (aktiv === 'deckblatt' ? ' deck' : '') + '">' + rechts + '</div>'
     + (tabs ? '<div class="trenn">' + tabs + '</div>' : '') + '</div></div>';
 }
 
@@ -5368,7 +5409,8 @@ function ordnerHtml() {
   };
   if (istQuer()) {
     var rechts = blatt();
-    return ordnerDoppel(deckelHtml(mappeLesen(p), p.name), rechts, reiter, mp.reiter, mappeFarbe(p));
+    var mpl = mappeLesen(p);
+    return ordnerDoppel((mpl.pult ? pultDeckelSchilderHtml(mpl) : '') + deckelHtml(mpl, p.name), rechts, reiter, mp.reiter, mappeFarbe(p), !!mpl.pult);
   }
   var inner = blatt();
   return ordnerRahmen(inner, mp.reiter === 'deckblatt', reiter, mappeFarbe(p));
@@ -6214,7 +6256,7 @@ function deckblattBlattHtml(t, titel) {
   return '<div class="dbkopf"><h2>' + esc(titel || 'Mappe') + '</h2>'
     + '<button type="button" class="dbmehr' + (mp.dbMenue === t.id ? ' an' : '') + '" onclick="dbMenueUm(\'' + esc(t.id) + '\')" aria-label="Mehr" title="Bearbeiten, anheften, in CLIE …">⋯</button>'
     + (mp.dbMenue === t.id ? dbMenueHtml(t, d, offen) : '') + '</div>'
-    + (nzLesen(t).pult ? pultSchilderHtml(t, offen) : '')
+    + (nzLesen(t).pult && !istQuer() ? pultSchilderHtml(t, offen) : '')
     + (d ? schreibFeldHtml('seite', d.id, text, offen, '') : (text.trim() ? '<div class="mded md inline lesen">' + mdHtml(text, '', '') + '</div>' : '<div class="nseite leer">Noch nichts notiert.</div>'));
 }
 function dbMenueUm(id) { mp.dbMenue = mp.dbMenue === id ? '' : id; zeichne(); }
@@ -8307,7 +8349,7 @@ function mappeBearbeiten(id) {
   fensterAuf('<h3>Mappe bearbeiten</h3>'
     + '<label for="fName">Name des Projekts</label><input id="fName" type="text" maxlength="200" value="' + esc(p.name) + '">'
         + '<label for="fBereich">Lebensbereich</label>' + bereichAuswahl('fBereich', projektBereich(p))
-    + farbwahlHtml(m.farbe, farbeVon(projektBereich(p)))
+    + farbwahlHtml(m.farbe, m.pult ? PULT_SCHWARZ : farbeVon(projektBereich(p)))
     + '<label for="fZustand">Zustand</label><select id="fZustand">' + ZUSTAENDE.map(function (z) {
       return '<option value="' + z[0] + '"' + ((p.status === 'ruht' ? 'ruht' : 'laufend') === z[0] ? ' selected' : '') + '>' + z[1] + '</option>';
     }).join('') + '</select>'

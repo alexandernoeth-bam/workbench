@@ -155,7 +155,7 @@ const ABGELOEST_072 = new Set(['nach links wischen auf „Mappen“: bleibt (let
 /* Seit 0.73.0 ist auch die kleine Pinnwand am Schreibtisch eingeteilt (class "pinnwand wand klein"). Kategorie 96 prüft das. */
 const ABGELOEST_073 = new Set(['Pinnwand mit fünf Farben', 'gezeichnet: die Pinnwand über die ganze Höhe', 'Fassung 0.72.0 im Titel und in APP_VERSION', 'Fassung 0.73.0 im Titel und in APP_VERSION']);
 /* Seit 0.75.0 lassen sich auch die festen Mappen (12-Monats-Plan, Private Ziele, Lebensweise) löschen. Kategorie 98 prüft das. */
-const ABGELOEST_075 = new Set(['12-Monats-Plan: kein Löschen', 'Ziel-Mappe weg, Ziele bleiben und stehen wieder bei Private Ziele', 'der 12-Monats-Plan: kein Löschen', 'Fassung 0.74.0 im Titel und in APP_VERSION', 'Fassung 0.75.0 im Titel und in APP_VERSION', 'Fassung 0.76.0 im Titel und in APP_VERSION', 'Fassung 0.77.0 im Titel und in APP_VERSION', 'Fassung 0.78.0 im Titel und in APP_VERSION', 'Überschriften # ## ###', 'Fassung 0.79.0 im Titel und in APP_VERSION', 'Fassung 0.80.0 im Titel und in APP_VERSION', 'Fassung 0.81.0 im Titel und in APP_VERSION', 'Fassung 0.82.0 im Titel und in APP_VERSION', 'Schreibblock: alle freien Notizen, antippen öffnet, „+ Notiz“ legt an']);
+const ABGELOEST_075 = new Set(['12-Monats-Plan: kein Löschen', 'Ziel-Mappe weg, Ziele bleiben und stehen wieder bei Private Ziele', 'der 12-Monats-Plan: kein Löschen', 'Fassung 0.74.0 im Titel und in APP_VERSION', 'Fassung 0.75.0 im Titel und in APP_VERSION', 'Fassung 0.76.0 im Titel und in APP_VERSION', 'Fassung 0.77.0 im Titel und in APP_VERSION', 'Fassung 0.78.0 im Titel und in APP_VERSION', 'Überschriften # ## ###', 'Fassung 0.79.0 im Titel und in APP_VERSION', 'Fassung 0.80.0 im Titel und in APP_VERSION', 'Fassung 0.81.0 im Titel und in APP_VERSION', 'Fassung 0.82.0 im Titel und in APP_VERSION', 'Schreibblock: alle freien Notizen, antippen öffnet, „+ Notiz“ legt an', 'Fassung 0.83.0 im Titel und in APP_VERSION', 'Deckblatt zeigt die Schilder mit „+ Neues Fach“', 'Schild: Nummer, Name, Status']);
 const ABGELOEST_062_ANFANG = ['eine Linie je Lebensbereich mit Mappen (', 'Landkarte in der Größe ihres Felds gezeichnet ('];
 function pruefe(b, t) { if (b) { ok(t); } else if (ABGELOEST_061.has(t) || ABGELOEST_062.has(t) || ABGELOEST_064.has(t) || ABGELOEST_069.has(t) || ABGELOEST_070.has(t) || ABGELOEST_071.has(t) || ABGELOEST_072.has(t) || ABGELOEST_073.has(t) || ABGELOEST_075.has(t) || ABGELOEST_062_ANFANG.some(a => t.indexOf(a) === 0)) { anzAbgeloest++; console.log('  abgelöst ' + t); } else { fail(t); } }
 
@@ -5169,6 +5169,44 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.sbGross(false);
     pruefe(/sbVorher = sbFokusVorher\(\)/.test(SKRIPT) && /sbFokusNachher\(sbVorher\)/.test(SKRIPT), 'Neuzeichnen behält Getipptes, Fokus und Markierung');
     pruefe(/<title>Mappen 0\.83\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.83\.0'/.test(SKRIPT), 'Fassung 0.83.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n107. Pultordner erkennbar wie ein Leitz: Marmor, Schilder, bunte Reiter, Farbe wählbar (0.84.0)');
+  {
+    /* Fehlerarten: Pultordner sieht aus wie jede Mappe, die gewählte Farbe wird übergangen, normale Mappen bekommen
+       den Marmor, die Schilder fehlen auf dem Deckel oder stehen doppelt (Deckel und Deckblatt). */
+    const sb = mitBestand(bestand()), S = sb.S;
+    S.innerWidth = 1920; S.innerHeight = 1080;
+    S.mappeNeuFenster('pult'); sb.el('fName').value = 'Haus & Garten'; S.mappeNeuOk();
+    const p = S.liste('projekte').filter(x => x.name === 'Haus & Garten')[0];
+    S.fachFenster(''); sb.el('fFachName').value = 'Carport'; sb.el('fFachStatus').value = 'läuft'; sb.el('fFachKurz').value = ''; S.fachOk('');
+    S.fachFenster(''); sb.el('fFachName').value = 'Heizung'; sb.el('fFachStatus').value = ''; sb.el('fFachKurz').value = ''; S.fachOk('');
+    pruefe(S.mappeFarbe(p) === '#262626' && S.istPultMappe(p) && !S.istPultMappe(S.finde('projekte', 'p-pv')), 'Standardfarbe schwarz, nur der Pultordner ist einer');
+    S.mappeBearbeiten(p.id);
+    pruefe(/class="fchip std an" data-f="" style="background:#262626"/.test(fenster(sb)), 'Bearbeiten: „Standard“ ist schwarz, andere Farben wählbar');
+    S.fensterZu();
+    S.mappeZumAendern(p).farbe = '#2d4a7a'; S.merken('mappen', S.mappeZumAendern(p));
+    pruefe(S.mappeFarbe(p) === '#2d4a7a', 'gewählte Farbe (Marine) gilt');
+    /* aufgeschlagen: Marmor, Schilder auf dem Deckel, nicht doppelt auf dem Deckblatt */
+    S.mappeOeffnen(p.id, 'deckblatt');
+    let h = inhalt(sb);
+    pruefe(/class="spread pultspread"><div class="blatt links marmor" style="background:#2d4a7a"/.test(h), 'aufgeschlagen: marmorierter Deckel in der Farbe');
+    pruefe(/<div class="pdeckel"><button type="button" class="pds" style="margin-left:0px" onclick="reiterWahl\('rt-[^']+'\)"><b>1<\/b><span>Carport<\/span><small>läuft<\/small>/.test(h) && /margin-left:10px[^>]*><b>2<\/b><span>Heizung/.test(h), 'Schilder auf dem Deckel, gestaffelt, mit Nummer und Status');
+    pruefe(/fachFenster\(''\)"><b>\+<\/b><span>Neues Fach/.test(h) && !/class="pultschilder"/.test(h), '„+ Neues Fach“ auf dem Deckel, das Deckblatt zeigt die Schilder nicht doppelt');
+    S.innerWidth = 820; S.innerHeight = 1180; S.mappeOeffnen(p.id, 'deckblatt');
+    pruefe(/class="pultschilder"/.test(inhalt(sb)), 'hochkant ohne Deckel: Schilder wie bisher auf dem Deckblatt');
+    /* Akten und Register */
+    S.innerWidth = 1920; S.innerHeight = 1080; S.zumRegal();
+    const e = S.eintragVon(p);
+    pruefe(e.pult === true && S.eintragVon(S.finde('projekte', 'p-pv')).pult === false, 'Eintrag weiß, ob Pultordner');
+    const k = S.pultKarteHtml(p.id);
+    pruefe((k.match(/<i style="width:/g) || []).length === 3 && (k.match(/<i style="background:#/g) || []).length === 3 && S.pultKarteHtml('p-pv') === '', 'Karte: Schilder und bunte Reiter (mind. drei), normale Mappe ohne');
+    S.akteSetzen(0, p.id); h = inhalt(sb);
+    pruefe(new RegExp('class="aktedeckel marmor pultkarte" style="background:#2d4a7a" onclick="mappeOeffnen\\(\'' + p.id + '\'\\)"').test(h) && /class="pschilder"/.test(h) && /class="preiter"/.test(h), 'Akte auf dem Tisch: marmoriert, mit Schildern und bunten Reitern');
+    pruefe(!/class="aktedeckel marmor pultkarte"[^>]*mappeOeffnen\('p-pv'\)/.test(h), 'normale Akte ohne Marmor');
+    pruefe(/\(e\.pult \? '<i class="pmarke" aria-hidden="true"><\/i>' : ''\) \+ esc\(e\.name\)/.test(SKRIPT), 'Register: kleines Pultordner-Zeichen vor dem Namen');
+    pruefe(/<title>Mappen 0\.84\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.84\.0'/.test(SKRIPT), 'Fassung 0.84.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (Today/To-Do seit 0.61.0 im PDA; Meilensteine, Aufgaben-Reiter, Ende, Zeitstrahl seit 0.62.0; Gewohnheiten der Lebensweise seit 0.64.0; „Worum es geht“ seit 0.70.0 im Deckblatt; Deckblatt nur Titel und Notiz seit 0.71.0)' : ''));
