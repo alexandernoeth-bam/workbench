@@ -155,7 +155,7 @@ const ABGELOEST_072 = new Set(['nach links wischen auf „Mappen“: bleibt (let
 /* Seit 0.73.0 ist auch die kleine Pinnwand am Schreibtisch eingeteilt (class "pinnwand wand klein"). Kategorie 96 prüft das. */
 const ABGELOEST_073 = new Set(['Pinnwand mit fünf Farben', 'gezeichnet: die Pinnwand über die ganze Höhe', 'Fassung 0.72.0 im Titel und in APP_VERSION', 'Fassung 0.73.0 im Titel und in APP_VERSION']);
 /* Seit 0.75.0 lassen sich auch die festen Mappen (12-Monats-Plan, Private Ziele, Lebensweise) löschen. Kategorie 98 prüft das. */
-const ABGELOEST_075 = new Set(['12-Monats-Plan: kein Löschen', 'Ziel-Mappe weg, Ziele bleiben und stehen wieder bei Private Ziele', 'der 12-Monats-Plan: kein Löschen', 'Fassung 0.74.0 im Titel und in APP_VERSION', 'Fassung 0.75.0 im Titel und in APP_VERSION', 'Fassung 0.76.0 im Titel und in APP_VERSION', 'Fassung 0.77.0 im Titel und in APP_VERSION', 'Fassung 0.78.0 im Titel und in APP_VERSION', 'Überschriften # ## ###', 'Fassung 0.79.0 im Titel und in APP_VERSION', 'Fassung 0.80.0 im Titel und in APP_VERSION', 'Fassung 0.81.0 im Titel und in APP_VERSION']);
+const ABGELOEST_075 = new Set(['12-Monats-Plan: kein Löschen', 'Ziel-Mappe weg, Ziele bleiben und stehen wieder bei Private Ziele', 'der 12-Monats-Plan: kein Löschen', 'Fassung 0.74.0 im Titel und in APP_VERSION', 'Fassung 0.75.0 im Titel und in APP_VERSION', 'Fassung 0.76.0 im Titel und in APP_VERSION', 'Fassung 0.77.0 im Titel und in APP_VERSION', 'Fassung 0.78.0 im Titel und in APP_VERSION', 'Überschriften # ## ###', 'Fassung 0.79.0 im Titel und in APP_VERSION', 'Fassung 0.80.0 im Titel und in APP_VERSION', 'Fassung 0.81.0 im Titel und in APP_VERSION', 'Fassung 0.82.0 im Titel und in APP_VERSION', 'Schreibblock: alle freien Notizen, antippen öffnet, „+ Notiz“ legt an']);
 const ABGELOEST_062_ANFANG = ['eine Linie je Lebensbereich mit Mappen (', 'Landkarte in der Größe ihres Felds gezeichnet ('];
 function pruefe(b, t) { if (b) { ok(t); } else if (ABGELOEST_061.has(t) || ABGELOEST_062.has(t) || ABGELOEST_064.has(t) || ABGELOEST_069.has(t) || ABGELOEST_070.has(t) || ABGELOEST_071.has(t) || ABGELOEST_072.has(t) || ABGELOEST_073.has(t) || ABGELOEST_075.has(t) || ABGELOEST_062_ANFANG.some(a => t.indexOf(a) === 0)) { anzAbgeloest++; console.log('  abgelöst ' + t); } else { fail(t); } }
 
@@ -5121,6 +5121,54 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/mappeLinkAufrufen\(\);\s*\/\* 0\.82\.0/.test(SKRIPT) && /addEventListener\('hashchange', mappeLinkAufrufen\)/.test(SKRIPT), 'beim Start und bei neuer Raute');
     pruefe(/if \(mappeGibtEs\(id\)\) \{ mappeOeffnen\(id\); \}/.test(SKRIPT), 'Nachricht „mappe“ aus CLIE: auch Pläne ohne eigenen Satz');
     pruefe(/<title>Mappen 0\.82\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.82\.0'/.test(SKRIPT), 'Fassung 0.82.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n106. Schreibblock zum Schreiben (0.83.0)');
+  {
+    /* Fehlerarten: Getipptes geht beim Neuzeichnen verloren, die Markierung wird ignoriert (alles statt Teil),
+       verschobener Text bleibt doppelt stehen oder verschwindet ohne Ziel, Rückgängig fehlt, Text ungeschützt. */
+    const sb = mitBestand(bestand()), S = sb.S;
+    S.innerWidth = 1920; S.innerHeight = 1080;
+    S.zumRegal();
+    let h = inhalt(sb);
+    pruefe(/<textarea id="sbText"[^>]*oninput="sbGetippt\(this.value\)"/.test(h) && /blockOeffnen\(''\)" title="die freien Notizen">Notizblock \(\d+\)/.test(h), 'Blatt zum Schreiben, Notizblock als Knopf');
+    pruefe(/sbKopieren\(\)/.test(h) && /sbMappeFenster\(\)/.test(h) && /sbInNotizblock\(\)/.test(h) && /sbAbreissen\(\)/.test(h) && /sbGross\(true\)/.test(h), 'Knöpfe: Kopieren, → Mappe, → Notizblock, Abreißen, ⤢');
+    S.sbTextSetzen('Einkauf\n- Batterien <AA>\n\nZimmerei anrufen -> Termin');
+    S.zumRegal(); h = inhalt(sb);
+    pruefe(/Batterien &lt;AA&gt;/.test(h) && S.finde('schreibblock', 'sb').text.startsWith('Einkauf'), 'Text gespeichert (Sammlung „schreibblock“) und geschützt angezeigt');
+    /* ganzes Blatt → Notizblock */
+    const ta = sb.el('sbText');
+    ta.value = S.sbText(); ta.selectionStart = ta.selectionEnd = 0;
+    const vorher = S.liste('gedanken').length;
+    S.sbInNotizblock();
+    const g = S.liste('gedanken').filter(x => x.titel === 'Einkauf')[0];
+    pruefe(g && /Batterien <AA>/.test(g.text) && S.liste('gedanken').length === vorher + 1 && S.sbText() === '', 'ohne Markierung: das ganze Blatt wird eine Notiz (erste Zeile = Titel), das Blatt ist leer');
+    S.zumRegal();
+    pruefe(/sbZurueck\(\)/.test(inhalt(sb)), '„↶ Rückgängig“ erscheint');
+    S.sbZurueck();
+    pruefe(S.sbText().startsWith('Einkauf'), 'Rückgängig holt das Blatt zurück');
+    /* markierter Teil → Mappe (Fach) */
+    S.zumRegal();
+    const ta2 = sb.el('sbText'), v = S.sbText(), a = v.indexOf('Zimmerei');
+    ta2.value = v; ta2.selectionStart = a; ta2.selectionEnd = v.length;
+    S.sbMappeFenster();
+    pruefe(/„Zimmerei anrufen -&gt; Termin“ \(der markierte Teil\)/.test(fenster(sb)) && /sbInMappe\('p-pv',''\)/.test(fenster(sb)), 'markiert: nur der Teil, Mappen zur Wahl');
+    S.sbInMappe('p-pv', '');
+    const m = S.mappeLesen(S.finde('projekte', 'p-pv'));
+    pruefe(m.seiten.some(x => x.titel === 'Zimmerei anrufen -> Termin') && S.sbText().indexOf('Zimmerei') < 0 && S.sbText().startsWith('Einkauf'), 'Teil liegt in der Mappe, nur er ist vom Blatt verschwunden');
+    /* Abreißen */
+    S.sbAbreissen();
+    pruefe(S.sbText() === '' && S.mp.sbUndo && S.mp.sbUndo.startsWith('Einkauf'), 'Abreißen leert, Rückgängig möglich');
+    S.sbGetippt('neu');
+    pruefe(S.mp.sbUndo === null, 'nach dem Weitertippen kein Rückgängig mehr');
+    /* groß */
+    S.sbGross(true); h = inhalt(sb);
+    pruefe(/class="sbschleier" onclick="sbGross\(false\)"/.test(h) && /class="sblock gross"/.test(h), '⤢: groß über den Mappen, Klick daneben klappt ein');
+    pruefe(/e\.key === 'Escape' && mp\.sbGross\) \{ sbGross\(false\); \}/.test(SKRIPT), 'Esc macht ihn wieder klein');
+    S.sbGross(false);
+    pruefe(/sbVorher = sbFokusVorher\(\)/.test(SKRIPT) && /sbFokusNachher\(sbVorher\)/.test(SKRIPT), 'Neuzeichnen behält Getipptes, Fokus und Markierung');
+    pruefe(/<title>Mappen 0\.83\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.83\.0'/.test(SKRIPT), 'Fassung 0.83.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (Today/To-Do seit 0.61.0 im PDA; Meilensteine, Aufgaben-Reiter, Ende, Zeitstrahl seit 0.62.0; Gewohnheiten der Lebensweise seit 0.64.0; „Worum es geht“ seit 0.70.0 im Deckblatt; Deckblatt nur Titel und Notiz seit 0.71.0)' : ''));

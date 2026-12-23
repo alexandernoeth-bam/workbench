@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.82.0</title>
+<title>Mappen 0.83.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -341,6 +341,17 @@ input.zwt.edit{background:#fff;color:#222;outline:2px solid #ffd87a;font-weight:
 .sbzeilen button small{font:11px "Segoe UI",sans-serif;color:#8a7d66}
 .sbzeilen p{margin:0;font:15px/26px var(--hand,"Segoe Print","Comic Sans MS",cursive);color:#8a7d66}
 .pdaplatz{position:relative}
+.sbblatt{flex:1;min-height:0;position:relative;background-image:repeating-linear-gradient(transparent 0 25px,#c9d9e6 25px 26px)}
+.sbblatt textarea{position:absolute;inset:0;width:100%;height:100%;box-sizing:border-box;border:0;outline:none;resize:none;background:transparent;padding:0 10px 0 40px;font:16px/26px var(--hand,"Segoe Print","Comic Sans MS",cursive);color:#23324a;background-attachment:local}
+.sbfuss{display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:5px 8px 6px 36px;border-top:1px solid #e3dccd;background:#f7f2e6;position:relative;z-index:2}
+.sbfuss button.rot{margin-left:auto}.sbfuss .lang{display:none}.sblock.gross .sbfuss .lang{display:inline}.sbfuss button.zur{margin-left:auto}.sbfuss button.zur + .rot{margin-left:0}
+.sbfuss button{border:1px solid #cdbfa5;background:#fff;border-radius:6px;padding:2px 7px;font:12px "Segoe UI",sans-serif;color:#5b5143;cursor:pointer;white-space:nowrap}
+.sbfuss button.rot{color:#a33}
+.sbschleier{position:fixed;inset:0;z-index:60;background:rgba(20,14,8,.35)}
+.sblock.gross{position:fixed;z-index:61;left:50%;top:50%;transform:translate(-50%,-50%);width:min(860px,88vw);height:min(86vh,980px);box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.sblock.gross .sbblatt{background-image:repeating-linear-gradient(transparent 0 31px,#c9d9e6 31px 32px)}
+.sblock.gross .sbblatt textarea{font-size:20px;line-height:32px;padding-left:46px}
+.sblock.gross::before{left:34px}
 .hoch .hmitte.hpda{display:flex}.hoch .hmitte.hpda > .pdaplatz{flex:1;min-width:0}
 .pda{position:fixed;z-index:5;margin-top:0;display:none;flex-direction:column;border-radius:4px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.25);background:#c9d3b7}
 .pda .pdamarke{display:none}
@@ -960,7 +971,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.82.0';
+var APP_VERSION = '0.83.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -2396,7 +2407,8 @@ function teilerZurueck() { var v = pultLesen(); delete v.tdAnteil; pultSchreiben
 /* 0.61.0: rechts liegen oben der Schreibblock (freie Notizen) und unten der PDA — CLIE selbst.
    Today und To-Do zeichnet Mappen hier nicht mehr; das macht CLIE im PDA. */
 function rechtsHtml() {
-  return '<div class="trechts" style="--th:' + Math.round(todayAnteil() * 1000) / 10 + '%"><section class="sblock">' + schreibblockHtml() + '</section>'
+  return '<div class="trechts" style="--th:' + Math.round(todayAnteil() * 1000) / 10 + '%">' + (mp.sbGross ? '<div class="sbschleier" onclick="sbGross(false)"></div>' : '')
+    + '<section class="sblock' + (mp.sbGross ? ' gross' : '') + '">' + schreibblockHtml() + '</section>'
     + '<div class="teiler" onpointerdown="teilerStart(event)" ondblclick="teilerZurueck()" title="Ziehen verteilt die Höhe · Doppeltipp: 40 / 60" role="separator" aria-orientation="horizontal" aria-label="Today und To-Do: Höhe verteilen"><span></span></div>'
     + '<section class="pdaplatz" id="pdaPlatz"></section></div>';
 }
@@ -7666,11 +7678,12 @@ function zeichne() {
   var l = document.getElementById('leiste');
   if (l) { l.innerHTML = leisteHtml(); }
   var i = document.getElementById('inhalt');
-  var schreibVorher = schreibFeldVorher(), zettelVorher = zettelFokusVorher();
+  var schreibVorher = schreibFeldVorher(), zettelVorher = zettelFokusVorher(), sbVorher = sbFokusVorher();
   var html = mp.sicht === 'ordner' ? ((querZuletzt && !tischEng()) ? tischOffenHtml() : ordnerHtml()) : (mp.sicht === 'archiv' ? archivHtml() : mp.sicht === 'wand' ? wandSeiteHtml() : regalHtml());
   if (i) { i.innerHTML = html; }
   schreibFeldNachher(schreibVorher, html);
   zettelFokusNachher(zettelVorher);
+  sbFokusNachher(sbVorher);
   fensterZeichnen();
   standZeichnen();
   pdaPlatzieren();
@@ -9669,14 +9682,147 @@ function pdaNachricht(ev) {
 /* ---------- Schreibblock (0.61.0): die freien Notizen oben rechts auf dem Schreibtisch ----------
    0.68.0 lagen hier kurz die Projekte (Bonsai); seit 0.69.0 wieder ausgebaut. Ihre Sammlung „bonsai“
    bleibt in der workbench.json unangetastet (Mappen gleicht jede Sammlung mit ab). */
+/* 0.83.0: Der Schreibblock ist ein echter Block — man schreibt direkt auf das oberste Blatt. Das Blatt liegt in
+   der Sammlung „schreibblock“ (Satz „sb“) und wird mit abgeglichen. Ist Text markiert, arbeiten ⧉, → Mappe und
+   → Notizblock nur mit dem markierten Teil, sonst mit dem ganzen Blatt; was in eine Mappe oder den Notizblock
+   geht, verschwindet vom Blatt (die erste Zeile wird der Titel). „Abreißen“ leert das Blatt, „↶“ holt den
+   letzten Stand zurück. ⤢ lässt den Block groß über den Mappen schweben (Esc oder Klick daneben: wieder klein).
+   Die Liste der freien Notizen erreicht man über „Notizblock (n)“. */
+var SB_S = 'schreibblock', SB_ID = 'sb', SB_TIPP = null;
+function sbSatz() { return finde(SB_S, SB_ID) || { id: SB_ID, text: '' }; }
+function sbText() { return String(sbSatz().text || ''); }
+function sbTextSetzen(t) {
+  t = String(t || '').slice(0, 20000);
+  var z = sbSatz();
+  if (t === String(z.text || '')) { return false; }
+  z.text = t;
+  merken(SB_S, z);
+  return true;
+}
+function sbGetippt(v) {
+  mp.sbUndo = null;
+  if (SB_TIPP) { window.clearTimeout(SB_TIPP); }
+  SB_TIPP = window.setTimeout(function () { SB_TIPP = null; sbTextSetzen(v); }, 400);
+}
+/* vor dem Neuzeichnen: Getipptes sichern, Fokus und Markierung merken */
+function sbFokusVorher() {
+  var a = document.activeElement;
+  if (!a || a.id !== 'sbText') { return null; }
+  if (SB_TIPP) { window.clearTimeout(SB_TIPP); SB_TIPP = null; }
+  sbTextSetzen(a.value);
+  return { s: a.selectionStart, e: a.selectionEnd, oben: a.scrollTop || 0 };
+}
+function sbFokusNachher(v) {
+  if (!v) { return; }
+  var t = document.getElementById('sbText');
+  if (!t || typeof t.focus !== 'function') { return; }
+  try { t.focus(); if (t.setSelectionRange && typeof v.s === 'number') { t.setSelectionRange(v.s, v.e); } t.scrollTop = v.oben; } catch (x) { /* egal */ }
+}
+/* der markierte Teil (oder das ganze Blatt): {a, b, text} */
+function sbAuswahl() {
+  var t = document.getElementById('sbText'), v = t ? String(t.value || '') : sbText();
+  if (t && SB_TIPP) { window.clearTimeout(SB_TIPP); SB_TIPP = null; sbTextSetzen(v); }
+  var a = t && typeof t.selectionStart === 'number' ? t.selectionStart : 0, b = t && typeof t.selectionEnd === 'number' ? t.selectionEnd : 0;
+  if (a === b || !v.slice(a, b).trim()) { return { a: 0, b: v.length, text: v, ganz: true }; }
+  return { a: Math.min(a, b), b: Math.max(a, b), text: v.slice(Math.min(a, b), Math.max(a, b)), ganz: false };
+}
+function sbEntfernen(w) {
+  var v = sbText();
+  mp.sbUndo = v;
+  var rest = w.ganz ? '' : (v.slice(0, w.a) + v.slice(w.b)).replace(/\n{3,}/g, '\n\n');
+  sbTextSetzen(w.ganz ? '' : rest.replace(/^\n+/, ''));
+}
+/* erste Zeile → Titel, der Rest → Text */
+function sbTeilen(t) {
+  var z = String(t || '').replace(/^\s+/, '').split('\n');
+  var titel = (z.shift() || '').replace(/^\s*(#{1,4}|[-•*]|\[[ xX-]?\])\s+/, '').trim().slice(0, 200);
+  return { titel: titel || 'Notiz', text: z.join('\n').replace(/^\n+/, '').replace(/\s+$/, '') };
+}
 function schreibblockHtml() {
-  var l = blockNotizen();
-  return '<div class="sbkopf"><b>Schreibblock</b><span>' + l.length + (l.length === 1 ? ' Notiz' : ' Notizen') + '</span>'
-    + '<button type="button" onclick="notizNeu()">+ Notiz</button><button type="button" onclick="blockOeffnen(\'\')">alle</button></div>'
-    + '<div class="sbzeilen">' + (l.length ? l.slice(0, 40).map(function (g) {
-      return '<button type="button" onclick="blockOeffnen(\'' + esc(g.id) + '\')"><span>' + esc(notizTitel(g)) + '</span>'
-        + (g.geaendert ? '<small>' + esc(wannText(Number(g.geaendert))) + '</small>' : '') + '</button>';
-    }).join('') : '<p>Noch leer — „+ Notiz“ fängt eine an.</p>') + '</div>';
+  var n = blockNotizen().length, u = !!mp.sbUndo;
+  return '<div class="sbkopf"><b>Schreibblock</b><span></span>'
+    + '<button type="button" onclick="blockOeffnen(\'\')" title="die freien Notizen">Notizblock (' + n + ')</button>'
+    + '<button type="button" class="sbgr" onclick="sbGross(' + (mp.sbGross ? 'false' : 'true') + ')" aria-pressed="' + (mp.sbGross ? 'true' : 'false') + '" title="' + (mp.sbGross ? 'wieder klein (Esc)' : 'groß über den Mappen') + '">' + (mp.sbGross ? '⤡' : '⤢') + '</button></div>'
+    + '<div class="sbblatt"><textarea id="sbText" spellcheck="true" aria-label="Schreibblock" placeholder="Einfach losschreiben …" oninput="sbGetippt(this.value)">' + esc(sbText()) + '</textarea></div>'
+    + '<div class="sbfuss"><button type="button" onclick="sbKopieren()" title="in die Zwischenablage (markierter Teil oder alles)">⧉<span class="lang"> Kopieren</span></button>'
+    + '<button type="button" onclick="sbMappeFenster()" title="als Notiz in eine Mappe">→ Mappe</button>'
+    + '<button type="button" onclick="sbInNotizblock()" title="als freie Notiz in den Notizblock">→ Notizblock</button>'
+    + (u ? '<button type="button" class="zur" onclick="sbZurueck()" title="letzten Stand zurückholen">↶</button>' : '')
+    + '<button type="button" class="rot" onclick="sbAbreissen()" title="Blatt leeren">Abreißen</button></div>';
+}
+function sbGross(an) {
+  var v = sbFokusVorher();
+  mp.sbGross = !!an;
+  zeichne();
+  sbFokusNachher(v || (an ? { s: sbText().length, e: sbText().length, oben: 0 } : null));
+}
+function sbKopieren() {
+  var w = sbAuswahl();
+  if (!w.text.trim()) { melde('Das Blatt ist leer.', 'warn'); return; }
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(w.text).then(function () { melde(w.ganz ? 'Blatt kopiert.' : 'Markierter Teil kopiert.'); }, function () { melde('Kopieren ging nicht — bitte Strg+C.', 'warn'); });
+      return;
+    }
+  } catch (e) { /* weiter */ }
+  melde('Kopieren ging nicht — bitte Strg+C.', 'warn');
+}
+function sbMappeFenster() {
+  var w = sbAuswahl();
+  if (!w.text.trim()) { melde('Das Blatt ist leer.', 'warn'); return; }
+  mp.sbWahl = { a: w.a, b: w.b, ganz: w.ganz };
+  var l = aktiveMappen().slice().sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || ''), 'de'); })
+    .concat(allePlaene().concat([lwMappe()]).concat(alleZielMappen()).map(function (m) { return sonderTraeger(m.id); }));
+  var zeile = function (t, rid, text) {
+    return '<button type="button" onclick="sbInMappe(\'' + esc(t.id) + '\',\'' + esc(rid) + '\')"><span>' + text + '</span><span>›</span></button>';
+  };
+  fensterAuf('<h3>In eine Mappe</h3><p class="hinweis">„' + esc(sbTeilen(w.text).titel) + '“ ' + (w.ganz ? '(das ganze Blatt)' : '(der markierte Teil)') + ' wird eine Notiz in …</p><div class="wahlliste">'
+    + l.map(function (t) {
+      var m = nzLesen(t), f = fachListe(m);
+      return (m.pult ? '' : zeile(t, '', '📁 ' + esc(t.name)))
+        + f.map(function (r, i) { return zeile(t, r.id, '🗂 ' + esc(t.name) + ' · Fach ' + (i + 1) + ' ' + esc(r.name)); }).join('');
+    }).join('') + '</div><div class="knopfreihe"><button type="button" class="knopf" onclick="fensterZu()">Abbrechen</button></div>');
+}
+function sbInMappe(tid, rid) {
+  var t = nzTraeger(tid), w = mp.sbWahl;
+  if (!t || !w) { fensterZu(); return; }
+  var v = sbText(), teil = w.ganz ? { a: 0, b: v.length, text: v, ganz: true } : { a: w.a, b: w.b, text: v.slice(w.a, w.b), ganz: false };
+  if (!teil.text.trim()) { fensterZu(); return; }
+  var x = sbTeilen(teil.text), m = nzAendern(t);
+  if (!Array.isArray(m.seiten)) { m.seiten = []; }
+  var s = { id: 'sn-' + neueKennung(), titel: x.titel, text: x.text, angelegt: jetzt(), geaendert: jetzt() };
+  if (rid && rtHatNotizen(rtArt(m, rid))) { s.reiter = rid; }
+  m.seiten.push(s);
+  merken('mappen', m);
+  sbEntfernen(teil);
+  mp.sbWahl = null;
+  fensterZu();
+  melde('„' + x.titel + '“ liegt jetzt in „' + t.name + '“.');
+  zeichne();
+}
+function sbInNotizblock() {
+  var w = sbAuswahl();
+  if (!w.text.trim()) { melde('Das Blatt ist leer.', 'warn'); return; }
+  var x = sbTeilen(w.text);
+  var g = { id: neueKennung(), titel: x.titel, text: x.text, kontext: mp.filter === 'beruf' ? 'beruflich' : 'privat', ordnung: naechsteOrdnung() };
+  bereichSchreiben(g, katGewaehlt() || (mp.filter === 'beruf' ? ARBEIT : ''));
+  merken('gedanken', g);
+  sbEntfernen(w);
+  melde('„' + x.titel + '“ liegt jetzt im Notizblock.');
+  zeichne();
+}
+function sbAbreissen() {
+  var w = sbAuswahl();
+  if (!w.text.trim()) { return; }
+  sbEntfernen({ a: 0, b: w.text.length, text: sbText(), ganz: true });
+  melde('Blatt abgerissen — „↶“ holt es zurück.');
+  zeichne();
+}
+function sbZurueck() {
+  if (typeof mp.sbUndo !== 'string') { return; }
+  sbTextSetzen(mp.sbUndo);
+  mp.sbUndo = null;
+  zeichne();
 }
 
 function start() {
@@ -9697,7 +9843,7 @@ function start() {
     if (document.hidden && hatOffenes() && tokenGueltig()) { abgleichen(); }
     else if (!document.hidden) { taktHolen(); }
   });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && mp.fenster) { fensterZu(); } else if (e.key === 'Escape' && mp.lade) { schubladeZu(); } else if (e.key === 'Escape' && mp.ipad) { pdaIpad(false); } });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && mp.fenster) { fensterZu(); } else if (e.key === 'Escape' && mp.lade) { schubladeZu(); } else if (e.key === 'Escape' && mp.sbGross) { sbGross(false); } else if (e.key === 'Escape' && mp.ipad) { pdaIpad(false); } });
   document.addEventListener('pointermove', teilerZiehen);
   document.addEventListener('pointerup', teilerEnde);
   window.addEventListener('resize', groesseGeaendert);
