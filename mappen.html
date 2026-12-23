@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.80.0</title>
+<title>Mappen 0.81.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -353,6 +353,12 @@ input.zwt.edit{background:#fff;color:#222;outline:2px solid #ffd87a;font-weight:
 .pda.metapher .pdamarke b{color:#9fb7ff;letter-spacing:.2em}
 .pda.metapher .pdaglas{background:#14161a;border-radius:6px;padding:5px}
 .pda.metapher iframe{border-radius:2px}
+.pda.ipad{transform-origin:0 0;box-sizing:border-box;z-index:61;background:#d9dbdf;border:1px solid #b6b9be;border-radius:34px;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.pda.ipad .pdaglas{background:#111;border-radius:14px;padding:0;overflow:hidden}
+.pda.ipad iframe{border-radius:12px}
+.pdaschleier{position:fixed;inset:0;z-index:60;background:rgba(20,14,8,.35);display:none}
+.pdaknopf{position:fixed;z-index:62;display:none;border:1px solid #c9b89a;background:#f4ead6;color:#3a2c1c;border-radius:8px;font:13px "Segoe UI",sans-serif;padding:5px 9px;cursor:pointer;box-shadow:0 2px 5px rgba(0,0,0,.25)}
+.pdaknopf:hover{background:#fff6e4}
 .trechts > .todo{flex:1 1 0;min-height:0}
 .teiler{flex:0 0 14px;cursor:row-resize;display:flex;align-items:center;justify-content:center;touch-action:none}
 .teiler span{width:64px;height:6px;border-radius:3px;background:rgba(255,255,255,.55);box-shadow:0 0 0 1px rgba(0,0,0,.25)}
@@ -954,7 +960,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.80.0';
+var APP_VERSION = '0.81.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -9482,19 +9488,94 @@ function pdaLage(b) {
   var w = PDA_B * k, h = PDA_H * k;
   return { x: b.left + (b.width - w) / 2, y: b.top + b.height - h, w: w, h: h, k: k };
 }
+/* 0.81.0: Schalter „iPad“ — derselbe Rahmen (CLIE lädt nicht neu) wächst zu einem iPad Air 10.9 hochkant
+   (1640 × 2360, also 0,695 : 1) und schwebt mittig über den Mappen; ein Klick daneben, Esc oder „⤡ CLIE“
+   klappt ihn wieder ein. Der Bildschirm ist 540 × 777 Pixel groß: CLIE zeigt darin wie gewohnt seine
+   PDA-Schriftgröße (voreingestellt 62 %) und nutzt die größere Fläche — mehr Zeilen, mehr Tage —, das Gerät
+   wird als Ganzes auf die Fensterhöhe skaliert, so dass die Schrift etwa so groß wirkt wie auf dem iPad.
+   Die Wahl bleibt auf dem Gerät gespeichert. */
+var PDA_IPAD_KEY = 'mappen-pda-ipad';
+var IPAD_SCHIRM_B = 540;
+var IPAD_SCHIRM_H = 777;
+var IPAD_RAND = 18;
+var IPAD_B = IPAD_SCHIRM_B + 2 * IPAD_RAND;
+var IPAD_H = IPAD_SCHIRM_H + 2 * IPAD_RAND;
+function pdaIpadAn() {
+  if (typeof mp.ipad !== 'boolean') {
+    var v = '';
+    try { v = window.localStorage.getItem(PDA_IPAD_KEY) || ''; } catch (e) { v = ''; }
+    mp.ipad = v === '1';
+  }
+  return mp.ipad;
+}
+function pdaIpad(an) {
+  mp.ipad = !!an;
+  try { window.localStorage.setItem(PDA_IPAD_KEY, mp.ipad ? '1' : ''); } catch (e) { /* nur für jetzt */ }
+  pdaPlatzieren();
+  var f = pdaRahmen();
+  if (mp.ipad && f && f.focus) { try { f.focus(); } catch (e) { /* egal */ } }
+}
+/* das iPad: mittig, so groß wie das Fenster zulässt (unter der Kopfleiste) */
+function ipadLage(fb, fh) {
+  var k = Math.max(0.4, Math.min((fb - 80) / IPAD_B, (fh - 76) / IPAD_H));
+  var w = IPAD_B * k, h = IPAD_H * k;
+  return { x: (fb - w) / 2, y: Math.max(56, (fh - h) / 2 + 20), w: w, h: h, k: k };
+}
+function pdaZusatz(id, cls, html, klick) {
+  var e = document.getElementById(id);
+  if (!e && document.createElement && document.body && document.body.appendChild) {
+    e = document.createElement(cls === 'pdaschleier' ? 'div' : 'button');
+    e.id = id;
+    e.className = cls;
+    if (cls !== 'pdaschleier') { e.type = 'button'; }
+    e.onclick = klick;
+    document.body.appendChild(e);
+  }
+  if (e && html !== null && e.innerHTML !== html) { e.innerHTML = html; }
+  return e;
+}
 function pdaPlatzieren() {
   var platz = document.getElementById('pdaPlatz');
-  if (!platz || !platz.getBoundingClientRect) { var alt = pdaElement(); if (alt && alt.style) { alt.style.display = 'none'; } return; }
+  var knopf = document.getElementById('pdaIpadKnopf'), schleier = document.getElementById('pdaSchleier');
+  var weg = function (x) { if (x && x.style) { x.style.display = 'none'; } };
+  if (!platz || !platz.getBoundingClientRect) { weg(pdaElement()); weg(knopf); weg(schleier); return; }
   var e = pdaSicherstellen();
   if (!e || !e.style) { return; }
   var b = platz.getBoundingClientRect();
-  if (!b || b.width < 80 || b.height < 120) { e.style.display = 'none'; return; }
+  if (!b || b.width < 80 || b.height < 120) { weg(e); weg(knopf); weg(schleier); return; }
+  var ipad = pdaIpadAn();
+  knopf = pdaZusatz('pdaIpadKnopf', 'pdaknopf', ipad ? '⤡ CLIE' : '▭ iPad', function () { pdaIpad(!pdaIpadAn()); });
+  schleier = pdaZusatz('pdaSchleier', 'pdaschleier', null, function () { pdaIpad(false); });
+  var f = pdaRahmen();
+  if (ipad) {
+    var il = ipadLage(window.innerWidth || 1280, window.innerHeight || 800);
+    e.className = 'pda ipad';
+    e.style.display = 'flex';
+    e.style.left = Math.round(il.x) + 'px'; e.style.top = Math.round(il.y) + 'px';
+    e.style.width = IPAD_B + 'px'; e.style.height = IPAD_H + 'px';
+    e.style.transform = 'scale(' + il.k.toFixed(4) + ')';
+    if (f && f.style) { f.style.width = IPAD_SCHIRM_B + 'px'; f.style.height = IPAD_SCHIRM_H + 'px'; }
+    if (schleier && schleier.style) { schleier.style.display = 'block'; }
+    if (knopf && knopf.style) {
+      knopf.style.display = 'block';
+      knopf.style.left = Math.round(il.x + il.w + 10) + 'px'; knopf.style.top = Math.round(il.y) + 'px';
+      if (knopf.setAttribute) { knopf.setAttribute('aria-pressed', 'true'); knopf.setAttribute('title', 'wieder zum CLIE einklappen (Esc)'); }
+    }
+    return;
+  }
   var l = pdaLage(b);
   e.className = 'pda metapher';
   e.style.display = 'flex';
   e.style.left = Math.round(l.x) + 'px'; e.style.top = Math.round(l.y) + 'px';
   e.style.width = PDA_B + 'px'; e.style.height = PDA_H + 'px';
   e.style.transform = 'scale(' + l.k.toFixed(4) + ')';
+  if (f && f.style) { f.style.width = ''; f.style.height = ''; }
+  weg(schleier);
+  if (knopf && knopf.style) {
+    knopf.style.display = 'block';
+    knopf.style.left = Math.round(Math.max(4, l.x - 70)) + 'px'; knopf.style.top = Math.round(l.y + l.h - 34) + 'px';
+    if (knopf.setAttribute) { knopf.setAttribute('aria-pressed', 'false'); knopf.setAttribute('title', 'CLIE als iPad über den Mappen'); }
+  }
 }
 function pdaZiel() {
   var o = '';
@@ -9516,6 +9597,7 @@ function pdaNachricht(ev) {
   if (d.typ === 'abgeglichen') { if (tokenGueltig() && !sync.laeuft) { abgleichen(); } return; }
   if (d.typ === 'mappe' && d.id) {
     var id = String(d.id);
+    if (pdaIpadAn()) { pdaIpad(false); }   /* 0.81.0: die Mappe soll man sehen */
     if (finde('projekte', id) || mappeSatz(id)) { mappeOeffnen(id); }
     else { melde('Diese Mappe gibt es hier nicht.', 'warn'); }
   }
@@ -9551,7 +9633,7 @@ function start() {
     if (document.hidden && hatOffenes() && tokenGueltig()) { abgleichen(); }
     else if (!document.hidden) { taktHolen(); }
   });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && mp.fenster) { fensterZu(); } else if (e.key === 'Escape' && mp.lade) { schubladeZu(); } });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && mp.fenster) { fensterZu(); } else if (e.key === 'Escape' && mp.lade) { schubladeZu(); } else if (e.key === 'Escape' && mp.ipad) { pdaIpad(false); } });
   document.addEventListener('pointermove', teilerZiehen);
   document.addEventListener('pointerup', teilerEnde);
   window.addEventListener('resize', groesseGeaendert);
