@@ -294,7 +294,7 @@ const ABGELOEST_0164 = [
 /* Seit 0.172.0: die App „Projekte“ ist nach Mappen umgezogen; CLIE gleicht DB.bonsai nur ab. */
 /* Seit 0.173.0: Projekte (Bonsai) ganz ausgebaut, auch aus dem Abgleich — die Daten bleiben als fremdes Feld. */
 /* Seit 0.174.0 prüft Kategorie 0.174.0 die Fassung. */
-const ABGELOEST_0174 = ["Fassung 0.173.0 im Titel und in APP_VERSION", "Fassung 0.174.0 im Titel und in APP_VERSION", "Fassung 0.175.0 im Titel und in APP_VERSION", "Fassung 0.176.0 im Titel und in APP_VERSION", "Fassung 0.177.0 im Titel und in APP_VERSION", "Fassung 0.178.0 im Titel und in APP_VERSION", "Fassung 0.179.0 im Titel und in APP_VERSION", "Fassung 0.180.0 im Titel und in APP_VERSION", "Fassung 0.181.0 im Titel und in APP_VERSION"];
+const ABGELOEST_0174 = ["Fassung 0.173.0 im Titel und in APP_VERSION", "Fassung 0.174.0 im Titel und in APP_VERSION", "Fassung 0.175.0 im Titel und in APP_VERSION", "Fassung 0.176.0 im Titel und in APP_VERSION", "Fassung 0.177.0 im Titel und in APP_VERSION", "Fassung 0.178.0 im Titel und in APP_VERSION", "Fassung 0.179.0 im Titel und in APP_VERSION", "Fassung 0.180.0 im Titel und in APP_VERSION", "Fassung 0.181.0 im Titel und in APP_VERSION", "Fassung 0.182.0 im Titel und in APP_VERSION", "Kästchen am Titel; im Date Book (eine Zeile) weiter mittig", "Fassung 0.183.0 im Titel und in APP_VERSION"];
 /* 0.178.0: Überschriften ab ## tragen ein ▾ zum Einklappen, die Leiste hat H — Trenner — Zitat — Wichtig */
 const ABGELOEST_0178 = [
 "Ein Ziel: Zieltermin mit Restzeit, darunter der Text (mit Aufgaben)",
@@ -14292,6 +14292,63 @@ function bonsaiTest() {
    ein Ende mit „Z“ wurde umgerechnet (24.12. 1:00) und blieb dann ganz stehen; Zeiten in UTC ohne
    Angabe kamen eine Stunde zu früh.
    ============================================================ */
+/* 0.184.0: Wochencheck mit Wochenaufgabe und Außenfrist — Fehlerarten: alles ohne @Kleinigkeit zählt als Fokus
+   (statt nur angehakte Wochenaufgaben), der Haken gilt über die Woche hinaus, Fristen der Folgewoche ohne Termin
+   bleiben unbemerkt, der Check verändert Aufgaben, Ausblick zählt falsch, Filter „Wochenaufgaben“ fehlt */
+function wochencheckTest() {
+  console.log('\n— 0.184.0: Wochencheck, Wochenaufgabe, Außenfrist —');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  const mo = S.montagVon(S.isoDatum()), kw = S.kwSchluessel(mo), p = (n) => S.tagePlus(mo, n);
+  pruefe(/^\d{4}-W\d{2}$/.test(kw) && S.kwSchluessel(p(6)) === kw && S.kwSchluessel(p(7)) !== kw, 'KW-Schlüssel: gleiche Woche Mo–So, neue ab Montag');
+  pruefe(S.kwSchluessel('2026-12-31') === '2026-W53' && S.kwSchluessel('2027-01-04') === '2027-W01' && S.kwSchluessel('2024-12-30') === '2025-W01', 'Jahreswechsel nach ISO');
+  const neu = (id, t, o) => S.DB.aufgaben.push(Object.assign({ id: id, titel: t, status: 'offen', planung: 'backlog', frist: '', kontext: 'privat', geaendert: 1 }, o || {}));
+  for (let i = 0; i < 7; i++) { neu('wc' + i, 'ProQS | Schritt ' + i, { planung: p(i % 3), woche: kw }); }
+  neu('wc-k', 'Batterien @Kleinigkeit', { planung: p(2) });
+  neu('wc-x', 'Ohne Haken', { planung: p(3) });
+  neu('wc-f1', 'Angebot Zimmerei', { frist: p(9) });
+  neu('wc-f2', 'Steuer', { frist: p(10), planung: p(1) });
+  neu('wc-alt', 'Alte Wochenaufgabe', { planung: p(-3), woche: S.kwSchluessel(p(-7)) });
+  const vorher = JSON.stringify(S.DB.aufgaben);
+  const r = S.wcAuswertung(mo);
+  pruefe(JSON.stringify(S.DB.aufgaben) === vorher, 'der Check verändert nichts');
+  pruefe(r.fokus === 7 && r.punkte[0].stufe === 'y' && /7 Wochenaufgaben in KW \d+ \(Richtwert: max\. 6\)/.test(r.punkte[0].titel), '1. Wochenfokus: nur angehakte zählen (7 > 6)');
+  pruefe(/2 weitere geplant/.test(r.punkte[0].text), '… ungehakte Geplante extra, @Kleinigkeit nicht');
+  pruefe(r.punkte[1].stufe === 'r' && r.punkte[1].liste.join() === 'Angebot Zimmerei', '2. Vorzieh-Regel: Frist nächste Woche ohne Termin diese Woche');
+  pruefe(r.punkte[2].stufe === 'y' && /Mindestens 1 Aufgabe ohne Frist/.test(r.punkte[2].text), '3. Verdrängung: vorgezogen bei voller Woche');
+  pruefe(r.punkte[3].stufe === 'y' && /geballt auf Montag\/Dienstag/.test(r.punkte[3].text), '4. Puffer: Ballung Mo/Di');
+  pruefe(['g', 'y'].indexOf(r.punkte[4].stufe) >= 0 && r.punkte.length === 5, '5. Freiräume ausgewertet, fünf Punkte');
+  pruefe(r.ausblick.length === 6 && r.ausblick[0].mit === 1 && r.ausblick[0].ohne === 0, 'Ausblick: 6 Wochen, KW+1 mit 1 Frist');
+  pruefe(r.schritte.some(x => x.gruppe === 'ProQS' && x.titel === 'ProQS | Schritt 0'), 'nächster Schritt je Projekt-Präfix');
+  pruefe(!S.wcIstWochenaufgabe(S.DB.aufgaben.filter(a => a.id === 'wc-alt')[0]), 'Wochenaufgabe der Vorwoche ist von selbst aus');
+  /* Detail-Fenster: Felder lesen und schreiben */
+  S.pmDetails('wc-x');
+  let h = S.pmFensterHtml();
+  pruefe(/id="pmFrist"/.test(h) && /onclick="pmWocheUm\(\)" aria-pressed="false"/.test(h) && /Wochenaufgabe/.test(h), 'Details: Außenfrist und Wochenaufgabe');
+  S.cl.pm.fenster.woche = true;
+  S.document.getElementById('pmTitel').value = 'Ohne Haken'; S.document.getElementById('pmDatum').value = p(3);
+  S.document.getElementById('pmZeit').value = ''; S.document.getElementById('pmNotiz').value = ''; S.document.getElementById('pmFrist').value = p(12);
+  S.pmUebernehmen();
+  const x = S.DB.aufgaben.filter(a => a.id === 'wc-x')[0];
+  pruefe(x.woche === kw && x.frist === p(12) && S.wcIstWochenaufgabe(x), 'gespeichert: woche = KW der Planung, frist = Außenfrist');
+  S.pmDetails('wc-x'); S.cl.pm.fenster.woche = false; S.document.getElementById('pmFrist').value = p(12); S.pmUebernehmen();
+  pruefe(!('woche' in x), 'Haken weg: Feld entfernt');
+  /* Zeile und Filter */
+  const z = S.pmZeileHtml(S.DB.aufgaben.filter(a => a.id === 'wc0')[0], { show: S.pmShow() });
+  pruefe(/<span class="pm-w" title="Wochenaufgabe">W<\/span>/.test(z), 'Zeile: „W“ für Wochenaufgaben');
+  pruefe(/frist-marke pm-frist">⚑/.test(S.pmZeileHtml(S.DB.aufgaben.filter(a => a.id === 'wc-f1')[0], { show: S.pmShow() })), 'Zeile: ⚑ Außenfrist');
+  S.pmTab('alle'); S.cl.pm.filter = ''; S.cl.pm.nurWoche = true;
+  h = S.pmTodoHtml();
+  pruefe(/onclick="pmNurWocheUm\(\)"/.test(h) && /Schritt 0/.test(h) && !/Batterien/.test(h) && !/Angebot Zimmerei/.test(h), 'Filter: nur Wochenaufgaben');
+  S.cl.pm.nurWoche = false; S.localStorage.removeItem('clie-pm-nurwoche');
+  /* Menü und Fenster */
+  pruefe(/menueWahl\(\\'wochencheck\\'\)">Wochencheck…/.test(SKRIPT), 'Menü ≡: „Wochencheck…“');
+  S.wcAuf(); h = S.wcHtml();
+  pruefe(/class="fenster wc"/.test(h) && (h.match(/class="wc-p"/g) || []).length === 5 && /wcAusblickUm\(\)/.test(h), 'Fenster: fünf Ampeln, Ausblick klappbar');
+  S.wcAusblickUm(); h = S.wcHtml();
+  pruefe((h.match(/class="wc-bar"/g) || []).length === 6 && /nächster Schritt: ProQS \| Schritt 0/.test(h), 'Ausblick offen: 6 Balken, nächster Schritt');
+  pruefe(/<title>CLIE 0\.184\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.184\.0'/.test(SKRIPT), 'Fassung 0.184.0 im Titel und in APP_VERSION');
+}
 /* 0.182.0: To Do — erledigt mit rotem Haken, nicht durchgestrichen; Kästchen auf Höhe des Titels.
    Fehlerart: eine spätere Regel streicht wieder durch oder füllt das Kästchen schwarz, das Kästchen rutscht bei
    Aufgaben mit Notiz in die Mitte, die Tagesansicht im Date Book (eine Zeile) verrutscht mit */
@@ -14308,7 +14365,7 @@ function todoHakenTest() {
   pruefe(/\.aufg\.palm\.pm\{align-items:flex-start\}/.test(css) && /\.tb \.aufg\.palm\.pm\{align-items:center\}/.test(css), 'Kästchen am Titel; im Date Book (eine Zeile) weiter mittig');
   const nach = QUELLE.slice(QUELLE.indexOf('.tb .aufg.palm.pm .k,') + 10);
   pruefe(!/\.aufg\.palm[^{]*\.erl \.tt\{[^}]*line-through/.test(nach), 'keine spätere Regel streicht wieder durch');
-  pruefe(/<title>CLIE 0\.182\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.182\.0'/.test(SKRIPT), 'Fassung 0.182.0 im Titel und in APP_VERSION');
+  pruefe(/\.tb \.aufg\.palm\.pm,\.tb \.aufg\.palm\.pm\.ausf\{align-items:flex-start\}/.test(css) && /\.tb \.aufg\.palm\.pm \.k,\.tb \.aufg\.palm\.pm\.ausf \.k\{margin-top:calc/.test(css), '0.183.0: auch im Date Book Kästchen am Titel (mit Notiz nicht mittig)');
 }
 /* 0.181.0: iPad beginnt mit 55 %; Link zu einer Mappe im Link-Feld — Fehlerarten: der Link öffnet im PDA ein
    neues Fenster statt die Mappe auf dem Schreibtisch, fremde Links werden als Mappe gedeutet, die Kennung kommt
@@ -15538,6 +15595,7 @@ function huellenTest() {
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { wochencheckTest(); } catch (e) { fail('0.184.0 Wochencheck warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { todoHakenTest(); } catch (e) { fail('0.182.0 roter Haken warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { mappeLinkTest(); } catch (e) { fail('0.181.0 Mappen-Link warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { textIpadTest(); } catch (e) { fail('0.180.0 Textgröße iPad warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
