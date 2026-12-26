@@ -294,7 +294,10 @@ const ABGELOEST_0164 = [
 /* Seit 0.172.0: die App „Projekte“ ist nach Mappen umgezogen; CLIE gleicht DB.bonsai nur ab. */
 /* Seit 0.173.0: Projekte (Bonsai) ganz ausgebaut, auch aus dem Abgleich — die Daten bleiben als fremdes Feld. */
 /* Seit 0.174.0 prüft Kategorie 0.174.0 die Fassung. */
-const ABGELOEST_0174 = ["Fassung 0.173.0 im Titel und in APP_VERSION", "Fassung 0.174.0 im Titel und in APP_VERSION", "Fassung 0.175.0 im Titel und in APP_VERSION", "Fassung 0.176.0 im Titel und in APP_VERSION", "Fassung 0.177.0 im Titel und in APP_VERSION", "Fassung 0.178.0 im Titel und in APP_VERSION", "Fassung 0.179.0 im Titel und in APP_VERSION", "Fassung 0.180.0 im Titel und in APP_VERSION", "Fassung 0.181.0 im Titel und in APP_VERSION", "Fassung 0.182.0 im Titel und in APP_VERSION", "Kästchen am Titel; im Date Book (eine Zeile) weiter mittig", "Fassung 0.183.0 im Titel und in APP_VERSION"];
+const ABGELOEST_0174 = ["Fassung 0.173.0 im Titel und in APP_VERSION", "Fassung 0.174.0 im Titel und in APP_VERSION", "Fassung 0.175.0 im Titel und in APP_VERSION", "Fassung 0.176.0 im Titel und in APP_VERSION", "Fassung 0.177.0 im Titel und in APP_VERSION", "Fassung 0.178.0 im Titel und in APP_VERSION", "Fassung 0.179.0 im Titel und in APP_VERSION", "Fassung 0.180.0 im Titel und in APP_VERSION", "Fassung 0.181.0 im Titel und in APP_VERSION", "Fassung 0.182.0 im Titel und in APP_VERSION", "Kästchen am Titel; im Date Book (eine Zeile) weiter mittig", "Fassung 0.183.0 im Titel und in APP_VERSION", "Fassung 0.184.0 im Titel und in APP_VERSION", "Filter: nur Wochenaufgaben"];
+/* 0.185.0: Prioritäten sind wieder da (Feld prio, Reiter „Prio“) */
+const ABGELOEST_0185 = ["Alle: keine Priorität in der Zeile (0.139.0)", "Neu: Titel, Kategorie, Fällig (Kein/Heute/Morgen/Datum), Erinnerung, Wiederholung, Notiz — ohne Priorität",
+  "Fenster: keine Priorität", "Reiter: Tag · Datum · Kategorie · Alle, seit 0.170.0 ohne Woche", "Zeilen: keine Priorität, keine Listen-Pfeile, kein Memo-Knopf"];
 /* 0.178.0: Überschriften ab ## tragen ein ▾ zum Einklappen, die Leiste hat H — Trenner — Zitat — Wichtig */
 const ABGELOEST_0178 = [
 "Ein Ziel: Zieltermin mit Restzeit, darunter der Text (mit Aufgaben)",
@@ -395,7 +398,7 @@ let anzAbgeloest = 0;
 function abgeloest(text) { console.log('  abgl ' + text); anzAbgeloest++; }
 function pruefe(bedingung, text) {
   if (bedingung) { ok(text); return; }
-  if (ABGELOEST_080.concat(ABGELOEST_0139, ABGELOEST_0158, ABGELOEST_0162, ABGELOEST_0164, ABGELOEST_0165, ABGELOEST_0167, ABGELOEST_0168, ABGELOEST_0169, ABGELOEST_0170, ABGELOEST_0171, ABGELOEST_0172, ABGELOEST_0173, ABGELOEST_0174, ABGELOEST_0178).some(x => String(text).indexOf(x) === 0)) { abgeloest(text); return; }
+  if (ABGELOEST_080.concat(ABGELOEST_0139, ABGELOEST_0158, ABGELOEST_0162, ABGELOEST_0164, ABGELOEST_0165, ABGELOEST_0167, ABGELOEST_0168, ABGELOEST_0169, ABGELOEST_0170, ABGELOEST_0171, ABGELOEST_0172, ABGELOEST_0173, ABGELOEST_0174, ABGELOEST_0178, ABGELOEST_0185).some(x => String(text).indexOf(x) === 0)) { abgeloest(text); return; }
   fail(text);
 }
 
@@ -14292,6 +14295,54 @@ function bonsaiTest() {
    ein Ende mit „Z“ wurde umgerechnet (24.12. 1:00) und blieb dann ganz stehen; Zeiten in UTC ohne
    Angabe kamen eine Stunde zu früh.
    ============================================================ */
+/* 0.185.0: Prioritäten wieder da, Reiter „Prio“ mit Unterfilter — Fehlerarten: P1 und Wochenaufgaben erscheinen
+   doppelt oder fehlen im kombinierten Filter, eine ungültige Priorität (0, 7, "x") zählt, die Wahl geht verloren,
+   „–“ im Detail-Fenster lässt die alte Priorität stehen */
+function prioReiterTest() {
+  console.log('\n— 0.185.0: Prioritäten und Reiter „Prio“ —');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  const kw = S.kwSchluessel(S.isoDatum());
+  const neu = (id, t, o) => S.DB.aufgaben.push(Object.assign({ id: id, titel: t, status: 'offen', planung: 'backlog', frist: '', kontext: 'privat', geaendert: 1 }, o || {}));
+  neu('pr1', 'Bauamt anfragen', { prio: 1 });
+  neu('pr2', 'Zimmereien anfragen', { prio: 1, woche: kw });
+  neu('pr3', 'Canvas V0.8', { prio: 2, woche: kw });
+  neu('pr4', 'Steuerbelege', { prio: 3 });
+  neu('pr5', 'Ohne Prio', {});
+  neu('pr6', 'Kaputte Prio', { prio: 7 });
+  pruefe(S.pmPrio({ prio: 1 }) === 1 && S.pmPrio({ prio: '3' }) === 3 && S.pmPrio({ prio: 7 }) === 0 && S.pmPrio({ prio: 0 }) === 0 && S.pmPrio({}) === 0, 'Priorität 1–5, Ungültiges zählt nicht');
+  pruefe(/pmTab\('prio'\)">Prio</.test(S.pmTabsHtml()) && S.pmTabsHtml().indexOf("'kategorie'") < S.pmTabsHtml().indexOf("'prio'") && S.pmTabsHtml().indexOf("'prio'") < S.pmTabsHtml().indexOf("'alle'"), 'Reiter „Prio“ zwischen Kategorie und Filter');
+  S.localStorage.removeItem('clie-pm-prio'); S.cl.pm.prioFilter = undefined;
+  S.pmTab('prio');
+  let h = S.pmTodoHtml();
+  const g1 = h.indexOf('Priorität 1'), g2 = h.indexOf('Wochenaufgaben (ohne P1)');
+  pruefe(/onclick="pmPrioFilterAuf\(\)">▼ P1 \+ Wochenaufgaben/.test(h) && g1 >= 0 && g2 > g1, 'Standard: P1 + Wochenaufgaben, P1 oben');
+  const teil1 = h.slice(g1, g2), teil2 = h.slice(g2);
+  pruefe(/Bauamt/.test(teil1) && /Zimmereien/.test(teil1) && /Canvas/.test(teil2) && !/Zimmereien/.test(teil2) && !/Steuerbelege|Ohne Prio|Kaputte/.test(h), 'P1 (auch mit W) oben, Wochenaufgaben ohne P1 darunter, nichts doppelt');
+  pruefe(/<span class="pd" aria-label="Priorität 1">1<\/span>/.test(h) && /class="pm-w"/.test(h), 'Zeile: Ziffer der Priorität und „W“');
+  S.pmPrioFilterSetzen('alle'); h = S.pmTodoHtml();
+  pruefe(h.indexOf('Priorität 1') < h.indexOf('Priorität 2') && h.indexOf('Priorität 2') < h.indexOf('Priorität 3') && /ohne Priorität/.test(h) && /Kaputte Prio/.test(h.slice(h.indexOf('ohne Priorität'))), 'alle nach Prio: 1…5, dann ohne');
+  pruefe(S.localStorage.getItem('clie-pm-prio') === 'alle', 'Wahl bleibt auf dem Gerät');
+  S.pmPrioFilterSetzen('w'); h = S.pmTodoHtml();
+  pruefe(/Zimmereien/.test(h) && /Canvas/.test(h) && !/Bauamt/.test(h), 'nur Wochenaufgaben');
+  S.pmPrioFilterSetzen('p1'); h = S.pmTodoHtml();
+  pruefe(/Bauamt/.test(h) && /Zimmereien/.test(h) && !/Canvas/.test(h), 'nur P1');
+  /* Detail-Fenster */
+  S.pmDetails('pr4');
+  h = S.pmFensterHtml();
+  pruefe(/class="wahlreihe pm-prio"/.test(h) && /onclick="pmPrioSetzen\(3\)" aria-label="Priorität 3"/.test(h) && /class="an" onclick="pmPrioSetzen\(3\)"/.test(h), 'Details: Priorität – 1 2 3 4 5, die aktuelle gewählt');
+  S.cl.pm.fenster.prio = 1;
+  ['pmTitel', 'pmDatum', 'pmZeit', 'pmNotiz', 'pmFrist'].forEach(id => { S.document.getElementById(id).value = id === 'pmTitel' ? 'Steuerbelege' : ''; });
+  S.pmUebernehmen();
+  pruefe(S.DB.aufgaben.filter(a => a.id === 'pr4')[0].prio === 1, 'Priorität gespeichert');
+  S.pmDetails('pr4'); S.cl.pm.fenster.prio = 0; S.document.getElementById('pmTitel').value = 'Steuerbelege'; S.pmUebernehmen();
+  pruefe(S.DB.aufgaben.filter(a => a.id === 'pr4')[0].prio === null, '„–“ nimmt die Priorität weg');
+  /* Wochencheck-Hinweis */
+  const r = S.wcAuswertung(S.isoDatum());
+  pruefe(/1 P1-Aufgabe ist nicht als Wochenaufgabe markiert/.test(r.punkte[0].text), 'Wochencheck: P1 ohne Wochen-Haken als Hinweis');
+  S.localStorage.removeItem('clie-pm-prio'); S.localStorage.removeItem('clie-pm-tab');
+  pruefe(/<title>CLIE 0\.185\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.185\.0'/.test(SKRIPT), 'Fassung 0.185.0 im Titel und in APP_VERSION');
+}
 /* 0.184.0: Wochencheck mit Wochenaufgabe und Außenfrist — Fehlerarten: alles ohne @Kleinigkeit zählt als Fokus
    (statt nur angehakte Wochenaufgaben), der Haken gilt über die Woche hinaus, Fristen der Folgewoche ohne Termin
    bleiben unbemerkt, der Check verändert Aufgaben, Ausblick zählt falsch, Filter „Wochenaufgaben“ fehlt */
@@ -14347,7 +14398,6 @@ function wochencheckTest() {
   pruefe(/class="fenster wc"/.test(h) && (h.match(/class="wc-p"/g) || []).length === 5 && /wcAusblickUm\(\)/.test(h), 'Fenster: fünf Ampeln, Ausblick klappbar');
   S.wcAusblickUm(); h = S.wcHtml();
   pruefe((h.match(/class="wc-bar"/g) || []).length === 6 && /nächster Schritt: ProQS \| Schritt 0/.test(h), 'Ausblick offen: 6 Balken, nächster Schritt');
-  pruefe(/<title>CLIE 0\.184\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.184\.0'/.test(SKRIPT), 'Fassung 0.184.0 im Titel und in APP_VERSION');
 }
 /* 0.182.0: To Do — erledigt mit rotem Haken, nicht durchgestrichen; Kästchen auf Höhe des Titels.
    Fehlerart: eine spätere Regel streicht wieder durch oder füllt das Kästchen schwarz, das Kästchen rutscht bei
@@ -15595,6 +15645,7 @@ function huellenTest() {
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { prioReiterTest(); } catch (e) { fail('0.185.0 Prioritäten warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { wochencheckTest(); } catch (e) { fail('0.184.0 Wochencheck warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { todoHakenTest(); } catch (e) { fail('0.182.0 roter Haken warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { mappeLinkTest(); } catch (e) { fail('0.181.0 Mappen-Link warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }

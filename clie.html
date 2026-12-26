@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.184.0</title>
+<title>CLIE 0.185.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -620,8 +620,7 @@ span.hs-thumb{display:block}
 .pm-woche{border:0;background:none;font:inherit;color:inherit;padding:2px 0;display:flex;align-items:center;gap:6px}
 .pm-woche .k.an{background:transparent;position:relative}
 .pm-woche .k.an::after{content:'';position:absolute;left:5px;top:0;width:5px;height:11px;border:solid #C8102E;border-width:0 3px 3px 0;transform:rotate(45deg)}
-.pm-wfilter{margin:0 0 4px}.pm-wfilter button{border:2px solid var(--px);background:none;border-radius:10px;padding:0 8px;font-size:.85em;color:inherit}
-.pm-wfilter button.an{background:var(--px);color:var(--lcd)}
+.pm-prio button{min-width:34px}
 .frist-marke{font-size:15.5px;border:2px solid var(--px);padding:0 4px;border-radius:4px;white-space:nowrap;margin-left:4px}
 .balken{display:inline-block;width:64px;height:12px;border:2px solid var(--px);position:relative;flex:0 0 64px;vertical-align:middle}
 .balken i{position:absolute;left:0;top:0;bottom:0;background:var(--px)}
@@ -1455,7 +1454,7 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.184.0';
+var APP_VERSION = '0.185.0';
 
 /* ---------- Seit 0.161.0: CLIE als PDA auf dem Schreibtisch von Mappen ----------
    Mappen lädt diese Datei mit ?eingebettet=1 in einen Rahmen. Dann — und nur dann — gilt:
@@ -27797,11 +27796,11 @@ function pmTabLaden() {
   var t = '';
   try { t = window.localStorage.getItem(PM_TAB_KEY) || ''; } catch (e) { t = ''; }
   /* Seit 0.95.0 ist Datum der Start, danach Kategorie und Alle; seit 0.170.0 der Tag, ohne Woche */
-  cl.pm.tab = (t === 'alle' || t === 'kategorie' || t === 'datum') ? t : 'tag';
+  cl.pm.tab = (t === 'alle' || t === 'kategorie' || t === 'datum' || t === 'prio') ? t : 'tag';
 }
 
 function pmTab(t) {
-  if (['tag', 'alle', 'datum', 'kategorie'].indexOf(t) < 0) { return; }
+  if (['tag', 'alle', 'datum', 'kategorie', 'prio'].indexOf(t) < 0) { return; }
   cl.pm.tab = t;
   cl.pm.nurWdh = false;
   try { window.localStorage.setItem(PM_TAB_KEY, t); } catch (e) { /* nur für jetzt */ }
@@ -27980,6 +27979,7 @@ function pmZeileHtml(a, opt) {
   if (cl.pm.kontext && !show.kat && clKategorieVon(a)) { datum += '<span class="kt">' + esc(pmKatName(clKategorieVon(a))) + '</span>'; }
   var html = '<div class="aufg palm pm' + (erl ? ' erl' : '') + (gew ? ' gewaehlt' : '') + (lang ? ' ausf' : '') + '" id="pmA' + id + '">'
     + clKastenHtml(erl, 'pmHaken(\'' + id + '\'' + (tag ? ',\'' + esc(tag) + '\'' : '') + ')')
+    + (pmPrio(a) ? '<span class="pd" aria-label="Priorität ' + pmPrio(a) + '">' + pmPrio(a) + '</span>' : '')
     + '<button type="button" class="tx' + (lang ? ' lang' : '') + '" onclick="' + (tag ? 'pmDetails' : 'pmTippen') + '(\'' + id + '\')"><span class="tt">'
     + (wcIstWochenaufgabe(a) && !erl ? '<span class="pm-w" title="Wochenaufgabe">W</span> ' : '')
     + (a.clusterTag ? '<span class="pm-clu">[' + esc(a.clusterTag) + ']</span> ' : '') + (opt.treffer && opt.treffer.length ? pmTrefferHtml(titel, opt.treffer) : esc(titel)) + '</span>'
@@ -28106,12 +28106,13 @@ function pmTodoHtml() {
     });
     return h;
   }
+  /* 0.185.0: Reiter „Prio“ — Priorität 1 und Wochenaufgaben zusammen (oder einzeln, oder alle nach Prio) */
+  if (cl.pm.tab === 'prio') { return h + pmPrioHtml(l, show); }
   /* 0.179.0: der Reiter „Alle“ heißt „Filter“ — mit einem Feld, das die Titel filtert (leer: alle wie bisher) */
   if (cl.pm.tab === 'alle') {
     var f = pmFilterText();
     return h + '<div class="pm-such"><span aria-hidden="true">⌕</span><input id="pmFilter" type="text" enterkeyhint="search" autocomplete="off" placeholder="Titel enthält …" aria-label="Filter für den Titel" value="' + esc(f) + '" oninput="pmFilterGetippt(this.value)">'
       + '<button type="button" onclick="pmFilterLeeren()" aria-label="Filter leeren">×</button></div>'
-      + '<div class="pm-wfilter"><button type="button" class="' + (pmNurWoche() ? 'an' : '') + '" aria-pressed="' + (pmNurWoche() ? 'true' : 'false') + '" onclick="pmNurWocheUm()"><span class="pm-w">W</span> nur Wochenaufgaben</button></div>'
       + '<div id="pmFilterListe">' + pmFilterListeHtml(l, show) + '</div>';
   }
   if (!l.length) { return h + '<p class="leise">' + (show.faellig ? 'Nichts fällig.' : 'Keine Aufgaben — „Neu“ tippen.') + '</p>'; }
@@ -28214,7 +28215,8 @@ function pmTodoFussHtml() {
    seit 0.170.0 Tag · Datum · Kategorie · Alle (die Woche ist ausgebaut) */
 function pmTabsHtml() {
   /* seit 0.179.0 heißt „Alle“ „Filter“ (intern weiter 'alle') */
-  return '<div class="pm-tabs oben">' + [['tag', 'Tag'], ['datum', 'Datum'], ['kategorie', 'Kategorie'], ['alle', 'Filter']].map(function (t) {
+  /* seit 0.185.0 dazu „Prio“ zwischen Kategorie und Filter */
+  return '<div class="pm-tabs oben">' + [['tag', 'Tag'], ['datum', 'Datum'], ['kategorie', 'Kategorie'], ['prio', 'Prio'], ['alle', 'Filter']].map(function (t) {
     return '<button type="button"' + (cl.pm.tab === t[0] ? ' class="an"' : '') + ' onclick="pmTab(\'' + t[0] + '\')">' + t[1] + '</button>';
   }).join('') + '</div>';
 }
@@ -28257,7 +28259,6 @@ function pmTrefferHtml(titel, woerter) {
 }
 function pmFilterListeHtml(l, show) {
   var woerter = pmFilterWoerter(pmFilterText());
-  if (pmNurWoche()) { l = l.filter(function (a) { return wcIstWochenaufgabe(a); }); }
   var r = woerter.length ? l.filter(function (a) { return pmFilterPasst(a, woerter); }) : l;
   var info = '<div class="pm-such-info" aria-live="polite" aria-atomic="true">' + (woerter.length ? r.length + ' von ' + l.length : (l.length === 1 ? '1 Aufgabe' : l.length + ' Aufgaben')) + '</div>';
   if (!r.length) {
@@ -28265,19 +28266,69 @@ function pmFilterListeHtml(l, show) {
   }
   return info + pmSortieren(r, show.sort).map(function (a) { return pmZeileHtml(a, { show: show, treffer: woerter }); }).join('');
 }
-var PM_NURWOCHE_KEY = 'clie-pm-nurwoche';
-function pmNurWoche() {
-  if (typeof cl.pm.nurWoche !== 'boolean') {
+/* ---------- Prioritäten (0.185.0, wieder da) ----------
+   Feld „prio“ 1–5 (kennt die Workbench), dauerhaft bis man es ändert — anders als die Wochenaufgabe, die nur ihre
+   Woche gilt. Reiter „Prio“ mit Unterfilter: P1 + Wochenaufgaben (Standard), nur P1, nur Wochenaufgaben, alle nach
+   Prio. Die Wahl bleibt auf dem Gerät. */
+var PM_PRIO_KEY = 'clie-pm-prio';
+var PM_PRIO_FILTER = [['p1w', 'P1 + Wochenaufgaben'], ['p1', 'nur P1'], ['w', 'nur Wochenaufgaben'], ['alle', 'alle nach Prio']];
+function pmPrio(a) { var n = Number(a && a.prio); return (n >= 1 && n <= 5 && Math.floor(n) === n) ? n : 0; }
+function pmPrioFilter() {
+  if (typeof cl.pm.prioFilter !== 'string') {
     var v = '';
-    try { v = window.localStorage.getItem(PM_NURWOCHE_KEY) || ''; } catch (e) { v = ''; }
-    cl.pm.nurWoche = v === '1';
+    try { v = window.localStorage.getItem(PM_PRIO_KEY) || ''; } catch (e) { v = ''; }
+    cl.pm.prioFilter = v;
   }
-  return cl.pm.nurWoche;
+  if (!PM_PRIO_FILTER.some(function (x) { return x[0] === cl.pm.prioFilter; })) { cl.pm.prioFilter = 'p1w'; }
+  return cl.pm.prioFilter;
 }
-function pmNurWocheUm() {
-  cl.pm.nurWoche = !pmNurWoche();
-  try { window.localStorage.setItem(PM_NURWOCHE_KEY, cl.pm.nurWoche ? '1' : ''); } catch (e) { /* nur für jetzt */ }
+function pmPrioFilterAuf() {
+  cl.aufklapp = (cl.aufklapp === 'pmprio') ? '' : 'pmprio';
+  aufklappNeu();
+}
+function pmPrioFilterHtml() {
+  var w = pmPrioFilter();
+  return '<div class="aufklapp liste-aufklapp todo-wahl" style="top:84px;left:6px">' + PM_PRIO_FILTER.map(function (x) {
+    return '<button type="button"' + (w === x[0] ? ' class="an"' : '') + ' onclick="pmPrioFilterSetzen(\'' + x[0] + '\')">' + x[1] + '</button>';
+  }).join('') + '</div>';
+}
+function pmPrioFilterSetzen(w) {
+  if (!PM_PRIO_FILTER.some(function (x) { return x[0] === w; })) { return; }
+  cl.pm.prioFilter = w;
+  try { window.localStorage.setItem(PM_PRIO_KEY, w); } catch (e) { /* nur für jetzt */ }
+  cl.aufklapp = '';
   zeichne();
+}
+function pmPrioHtml(l, show) {
+  var w = pmPrioFilter();
+  var h = '<button type="button" class="pm-datwahl" onclick="pmPrioFilterAuf()">▼ ' + esc((PM_PRIO_FILTER.filter(function (x) { return x[0] === w; })[0] || PM_PRIO_FILTER[0])[1]) + '</button>';
+  var gruppe = function (titel, g) {
+    return g.length ? '<div class="pm-gr">' + esc(titel) + '<small>' + g.length + '</small></div>' + pmSortieren(g, show.sort).map(function (a) { return pmZeileHtml(a, { show: show }); }).join('') : '';
+  };
+  var woche = function (a) { return wcIstWochenaufgabe(a, wcWocheVon(pmDatum(a))) || wcIstWochenaufgabe(a); };
+  var x = '';
+  if (w === 'p1w') {
+    x = gruppe('Priorität 1', l.filter(function (a) { return pmPrio(a) === 1; }))
+      + gruppe('Wochenaufgaben (ohne P1)', l.filter(function (a) { return pmPrio(a) !== 1 && woche(a); }));
+  } else if (w === 'p1') {
+    x = gruppe('Priorität 1', l.filter(function (a) { return pmPrio(a) === 1; }));
+  } else if (w === 'w') {
+    x = gruppe('Wochenaufgaben', l.filter(woche));
+  } else {
+    for (var n = 1; n <= 5; n++) { x += gruppe('Priorität ' + n, l.filter(function (a) { return pmPrio(a) === n; })); }
+    x += gruppe('ohne Priorität', l.filter(function (a) { return !pmPrio(a); }));
+  }
+  return h + (x || '<p class="leise">' + (w === 'w' ? 'Keine Wochenaufgaben — im Detail-Fenster anhaken.' : 'Keine Aufgaben mit Priorität 1 — im Detail-Fenster wählen.') + '</p>');
+}
+function pmPrioSetzen(n) {
+  var f = pmFensterLesen();
+  if (!f) { return; }
+  f.prio = (n >= 1 && n <= 5) ? n : 0;
+  aufklappNeu();
+}
+function pmPrioSchreiben(a, f) {
+  var n = Number(f && f.prio) || 0;
+  if (n >= 1 && n <= 5) { a.prio = n; } else if ('prio' in a) { a.prio = null; }
 }
 function pmFilterGetippt(v) {
   cl.pm.filter = String(v || '').slice(0, 80);
@@ -28330,6 +28381,8 @@ function wcAuswertung(mo) {
     : { stufe: fokus.length ? 'g' : 'y', titel: fokus.length ? fokus.length + ' Wochenaufgaben in KW ' + nr : 'Noch keine Wochenaufgaben in KW ' + nr,
         text: (fokus.length ? '' : 'Im Detail-Fenster einer Aufgabe „Wochenaufgabe“ anhaken. ') + (weitere.length ? weitere.length + ' weitere geplant (ohne Haken).' : '') });
   if (fokus.length > WC_MAX && weitere.length) { p[0].text += ' ' + weitere.length + ' weitere geplant (ohne Haken).'; }
+  var p1ohne = offen.filter(function (a) { return pmPrio(a) === 1 && a.woche !== kw; });
+  if (p1ohne.length) { p[0].text = (p[0].text ? p[0].text + ' ' : '') + p1ohne.length + (p1ohne.length === 1 ? ' P1-Aufgabe ist' : ' P1-Aufgaben sind') + ' nicht als Wochenaufgabe markiert.'; }
   /* 2. Vorzieh-Regel */
   var fristNaechste = offen.filter(function (a) { return wcInWoche(a.frist, mo1); });
   var ohneTermin = fristNaechste.filter(function (a) { return !wcInWoche(a.planung, mo); });
@@ -28503,7 +28556,7 @@ function pmDetails(id) {
   cl.pm.wahl = a.wiederholung ? cl.pm.wahl : id;
   cl.pm.fenster = { modus: 'details', id: a.id, titel: a.titel || '', bereich: clKategorieVon(a), privat: !!a.privat,
                     datum: a.wiederholung ? '' : pmDatum(a), zeit: a.uhrzeit || '', notiz: a.beschreibung || '',
-                    vorhaben: vhWert(a), frist: pmIstDatum(a.frist) ? a.frist : '',
+                    vorhaben: vhWert(a), frist: pmIstDatum(a.frist) ? a.frist : '', prio: pmPrio(a),
                     woche: !a.wiederholung && wcIstWochenaufgabe(a, wcWocheVon(pmDatum(a))) };
   cl.aufklapp = 'pmaufgabe';
   aufklappNeu();
@@ -28558,6 +28611,10 @@ function pmFensterHtml() {
     + '<label for="pmTitel">Titel:</label><textarea id="pmTitel" class="eingabe" rows="2" autocomplete="off">' + esc(f.titel) + '</textarea>';
   /* Seit 0.139.0 ohne Priorität, Kreis, Liste und Memo: die Kategorie wählst du immer selbst */
   x += katPrivatHtml('pm', f.bereich || '', f.privat);
+  /* 0.185.0: Priorität wieder da — bleibt, bis du sie änderst */
+  x += '<label>Priorität:</label><div class="wahlreihe pm-prio">' + [0, 1, 2, 3, 4, 5].map(function (n) {
+    return '<button type="button"' + ((Number(f.prio) || 0) === n ? ' class="an"' : '') + ' onclick="pmPrioSetzen(' + n + ')" aria-label="' + (n ? 'Priorität ' + n : 'keine Priorität') + '">' + (n || '–') + '</button>';
+  }).join('') + '</div>';
   /* Seit 0.154.0: zu welchem Vorhaben die Aufgabe gehört (höchstens eins) */
   if (a && a.wiederholung) {
     x += '<label>Wiederholung:</label><div class="pm-zeile"><span>' + esc(kpFrequenz(a.wiederholung)) + (pmDatum(a) ? ' · nächste ' + esc(pmDatumText(pmDatum(a))) : '') + '</span>'
@@ -28625,6 +28682,7 @@ function pmUebernehmen() {
     if (tlLinkOk(f.onenote)) { a.onenote = String(f.onenote).trim(); }
     vhSetzen(a, f.vorhaben);
     wcFelderSchreiben(a, f);
+    pmPrioSchreiben(a, f);
     return a;
   }
   a.titel = titel.slice(0, 300);
@@ -28638,6 +28696,7 @@ function pmUebernehmen() {
   a.geaendert = jetzt();
   vhSetzen(a, f.vorhaben);
   wcFelderSchreiben(a, f);
+  pmPrioSchreiben(a, f);
   return a;
 }
 
@@ -30075,6 +30134,7 @@ function pmAufklapp(el) {
     return true;
   }
   if (a === 'pmdatum') { el.innerHTML = pmDatumWahlHtml(); return true; }
+  if (a === 'pmprio') { el.innerHTML = pmPrioFilterHtml(); return true; }
   if (a === 'pmmemokat') { el.innerHTML = pmMemoKatHtml(); return true; }
   if (a === 'pmvorlage') {
     if (el.innerHTML.indexOf('pmVName') >= 0) { return true; }
