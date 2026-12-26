@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.187.0</title>
+<title>CLIE 0.188.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -609,6 +609,28 @@ span.hs-thumb{display:block}
 .wc-kopf button{border:2px solid var(--px);background:none;border-radius:6px;padding:0 8px;color:inherit}
 .wc-p{display:flex;gap:8px;padding:5px 0;border-bottom:1px dotted var(--px-zart);line-height:1.25}
 .wc-p small{display:block;font-size:.85em;color:var(--px-mitte)}
+/* 0.188.0: Week Book */
+.wbk .wbk-kopf{margin:2px 0 4px}.wbk .wbk-kopf a{color:inherit}
+.wbk-ziel{display:block;width:100%;border:0;border-bottom:1px dotted var(--px-zart);background:none;color:inherit;font:inherit;padding:3px 0}
+.wbk-ziel.neu::placeholder{color:var(--px-mitte)}
+.wbk-tage{display:flex;gap:3px;margin:0 0 4px 30px;flex-wrap:wrap}
+.wbk-tage button{border:1.5px solid var(--px);border-radius:3px;padding:0 4px;font-size:.72em;line-height:1.35;background:none;color:inherit}
+.wbk-tage button.an{background:var(--px);color:var(--lcd)}.wbk-tage .wbk-weg{border:0;margin-left:auto;font-size:.85em}
+.wbk-tag{display:grid;grid-template-columns:2.6em 1fr;gap:6px;border-bottom:1px dotted var(--px-zart);padding:3px 0;cursor:pointer}
+.wbk-tag.heute{background:var(--lcd-hell)}
+.wbk-d{font-weight:700}.wbk-d small{display:block;font-weight:400;font-size:.7em}
+.wbk-t{font-size:.82em;min-width:0}.wbk-t span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wbk-zr{display:flex;gap:6px;align-items:flex-start;padding:3px 0;border-bottom:1px dotted var(--px-zart)}
+.wbk-zr>span:first-child{flex:1}.wbk-bew{display:flex;gap:2px;white-space:nowrap}
+.wbk-bew button{border:1.5px solid var(--px);padding:0 4px;font-size:.75em;background:none;color:inherit}.wbk-bew button.an{background:var(--px);color:var(--lcd)}
+.wbk-ar{display:flex;gap:6px;align-items:flex-start;padding:2px 0}
+.wbk-k{width:.75em;height:.75em;border:2px solid var(--px);flex:0 0 auto;margin-top:.25em;position:relative}
+.wbk-k.an::after{content:"✓";position:absolute;left:-.05em;top:-.45em;color:#C8102E;font-weight:900}
+.wbk-frage{display:block;font-weight:700;margin-top:6px}
+.wbk-feld{display:block;width:100%;box-sizing:border-box;border:2px solid var(--px);background:var(--lcd-hell);color:inherit;font:inherit;font-size:.9em;padding:2px 5px}
+.wbk-holliste{max-height:52vh;overflow:auto}
+.wbk-hol{display:block;width:100%;text-align:left;border:0;border-bottom:1px dotted var(--px-zart);background:none;color:inherit;font:inherit;padding:4px 0}
+.wbk-hol small{color:var(--px-mitte)}
 .wc-a{flex:0 0 14px;height:14px;border-radius:50%;border:2px solid var(--px);margin-top:3px}
 .wc-a.g{background:#5c9a5c}.wc-a.y{background:#e0b52c}.wc-a.r{background:#c8452f}
 .wc-aus{border:0;background:none;padding:6px 0 2px;font:inherit;font-weight:600;color:inherit;text-align:left}
@@ -1455,7 +1477,7 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.187.0';
+var APP_VERSION = '0.188.0';
 
 /* ---------- Seit 0.161.0: CLIE als PDA auf dem Schreibtisch von Mappen ----------
    Mappen lädt diese Datei mit ?eingebettet=1 in einen Rahmen. Dann — und nur dann — gilt:
@@ -1553,7 +1575,9 @@ var SAMMLUNGEN = ['aufgaben','ziele','themen','projekte','ablaeufe','durchlaeufe
                      seit 0.164.0 nur noch als Bestand — Impact ist eine Sammlung in Collections */
                   'impact',
                   /* seit CLIE 0.164.0: abgehakte Termine der Agenda (gelten auf allen Geräten) */
-                  'terminhaken'];
+                  'terminhaken',
+                  /* seit CLIE 0.188.0: Week Book — je Woche Ziele und Rückblick (id „wb-2026-W53“) */
+                  'weekbook'];
 
 /* Aus der Workbench: nummerierte Zeilen */
 var NUMMER_MUSTER = /^(\d{1,3})[.)]\s+(.*)$/;
@@ -2542,6 +2566,7 @@ function leereDatenbank() {
     outlooktermine:    [],
     impact:            [],
     terminhaken:       [],
+    weekbook:          [],
     grabsteine:        [],
     einstellungen: {
       clientId:      CLIENT_ID,
@@ -3822,6 +3847,8 @@ var CL_APPS = [
   { id: 'kalender', name: 'Date Book', stufe: '',    was: 'Der Tag mit Uhrzeiten: Termine aus dem Google-Kalender und für heute eingeplante Aufgaben, darunter „Vorgenommen“ und die Routinen zum Abhaken. Dazu Woche und Monat.' },
   /* Seit 0.61 eine App „To Do“; seit 0.71 nur noch Alle, Sammler und Listen */
   { id: 'aufgaben', name: 'To Do List', stufe: '',    was: 'Alle offenen Aufgaben aus Listen und dem Sammler, dazu Eingeplantes aus Memo Pad.' },
+  /* Seit 0.188.0: Week Book — Plan, Check, Woche, Rückblick (Hülle weekbook.html) */
+  { id: 'weekbook', name: 'Week Book', stufe: '', was: 'Die Woche: Wochenziele und Wochenaufgaben planen, Wochencheck, ruhige Wochenübersicht und Rückblick.' },
   /* 0.147.0–0.157.0: App Deadlines — seit 0.158.0 entfernt, Deadlines wurden „Geplant am“ */
   /* Seit 0.143.0: Weekly Perspective — der Wochenblick, über die Think List und #weekly */
   { id: 'weekly', name: 'Weekly', stufe: '', was: 'Einmal pro Woche: CONTROL, REVIEW, IMPROVE, CHANGE — und die offenen Denkpunkte aufräumen.', raster: false },
@@ -3894,6 +3921,10 @@ var CL_BILD = {
   /* Weekly (seit 0.143.0): vier Blickrichtungen um einen Punkt */
   weekly: '<circle cx="32" cy="32" r="5" fill="#C9D3B7"/>'
     + '<path d="M32 10l5 9H27zM32 54l-5-9h10zM10 32l9-5v10zM54 32l-9 5V27z" fill="#C9D3B7"/>',
+  /* Week Book (seit 0.188.0): ein Wochenblatt mit sieben Spalten */
+  weekbook: '<rect x="12" y="15" width="40" height="34" rx="3" fill="#C9D3B7"/>'
+    + '<path d="M17 27v16M22 27v16M27 27v16M32 27v16M37 27v16M42 27v16M47 27v16" stroke="#3B4433" stroke-width="2.6" stroke-linecap="round"/>'
+    + '<path d="M20 11v8M44 11v8" stroke="#C9D3B7" stroke-width="4" stroke-linecap="round"/>',
   /* Agenda (seit 0.142.0): ein Kalenderblatt mit drei Zeilen */
   agenda: '<rect x="15" y="15" width="34" height="36" rx="3" fill="#C9D3B7"/>'
     + '<rect x="15" y="15" width="34" height="9" fill="#C9D3B7"/>'
@@ -4969,6 +5000,11 @@ function inhaltZeichnen() {
   /* Seit 0.127.0: die Anker-Liste */
   else if (cl.app === 'verknuepfungen') { el.innerHTML = vkHtml(); }
   else if (cl.app === 'weekly') { el.innerHTML = wkHtml(); }
+  /* 0.188.0: Week Book — beim Tippen in Ziel oder Rückblick nicht neu zeichnen */
+  else if (cl.app === 'weekbook') {
+    if (document.activeElement && /^wb(Ziel|F)/.test(String(document.activeElement.id || '')) && el.innerHTML.indexOf('id="' + document.activeElement.id + '"') >= 0) { return; }
+    el.innerHTML = weekbookHtml();
+  }
   else if (cl.app === 'sos') { el.innerHTML = sosHtml(); }
   else if (cl.app === 'sammlungen') { el.innerHTML = sammlungenHtml(); }
   else if (cl.app === 'kategorien') { el.innerHTML = kategorienHtml(); }
@@ -5232,7 +5268,8 @@ function aufklappZeichnen() {
   /* Seit 0.149.0: Fenster von Today — Neu, Einfügen, Denkpunkte übernehmen */
   if (tdAufklapp(el)) { return; }
   /* Seit 0.175.0: Kategorie der Aufgaben im Date Book */
-  if (cl.aufklapp === 'wochencheck') { el.innerHTML = wcHtml(); return; }
+  /* 0.188.0: Week Book — Aufgabe in die Woche holen */
+  if (cl.aufklapp === 'wbholen') { el.innerHTML = wbHolenHtml(); return; }
   if (cl.aufklapp === 'tbkat') { el.innerHTML = '<div class="aufklapp liste-aufklapp todo-wahl" style="top:49px;right:6px">' + katFilterHtml('tbKatSetzen', tbKat()) + '</div>'; return; }
   /* Seit 0.153.0: Termine aus Outlook einlesen */
   if (olAufklapp(el)) { return; }
@@ -5395,8 +5432,6 @@ function aufklappZeichnen() {
           + '<button type="button" onclick="menueWahl(\'stoNeu\')">New game</button>'
           + '<button type="button" onclick="menueWahl(\'stoListe\')">High scores</button>' : '')
       + '<div class="trenn"></div>'
-      + '<button type="button" onclick="menueWahl(\'wochencheck\')">Wochencheck…</button>'
-      + '<div class="trenn"></div>'
       + prMenueHtml() + '<div class="trenn"></div>'
       + '<button type="button" onclick="menueWahl(\'farben\')">Colors: ' + CL_SCHEMA_NAME[clSchemaWahl()] + '</button>'
       /* Seit 0.120.0: der Maßstab der Oberfläche, je Gerät */
@@ -5419,6 +5454,7 @@ function fussZeichnen() {
         : (cl.app === 'checklisten') ? checklistenFussHtml()
         : (cl.app === 'sos') ? sosFussHtml()
         : (cl.app === 'weekly') ? wkFussHtml()
+        : (cl.app === 'weekbook') ? wbFussHtml()
         : (cl.app === 'sammlungen') ? sammlungenFussHtml()
         : (cl.app === 'kategorien') ? kategorienFussHtml()
         : (cl.app === 'suchen') ? suchenFussHtml()
@@ -5490,6 +5526,8 @@ function oeffne(id) {
   if (id === 'bonsai') { id = 'uebersicht'; }
   /* Das Weekly beginnt von außen immer bei CONTROL (seit 0.143.0) */
   if (id === 'weekly' && cl.app !== 'weekly') { cl.wk = wkFrisch(); }
+  /* Week Book von außen: sonntags Rückblick, sonst die laufende Woche (0.188.0) */
+  if (id === 'weekbook' && cl.app !== 'weekbook') { wbStart(); }
   /* Fokus ist kein Blatt, sondern der Dialog (seit 0.98.1) */
   if (id === 'fokus') { fkStartenAuf(); return; }
   /* Ordner sind keine eigene Seite: ein Fenster mit ihren Apps (seit 0.35) */
@@ -5585,7 +5623,6 @@ function menueWahl(was) {
   if (ktMenueWahl(was)) { return; }
   /* Seit 0.46 öffnet „Abgleich…“ nur die App — abgeglichen wird dort oder von selbst */
   if (was === 'abgleich') { oeffne('abgleich'); return; }
-  if (was === 'wochencheck') { wcAuf(); return; }
   if (was === 'sos') { oeffne('sos'); return; }
   if (was === 'suchen') { oeffne('suchen'); return; }
   if (was === 'lesezeichen') { oeffne('lesezeichen'); return; }
@@ -28444,27 +28481,262 @@ function wcAuswertung(mo) {
   return { mo: mo, kw: nr, punkte: p, ausblick: aus, stau: spitze && (spitze.mit + spitze.ohne) > WC_MAX ? spitze.kw : 0, schritte: schritte, fokus: fokus.length };
 }
 function wcTag(d) { return pmIstDatum(d) ? Number(d.slice(8, 10)) + '.' + Number(d.slice(5, 7)) + '.' : ''; }
-function wcAuf() {
-  cl.wc = { mo: montagVon(isoDatum()), aus: false };
-  cl.aufklapp = 'wochencheck';
-  aufklappNeu();
-}
-function wcBlaettern(n) { if (!cl.wc) { return; } cl.wc.mo = tagePlus(cl.wc.mo, 7 * n); aufklappNeu(); }
-function wcAusblickUm() { if (!cl.wc) { return; } cl.wc.aus = !cl.wc.aus; aufklappNeu(); }
-function wcHtml() {
-  var w = cl.wc || { mo: montagVon(isoDatum()), aus: false }, r = wcAuswertung(w.mo);
+/* 0.188.0: der Wochencheck ist kein Fenster mehr, sondern der Reiter „Check“ im Week Book (Woche aus cl.wb) */
+function wcAusblickUm() { cl.wb.aus = !cl.wb.aus; inhaltZeichnen(); }
+function wcInhaltHtml(mo) {
+  var r = wcAuswertung(mo);
   var max = Math.max.apply(null, r.ausblick.map(function (x) { return x.mit + x.ohne; }).concat([1]));
-  return '<div class="fenster wc"><div class="titel">Wochencheck</div><div class="rumpf">'
-    + '<div class="wc-kopf"><button type="button" onclick="wcBlaettern(-1)" aria-label="Woche davor">◀</button><b>KW ' + r.kw + '</b><span>' + wcTag(r.mo) + ' – ' + wcTag(tagePlus(r.mo, 6)) + '</span><button type="button" onclick="wcBlaettern(1)" aria-label="Woche danach">▶</button></div>'
-    + r.punkte.map(function (x) {
-      return '<div class="wc-p"><span class="wc-a ' + x.stufe + '" aria-label="' + ({ g: 'in Ordnung', y: 'prüfen', r: 'Warnung' }[x.stufe]) + '"></span><div><b>' + esc(x.titel) + '</b>' + (x.text ? '<small>' + esc(x.text) + '</small>' : '') + '</div></div>';
+  return r.punkte.map(function (x) {
+      var hin = x.stufe !== 'g' ? ' onclick="wbTab(\'plan\')" role="button"' : '';
+      return '<div class="wc-p"' + hin + '><span class="wc-a ' + x.stufe + '" aria-label="' + ({ g: 'in Ordnung', y: 'prüfen', r: 'Warnung' }[x.stufe]) + '"></span><div><b>' + esc(x.titel) + '</b>' + (x.text ? '<small>' + esc(x.text) + '</small>' : '') + '</div></div>';
     }).join('')
-    + '<button type="button" class="wc-aus" onclick="wcAusblickUm()" aria-expanded="' + (w.aus ? 'true' : 'false') + '">' + (w.aus ? '▾' : '▸') + ' Ausblick: nächste 6 Wochen</button>'
-    + (w.aus ? '<div class="wc-balken">' + r.ausblick.map(function (x) {
+    + '<button type="button" class="wc-aus" onclick="wcAusblickUm()" aria-expanded="' + (cl.wb.aus ? 'true' : 'false') + '">' + (cl.wb.aus ? '▾' : '▸') + ' Ausblick: nächste 6 Wochen</button>'
+    + (cl.wb.aus ? '<div class="wc-balken">' + r.ausblick.map(function (x) {
         return '<span>KW ' + x.kw + '</span><div class="wc-bar" title="' + x.mit + ' mit Frist, ' + x.ohne + ' ohne"><i class="mit" style="width:' + Math.round(x.mit / max * 100) + '%"></i><i class="ohne" style="width:' + Math.round(x.ohne / max * 100) + '%"></i></div><span class="wc-n">' + x.mit + '/' + x.ohne + '</span>';
       }).join('') + '</div><p class="leise wc-leg">■ mit Frist · ▫ ohne' + (r.stau ? ' · KW ' + r.stau + ' staut sich' : '') + '</p>'
-      + (r.schritte.length ? '<div class="wc-schritte">' + r.schritte.map(function (x) { return '<div><b>' + esc(x.gruppe) + '</b> — nächster Schritt: ' + esc(x.titel) + ' <small>(' + wcTag(x.datum) + ')</small></div>'; }).join('') + '</div>' : '') : '')
+      + (r.schritte.length ? '<div class="wc-schritte">' + r.schritte.map(function (x) { return '<div><b>' + esc(x.gruppe) + '</b> — nächster Schritt: ' + esc(x.titel) + ' <small>(' + wcTag(x.datum) + ')</small></div>'; }).join('') + '</div>' : '') : '');
+}
+
+/* ---------- Week Book (0.188.0) ----------
+   Eine App für die Woche, vier Reiter über ◀ KW ▶:
+   - Plan: Wochenziele (Freitext, höchstens drei, „Bringt mich substanziell weiter“) und die Wochenaufgaben
+     (Feld „woche“ = KW-Schlüssel); Mo–So setzt das Planungsdatum, ohne Tag gilt „irgendwann in der Woche“.
+     Darunter die Außenfristen bis Ende der Folgewoche.
+   - Check: der Wochencheck (0.184.0), unverändert, für die gewählte Woche.
+   - Woche: ruhige Lesesicht — je Tag Termine, die genau dann geplanten Aufgaben und die Routinen; nichts rückt nach.
+   - Rückblick: Wochenziele ja · teils · nein, Wochenaufgaben ansehen, drei Fragen, „Abschließen“.
+   Gespeichert werden nur Ziele und Rückblick, je Woche ein Satz in der Sammlung „weekbook“ (id „wb-2026-W53“).
+   Ein Ziel bleibt in seiner Woche: keine Übernahme, kein Vorschlag. */
+var WB_S = 'weekbook';
+var WB_ZIELE = 3;
+var WB_TABS = [['plan', 'Plan'], ['check', 'Check'], ['woche', 'Woche'], ['rueck', 'Rückblick']];
+var WB_FRAGEN = [['gut', 'Was lief gut?'], ['hakt', 'Was hat gehakt?'], ['anders', 'Was mache ich nächste Woche anders?']];
+var WB_BEW = [['ja', 'ja'], ['teils', 'teils'], ['nein', 'nein']];
+cl.wb = { mo: '', tab: 'woche', aus: false, such: '' };
+function wbSonntag() { return ausIso(isoDatum()).getDay() === 0; }
+/* Von außen: sonntags der Rückblick auf die Woche, die gerade endet, sonst die laufende Woche */
+function wbStart() {
+  cl.wb = { mo: montagVon(isoDatum()), tab: wbSonntag() ? 'rueck' : 'woche', aus: false, such: '' };
+}
+function wbMo() { if (!pmIstDatum(cl.wb.mo)) { cl.wb.mo = montagVon(isoDatum()); } return cl.wb.mo; }
+function wbBlaettern(n) { cl.wb.mo = tagePlus(wbMo(), 7 * n); cl.pm.wahl = ''; zeichne(); }
+function wbHeute() { cl.wb.mo = montagVon(isoDatum()); zeichne(); }
+function wbTab(t) {
+  if (!WB_TABS.some(function (x) { return x[0] === t; })) { return; }
+  var dieser = montagVon(isoDatum());
+  /* Sonntag: vom Rückblick der endenden Woche geht „Plan“ gleich in die neue Woche */
+  if (t === 'plan' && cl.wb.tab === 'rueck' && wbSonntag() && wbMo() === dieser) { cl.wb.mo = tagePlus(dieser, 7); }
+  /* Rückblick auf die Zukunft gibt es nicht: dann die laufende (sonntags) bzw. die vergangene Woche */
+  if (t === 'rueck' && wbMo() > dieser) { cl.wb.mo = wbSonntag() ? dieser : tagePlus(dieser, -7); }
+  cl.wb.tab = t;
+  cl.pm.wahl = '';
+  zeichne();
+}
+function wbSatz(mo, anlegen) {
+  var kw = kwSchluessel(mo), id = 'wb-' + kw, l = Array.isArray(DB[WB_S]) ? DB[WB_S] : [];
+  for (var i = 0; i < l.length; i++) { if (l[i] && l[i].id === id) { return l[i]; } }
+  if (!anlegen) { return null; }
+  if (!Array.isArray(DB[WB_S])) { DB[WB_S] = []; }
+  var w = { id: id, kw: kw, mo: montagVon(mo), ziele: [], gut: '', hakt: '', anders: '', abgeschlossen: false, geaendert: jetzt() };
+  DB[WB_S].push(w);
+  grabsteinWeg(WB_S, id);
+  return w;
+}
+function wbZiele(w) { return (w && Array.isArray(w.ziele) ? w.ziele : []).filter(function (z) { return z && String(z.text || '').trim(); }); }
+function wbGeaendert(w) { w.geaendert = jetzt(); spaeterSichern(); }
+/* Ziel i setzen; leerer Text löscht es */
+function wbZielSetzen(i, text) {
+  var w = wbSatz(wbMo(), true), t = String(text || '').trim().slice(0, 200);
+  w.ziele = wbZiele(w);
+  if (i >= w.ziele.length) { if (t && w.ziele.length < WB_ZIELE) { w.ziele.push({ text: t, bew: '' }); } }
+  else if (t) { w.ziele[i].text = t; }
+  else { w.ziele.splice(i, 1); }
+  wbGeaendert(w);
+  inhaltZeichnen();
+}
+function wbBewerten(i, b) {
+  var w = wbSatz(wbMo(), true);
+  w.ziele = wbZiele(w);
+  if (!w.ziele[i] || w.abgeschlossen) { return; }
+  w.ziele[i].bew = (w.ziele[i].bew === b) ? '' : b;
+  wbGeaendert(w);
+  inhaltZeichnen();
+}
+function wbFrageSetzen(k, text) {
+  if (!WB_FRAGEN.some(function (x) { return x[0] === k; })) { return; }
+  var w = wbSatz(wbMo(), true);
+  if (w.abgeschlossen) { return; }
+  w[k] = String(text || '').slice(0, 2000);
+  wbGeaendert(w);
+}
+function wbAbschliessen(an) {
+  var w = wbSatz(wbMo(), true);
+  w.abgeschlossen = !!an;
+  wbGeaendert(w);
+  melde(an ? 'KW ' + kalenderwoche(wbMo()) + ' abgeschlossen.' : 'Rückblick wieder offen.', an ? 'gut' : null);
+  zeichne();
+}
+/* Wochenaufgaben der gewählten Woche (auch erledigte), nach Planungstag, dann Titel */
+function wbAufgaben(mo) {
+  var kw = kwSchluessel(mo);
+  return (DB.aufgaben || []).filter(function (a) {
+    return a && a.id && !a.wiederholung && a.woche === kw && clPasst(a) && !prPrivatVerborgen(null, a);
+  }).sort(function (x, y) {
+    var dx = wcInWoche(x.planung, mo) ? x.planung : '9', dy = wcInWoche(y.planung, mo) ? y.planung : '9';
+    return (dx < dy ? -1 : (dx > dy ? 1 : 0)) || pmTitel(x).localeCompare(pmTitel(y), 'de');
+  });
+}
+function wbTagSetzen(id, d) {
+  var a = pmAufgabeFinden(id), mo = wbMo();
+  if (!a || a.wiederholung || !wcInWoche(d, mo)) { return; }
+  /* Derselbe Tag noch einmal: wieder „irgendwann in der Woche“ */
+  if (a.planung === d) { a.planung = 'backlog'; a.uhrzeit = ''; } else { a.planung = d; }
+  a.woche = kwSchluessel(mo);
+  a.geaendert = jetzt();
+  spaeterSichern();
+  inhaltZeichnen();
+}
+function wbAusWoche(id) {
+  var a = pmAufgabeFinden(id);
+  if (!a || !a.woche) { return; }
+  delete a.woche;
+  a.geaendert = jetzt();
+  spaeterSichern();
+  inhaltZeichnen();
+}
+function wbHolen(id) {
+  var a = pmAufgabeFinden(id);
+  if (!a || a.wiederholung) { return; }
+  a.woche = kwSchluessel(wbMo());
+  a.geaendert = jetzt();
+  spaeterSichern();
+  aufklappNeu();
+  inhaltZeichnen();
+}
+function wbHolenAuf() { cl.wb.such = ''; cl.aufklapp = 'wbholen'; aufklappNeu(); }
+function wbSuchGetippt(v) {
+  cl.wb.such = String(v || '').slice(0, 80);
+  var el = document.getElementById('wbHolenListe');
+  if (el) { el.innerHTML = wbHolenListeHtml(); }
+}
+function wbHolenListeHtml() {
+  var kw = kwSchluessel(wbMo()), w = cl.wb.such.toLowerCase().split(/\s+/).filter(Boolean);
+  var l = wcOffene().filter(function (a) {
+    var t = pmTitel(a).toLowerCase();
+    return a.woche !== kw && w.every(function (x) { return t.indexOf(x) >= 0; });
+  });
+  l = pmSortieren(l, 'datum', true).slice(0, 60);
+  return l.length ? l.map(function (a) {
+    return '<button type="button" class="wbk-hol" onclick="wbHolen(\'' + esc(a.id) + '\')">' + esc(pmTitel(a))
+      + (pmIstDatum(a.frist) ? ' <small>⚑ ' + esc(wcTag(a.frist)) + '</small>' : '') + '</button>';
+  }).join('') : '<p class="leise">Keine offenen Aufgaben' + (w.length ? ' mit diesem Text' : '') + '.</p>';
+}
+function wbHolenHtml() {
+  return '<div class="fenster"><div class="titel">Aufgabe holen · KW ' + kalenderwoche(wbMo()) + '</div><div class="rumpf">'
+    + '<div class="pm-such"><span aria-hidden="true">⌕</span><input id="wbSuch" type="text" autocomplete="off" placeholder="Titel enthält …" aria-label="Suche" value="' + esc(cl.wb.such) + '" oninput="wbSuchGetippt(this.value)"></div>'
+    + '<div id="wbHolenListe" class="wbk-holliste">' + wbHolenListeHtml() + '</div>'
     + '<div class="knoepfe"><button type="button" class="knopf voll" onclick="aufklappZu()">Fertig</button></div></div></div>';
+}
+function wbKopfHtml() {
+  var mo = wbMo(), dieser = montagVon(isoDatum());
+  return '<div class="wc-kopf wbk-kopf"><button type="button" onclick="wbBlaettern(-1)" aria-label="Woche davor">◀</button><b>KW ' + kalenderwoche(mo) + '</b><span>'
+    + wcTag(mo) + ' – ' + wcTag(tagePlus(mo, 6)) + (mo === dieser ? '' : ' · <a href="#" onclick="wbHeute();return false">heute</a>') + '</span>'
+    + '<button type="button" onclick="wbBlaettern(1)" aria-label="Woche danach">▶</button></div>'
+    + '<div class="pm-tabs oben wbk-tabs">' + WB_TABS.map(function (t) {
+      return '<button type="button"' + (cl.wb.tab === t[0] ? ' class="an"' : '') + ' onclick="wbTab(\'' + t[0] + '\')">' + t[1] + '</button>';
+    }).join('') + '</div>';
+}
+function wbTageHtml(a, mo) {
+  return '<div class="wbk-tage">' + ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(function (n, i) {
+    var d = tagePlus(mo, i);
+    return '<button type="button"' + (a.planung === d ? ' class="an"' : '') + ' onclick="wbTagSetzen(\'' + esc(a.id) + '\',\'' + d + '\')" aria-label="' + n + ' ' + wcTag(d) + '">' + n + '</button>';
+  }).join('') + '<button type="button" class="wbk-weg" onclick="wbAusWoche(\'' + esc(a.id) + '\')" aria-label="aus der Woche nehmen">×</button></div>';
+}
+function wbPlanHtml(mo) {
+  var w = wbSatz(mo, false), z = wbZiele(w), show = pmShow();
+  var h = '<div class="pm-bal">Bringt mich substanziell weiter</div>';
+  z.forEach(function (x, i) {
+    h += '<input id="wbZiel' + i + '" class="wbk-ziel" type="text" autocomplete="off" value="' + esc(x.text) + '" onchange="wbZielSetzen(' + i + ',this.value)" aria-label="Wochenziel ' + (i + 1) + '">';
+  });
+  if (z.length < WB_ZIELE) {
+    h += '<input id="wbZiel' + z.length + '" class="wbk-ziel neu" type="text" autocomplete="off" placeholder="+ Wochenziel …" onchange="wbZielSetzen(' + z.length + ',this.value)" aria-label="neues Wochenziel">';
+  }
+  var l = wbAufgaben(mo);
+  h += '<div class="pm-bal">Wochenaufgaben</div>'
+    + (l.length ? l.map(function (a) { return pmZeileHtml(a, { show: show, frist: true, mitKat: false }) + (a.status === 'erledigt' ? '' : wbTageHtml(a, mo)); }).join('')
+      : '<p class="leise">Noch keine — „Aufgabe holen…“.</p>');
+  var kw = kwSchluessel(mo), bis = tagePlus(mo, 13);
+  var fr = pmSortieren(wcOffene().filter(function (a) { return a.woche !== kw && pmIstDatum(a.frist) && a.frist >= mo && a.frist <= bis; }), 'datum', true);
+  if (fr.length) {
+    h += '<div class="pm-bal">Fristen bis KW ' + kalenderwoche(tagePlus(mo, 7)) + '</div>'
+      + fr.map(function (a) { return pmZeileHtml(a, { show: show, frist: true, mitKat: false }); }).join('');
+  }
+  return h;
+}
+function wbWocheHtml(mo) {
+  var h = '';
+  for (var i = 0; i < 7; i++) {
+    var d = tagePlus(mo, i), t = clTermineAm(d), z = [];
+    t.ganztags.forEach(function (x) { z.push('◆ ' + esc(x.titel)); });
+    t.zeit.forEach(function (x) { z.push(esc(clZeitText(x.zeit)) + ' ' + esc(x.titel)); });
+    tbAufgaben(d).filter(function (a) { return !prPrivatVerborgen(null, a); }).forEach(function (a) {
+      var erl = a.wiederholung ? istErledigtAn(a, d) : a.status === 'erledigt';
+      z.push((a.wiederholung ? '↻ ' : (erl ? '☑ ' : '☐ ')) + (wcIstWochenaufgabe(a, d) ? '<b>W</b> ' : '') + esc(pmTitel(a)));
+    });
+    h += '<div class="wbk-tag' + (d === isoDatum() ? ' heute' : '') + '" role="button" tabindex="0" onclick="wbTagOeffnen(\'' + d + '\')"><span class="wbk-d">' + clWt(d) + '<small>' + esc(clKurzDatum(d)) + '</small></span><span class="wbk-t">'
+      + (z.length ? z.map(function (x) { return '<span>' + x + '</span>'; }).join('') : '<span class="leise">frei</span>') + '</span></div>';
+  }
+  var ohne = wbAufgaben(mo).filter(function (a) { return a.status !== 'erledigt' && !wcInWoche(a.planung, mo); });
+  if (ohne.length) {
+    h += '<div class="pm-bal">Ohne Tag</div>' + ohne.map(function (a) { return pmZeileHtml(a, { show: pmShow(), frist: true, mitKat: false }); }).join('');
+  }
+  if (!kalVon) { h += '<p class="leise">Noch keine Termine geholt — verbinden oder Date Book öffnen.</p>'; }
+  return h;
+}
+function wbTagOeffnen(d) {
+  cl.pm.tab = 'tag';
+  cl.pm.tag = (pmIstDatum(d) && d !== isoDatum()) ? d : '';
+  cl.pm.wahl = '';
+  oeffne('aufgaben');
+}
+function wbRueckHtml(mo) {
+  var w = wbSatz(mo, false), z = wbZiele(w), zu = !!(w && w.abgeschlossen);
+  var h = '<div class="pm-bal">Wochenziele KW ' + kalenderwoche(mo) + '</div>'
+    + (z.length ? z.map(function (x, i) {
+      return '<div class="wbk-zr"><span>' + esc(x.text) + '</span><span class="wbk-bew">' + WB_BEW.map(function (b) {
+        return '<button type="button"' + (x.bew === b[0] ? ' class="an"' : '') + (zu ? ' disabled' : '') + ' onclick="wbBewerten(' + i + ',\'' + b[0] + '\')">' + b[1] + '</button>';
+      }).join('') + '</span></div>';
+    }).join('') : '<p class="leise">Keine Wochenziele für diese Woche.</p>');
+  var l = wbAufgaben(mo);
+  h += '<div class="pm-bal">Wochenaufgaben</div>'
+    + (l.length ? l.map(function (a) {
+      var erl = a.status === 'erledigt';
+      return '<div class="wbk-ar' + (erl ? ' erl' : '') + '"><span class="wbk-k' + (erl ? ' an' : '') + '" aria-label="' + (erl ? 'erledigt' : 'offen') + '"></span><span>' + esc(pmTitel(a)) + (erl ? '' : ' <small class="leise">— offen</small>') + '</span></div>';
+    }).join('') : '<p class="leise">Keine Wochenaufgaben.</p>');
+  WB_FRAGEN.forEach(function (f) {
+    h += '<label class="wbk-frage" for="wbF' + f[0] + '">' + f[1] + '</label><textarea id="wbF' + f[0] + '" class="wbk-feld" rows="2"' + (zu ? ' readonly' : '')
+      + ' onchange="wbFrageSetzen(\'' + f[0] + '\',this.value)">' + esc(w ? (w[f[0]] || '') : '') + '</textarea>';
+  });
+  if (zu) { h += '<p class="leise">Abgeschlossen — „Ändern“ öffnet den Rückblick wieder.</p>'; }
+  return h;
+}
+function weekbookHtml() {
+  var mo = wbMo();
+  var r = cl.wb.tab === 'plan' ? wbPlanHtml(mo) : (cl.wb.tab === 'check' ? wcInhaltHtml(mo) : (cl.wb.tab === 'rueck' ? wbRueckHtml(mo) : wbWocheHtml(mo)));
+  return '<div class="wbk">' + wbKopfHtml() + r + '</div>';
+}
+function wbFussHtml() {
+  if (cl.wb.tab === 'plan') {
+    return '<button type="button" class="knopf" onclick="wbHolenAuf()">Aufgabe holen…</button>'
+      + '<button type="button" class="knopf" onclick="pmDetailsGewaehlt()">Details…</button>';
+  }
+  if (cl.wb.tab === 'rueck') {
+    var w = wbSatz(wbMo(), false);
+    return (w && w.abgeschlossen)
+      ? '<button type="button" class="knopf" onclick="wbAbschliessen(false)">Ändern</button>'
+      : '<button type="button" class="knopf" onclick="wbAbschliessen(true)">Abschließen</button>';
+  }
+  return '<button type="button" class="knopf" onclick="pmDetailsGewaehlt()">Details…</button>';
 }
 
 /* Erster Tipp wählt, zweiter öffnet die Details */

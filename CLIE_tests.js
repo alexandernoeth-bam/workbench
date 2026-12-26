@@ -299,7 +299,9 @@ const ABGELOEST_0174 = ["Fassung 0.173.0 im Titel und in APP_VERSION", "Fassung 
 const ABGELOEST_0185 = ["Alle: keine Priorität in der Zeile (0.139.0)", "Neu: Titel, Kategorie, Fällig (Kein/Heute/Morgen/Datum), Erinnerung, Wiederholung, Notiz — ohne Priorität",
   "Fenster: keine Priorität", "Reiter: Tag · Datum · Kategorie · Alle, seit 0.170.0 ohne Woche", "Zeilen: keine Priorität, keine Listen-Pfeile, kein Memo-Knopf", "Fassung 0.185.0 im Titel und in APP_VERSION",
   /* 0.186.0: im Reiter Filter (früher Alle) steht rechts nur noch die Außenfrist, sortiert wird nach ihr */
-  "Alle: nach Datum, dann Titel, ohne Datum zuletzt", "Datum rechts (geplant am, 0.147.0): Verpasstes still als „heute“", "Show: Erledigte zeigen, nach Datum, Kategorie rechts — gemerkt", "Fassung 0.186.0 im Titel und in APP_VERSION"];
+  "Alle: nach Datum, dann Titel, ohne Datum zuletzt", "Datum rechts (geplant am, 0.147.0): Verpasstes still als „heute“", "Show: Erledigte zeigen, nach Datum, Kategorie rechts — gemerkt", "Fassung 0.186.0 im Titel und in APP_VERSION", "Fassung 0.187.0 im Titel und in APP_VERSION",
+  /* 0.188.0: der Wochencheck ist kein Fenster im Menü ≡ mehr, sondern der Reiter „Check“ im Week Book */
+  "Menü ≡: „Wochencheck…“", "Fenster: fünf Ampeln, Ausblick klappbar", "Ausblick offen: 6 Balken, nächster Schritt"];
 /* 0.178.0: Überschriften ab ## tragen ein ▾ zum Einklappen, die Leiste hat H — Trenner — Zitat — Wichtig */
 const ABGELOEST_0178 = [
 "Ein Ziel: Zieltermin mit Restzeit, darunter der Text (mit Aufgaben)",
@@ -14297,6 +14299,65 @@ function bonsaiTest() {
    ein Ende mit „Z“ wurde umgerechnet (24.12. 1:00) und blieb dann ganz stehen; Zeiten in UTC ohne
    Angabe kamen eine Stunde zu früh.
    ============================================================ */
+/* 0.188.0: Week Book — Plan, Check, Woche, Rückblick. Fehlerarten: Wochenziele wandern in die Folgewoche,
+   der Tag-Knopf ändert die Woche nicht mit, der Wochencheck geht verloren oder steht wieder im Menü, die
+   Wochenübersicht zieht Überfälliges in einen Tag, der Rückblick lässt sich nach „Abschließen“ ändern,
+   die Sammlung „weekbook“ fehlt im Abgleich, Hülle/Symbol fehlen */
+function weekBookTest() {
+  console.log('\n— 0.188.0: Week Book —');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  const h = S.isoDatum(), mo = S.montagVon(h), kw = S.kwSchluessel(mo), p = (n) => S.tagePlus(mo, n);
+  pruefe(S.SAMMLUNGEN.indexOf('weekbook') >= 0 && Array.isArray(S.leereDatenbank().weekbook), 'Sammlung „weekbook“ wird abgeglichen');
+  pruefe(!!S.clApp('weekbook') && S.clApp('weekbook').name === 'Week Book' && S.clApp('weekbook').raster !== false && !!S.CL_BILD.weekbook, 'App im Startraster mit eigenem Symbol');
+  pruefe(!/menueWahl\(\\'wochencheck\\'\)/.test(SKRIPT) && typeof S.wcAuf === 'undefined' && typeof S.wcHtml === 'undefined', 'Wochencheck nicht mehr im Menü ≡, kein Fenster');
+  S.DB.aufgaben.push({ id: 'wb1', titel: 'Steuer Belege', status: 'offen', planung: 'backlog', frist: p(9), kontext: 'privat', geaendert: 1 });
+  S.DB.aufgaben.push({ id: 'wb2', titel: 'Verpasst', status: 'offen', planung: S.tagePlus(mo, -2), frist: '', kontext: 'privat', geaendert: 1 });
+  S.oeffne('weekbook');
+  pruefe(S.cl.app === 'weekbook' && S.cl.wb.mo === mo && S.cl.wb.tab === (S.ausIso(h).getDay() === 0 ? 'rueck' : 'woche'), 'von außen: laufende Woche, sonntags Rückblick');
+  S.cl.wb.tab = 'plan';
+  S.wbZielSetzen(0, 'Carport entscheiden'); S.wbZielSetzen(1, 'Dreimal laufen'); S.wbZielSetzen(2, 'Ruhe'); S.wbZielSetzen(3, 'Zu viel');
+  const w = S.wbSatz(mo, false);
+  pruefe(w && w.id === 'wb-' + kw && w.ziele.length === 3 && w.ziele[0].text === 'Carport entscheiden', 'Plan: höchstens drei Wochenziele, je Woche ein Satz');
+  S.wbZielSetzen(2, '');
+  pruefe(S.wbSatz(mo, false).ziele.length === 2, 'leeres Ziel löscht');
+  pruefe(S.wbSatz(S.tagePlus(mo, 7), false) === null, 'keine Übernahme in die Folgewoche');
+  S.wbHolen('wb1');
+  let a = S.DB.aufgaben.filter(x => x.id === 'wb1')[0];
+  pruefe(a.woche === kw, 'Aufgabe holen: wird Wochenaufgabe dieser KW');
+  S.wbTagSetzen('wb1', p(1));
+  pruefe(a.planung === p(1) && a.woche === kw, 'Tag-Knopf setzt das Planungsdatum');
+  S.wbTagSetzen('wb1', p(1));
+  pruefe(a.planung === 'backlog' && a.woche === kw, 'noch einmal: irgendwann in der Woche');
+  let x = S.weekbookHtml();
+  pruefe(/Bringt mich substanziell weiter/.test(x) && /Steuer Belege/.test(x) && /wbTagSetzen\('wb1'/.test(x) && /class="pm-tabs oben wbk-tabs"/.test(x), 'Plan zeigt Ziele, Wochenaufgaben, Tage');
+  S.wbTagSetzen('wb1', p(2));
+  S.cl.wb.tab = 'woche'; x = S.weekbookHtml();
+  pruefe((x.match(/class="wbk-tag/g) || []).length === 7 && /Steuer Belege/.test(x) && !/Verpasst/.test(x), 'Woche: sieben Tage, Überfälliges rückt nicht nach');
+  S.cl.wb.tab = 'check'; x = S.weekbookHtml();
+  pruefe((x.match(/class="wc-p"/g) || []).length === 5 && /wcAusblickUm\(\)/.test(x), 'Check: der Wochencheck mit fünf Punkten');
+  S.wcAusblickUm(); x = S.weekbookHtml();
+  pruefe((x.match(/class="wc-bar"/g) || []).length === 6, 'Check: Ausblick klappt auf');
+  /* Die Wochenblöcke im Date Book benutzen schon .wb und .wb-…: eigene Klassen nur mit .wbk */
+  const klassen = ['plan', 'check', 'woche', 'rueck'].map(t => { S.cl.wb.tab = t; return S.weekbookHtml(); }).join('');
+  pruefe(!/class="(?:[^"]* )?wb(?:-[a-z-]+)?[ "]/.test(klassen) && /class="wbk"/.test(klassen), 'keine Klassen der Wochenblöcke (.wb …) im Week Book');
+  S.wbTab('rueck');
+  pruefe(S.cl.wb.mo <= mo, 'Rückblick nie auf eine künftige Woche');
+  S.cl.wb.mo = mo;
+  S.wbBewerten(0, 'teils'); S.wbFrageSetzen('gut', 'Laufen klappte');
+  x = S.weekbookHtml();
+  pruefe(S.wbSatz(mo, false).ziele[0].bew === 'teils' && /Laufen klappte/.test(x) && /Was hat gehakt\?/.test(x), 'Rückblick: Bewertung und Fragen');
+  S.wbAbschliessen(true);
+  S.wbBewerten(0, 'ja'); S.wbFrageSetzen('gut', 'geändert');
+  pruefe(S.wbSatz(mo, false).ziele[0].bew === 'teils' && S.wbSatz(mo, false).gut === 'Laufen klappte' && /readonly/.test(S.weekbookHtml()) && /wbAbschliessen\(false\)/.test(S.wbFussHtml()), 'abgeschlossen: nur noch lesbar, „Ändern“');
+  S.cl.wb.tab = 'woche'; S.wbTagOeffnen(p(3));
+  pruefe(S.cl.app === 'aufgaben' && S.cl.pm.tab === 'tag', 'Tag antippen öffnet To Do „Tag“');
+  S.cl.pm.tag = ''; S.cl.app = 'uebersicht';
+  const hl = fs.existsSync(path.join(ORDNER, 'weekbook.html')) ? fs.readFileSync(path.join(ORDNER, 'weekbook.html'), 'utf8') : '';
+  pruefe(/src="\.\/clie\.html#weekbook"/.test(hl) && fs.existsSync(path.join(ORDNER, 'weekbook.webmanifest')), 'Hülle weekbook.html mit Manifest liegt daneben');
+  S.localStorage.removeItem('clie-pm-tab');
+  pruefe(/<title>CLIE 0\.188\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.188\.0'/.test(SKRIPT), 'Fassung 0.188.0 im Titel und in APP_VERSION');
+}
 /* 0.187.0: Überfälliges wird nicht automatisch auf heute eingeplant — Fehlerart: eine Aufgabe mit Planung
    oder Außenfrist in der Vergangenheit erscheint unter heute, zeigt „heute“ als Datum oder bekommt heute als planung */
 function keinNachrueckenTest() {
@@ -14319,7 +14380,6 @@ function keinNachrueckenTest() {
   pruefe(S.DB.aufgaben.filter(a => a.id === 'kn1')[0].planung === p(-3) && S.DB.aufgaben.filter(a => a.id === 'kn2')[0].planung === 'backlog', 'Daten: planung bleibt unverändert');
   pruefe(!/still \? isoDatum\(\)/.test(SKRIPT) && !/is === heute \? d <= is/.test(SKRIPT), 'kein stilles Nachrücken mehr im Code');
   S.localStorage.removeItem('clie-pm-tab');
-  pruefe(/<title>CLIE 0\.187\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.187\.0'/.test(SKRIPT), 'Fassung 0.187.0 im Titel und in APP_VERSION');
 }
 /* 0.186.0: Ansichten ohne Planung (Kategorie, Prio, Filter, Vorhaben) zeigen nur die Außenfrist — Fehlerart: dort
    steht wieder das Planungsdatum (oder der nächste Routinentag), die Frist doppelt, oder sortiert wird nach Planung;
@@ -14450,6 +14510,7 @@ function wochencheckTest() {
   S.cl.pm.nurWoche = false; S.localStorage.removeItem('clie-pm-nurwoche');
   /* Menü und Fenster */
   pruefe(/menueWahl\(\\'wochencheck\\'\)">Wochencheck…/.test(SKRIPT), 'Menü ≡: „Wochencheck…“');
+  if (!S.wcAuf) { return; }   /* 0.188.0: Fenster ausgebaut — siehe weekBookTest */
   S.wcAuf(); h = S.wcHtml();
   pruefe(/class="fenster wc"/.test(h) && (h.match(/class="wc-p"/g) || []).length === 5 && /wcAusblickUm\(\)/.test(h), 'Fenster: fünf Ampeln, Ausblick klappbar');
   S.wcAusblickUm(); h = S.wcHtml();
@@ -15701,6 +15762,7 @@ function huellenTest() {
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { weekBookTest(); } catch (e) { fail('0.188.0 Week Book warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { keinNachrueckenTest(); } catch (e) { fail('0.187.0 kein Nachrücken warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { nurFristTest(); } catch (e) { fail('0.186.0 nur Außenfristen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { prioReiterTest(); } catch (e) { fail('0.185.0 Prioritäten warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }

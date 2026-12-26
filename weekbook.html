@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Week Book</title>
+<link rel="manifest" href="./weekbook.webmanifest">
+<meta name="theme-color" content="#1C2116">
+<link rel="icon" type="image/png" href="./weekbook-192.png">
+<link rel="apple-touch-icon" href="./weekbook-192.png">
+<style>
+html,body{margin:0;height:100%;background:#1E1E1E;overflow:hidden}
+iframe{display:block;border:0;width:100%;height:100%}
+#installieren{display:none;position:fixed;right:10px;bottom:70px;z-index:5;border:2px solid #C9D3B7;border-radius:12px;background:#1C2116;color:#C9D3B7;font:16px system-ui,sans-serif;padding:6px 12px}
+@media (display-mode: standalone){#installieren{display:none !important}}
+</style>
+</head>
+<body>
+<!-- Week Book als eigene App (CLIE 0.188.0): CLIE eingebettet, geöffnet im Week Book.
+     Bereich ist nur diese Datei, damit Chrome die Hülle nicht für CLIE hält. -->
+<iframe src="./clie.html#weekbook" title="Week Book" allow="clipboard-read; clipboard-write"></iframe>
+<button id="installieren" type="button">Week Book installieren</button>
+<script>
+(function () {
+  var knopf = document.getElementById('installieren'), angebot = null;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    angebot = e;
+    if (!window.matchMedia || !window.matchMedia('(display-mode: standalone)').matches) { knopf.style.display = 'block'; }
+  });
+  knopf.addEventListener('click', function () {
+    if (!angebot) { return; }
+    angebot.prompt();
+    angebot.userChoice.then(function () { angebot = null; knopf.style.display = 'none'; });
+  });
+  window.addEventListener('appinstalled', function () { knopf.style.display = 'none'; });
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw-clie.js', { scope: './clie' }).catch(function () { /* ohne Service Worker geht es auch */ });
+  }
+})();
+</script>
+</body>
+</html>
