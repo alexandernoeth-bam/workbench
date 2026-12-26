@@ -301,7 +301,9 @@ const ABGELOEST_0185 = ["Alle: keine Priorität in der Zeile (0.139.0)", "Neu: T
   /* 0.186.0: im Reiter Filter (früher Alle) steht rechts nur noch die Außenfrist, sortiert wird nach ihr */
   "Alle: nach Datum, dann Titel, ohne Datum zuletzt", "Datum rechts (geplant am, 0.147.0): Verpasstes still als „heute“", "Show: Erledigte zeigen, nach Datum, Kategorie rechts — gemerkt", "Fassung 0.186.0 im Titel und in APP_VERSION", "Fassung 0.187.0 im Titel und in APP_VERSION",
   /* 0.188.0: der Wochencheck ist kein Fenster im Menü ≡ mehr, sondern der Reiter „Check“ im Week Book */
-  "Menü ≡: „Wochencheck…“", "Fenster: fünf Ampeln, Ausblick klappbar", "Ausblick offen: 6 Balken, nächster Schritt"];
+  "Menü ≡: „Wochencheck…“", "Fenster: fünf Ampeln, Ausblick klappbar", "Ausblick offen: 6 Balken, nächster Schritt", "Fassung 0.188.0 im Titel und in APP_VERSION",
+  /* 0.189.0: die Wochensicht zeigt standardmäßig nur Wochenaufgaben — Überfälliges wird dort weiter in wochenNurTest geprüft */
+  "Woche: sieben Tage, Überfälliges rückt nicht nach"];
 /* 0.178.0: Überschriften ab ## tragen ein ▾ zum Einklappen, die Leiste hat H — Trenner — Zitat — Wichtig */
 const ABGELOEST_0178 = [
 "Ein Ziel: Zieltermin mit Restzeit, darunter der Text (mit Aufgaben)",
@@ -14299,6 +14301,30 @@ function bonsaiTest() {
    ein Ende mit „Z“ wurde umgerechnet (24.12. 1:00) und blieb dann ganz stehen; Zeiten in UTC ohne
    Angabe kamen eine Stunde zu früh.
    ============================================================ */
+/* 0.189.0: Week Book „Woche“ zeigt standardmäßig nur Wochenaufgaben — Fehlerart: Termine, Routinen oder
+   Aufgaben ohne Wochen-Haken stehen ungefragt in der Wochensicht, oder das Einblenden geht verloren */
+function wochenNurTest() {
+  console.log('\n— 0.189.0: Woche nur mit Wochenaufgaben —');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  S.localStorage.removeItem('clie-wb-alles');
+  const h = S.isoDatum(), mo = S.montagVon(h), kw = S.kwSchluessel(mo), p = (n) => S.tagePlus(mo, n);
+  S.DB.aufgaben.push({ id: 'wn1', titel: 'Wochending', status: 'offen', planung: p(1), woche: kw, kontext: 'privat', geaendert: 1 });
+  S.DB.aufgaben.push({ id: 'wn2', titel: 'Normale Aufgabe', status: 'offen', planung: p(2), kontext: 'privat', geaendert: 1 });
+  S.DB.aufgaben.push({ id: 'wn3', titel: 'Täglich gießen', status: 'offen', planung: p(0), wiederholung: { art: 'taeglich', n: 1 }, kontext: 'privat', geaendert: 1 });
+  S.DB.aufgaben.push({ id: 'wn4', titel: 'Verpasstes Wochending', status: 'offen', planung: S.tagePlus(mo, -2), woche: kw, kontext: 'privat', geaendert: 1 });
+  S.oeffne('weekbook'); S.cl.wb.tab = 'woche';
+  let x = S.weekbookHtml();
+  pruefe(/Wochending/.test(x) && !/Normale Aufgabe/.test(x) && !/Täglich gießen/.test(x) && !/◆/.test(x.replace(/<button[^>]*wbk-alles[^>]*>.*?<\/button>/, '')), 'Standard: nur Wochenaufgaben, keine Termine, Routinen, übrigen Aufgaben');
+  pruefe((x.match(/class="wbk-tag/g) || []).length === 7 && /wbAllesUm\(\)/.test(x) && /aria-expanded="false"/.test(x), 'sieben Tage und ein Knopf zum Einblenden');
+  pruefe(x.indexOf('Verpasstes Wochending') > x.indexOf('Ohne Tag'), 'Überfälliges rückt nicht in einen Tag, steht unter „Ohne Tag“');
+  S.wbAllesUm(); x = S.weekbookHtml();
+  pruefe(/Normale Aufgabe/.test(x) && /<b>W<\/b> Wochending/.test(x) && /aria-expanded="true"/.test(x) && S.localStorage.getItem('clie-wb-alles') === '1', 'eingeblendet: alles, Wochenaufgaben mit W, gemerkt');
+  S.wbAllesUm();
+  pruefe(S.localStorage.getItem('clie-wb-alles') === '0' && !/Normale Aufgabe/.test(S.weekbookHtml()), 'wieder ausgeblendet');
+  S.localStorage.removeItem('clie-wb-alles'); S.cl.app = 'uebersicht';
+  pruefe(/<title>CLIE 0\.189\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.189\.0'/.test(SKRIPT), 'Fassung 0.189.0 im Titel und in APP_VERSION');
+}
 /* 0.188.0: Week Book — Plan, Check, Woche, Rückblick. Fehlerarten: Wochenziele wandern in die Folgewoche,
    der Tag-Knopf ändert die Woche nicht mit, der Wochencheck geht verloren oder steht wieder im Menü, die
    Wochenübersicht zieht Überfälliges in einen Tag, der Rückblick lässt sich nach „Abschließen“ ändern,
@@ -14356,7 +14382,6 @@ function weekBookTest() {
   const hl = fs.existsSync(path.join(ORDNER, 'weekbook.html')) ? fs.readFileSync(path.join(ORDNER, 'weekbook.html'), 'utf8') : '';
   pruefe(/src="\.\/clie\.html#weekbook"/.test(hl) && fs.existsSync(path.join(ORDNER, 'weekbook.webmanifest')), 'Hülle weekbook.html mit Manifest liegt daneben');
   S.localStorage.removeItem('clie-pm-tab');
-  pruefe(/<title>CLIE 0\.188\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.188\.0'/.test(SKRIPT), 'Fassung 0.188.0 im Titel und in APP_VERSION');
 }
 /* 0.187.0: Überfälliges wird nicht automatisch auf heute eingeplant — Fehlerart: eine Aufgabe mit Planung
    oder Außenfrist in der Vergangenheit erscheint unter heute, zeigt „heute“ als Datum oder bekommt heute als planung */
@@ -15762,6 +15787,7 @@ function huellenTest() {
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { wochenNurTest(); } catch (e) { fail('0.189.0 nur Wochenaufgaben warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { weekBookTest(); } catch (e) { fail('0.188.0 Week Book warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { keinNachrueckenTest(); } catch (e) { fail('0.187.0 kein Nachrücken warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { nurFristTest(); } catch (e) { fail('0.186.0 nur Außenfristen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
