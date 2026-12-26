@@ -297,7 +297,9 @@ const ABGELOEST_0164 = [
 const ABGELOEST_0174 = ["Fassung 0.173.0 im Titel und in APP_VERSION", "Fassung 0.174.0 im Titel und in APP_VERSION", "Fassung 0.175.0 im Titel und in APP_VERSION", "Fassung 0.176.0 im Titel und in APP_VERSION", "Fassung 0.177.0 im Titel und in APP_VERSION", "Fassung 0.178.0 im Titel und in APP_VERSION", "Fassung 0.179.0 im Titel und in APP_VERSION", "Fassung 0.180.0 im Titel und in APP_VERSION", "Fassung 0.181.0 im Titel und in APP_VERSION", "Fassung 0.182.0 im Titel und in APP_VERSION", "Kästchen am Titel; im Date Book (eine Zeile) weiter mittig", "Fassung 0.183.0 im Titel und in APP_VERSION", "Fassung 0.184.0 im Titel und in APP_VERSION", "Filter: nur Wochenaufgaben"];
 /* 0.185.0: Prioritäten sind wieder da (Feld prio, Reiter „Prio“) */
 const ABGELOEST_0185 = ["Alle: keine Priorität in der Zeile (0.139.0)", "Neu: Titel, Kategorie, Fällig (Kein/Heute/Morgen/Datum), Erinnerung, Wiederholung, Notiz — ohne Priorität",
-  "Fenster: keine Priorität", "Reiter: Tag · Datum · Kategorie · Alle, seit 0.170.0 ohne Woche", "Zeilen: keine Priorität, keine Listen-Pfeile, kein Memo-Knopf"];
+  "Fenster: keine Priorität", "Reiter: Tag · Datum · Kategorie · Alle, seit 0.170.0 ohne Woche", "Zeilen: keine Priorität, keine Listen-Pfeile, kein Memo-Knopf", "Fassung 0.185.0 im Titel und in APP_VERSION",
+  /* 0.186.0: im Reiter Filter (früher Alle) steht rechts nur noch die Außenfrist, sortiert wird nach ihr */
+  "Alle: nach Datum, dann Titel, ohne Datum zuletzt", "Datum rechts (geplant am, 0.147.0): Verpasstes still als „heute“", "Show: Erledigte zeigen, nach Datum, Kategorie rechts — gemerkt"];
 /* 0.178.0: Überschriften ab ## tragen ein ▾ zum Einklappen, die Leiste hat H — Trenner — Zitat — Wichtig */
 const ABGELOEST_0178 = [
 "Ein Ziel: Zieltermin mit Restzeit, darunter der Text (mit Aufgaben)",
@@ -14295,6 +14297,38 @@ function bonsaiTest() {
    ein Ende mit „Z“ wurde umgerechnet (24.12. 1:00) und blieb dann ganz stehen; Zeiten in UTC ohne
    Angabe kamen eine Stunde zu früh.
    ============================================================ */
+/* 0.186.0: Ansichten ohne Planung (Kategorie, Prio, Filter, Vorhaben) zeigen nur die Außenfrist — Fehlerart: dort
+   steht wieder das Planungsdatum (oder der nächste Routinentag), die Frist doppelt, oder sortiert wird nach Planung;
+   Tag und Datum zeigen umgekehrt plötzlich die Frist */
+function nurFristTest() {
+  console.log('\n— 0.186.0: nur Außenfristen, wo es nicht um Planung geht —');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  const h = S.isoDatum(), p = (n) => S.tagePlus(h, n);
+  const neu = (id, t, o) => S.DB.aufgaben.push(Object.assign({ id: id, titel: t, status: 'offen', planung: 'backlog', frist: '', kontext: 'privat', prio: 1, geaendert: 1 }, o || {}));
+  neu('nf1', 'Mit Frist spät', { planung: p(1), frist: p(20) });
+  neu('nf2', 'Mit Frist früh', { planung: p(5), frist: p(3) });
+  neu('nf3', 'Nur geplant', { planung: p(2) });
+  const zeile = (id, o) => S.pmZeileHtml(S.DB.aufgaben.filter(a => a.id === id)[0], Object.assign({ show: { datum: true } }, o));
+  pruefe(/class="dt fr" aria-label="Außenfrist">⚑ /.test(zeile('nf1', { frist: true })) && !/frist-marke/.test(zeile('nf1', { frist: true })), 'Frist-Modus: rechts ⚑ Außenfrist, nicht doppelt unter dem Titel');
+  pruefe(!/class="dt/.test(zeile('nf3', { frist: true })), 'Frist-Modus: ohne Frist kein Datum (kein Planungsdatum)');
+  pruefe(/class="dt">/.test(zeile('nf3', {})) && /frist-marke/.test(zeile('nf1', {})), 'Planungsansichten unverändert: Planungsdatum rechts, ⚑ unter dem Titel');
+  S.pmTab('prio'); S.pmPrioFilterSetzen('p1');
+  let x = S.pmTodoHtml();
+  pruefe(x.indexOf('Mit Frist früh') < x.indexOf('Mit Frist spät') && x.indexOf('Mit Frist spät') < x.indexOf('Nur geplant'), 'Prio: sortiert nach Außenfrist, ohne Frist zuletzt');
+  pruefe(/⚑ /.test(x) && !new RegExp('class="dt">').test(x), 'Prio: kein Planungsdatum');
+  S.pmTab('kategorie'); x = S.pmTodoHtml();
+  pruefe(!new RegExp('class="dt">').test(x) && /class="dt fr/.test(x), 'Kategorie: nur Außenfrist');
+  S.pmTab('alle'); S.cl.pm.filter = ''; x = S.pmTodoHtml();
+  pruefe(!new RegExp('class="dt">').test(x) && /class="dt fr/.test(x), 'Filter: nur Außenfrist');
+  S.pmTab('datum'); S.cl.pm.datum = 'alle'; x = S.pmTodoHtml();
+  pruefe(/Nur geplant/.test(x) && !/class="dt fr/.test(x), 'Datum: weiter nach Planung, ohne Frist-Modus');
+  S.pmTab('tag'); x = S.pmTodoHtml();
+  pruefe(!/class="dt fr/.test(x), 'Tag: ohne Frist-Modus');
+  pruefe(/pmZeileHtml\(a, \{ show: show, frist: true \}\); \}\)\.join\(''\)\s*\+ '<button type="button" class="vh-plus"/.test(SKRIPT), 'Vorhaben: Aufgaben mit Außenfrist');
+  S.localStorage.removeItem('clie-pm-prio'); S.localStorage.removeItem('clie-pm-tab');
+  pruefe(/<title>CLIE 0\.186\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.186\.0'/.test(SKRIPT), 'Fassung 0.186.0 im Titel und in APP_VERSION');
+}
 /* 0.185.0: Prioritäten wieder da, Reiter „Prio“ mit Unterfilter — Fehlerarten: P1 und Wochenaufgaben erscheinen
    doppelt oder fehlen im kombinierten Filter, eine ungültige Priorität (0, 7, "x") zählt, die Wahl geht verloren,
    „–“ im Detail-Fenster lässt die alte Priorität stehen */
@@ -14341,7 +14375,6 @@ function prioReiterTest() {
   const r = S.wcAuswertung(S.isoDatum());
   pruefe(/1 P1-Aufgabe ist nicht als Wochenaufgabe markiert/.test(r.punkte[0].text), 'Wochencheck: P1 ohne Wochen-Haken als Hinweis');
   S.localStorage.removeItem('clie-pm-prio'); S.localStorage.removeItem('clie-pm-tab');
-  pruefe(/<title>CLIE 0\.185\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.185\.0'/.test(SKRIPT), 'Fassung 0.185.0 im Titel und in APP_VERSION');
 }
 /* 0.184.0: Wochencheck mit Wochenaufgabe und Außenfrist — Fehlerarten: alles ohne @Kleinigkeit zählt als Fokus
    (statt nur angehakte Wochenaufgaben), der Haken gilt über die Woche hinaus, Fristen der Folgewoche ohne Termin
@@ -15645,6 +15678,7 @@ function huellenTest() {
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { nurFristTest(); } catch (e) { fail('0.186.0 nur Außenfristen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { prioReiterTest(); } catch (e) { fail('0.185.0 Prioritäten warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { wochencheckTest(); } catch (e) { fail('0.184.0 Wochencheck warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { todoHakenTest(); } catch (e) { fail('0.182.0 roter Haken warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }

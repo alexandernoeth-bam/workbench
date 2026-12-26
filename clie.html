@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.185.0</title>
+<title>CLIE 0.186.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -621,6 +621,7 @@ span.hs-thumb{display:block}
 .pm-woche .k.an{background:transparent;position:relative}
 .pm-woche .k.an::after{content:'';position:absolute;left:5px;top:0;width:5px;height:11px;border:solid #C8102E;border-width:0 3px 3px 0;transform:rotate(45deg)}
 .pm-prio button{min-width:34px}
+.aufg.palm .dt.fr{font-weight:600}.aufg.palm .dt.fr.ue{text-decoration:underline}
 .frist-marke{font-size:15.5px;border:2px solid var(--px);padding:0 4px;border-radius:4px;white-space:nowrap;margin-left:4px}
 .balken{display:inline-block;width:64px;height:12px;border:2px solid var(--px);position:relative;flex:0 0 64px;vertical-align:middle}
 .balken i{position:absolute;left:0;top:0;bottom:0;background:var(--px)}
@@ -1454,7 +1455,7 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.185.0';
+var APP_VERSION = '0.186.0';
 
 /* ---------- Seit 0.161.0: CLIE als PDA auf dem Schreibtisch von Mappen ----------
    Mappen lädt diese Datei mit ?eingebettet=1 in einen Rahmen. Dann — und nur dann — gilt:
@@ -27825,8 +27826,9 @@ function pmTodoAlle() {
   });
 }
 
-function pmSortieren(l, art) {
-  var dat = function (x) { return pmDatum(x) || '9999-99-99'; };
+function pmSortieren(l, art, frist) {
+  /* 0.186.0: in Ansichten ohne Planung (Kategorie, Prio, Filter, Vorhaben) zählt die Außenfrist */
+  var dat = function (x) { return (frist ? (!x.wiederholung && pmIstDatum(x.frist) ? x.frist : '') : pmDatum(x)) || '9999-99-99'; };
   var vgl = function (x, y) { return x < y ? -1 : (x > y ? 1 : 0); };
   return l.slice().sort(function (a, b) {
     var ea = pmErledigtJetzt(a) ? 1 : 0;
@@ -27967,14 +27969,19 @@ function pmZeileHtml(a, opt) {
   /* Seit 0.144.0 steht die Notiz selbst unter dem Titel (höchstens zwei Zeilen) statt ▤ */
   var notiz = String(a.beschreibung || '').trim();
   var datum = '';
-  if (o.mitDatum !== false && show.datum && d) {
+  /* 0.186.0: Ansichten ohne Planung zeigen rechts nur die Außenfrist (Routinen und Planungsdatum dort nicht) */
+  if (o.frist) {
+    if (o.mitDatum !== false && show.datum && !a.wiederholung && pmIstDatum(a.frist) && !erl) {
+      datum = '<span class="dt fr' + (a.frist < isoDatum() ? ' ue' : '') + '" aria-label="Außenfrist">⚑ ' + esc(pmDatumText(a.frist)) + '</span>';
+    }
+  } else if (o.mitDatum !== false && show.datum && d) {
     /* Seit 0.147.0 ist das Datum „geplant am“: Verpasstes rutscht still auf heute, ohne Hervorhebung.
        Routinen behalten ihre Markierung. (Deadlines „bis …“ gibt es seit 0.158.0 nicht mehr.) */
     var still = !a.wiederholung && !erl && d < isoDatum();
     datum = '<span class="dt' + (d < isoDatum() && !erl && a.wiederholung ? ' ue' : '') + '">' + esc(pmDatumText(still ? isoDatum() : d)) + '</span>';
   }
   /* 0.184.0: Außenfrist und Wochenaufgabe sichtbar */
-  var bis = (!a.wiederholung && pmIstDatum(a.frist) && !erl) ? '<span class="frist-marke pm-frist">⚑ ' + esc(pmDatumText(a.frist)) + '</span>' : '';
+  var bis = (!o.frist && !a.wiederholung && pmIstDatum(a.frist) && !erl) ? '<span class="frist-marke pm-frist">⚑ ' + esc(pmDatumText(a.frist)) + '</span>' : '';
   /* Mit einem @Kontext im ▼ steht rechts die Kategorie (seit 0.170.0) */
   if (cl.pm.kontext && !show.kat && clKategorieVon(a)) { datum += '<span class="kt">' + esc(pmKatName(clKategorieVon(a))) + '</span>'; }
   var html = '<div class="aufg palm pm' + (erl ? ' erl' : '') + (gew ? ' gewaehlt' : '') + (lang ? ' ausf' : '') + '" id="pmA' + id + '">'
@@ -28119,7 +28126,7 @@ function pmTodoHtml() {
   if (cl.pm.tab === 'kategorie') {
     var nachKat = {};
     var folge = [];
-    pmSortieren(l, 'kat').forEach(function (a) {
+    pmSortieren(l, 'kat', true).forEach(function (a) {
       var k = clKategorieVon(a) || '';
       if (!nachKat[k]) { nachKat[k] = []; folge.push(k); }
       nachKat[k].push(a);
@@ -28127,7 +28134,7 @@ function pmTodoHtml() {
     folge.forEach(function (k) {
       /* Seit 0.93: Kategorie als Balken mit Anzahl */
       h += '<div class="pm-bal">' + esc(pmKatName(k)) + '<small>' + nachKat[k].length + '</small></div>'
-        + pmSortieren(nachKat[k], show.sort === 'kat' ? 'datum' : show.sort).map(function (a) { return pmZeileHtml(a, { show: show, mitKat: false }); }).join('');
+        + pmSortieren(nachKat[k], show.sort === 'kat' ? 'datum' : show.sort, true).map(function (a) { return pmZeileHtml(a, { show: show, mitKat: false, frist: true }); }).join('');
     });
     return h;
   }
@@ -28264,7 +28271,7 @@ function pmFilterListeHtml(l, show) {
   if (!r.length) {
     return info + '<p class="leise">' + (woerter.length ? 'Nichts gefunden.' : (show.faellig ? 'Nichts fällig.' : 'Keine Aufgaben — „Neu“ tippen.')) + '</p>';
   }
-  return info + pmSortieren(r, show.sort).map(function (a) { return pmZeileHtml(a, { show: show, treffer: woerter }); }).join('');
+  return info + pmSortieren(r, show.sort, true).map(function (a) { return pmZeileHtml(a, { show: show, treffer: woerter, frist: true }); }).join('');
 }
 /* ---------- Prioritäten (0.185.0, wieder da) ----------
    Feld „prio“ 1–5 (kennt die Workbench), dauerhaft bis man es ändert — anders als die Wochenaufgabe, die nur ihre
@@ -28303,7 +28310,7 @@ function pmPrioHtml(l, show) {
   var w = pmPrioFilter();
   var h = '<button type="button" class="pm-datwahl" onclick="pmPrioFilterAuf()">▼ ' + esc((PM_PRIO_FILTER.filter(function (x) { return x[0] === w; })[0] || PM_PRIO_FILTER[0])[1]) + '</button>';
   var gruppe = function (titel, g) {
-    return g.length ? '<div class="pm-gr">' + esc(titel) + '<small>' + g.length + '</small></div>' + pmSortieren(g, show.sort).map(function (a) { return pmZeileHtml(a, { show: show }); }).join('') : '';
+    return g.length ? '<div class="pm-gr">' + esc(titel) + '<small>' + g.length + '</small></div>' + pmSortieren(g, show.sort, true).map(function (a) { return pmZeileHtml(a, { show: show, frist: true }); }).join('') : '';
   };
   var woche = function (a) { return wcIstWochenaufgabe(a, wcWocheVon(pmDatum(a))) || wcIstWochenaufgabe(a); };
   var x = '';
@@ -31029,18 +31036,18 @@ function vhSeiteHtml(s, textHtml, hatText) {
   h += '<div class="vh-text' + (cl.vh.textAuf || !hatText ? '' : ' zu') + '">' + textHtml + '</div>'
     + (hatText ? '<button type="button" class="vh-mehr" onclick="vhTextUm()">' + (cl.vh.textAuf ? 'weniger ▴' : 'ganzer Text ▾') + '</button>' : '');
   var alle = vhAufgaben(s);
-  var reihe = function (a) { var d = pmDatum(a); return pmIstDatum(d) ? d : '9999'; };
+  var reihe = function (a) { return !a.wiederholung && pmIstDatum(a.frist) ? a.frist : '9999'; };   /* 0.186.0: nach Außenfrist */
   var offen = alle.filter(function (a) { return a.status !== 'erledigt'; }).sort(function (x, y) {
     return reihe(x) < reihe(y) ? -1 : (reihe(x) > reihe(y) ? 1 : pmTitel(x).localeCompare(pmTitel(y), 'de'));
   });
   var erl = alle.filter(function (a) { return a.status === 'erledigt'; });
   var show = { datum: true, prio: false, kat: false };
   h += '<div class="pm-bal">Aufgaben</div>'
-    + offen.map(function (a) { return pmZeileHtml(a, { show: show }); }).join('')
+    + offen.map(function (a) { return pmZeileHtml(a, { show: show, frist: true }); }).join('')
     + '<button type="button" class="vh-plus" onclick="vhAufgabeNeu(\'' + id + '\')">+ Aufgabe</button>';
   if (erl.length) {
     h += '<button type="button" class="erl-knopf" onclick="vhErlUm()">' + (cl.vh.erlAuf ? 'Erledigtes verbergen' : erl.length + ' erledigt · zeigen') + '</button>'
-      + (cl.vh.erlAuf ? erl.map(function (a) { return pmZeileHtml(a, { show: show }); }).join('') : '');
+      + (cl.vh.erlAuf ? erl.map(function (a) { return pmZeileHtml(a, { show: show, frist: true }); }).join('') : '');
   }
   return h;
 }

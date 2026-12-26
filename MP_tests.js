@@ -155,7 +155,7 @@ const ABGELOEST_072 = new Set(['nach links wischen auf „Mappen“: bleibt (let
 /* Seit 0.73.0 ist auch die kleine Pinnwand am Schreibtisch eingeteilt (class "pinnwand wand klein"). Kategorie 96 prüft das. */
 const ABGELOEST_073 = new Set(['Pinnwand mit fünf Farben', 'gezeichnet: die Pinnwand über die ganze Höhe', 'Fassung 0.72.0 im Titel und in APP_VERSION', 'Fassung 0.73.0 im Titel und in APP_VERSION']);
 /* Seit 0.75.0 lassen sich auch die festen Mappen (12-Monats-Plan, Private Ziele, Lebensweise) löschen. Kategorie 98 prüft das. */
-const ABGELOEST_075 = new Set(['12-Monats-Plan: kein Löschen', 'Ziel-Mappe weg, Ziele bleiben und stehen wieder bei Private Ziele', 'der 12-Monats-Plan: kein Löschen', 'Fassung 0.74.0 im Titel und in APP_VERSION', 'Fassung 0.75.0 im Titel und in APP_VERSION', 'Fassung 0.76.0 im Titel und in APP_VERSION', 'Fassung 0.77.0 im Titel und in APP_VERSION', 'Fassung 0.78.0 im Titel und in APP_VERSION', 'Überschriften # ## ###', 'Fassung 0.79.0 im Titel und in APP_VERSION', 'Fassung 0.80.0 im Titel und in APP_VERSION', 'Fassung 0.81.0 im Titel und in APP_VERSION', 'Fassung 0.82.0 im Titel und in APP_VERSION', 'Schreibblock: alle freien Notizen, antippen öffnet, „+ Notiz“ legt an', 'Fassung 0.83.0 im Titel und in APP_VERSION', 'Deckblatt zeigt die Schilder mit „+ Neues Fach“', 'Schild: Nummer, Name, Status', 'Fassung 0.84.0 im Titel und in APP_VERSION']);
+const ABGELOEST_075 = new Set(['12-Monats-Plan: kein Löschen', 'Ziel-Mappe weg, Ziele bleiben und stehen wieder bei Private Ziele', 'der 12-Monats-Plan: kein Löschen', 'Fassung 0.74.0 im Titel und in APP_VERSION', 'Fassung 0.75.0 im Titel und in APP_VERSION', 'Fassung 0.76.0 im Titel und in APP_VERSION', 'Fassung 0.77.0 im Titel und in APP_VERSION', 'Fassung 0.78.0 im Titel und in APP_VERSION', 'Überschriften # ## ###', 'Fassung 0.79.0 im Titel und in APP_VERSION', 'Fassung 0.80.0 im Titel und in APP_VERSION', 'Fassung 0.81.0 im Titel und in APP_VERSION', 'Fassung 0.82.0 im Titel und in APP_VERSION', 'Schreibblock: alle freien Notizen, antippen öffnet, „+ Notiz“ legt an', 'Fassung 0.83.0 im Titel und in APP_VERSION', 'Deckblatt zeigt die Schilder mit „+ Neues Fach“', 'Schild: Nummer, Name, Status', 'Fassung 0.84.0 im Titel und in APP_VERSION', 'Fassung 0.85.0 im Titel und in APP_VERSION']);
 const ABGELOEST_062_ANFANG = ['eine Linie je Lebensbereich mit Mappen (', 'Landkarte in der Größe ihres Felds gezeichnet ('];
 function pruefe(b, t) { if (b) { ok(t); } else if (ABGELOEST_061.has(t) || ABGELOEST_062.has(t) || ABGELOEST_064.has(t) || ABGELOEST_069.has(t) || ABGELOEST_070.has(t) || ABGELOEST_071.has(t) || ABGELOEST_072.has(t) || ABGELOEST_073.has(t) || ABGELOEST_075.has(t) || ABGELOEST_062_ANFANG.some(a => t.indexOf(a) === 0)) { anzAbgeloest++; console.log('  abgelöst ' + t); } else { fail(t); } }
 
@@ -5263,6 +5263,27 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.einordnenHolenFenster(q.id);
     pruefe(/einordnenFrage\('p-alt'|einordnenFrage\('p-/.test(fenster(sb)) && !new RegExp("einordnenFrage\\('" + q.id).test(fenster(sb)), 'Auswahl der Mappen, ohne den Pultordner selbst');
     pruefe(/<title>Mappen 0\.85\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.85\.0'/.test(SKRIPT), 'Fassung 0.85.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n109. To-Do: in Kategorie und Alle nur die Außenfrist (0.86.0)');
+  {
+    /* Fehlerart: Ansichten ohne Planung zeigen das Planungsdatum (oder den nächsten Routinentag) statt der
+       Außenfrist, sortieren nach Planung; Datum/Heute/Woche zeigen umgekehrt plötzlich die Frist */
+    const sb = mitBestand(bestand()), S = sb.S;
+    const h = S.isoDatum(), p = (n) => S.tagePlus(h, n);
+    const neu = (id, t, o) => S.merken('aufgaben', Object.assign({ id: id, titel: t, status: 'offen', planung: 'backlog', frist: '', kontext: 'privat', geaendert: 1 }, o || {}));
+    neu('mf1', 'Frist spät', { planung: p(1), frist: p(20) });
+    neu('mf2', 'Frist früh', { planung: p(6), frist: p(3) });
+    neu('mf3', 'Nur geplant', { planung: p(2) });
+    const z = (id, nur) => S.todoZeileHtml(S.finde('aufgaben', id), true, '', '', nur);
+    pruefe(/class="afrist" title="Außenfrist">⚑ /.test(z('mf1', true)) && !new RegExp(S.kurzDatum(p(1)).replace('.', '\\.')).test(z('mf1', true)), 'Frist-Modus: ⚑ Außenfrist, kein Planungsdatum');
+    pruefe(!/<small/.test(z('mf3', true).replace(/<small class="tzeit">.*?<\/small>/, '')) || !/afrist/.test(z('mf3', true)), 'ohne Frist: rechts nichts');
+    pruefe(new RegExp(S.kurzDatum(p(2)).replace('.', '\\.')).test(z('mf3', false)), 'Datum/Heute/Woche: weiter Planungsdatum');
+    const l = S.todoSortieren([S.finde('aufgaben', 'mf3'), S.finde('aufgaben', 'mf1'), S.finde('aufgaben', 'mf2')], 'datum', true).map(a => a.id);
+    pruefe(l.join() === 'mf2,mf1,mf3', 'sortiert nach Außenfrist, ohne Frist zuletzt: ' + l.join());
+    pruefe(/todoSortieren\(l, show\.sort, true\)\.map\(function \(a\) \{ return todoZeileHtml\(a, true, '', '', true\); \}\)/.test(SKRIPT) && /todoSortieren\(nach\[k\], show\.sort === 'kat' \? 'datum' : show\.sort, true\)/.test(SKRIPT), 'Alle und Kategorie nutzen den Frist-Modus');
+    pruefe(/<title>Mappen 0\.86\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.86\.0'/.test(SKRIPT), 'Fassung 0.86.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (Today/To-Do seit 0.61.0 im PDA; Meilensteine, Aufgaben-Reiter, Ende, Zeitstrahl seit 0.62.0; Gewohnheiten der Lebensweise seit 0.64.0; „Worum es geht“ seit 0.70.0 im Deckblatt; Deckblatt nur Titel und Notiz seit 0.71.0)' : ''));

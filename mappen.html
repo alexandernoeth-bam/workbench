@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.85.0</title>
+<title>Mappen 0.86.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -737,6 +737,7 @@ section.heute.zziel,section.todo.zziel{outline:4px solid #fff59d;outline-offset:
 .fachkopf h2{margin:0;font:600 20px Georgia,serif}.fachkopf .fnr{color:var(--leise)}.fachkopf .luecke{flex:1}
 .fstatus{font-size:12px;border:1px solid #b9ab8f;border-radius:10px;padding:1px 8px;color:#5b5346}
 .fachkurz{margin:0 0 10px}
+.tz small.afrist{font-weight:600;color:#8a4f00}
 .fachlinks{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}.fachlinks .knopf{margin:0}.rtz small{display:block;color:var(--leise);font-size:12px}
 .t0{background:#f7f3ea}.t1{background:#f4e3b5}.t2{background:#d6e6cc}.t3{background:#d3dfeb}
 .kopf2{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
@@ -988,7 +989,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.85.0';
+var APP_VERSION = '0.86.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -5111,8 +5112,9 @@ function ueberfaelligZeigen() {
   pultSchreiben(v);
   zeichne();
 }
-function todoSortieren(l, art) {
-  var dat = function (x) { return todoDatumVon(x) || '9999-99-99'; };
+function todoSortieren(l, art, frist) {
+  /* 0.86.0: in Kategorie und Alle zählt die Außenfrist (wie CLIE 0.186.0) */
+  var dat = function (x) { return (frist ? (!x.wiederholung && istDatum(x.frist) ? x.frist : '') : todoDatumVon(x)) || '9999-99-99'; };
   return l.slice().sort(function (a, b) {
     var r = ((!a.wiederholung && a.status === 'erledigt') ? 1 : 0) - ((!b.wiederholung && b.status === 'erledigt') ? 1 : 0);
     if (!r && art === 'kat') { r = katRang(a) - katRang(b) || dat(a).localeCompare(dat(b)); }
@@ -5120,11 +5122,14 @@ function todoSortieren(l, art) {
     return r || String(a.titel || '').localeCompare(String(b.titel || ''), 'de');
   });
 }
-function todoZeileHtml(a, mitDatum, tag, zeit) {
+function todoZeileHtml(a, mitDatum, tag, zeit, nurFrist) {
   var show = showLesen(), d = todoDatumVon(a), h = isoDatum();
   var rt = !!a.wiederholung, t = tag || d || h;
   var ok = rt ? istErledigtAn(a, t) : a.status === 'erledigt';
-  var rechts = (show.datum && mitDatum !== false && d ? '<small' + (!ok && d < h ? ' class="ue"' : '') + '>' + esc(kurzDatum(d)) + '</small>' : '')
+  /* 0.86.0: Ansichten ohne Planung (Kategorie, Alle) zeigen rechts nur die Außenfrist */
+  var rechts = (nurFrist
+      ? (show.datum && !rt && !ok && istDatum(a.frist) ? '<small class="afrist' + (a.frist < h ? ' ue' : '') + '" title="Außenfrist">⚑ ' + esc(kurzDatum(a.frist)) + '</small>' : '')
+      : (show.datum && mitDatum !== false && d ? '<small' + (!ok && d < h ? ' class="ue"' : '') + '>' + esc(kurzDatum(d)) + '</small>' : ''))
     + (show.kat && aufgabeKategorie(a) ? '<small>' + esc(bereichName(aufgabeKategorie(a))) + '</small>' : '') + aufgabeMarke(a);
   return '<div class="tz' + (ok ? ' ok' : '') + (mp.todoWahl === a.id ? ' an' : '') + '">'
     + '<button type="button" class="bx" onclick="aufgabeHaken(\'' + esc(a.id) + '\'' + (rt ? ',\'' + esc(t) + '\'' : '') + ')" aria-label="' + (ok ? 'wieder offen' : 'erledigt') + '"></button>'
@@ -5189,18 +5194,18 @@ function todoListeHtml(z) {
   if (!l.length) { return '<p class="hinweis2">' + (show.faellig ? 'Nichts fällig.' : 'Keine Aufgaben — „Neu“ tippen.') + '</p>'; }
   if (z.tab === 'kategorie') {
     var nach = {}, folge = [];
-    todoSortieren(l, 'kat').forEach(function (a) {
+    todoSortieren(l, 'kat', true).forEach(function (a) {
       var k = aufgabeKategorie(a) || '';
       if (!nach[k]) { nach[k] = []; folge.push(k); }
       nach[k].push(a);
     });
     folge.forEach(function (k) {
       o += '<div class="bal">' + esc(bereichName(k) || 'Ohne Kategorie') + '<small>' + nach[k].length + '</small></div>'
-        + todoSortieren(nach[k], show.sort === 'kat' ? 'datum' : show.sort).map(function (a) { return todoZeileHtml(a); }).join('');
+        + todoSortieren(nach[k], show.sort === 'kat' ? 'datum' : show.sort, true).map(function (a) { return todoZeileHtml(a, true, '', '', true); }).join('');
     });
     return o;
   }
-  return todoSortieren(l, show.sort).map(function (a) { return todoZeileHtml(a); }).join('');
+  return todoSortieren(l, show.sort, true).map(function (a) { return todoZeileHtml(a, true, '', '', true); }).join('');
 }
 /* 0.33.0: „Heute“ nach Kategorien (Reihenfolge der Bereiche, „Ohne Kategorie“ am Ende); in der Gruppe
    zuerst mit Uhrzeit (nach Zeit), dann wie unter Show gewählt. Trainingseinheiten des Tages in der Kategorie ihrer Mappe. */
