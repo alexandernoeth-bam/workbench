@@ -299,7 +299,7 @@ const ABGELOEST_0174 = ["Fassung 0.173.0 im Titel und in APP_VERSION", "Fassung 
 const ABGELOEST_0185 = ["Alle: keine Priorität in der Zeile (0.139.0)", "Neu: Titel, Kategorie, Fällig (Kein/Heute/Morgen/Datum), Erinnerung, Wiederholung, Notiz — ohne Priorität",
   "Fenster: keine Priorität", "Reiter: Tag · Datum · Kategorie · Alle, seit 0.170.0 ohne Woche", "Zeilen: keine Priorität, keine Listen-Pfeile, kein Memo-Knopf", "Fassung 0.185.0 im Titel und in APP_VERSION",
   /* 0.186.0: im Reiter Filter (früher Alle) steht rechts nur noch die Außenfrist, sortiert wird nach ihr */
-  "Alle: nach Datum, dann Titel, ohne Datum zuletzt", "Datum rechts (geplant am, 0.147.0): Verpasstes still als „heute“", "Show: Erledigte zeigen, nach Datum, Kategorie rechts — gemerkt"];
+  "Alle: nach Datum, dann Titel, ohne Datum zuletzt", "Datum rechts (geplant am, 0.147.0): Verpasstes still als „heute“", "Show: Erledigte zeigen, nach Datum, Kategorie rechts — gemerkt", "Fassung 0.186.0 im Titel und in APP_VERSION"];
 /* 0.178.0: Überschriften ab ## tragen ein ▾ zum Einklappen, die Leiste hat H — Trenner — Zitat — Wichtig */
 const ABGELOEST_0178 = [
 "Ein Ziel: Zieltermin mit Restzeit, darunter der Text (mit Aufgaben)",
@@ -14297,6 +14297,30 @@ function bonsaiTest() {
    ein Ende mit „Z“ wurde umgerechnet (24.12. 1:00) und blieb dann ganz stehen; Zeiten in UTC ohne
    Angabe kamen eine Stunde zu früh.
    ============================================================ */
+/* 0.187.0: Überfälliges wird nicht automatisch auf heute eingeplant — Fehlerart: eine Aufgabe mit Planung
+   oder Außenfrist in der Vergangenheit erscheint unter heute, zeigt „heute“ als Datum oder bekommt heute als planung */
+function keinNachrueckenTest() {
+  console.log('\n— 0.187.0: Überfälliges rückt nicht auf heute —');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  const h = S.isoDatum(), p = (n) => S.tagePlus(h, n);
+  S.DB.aufgaben.push({ id: 'kn1', titel: 'Verpasst geplant', status: 'offen', planung: p(-3), frist: '', kontext: 'privat', geaendert: 1 });
+  S.DB.aufgaben.push({ id: 'kn2', titel: 'Frist vorbei', status: 'offen', planung: 'backlog', frist: p(-2), kontext: 'privat', geaendert: 1 });
+  S.DB.aufgaben.push({ id: 'kn3', titel: 'Heute dran', status: 'offen', planung: h, frist: '', kontext: 'privat', geaendert: 1 });
+  const ids = (l) => l.map(a => a.id);
+  pruefe(ids(S.pmAmTag(h)).indexOf('kn1') < 0 && ids(S.pmAmTag(h)).indexOf('kn2') < 0 && ids(S.pmAmTag(h)).indexOf('kn3') >= 0, 'Tag heute: nur was auf heute geplant ist, nichts Verpasstes');
+  S.pmTab('tag'); let x = S.pmTodoHtml();
+  pruefe(!/Verpasst geplant/.test(x) && !/Frist vorbei/.test(x) && /Heute dran/.test(x), 'To Do „Tag“: Verpasstes und abgelaufene Fristen nicht unter heute');
+  S.pmTab('datum'); S.cl.pm.datum = 'heute'; x = S.pmTodoHtml();
+  const iUe = x.indexOf('Überfällig'), iH = x.indexOf('· heute');
+  pruefe(iUe >= 0 && x.indexOf('Verpasst geplant') > iUe && (iH < 0 || x.indexOf('Verpasst geplant') < iH), 'Datum: Verpasstes unter „Überfällig“, nicht unter heute');
+  const z = S.pmZeileHtml(S.DB.aufgaben.filter(a => a.id === 'kn1')[0], { show: { datum: true } });
+  pruefe(/class="dt ue">/.test(z) && z.indexOf(S.pmDatumText(p(-3))) >= 0, 'Zeile: Verpasstes behält sein Datum, markiert');
+  pruefe(S.DB.aufgaben.filter(a => a.id === 'kn1')[0].planung === p(-3) && S.DB.aufgaben.filter(a => a.id === 'kn2')[0].planung === 'backlog', 'Daten: planung bleibt unverändert');
+  pruefe(!/still \? isoDatum\(\)/.test(SKRIPT) && !/is === heute \? d <= is/.test(SKRIPT), 'kein stilles Nachrücken mehr im Code');
+  S.localStorage.removeItem('clie-pm-tab');
+  pruefe(/<title>CLIE 0\.187\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.187\.0'/.test(SKRIPT), 'Fassung 0.187.0 im Titel und in APP_VERSION');
+}
 /* 0.186.0: Ansichten ohne Planung (Kategorie, Prio, Filter, Vorhaben) zeigen nur die Außenfrist — Fehlerart: dort
    steht wieder das Planungsdatum (oder der nächste Routinentag), die Frist doppelt, oder sortiert wird nach Planung;
    Tag und Datum zeigen umgekehrt plötzlich die Frist */
@@ -14327,7 +14351,6 @@ function nurFristTest() {
   pruefe(!/class="dt fr/.test(x), 'Tag: ohne Frist-Modus');
   pruefe(/pmZeileHtml\(a, \{ show: show, frist: true \}\); \}\)\.join\(''\)\s*\+ '<button type="button" class="vh-plus"/.test(SKRIPT), 'Vorhaben: Aufgaben mit Außenfrist');
   S.localStorage.removeItem('clie-pm-prio'); S.localStorage.removeItem('clie-pm-tab');
-  pruefe(/<title>CLIE 0\.186\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.186\.0'/.test(SKRIPT), 'Fassung 0.186.0 im Titel und in APP_VERSION');
 }
 /* 0.185.0: Prioritäten wieder da, Reiter „Prio“ mit Unterfilter — Fehlerarten: P1 und Wochenaufgaben erscheinen
    doppelt oder fehlen im kombinierten Filter, eine ungültige Priorität (0, 7, "x") zählt, die Wahl geht verloren,
@@ -15678,6 +15701,7 @@ function huellenTest() {
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { keinNachrueckenTest(); } catch (e) { fail('0.187.0 kein Nachrücken warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { nurFristTest(); } catch (e) { fail('0.186.0 nur Außenfristen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { prioReiterTest(); } catch (e) { fail('0.185.0 Prioritäten warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { wochencheckTest(); } catch (e) { fail('0.184.0 Wochencheck warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
