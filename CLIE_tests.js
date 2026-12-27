@@ -296,6 +296,13 @@ const ABGELOEST_0164 = [
 /* Seit 0.174.0 prüft Kategorie 0.174.0 die Fassung. */
 const ABGELOEST_0174 = ["Fassung 0.173.0 im Titel und in APP_VERSION", "Fassung 0.174.0 im Titel und in APP_VERSION", "Fassung 0.175.0 im Titel und in APP_VERSION", "Fassung 0.176.0 im Titel und in APP_VERSION", "Fassung 0.177.0 im Titel und in APP_VERSION", "Fassung 0.178.0 im Titel und in APP_VERSION", "Fassung 0.179.0 im Titel und in APP_VERSION", "Fassung 0.180.0 im Titel und in APP_VERSION", "Fassung 0.181.0 im Titel und in APP_VERSION", "Fassung 0.182.0 im Titel und in APP_VERSION", "Kästchen am Titel; im Date Book (eine Zeile) weiter mittig", "Fassung 0.183.0 im Titel und in APP_VERSION", "Fassung 0.184.0 im Titel und in APP_VERSION", "Filter: nur Wochenaufgaben"];
 /* 0.185.0: Prioritäten sind wieder da (Feld prio, Reiter „Prio“) */
+/* 0.190.0: CLIE schlank — im Raster nur Date Book, To Do List, Memo Pad, Helper; Menü ≡ ohne Bookmarks, SOS,
+   Routines, Drive, Calc, Shortcuts, Stats; Week Book wird Helper mit dem Wochencheck */
+const ABGELOEST_0190 = ["jede App im Raster hat ein Symbol als dunkle runde Scheibe", "im Menü: Stats", "Menu ≡: „SOS…“ ganz oben",
+  "App „Kategorien“ seit 0.109.0 wieder auf dem Start", "Menü über der Leiste (englisch seit 0.71)", "jede App ist erreichbar: im Raster",
+  "Ordner am ▸ erkennbar", "Vorlesen und Memo direkt auf dem Start", "Fokus steht im Raster", "kein Knopf oben mehr; die Kachel steht im Raster",
+  "elf Felder im Raster", "Find und Bookmarks stehen im Menü", "Fassung 0.189.0 im Titel und in APP_VERSION",
+  "die Übersicht zeigt die Version im Hauptfenster (seit 0.7.1 mit Weg zur Statistik)", "Übersicht ohne Zahlen (außer an „Heute“), die Versionszeile führt zu Abgleich (seit 0.46) und Statistik"];
 const ABGELOEST_0185 = ["Alle: keine Priorität in der Zeile (0.139.0)", "Neu: Titel, Kategorie, Fällig (Kein/Heute/Morgen/Datum), Erinnerung, Wiederholung, Notiz — ohne Priorität",
   "Fenster: keine Priorität", "Reiter: Tag · Datum · Kategorie · Alle, seit 0.170.0 ohne Woche", "Zeilen: keine Priorität, keine Listen-Pfeile, kein Memo-Knopf", "Fassung 0.185.0 im Titel und in APP_VERSION",
   /* 0.186.0: im Reiter Filter (früher Alle) steht rechts nur noch die Außenfrist, sortiert wird nach ihr */
@@ -404,7 +411,7 @@ let anzAbgeloest = 0;
 function abgeloest(text) { console.log('  abgl ' + text); anzAbgeloest++; }
 function pruefe(bedingung, text) {
   if (bedingung) { ok(text); return; }
-  if (ABGELOEST_080.concat(ABGELOEST_0139, ABGELOEST_0158, ABGELOEST_0162, ABGELOEST_0164, ABGELOEST_0165, ABGELOEST_0167, ABGELOEST_0168, ABGELOEST_0169, ABGELOEST_0170, ABGELOEST_0171, ABGELOEST_0172, ABGELOEST_0173, ABGELOEST_0174, ABGELOEST_0178, ABGELOEST_0185).some(x => String(text).indexOf(x) === 0)) { abgeloest(text); return; }
+  if (ABGELOEST_080.concat(ABGELOEST_0139, ABGELOEST_0158, ABGELOEST_0162, ABGELOEST_0164, ABGELOEST_0165, ABGELOEST_0167, ABGELOEST_0168, ABGELOEST_0169, ABGELOEST_0170, ABGELOEST_0171, ABGELOEST_0172, ABGELOEST_0173, ABGELOEST_0174, ABGELOEST_0178, ABGELOEST_0185, ABGELOEST_0190).some(x => String(text).indexOf(x) === 0)) { abgeloest(text); return; }
   fail(text);
 }
 
@@ -14301,11 +14308,56 @@ function bonsaiTest() {
    ein Ende mit „Z“ wurde umgerechnet (24.12. 1:00) und blieb dann ganz stehen; Zeiten in UTC ohne
    Angabe kamen eine Stunde zu früh.
    ============================================================ */
+/* 0.190.0: CLIE schlank und Helper — Fehlerarten: eine verborgene App taucht wieder im Raster auf, das Menü ≡
+   bekommt die entfernten Einträge zurück, der Wochencheck ist nicht mehr erreichbar, alte Wege (#weekbook)
+   laufen ins Leere, verborgene Apps verlieren ihren Code/ihre Daten, Hülle helper.html fehlt */
+function helperTest() {
+  console.log('\n— 0.190.0: CLIE schlank, Helper —');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  const raster = S.CL_APPS.filter(a => a.raster !== false).map(a => a.id);
+  pruefe(raster.join() === 'kalender,aufgaben,memo,helper', 'im Raster nur Date Book, To Do List, Memo Pad, Helper: ' + raster.join());
+  S.oeffne('uebersicht');
+  const st = S.document.getElementById('inhalt').innerHTML;
+  pruefe(/oeffne\('helper'\)/.test(st) && !/oeffne\('(sammlungen|fokus|vorlesen|kategorien|lernkartei|spiele|statistik)'\)/.test(st), 'Start zeigt die vier Apps, sonst nichts (auch kein Link „Statistik“)');
+  pruefe(/CLIE v0\.190\.0/.test(st) && /oeffne\('abgleich'\)/.test(st), 'Übersicht zeigt die Version im Hauptfenster, Weg zum Abgleich bleibt');
+  pruefe(['sammlungen', 'fokus', 'vorlesen', 'kategorien', 'lernkartei', 'spiele'].every(id => S.clApp(id) && S.clApp(id).raster === false), 'Collections, Fokus, Reader, Categories, Flashcards, Games nur verborgen');
+  pruefe(typeof S.saHtml === 'function' || typeof S.sammlungenHtml === 'function' || /cl\.app === 'sammlungen'/.test(SKRIPT), 'Code der verborgenen Apps bleibt');
+  pruefe(S.SAMMLUNGEN.indexOf('weekbook') >= 0 && S.SAMMLUNGEN.indexOf('sammlungen') >= 0 && S.SAMMLUNGEN.indexOf('lernstand') >= 0, 'Daten der verborgenen Apps und von Week Book werden weiter abgeglichen');
+  S.cl.aufklapp = 'menue'; S.aufklappZeichnen();
+  const m = S.document.getElementById('aufklapp').innerHTML;
+  S.cl.aufklapp = ''; S.aufklappZeichnen();
+  pruefe(/menueWahl\('suchen'\)/.test(m), 'Menü ≡ gelesen');
+  ['lesezeichen', 'sos', 'routinen', 'drive', 'rechner', 'verknuepfungen', 'statistik'].forEach(w => {
+    pruefe(m.indexOf("menueWahl('" + w + "')") < 0, 'Menü ≡ ohne „' + w + '“');
+  });
+  pruefe(/Categories…/.test(SKRIPT) && /menueWahl\(\\'abgleich\\'\)/.test(SKRIPT) && /menueWahl\(\\'version\\'\)/.test(SKRIPT), 'Menü ≡ behält HotSync, Categories…, Check for update');
+  pruefe(!!S.clApp('helper') && S.clApp('helper').name === 'Helper' && !!S.CL_BILD.helper && !S.clApp('weekbook'), 'App Helper mit eigenem Symbol, Week Book weg');
+  S.oeffne('helper');
+  let x = S.helperHtml();
+  pruefe(S.cl.app === 'helper' && S.cl.hp.sicht === '' && /hpOeffne\('wochencheck'\)/.test(x) && /Weitere Assistenten/.test(x), 'Helper öffnet mit der Liste der Assistenten');
+  S.hpOeffne('wochencheck'); x = S.helperHtml();
+  pruefe((x.match(/class="wc-p"/g) || []).length === 5 && /hpBlaettern\(1\)/.test(x) && /KW /.test(x) && /‹ Helper/.test(S.hpFussHtml()), 'Wochencheck: fünf Ampeln, KW blättern, zurück');
+  const mo = S.cl.hp.mo; S.hpBlaettern(1);
+  pruefe(S.cl.hp.mo === S.tagePlus(mo, 7), 'Wochencheck blättert die Woche');
+  S.wcAusblickUm();
+  pruefe((S.helperHtml().match(/class="wc-bar"/g) || []).length === 6, 'Ausblick klappt auf');
+  S.hpOeffne('gibtsnicht');
+  pruefe(S.cl.hp.sicht === 'wochencheck', 'unbekannter Assistent ändert nichts');
+  S.hpOeffne('');
+  pruefe(/hpOeffne\('wochencheck'\)/.test(S.helperHtml()), '‹ Helper führt zur Liste');
+  pruefe(/if \(clAnker === 'weekbook'\) \{ clAnker = 'helper'; \}/.test(SKRIPT), 'alte Hülle weekbook.html öffnet Helper');
+  pruefe(!/function (wbTab|wbPlanHtml|wbWocheHtml|wbRueckHtml|weekbookHtml)\(/.test(SKRIPT), 'Week-Book-Reiter Plan, Woche, Rückblick ausgebaut');
+  const hl = fs.existsSync(path.join(ORDNER, 'helper.html')) ? fs.readFileSync(path.join(ORDNER, 'helper.html'), 'utf8') : '';
+  pruefe(/src="\.\/clie\.html#helper"/.test(hl) && fs.existsSync(path.join(ORDNER, 'helper.webmanifest')), 'Hülle helper.html mit Manifest liegt daneben');
+  S.cl.app = 'uebersicht';
+  pruefe(/<title>CLIE 0\.190\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.190\.0'/.test(SKRIPT), 'Fassung 0.190.0 im Titel und in APP_VERSION');
+}
 /* 0.189.0: Week Book „Woche“ zeigt standardmäßig nur Wochenaufgaben — Fehlerart: Termine, Routinen oder
    Aufgaben ohne Wochen-Haken stehen ungefragt in der Wochensicht, oder das Einblenden geht verloren */
 function wochenNurTest() {
   console.log('\n— 0.189.0: Woche nur mit Wochenaufgaben —');
-  if (!CL) { return; }
+  if (!CL || typeof CL.weekbookHtml === 'undefined') { abgeloest('0.189.0: Woche nur mit Wochenaufgaben (seit 0.190.0 Helper mit dem Wochencheck)'); return; }
   const S = pmFrisch();
   S.localStorage.removeItem('clie-wb-alles');
   const h = S.isoDatum(), mo = S.montagVon(h), kw = S.kwSchluessel(mo), p = (n) => S.tagePlus(mo, n);
@@ -14323,7 +14375,6 @@ function wochenNurTest() {
   S.wbAllesUm();
   pruefe(S.localStorage.getItem('clie-wb-alles') === '0' && !/Normale Aufgabe/.test(S.weekbookHtml()), 'wieder ausgeblendet');
   S.localStorage.removeItem('clie-wb-alles'); S.cl.app = 'uebersicht';
-  pruefe(/<title>CLIE 0\.189\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.189\.0'/.test(SKRIPT), 'Fassung 0.189.0 im Titel und in APP_VERSION');
 }
 /* 0.188.0: Week Book — Plan, Check, Woche, Rückblick. Fehlerarten: Wochenziele wandern in die Folgewoche,
    der Tag-Knopf ändert die Woche nicht mit, der Wochencheck geht verloren oder steht wieder im Menü, die
@@ -14331,7 +14382,7 @@ function wochenNurTest() {
    die Sammlung „weekbook“ fehlt im Abgleich, Hülle/Symbol fehlen */
 function weekBookTest() {
   console.log('\n— 0.188.0: Week Book —');
-  if (!CL) { return; }
+  if (!CL || typeof CL.weekbookHtml === 'undefined') { abgeloest('0.188.0: Week Book (seit 0.190.0 Helper mit dem Wochencheck)'); return; }
   const S = pmFrisch();
   const h = S.isoDatum(), mo = S.montagVon(h), kw = S.kwSchluessel(mo), p = (n) => S.tagePlus(mo, n);
   pruefe(S.SAMMLUNGEN.indexOf('weekbook') >= 0 && Array.isArray(S.leereDatenbank().weekbook), 'Sammlung „weekbook“ wird abgeglichen');
@@ -15086,7 +15137,7 @@ function agendaTodayTest() {
   S.oeffne('kalender'); S.clKalAnsicht('agenda');
   const fuss = S.document.getElementById('fuss').innerHTML;
   pruefe(/tdEinfuegenAuf\(\)">\+ Einfügen/.test(fuss) && /tdNeuAuf\(\)">Neu/.test(fuss) && !/olAuf\(\)|clGeheZuOeffnen\(\)/.test(fuss), 'unten: + Einfügen, Neu — Gehe zu und Einlesen im Menü');
-  S.cl.aufklapp = 'menue'; S.aufklappNeu();
+  S.cl.aufklapp = 'menue'; S.aufklappZeichnen();
   const men = S.document.getElementById('aufklapp').innerHTML;
   pruefe(/menueWahl\('kalGeheZu'\)/.test(men) && /menueWahl\('kalEinlesen'\)/.test(men), 'Menü ≡: Go to…, Read Outlook…');
   S.menueWahl('kalEinlesen');
@@ -15787,6 +15838,7 @@ function huellenTest() {
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { helperTest(); } catch (e) { fail('0.190.0 Helper warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { wochenNurTest(); } catch (e) { fail('0.189.0 nur Wochenaufgaben warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { weekBookTest(); } catch (e) { fail('0.188.0 Week Book warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { keinNachrueckenTest(); } catch (e) { fail('0.187.0 kein Nachrücken warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }

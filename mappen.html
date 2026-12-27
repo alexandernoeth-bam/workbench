@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.87.0</title>
+<title>Mappen 0.88.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -989,7 +989,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.87.0';
+var APP_VERSION = '0.88.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -9791,8 +9791,8 @@ function pdaPlatzieren() {
   var b = platz.getBoundingClientRect();
   if (!b || b.width < 80 || b.height < 120) { weg(e); weg(knopf); weg(schleier); weg(wb); return; }
   var ipad = pdaIpadAn();
-  /* 0.87.0: Week Book direkt im CLIE öffnen */
-  wb = pdaZusatz('pdaWbKnopf', 'pdaknopf', '▥ Week Book', pdaWeekBook);
+  /* 0.87.0: Week Book direkt im CLIE öffnen — seit 0.88.0 Helper (CLIE 0.190.0) */
+  wb = pdaZusatz('pdaWbKnopf', 'pdaknopf', '✓ Helper', pdaHelper);
   knopf = pdaZusatz('pdaIpadKnopf', 'pdaknopf', ipad ? '⤡ CLIE' : '▭ iPad', function () { pdaIpad(!pdaIpadAn()); });
   schleier = pdaZusatz('pdaSchleier', 'pdaschleier', null, function () { pdaIpad(false); });
   var f = pdaRahmen();
@@ -9829,11 +9829,11 @@ function pdaPlatzieren() {
   if (wb && wb.style) {
     wb.style.display = 'block';
     wb.style.left = Math.round(Math.max(4, l.x - 108)) + 'px'; wb.style.top = Math.round(l.y + l.h - 74) + 'px';
-    if (wb.setAttribute) { wb.setAttribute('title', 'Week Book im CLIE öffnen'); }
+    if (wb.setAttribute) { wb.setAttribute('title', 'Helper im CLIE öffnen'); }
   }
 }
-/* 0.87.0: Week Book (CLIE 0.188.0) — öffnet die App im eingebetteten CLIE */
-function pdaWeekBook() { return pdaMelden({ typ: 'oeffne', app: 'weekbook' }); }
+/* 0.88.0: Helper (CLIE 0.190.0, vorher Week Book) — öffnet die App im eingebetteten CLIE */
+function pdaHelper() { return pdaMelden({ typ: 'oeffne', app: 'helper' }); }
 function pdaZiel() {
   var o = '';
   try { o = String(window.location.origin || ''); } catch (e) { o = ''; }
