@@ -304,7 +304,8 @@ const ABGELOEST_0190 = ["jede App im Raster hat ein Symbol als dunkle runde Sche
   "elf Felder im Raster", "Find und Bookmarks stehen im Menü", "Fassung 0.189.0 im Titel und in APP_VERSION",
   "die Übersicht zeigt die Version im Hauptfenster (seit 0.7.1 mit Weg zur Statistik)", "Übersicht ohne Zahlen (außer an „Heute“), die Versionszeile führt zu Abgleich (seit 0.46) und Statistik",
   /* 0.191.0: Flashcards wieder im Raster */
-  "im Raster nur Date Book, To Do List, Memo Pad, Helper", "Start zeigt die vier Apps, sonst nichts", "Collections, Fokus, Reader, Categories, Flashcards, Games nur verborgen", "Fassung 0.190.0 im Titel und in APP_VERSION"];
+  "im Raster nur Date Book, To Do List, Memo Pad, Helper", "Start zeigt die vier Apps, sonst nichts", "Collections, Fokus, Reader, Categories, Flashcards, Games nur verborgen", "Fassung 0.190.0 im Titel und in APP_VERSION",
+  "Fassung 0.191.0 im Titel und in APP_VERSION"];
 const ABGELOEST_0185 = ["Alle: keine Priorität in der Zeile (0.139.0)", "Neu: Titel, Kategorie, Fällig (Kein/Heute/Morgen/Datum), Erinnerung, Wiederholung, Notiz — ohne Priorität",
   "Fenster: keine Priorität", "Reiter: Tag · Datum · Kategorie · Alle, seit 0.170.0 ohne Woche", "Zeilen: keine Priorität, keine Listen-Pfeile, kein Memo-Knopf", "Fassung 0.185.0 im Titel und in APP_VERSION",
   /* 0.186.0: im Reiter Filter (früher Alle) steht rechts nur noch die Außenfrist, sortiert wird nach ihr */
@@ -14310,6 +14311,57 @@ function bonsaiTest() {
    ein Ende mit „Z“ wurde umgerechnet (24.12. 1:00) und blieb dann ganz stehen; Zeiten in UTC ohne
    Angabe kamen eine Stunde zu früh.
    ============================================================ */
+/* 0.192.0: Helper SCQA — Fehlerarten: Eingaben gehen beim Blättern verloren, der Entwurf wird nicht abgeglichen,
+   das Memo bekommt den Titel doppelt oder keine #### -Überschriften, nach „→ Memo Pad“ bleibt der Entwurf stehen,
+   „Verwerfen“ löscht ohne zweiten Tipp oder benutzt einen blockierenden Dialog */
+function scqaTest() {
+  console.log('\n— 0.192.0: Helper SCQA —');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  pruefe(S.SAMMLUNGEN.indexOf('scqa') >= 0 && Array.isArray(S.leereDatenbank().scqa), 'Entwurf wird über die workbench.json abgeglichen (Sammlung „scqa“)');
+  pruefe(S.HP_ASSISTENTEN.map(x => x.id).join() === 'wochencheck,scqa', 'Helper: Wochencheck und SCQA');
+  S.oeffne('helper');
+  pruefe(/hpOeffne\('scqa'\)/.test(S.helperHtml()) && !/Angefangen/.test(S.helperHtml()), 'SCQA in der Liste, ohne Entwurf kein „Angefangen“');
+  S.hpOeffne('scqa');
+  let x = S.helperHtml();
+  pruefe(S.cl.hp.schritt === 's' && /id="sqFtitel"/.test(x) && /id="sqFs"/.test(x) && /Situation/.test(x) && /Beispiel:/.test(x) && /class="sq-leiste"/.test(x), 'Schritt S mit Titel, Leitfrage, Beispiel, Schrittleiste');
+  /* Getippt, aber noch kein change: „Weiter“ übernimmt das Feld */
+  S.document.getElementById('inhalt').innerHTML = x;
+  S.document.getElementById('sqFtitel').value = 'Carport A oder B?';
+  S.document.getElementById('sqFs').value = 'Zwei Angebote liegen vor.';
+  S.sqWeiter(1);
+  let e = S.sqEntwurf(false);
+  pruefe(e && e.titel === 'Carport A oder B?' && e.s === 'Zwei Angebote liegen vor.' && S.cl.hp.schritt === 'c', 'Weiter übernimmt Getipptes und geht zu C');
+  [['c', 'A billiger, B mit Gründach.'], ['q', 'Welches beauftrage ich?'], ['a', 'B.']].forEach(([k, v]) => {
+    const el = S.document.getElementById('sqF' + k);
+    if (el) { el.value = v; } else { S.sqFeldSetzen(k, v); }
+    S.sqWeiter(1);
+  });
+  pruefe(S.cl.hp.schritt === 'fertig', 'nach A kommt das Ergebnis');
+  x = S.helperHtml();
+  pruefe(/Carport A oder B\?/.test(x) && /<h4>Complication<\/h4>/.test(x) && /Welches beauftrage ich\?/.test(x) && !/Noch leer:/.test(x), 'Ergebnis zeigt Titel und alle vier Teile');
+  pruefe(/sqInsMemo\(\)/.test(S.hpFussHtml()) && /sqKopieren\(\)/.test(S.hpFussHtml()) && /sqVerwerfen\(\)/.test(S.hpFussHtml()), 'Ergebnis: → Memo Pad, ⧉ Kopieren, Verwerfen');
+  const t = S.sqText(e);
+  pruefe(t.split('\n')[0] === 'Carport A oder B?' && (t.match(/^#### (Situation|Complication|Question|Answer)$/gm) || []).length === 4, 'Text: Titel, dann vier #### -Abschnitte');
+  pruefe(t.indexOf('#### Situation') < t.indexOf('#### Complication') && t.indexOf('#### Complication') < t.indexOf('#### Question') && t.indexOf('#### Question') < t.indexOf('#### Answer'), 'Reihenfolge bleibt SCQA');
+  S.hpOeffne('');
+  pruefe(/Angefangen: „Carport A oder B\?“/.test(S.helperHtml()), 'angefangener Entwurf steht in der Liste');
+  S.hpOeffne('scqa'); S.cl.hp.schritt = 'fertig';
+  const vorher = S.kpSeitenAlle().length;
+  S.sqInsMemo();
+  const neu = S.kpSeitenAlle().filter(sx => sx.titel === 'Carport A oder B?')[0];
+  pruefe(S.kpSeitenAlle().length === vorher + 1 && neu && /^#### Situation\nZwei Angebote liegen vor\./.test(neu.text) && neu.text.indexOf('Carport A oder B?') < 0, '→ Memo Pad: neues Memo, Titel nicht doppelt im Text');
+  pruefe(S.cl.app === 'memo' && S.cl.memo.id === (neu && neu.id), 'Memo wird geöffnet');
+  pruefe(!S.sqHatInhalt(S.sqEntwurf(false)) && S.sqEntwurf(false).id === 'scqa-entwurf', 'danach ist der Entwurf leer (geleert, nicht gelöscht)');
+  S.oeffne('helper'); S.hpOeffne('scqa'); S.sqFeldSetzen('s', 'Test'); S.cl.hp.schritt = 'fertig';
+  S.sqVerwerfen();
+  pruefe(S.sqEntwurf(false).s === 'Test' && /Wirklich verwerfen\?/.test(S.hpFussHtml()), 'Verwerfen: erst nachfragen');
+  S.sqVerwerfen();
+  pruefe(S.sqEntwurf(false).s === '' && S.cl.hp.schritt === 's', 'zweiter Tipp leert');
+  pruefe(!/confirm\(/.test(SKRIPT.slice(SKRIPT.indexOf('/* ---------- SCQA (0.192.0)'), SKRIPT.indexOf('function helperHtml()'))), 'kein blockierender Dialog');
+  S.cl.app = 'uebersicht'; S.cl.hp.sicht = '';
+  pruefe(/<title>CLIE 0\.192\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.192\.0'/.test(SKRIPT), 'Fassung 0.192.0 im Titel und in APP_VERSION');
+}
 /* 0.191.0: Flashcards wieder im Raster — Fehlerart: eine bewusst wieder eingeblendete App verschwindet erneut,
    oder mit ihr tauchen die übrigen verborgenen Apps wieder auf */
 function flashcardsSichtbarTest() {
@@ -14324,7 +14376,6 @@ function flashcardsSichtbarTest() {
   pruefe(['sammlungen', 'fokus', 'vorlesen', 'kategorien', 'spiele'].every(id => S.clApp(id) && S.clApp(id).raster === false), 'Collections, Fokus, Reader, Categories, Games weiter verborgen');
   pruefe(S.SAMMLUNGEN.indexOf('lernkaesten') >= 0 && S.SAMMLUNGEN.indexOf('lernstand') >= 0, 'Lernstand wird weiter abgeglichen');
   S.cl.app = 'uebersicht';
-  pruefe(/<title>CLIE 0\.191\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.191\.0'/.test(SKRIPT), 'Fassung 0.191.0 im Titel und in APP_VERSION');
 }
 /* 0.190.0: CLIE schlank und Helper — Fehlerarten: eine verborgene App taucht wieder im Raster auf, das Menü ≡
    bekommt die entfernten Einträge zurück, der Wochencheck ist nicht mehr erreichbar, alte Wege (#weekbook)
@@ -15855,6 +15906,7 @@ function huellenTest() {
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { scqaTest(); } catch (e) { fail('0.192.0 SCQA warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { flashcardsSichtbarTest(); } catch (e) { fail('0.191.0 Flashcards sichtbar warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { helperTest(); } catch (e) { fail('0.190.0 Helper warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { wochenNurTest(); } catch (e) { fail('0.189.0 nur Wochenaufgaben warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }

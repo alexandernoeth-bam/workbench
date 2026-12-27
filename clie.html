@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.191.0</title>
+<title>CLIE 0.192.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -613,6 +613,18 @@ span.hs-thumb{display:block}
 .hp-asst{display:flex;gap:8px;align-items:center;width:100%;text-align:left;border:2px solid var(--px);background:none;color:inherit;font:inherit;padding:6px 8px;margin:4px 0 8px}
 .hp-i{flex:0 0 auto;width:1.8em;height:1.8em;border-radius:50%;background:var(--px);color:var(--lcd);text-align:center;line-height:1.8em}
 .hp-asst small{display:block;color:var(--px-mitte);font-size:.82em}
+/* 0.192.0: SCQA */
+.sq-leiste{display:grid;grid-template-columns:repeat(5,1fr);border:2px solid var(--px);margin:2px 0 8px}
+.sq-leiste button{border:0;border-left:2px solid var(--px);background:none;color:inherit;font:inherit;font-weight:700;padding:1px 0}
+.sq-leiste button:first-child{border-left:0}.sq-leiste button.ok{text-decoration:underline}
+.sq-leiste button.an{background:var(--px);color:var(--lcd)}
+.sq-frage{display:block;font-weight:700;margin:4px 0 2px}
+.sq-hilfe{margin:0 0 4px;font-size:.85em;color:var(--px-mitte)}
+.sq-feld{display:block;width:100%;box-sizing:border-box;border:2px solid var(--px);background:var(--lcd-hell);color:inherit;font:inherit;padding:3px 6px;margin:0 0 6px}
+.sq-bsp{border-left:3px solid var(--px-zart);padding-left:6px;font-size:.82em;color:var(--px-mitte);margin:4px 0}
+.sq-erg h4{margin:6px 0 1px;font-size:.95em}.sq-erg p{margin:0 0 3px}
+.sq-titel{font-weight:700;border-bottom:2px solid var(--px);padding-bottom:2px}
+.knopf.rechts{margin-left:auto}
 .wc-a{flex:0 0 14px;height:14px;border-radius:50%;border:2px solid var(--px);margin-top:3px}
 .wc-a.g{background:#5c9a5c}.wc-a.y{background:#e0b52c}.wc-a.r{background:#c8452f}
 .wc-aus{border:0;background:none;padding:6px 0 2px;font:inherit;font-weight:600;color:inherit;text-align:left}
@@ -1459,7 +1471,7 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.191.0';
+var APP_VERSION = '0.192.0';
 
 /* ---------- Seit 0.161.0: CLIE als PDA auf dem Schreibtisch von Mappen ----------
    Mappen lädt diese Datei mit ?eingebettet=1 in einen Rahmen. Dann — und nur dann — gilt:
@@ -1559,7 +1571,9 @@ var SAMMLUNGEN = ['aufgaben','ziele','themen','projekte','ablaeufe','durchlaeufe
                   /* seit CLIE 0.164.0: abgehakte Termine der Agenda (gelten auf allen Geräten) */
                   'terminhaken',
                   /* seit CLIE 0.188.0: Week Book — je Woche Ziele und Rückblick (id „wb-2026-W53“) */
-                  'weekbook'];
+                  'weekbook',
+                  /* seit CLIE 0.192.0: Helper SCQA — ein Entwurf (id „scqa-entwurf“) */
+                  'scqa'];
 
 /* Aus der Workbench: nummerierte Zeilen */
 var NUMMER_MUSTER = /^(\d{1,3})[.)]\s+(.*)$/;
@@ -2549,6 +2563,7 @@ function leereDatenbank() {
     impact:            [],
     terminhaken:       [],
     weekbook:          [],
+    scqa:              [],
     grabsteine:        [],
     einstellungen: {
       clientId:      CLIENT_ID,
@@ -4986,7 +5001,11 @@ function inhaltZeichnen() {
   else if (cl.app === 'verknuepfungen') { el.innerHTML = vkHtml(); }
   else if (cl.app === 'weekly') { el.innerHTML = wkHtml(); }
   /* 0.190.0: Helper — Assistenten, zuerst der Wochencheck */
-  else if (cl.app === 'helper') { el.innerHTML = helperHtml(); }
+  else if (cl.app === 'helper') {
+    /* 0.192.0: beim Tippen in ein SCQA-Feld nicht neu zeichnen */
+    if (document.activeElement && /^sqF/.test(String(document.activeElement.id || '')) && el.innerHTML.indexOf('id="' + document.activeElement.id + '"') >= 0) { return; }
+    el.innerHTML = helperHtml();
+  }
   else if (cl.app === 'sos') { el.innerHTML = sosHtml(); }
   else if (cl.app === 'sammlungen') { el.innerHTML = sammlungenHtml(); }
   else if (cl.app === 'kategorien') { el.innerHTML = kategorienHtml(); }
@@ -28474,22 +28493,27 @@ function wcInhaltHtml(mo) {
    Sammelort für Assistenten. Zuerst nur der Wochencheck; weitere kommen in HP_ASSISTENTEN dazu.
    Die Wochenziele und Rückblicke aus Week Book (Sammlung „weekbook“) bleiben in der workbench.json erhalten. */
 var HP_ASSISTENTEN = [
-  { id: 'wochencheck', name: 'Wochencheck', was: 'Fünf Ampeln und Ausblick über 6 Wochen' }
+  { id: 'wochencheck', name: 'Wochencheck', was: 'Fünf Ampeln und Ausblick über 6 Wochen', zeichen: '✓' },
+  /* 0.192.0: SCQA nach Barbara Minto — Ergebnis als Memo oder in die Zwischenablage */
+  { id: 'scqa', name: 'SCQA', was: 'Gedanken klar aufbauen: Lage, Problem, Frage, Antwort', zeichen: 'S' }
 ];
-cl.hp = { sicht: '', mo: '', aus: false };
-function hpStart() { cl.hp = { sicht: '', mo: montagVon(isoDatum()), aus: false }; }
+cl.hp = { sicht: '', mo: '', aus: false, schritt: 's', verwerfen: false };
+function hpStart() { cl.hp = { sicht: '', mo: montagVon(isoDatum()), aus: false, schritt: 's', verwerfen: false }; }
 function hpMo() { if (!pmIstDatum(cl.hp.mo)) { cl.hp.mo = montagVon(isoDatum()); } return cl.hp.mo; }
 function hpOeffne(id) {
   if (id && !HP_ASSISTENTEN.some(function (x) { return x.id === id; })) { return; }
+  if (id === 'scqa' && cl.hp.sicht !== 'scqa') { cl.hp.schritt = 's'; }
   cl.hp.sicht = id || '';
   zeichne();
 }
 function hpBlaettern(n) { cl.hp.mo = tagePlus(hpMo(), 7 * n); zeichne(); }
 function hpHeute() { cl.hp.mo = montagVon(isoDatum()); zeichne(); }
 function hpListeHtml() {
+  var e = sqEntwurf(false);
   return HP_ASSISTENTEN.map(function (x) {
-    return '<button type="button" class="hp-asst" onclick="hpOeffne(\'' + x.id + '\')"><span class="hp-i" aria-hidden="true">✓</span><span><b>' + esc(x.name) + '</b><small>' + esc(x.was) + '</small></span></button>';
-  }).join('') + '<p class="leise">Weitere Assistenten kommen hier bei Bedarf dazu.</p>';
+    return '<button type="button" class="hp-asst" onclick="hpOeffne(\'' + x.id + '\')"><span class="hp-i" aria-hidden="true">' + esc(x.zeichen) + '</span><span><b>' + esc(x.name) + '</b><small>' + esc(x.was) + '</small></span></button>';
+  }).join('') + (sqHatInhalt(e) ? '<p class="leise">Angefangen: „' + esc(e.titel || 'SCQA ohne Titel') + '“</p>' : '')
+    + '<p class="leise">Weitere Assistenten kommen hier bei Bedarf dazu.</p>';
 }
 function hpWochencheckHtml() {
   var mo = hpMo(), dieser = montagVon(isoDatum());
@@ -28498,10 +28522,145 @@ function hpWochencheckHtml() {
     + '<button type="button" onclick="hpBlaettern(1)" aria-label="Woche danach">▶</button></div>'
     + wcInhaltHtml(mo);
 }
+/* ---------- SCQA (0.192.0) ----------
+   Situation · Complication · Question · Answer (Barbara Minto, „Pyramid Principle“). Je Schritt eine Seite,
+   am Ende die Vorschau; „→ Memo Pad“ legt ein neues Memo an, „⧉ Kopieren“ kopiert den Text.
+   Ein Entwurf, abgeglichen über die workbench.json (Sammlung „scqa“, Satz „scqa-entwurf“); geleert statt gelöscht. */
+var SQ_S = 'scqa';
+var SQ_ID = 'scqa-entwurf';
+var SQ_SCHRITTE = [
+  ['s', 'Situation', 'Was ist unstrittig der Stand? Nur Fakten, denen jeder zustimmt.', 'Unser Team liefert seit einem Jahr alle zwei Wochen aus.'],
+  ['c', 'Complication', 'Was hat sich geändert oder stört? Warum reicht der Stand nicht mehr?', 'Seit Oktober häufen sich Fehler nach jeder Auslieferung.'],
+  ['q', 'Question', 'Welche Frage ergibt sich daraus zwingend?', 'Wie sichern wir die Qualität, ohne langsamer zu werden?'],
+  ['a', 'Answer', 'Deine Antwort bzw. Empfehlung — kurz und klar, gern mit zwei, drei Gründen.', 'Automatisierte Regressionstests vor jeder Auslieferung, Start im Januar.']
+];
+function sqEntwurf(anlegen) {
+  var l = Array.isArray(DB[SQ_S]) ? DB[SQ_S] : [];
+  for (var i = 0; i < l.length; i++) { if (l[i] && l[i].id === SQ_ID) { return l[i]; } }
+  if (!anlegen) { return null; }
+  if (!Array.isArray(DB[SQ_S])) { DB[SQ_S] = []; }
+  var e = { id: SQ_ID, titel: '', s: '', c: '', q: '', a: '', geaendert: jetzt() };
+  DB[SQ_S].push(e);
+  grabsteinWeg(SQ_S, SQ_ID);
+  return e;
+}
+function sqHatInhalt(e) {
+  return !!e && ['titel', 's', 'c', 'q', 'a'].some(function (k) { return String(e[k] || '').trim(); });
+}
+function sqFeldSetzen(k, v) {
+  if (['titel', 's', 'c', 'q', 'a'].indexOf(k) < 0) { return; }
+  var e = sqEntwurf(true);
+  e[k] = String(v || '').slice(0, k === 'titel' ? 200 : 4000);
+  e.geaendert = jetzt();
+  spaeterSichern();
+}
+function sqSchritt(k) {
+  if (k !== 'fertig' && !SQ_SCHRITTE.some(function (x) { return x[0] === k; })) { return; }
+  sqFelderUebernehmen();
+  cl.hp.verwerfen = false;
+  cl.hp.schritt = k;
+  zeichne();
+}
+function sqWeiter(n) {
+  var folge = SQ_SCHRITTE.map(function (x) { return x[0]; }).concat(['fertig']);
+  var i = folge.indexOf(cl.hp.schritt);
+  sqSchritt(folge[Math.max(0, Math.min(folge.length - 1, (i < 0 ? 0 : i) + n))]);
+}
+/* Was gerade im Feld steht, auch ohne „change“ (Knopf direkt nach dem Tippen) */
+function sqFelderUebernehmen() {
+  ['titel', 's', 'c', 'q', 'a'].forEach(function (k) {
+    var el = document.getElementById('sqF' + k);
+    if (el && typeof el.value === 'string') {
+      var e = sqEntwurf(false);
+      if (!e || String(e[k] || '') !== el.value) { sqFeldSetzen(k, el.value); }
+    }
+  });
+}
+function sqText(e) {
+  e = e || {};
+  var h = String(e.titel || '').trim() || 'SCQA';
+  return h + '\n' + SQ_SCHRITTE.map(function (x) {
+    return '#### ' + x[1] + '\n' + (String(e[x[0]] || '').trim() || '–');
+  }).join('\n');
+}
+function sqSchrittleisteHtml() {
+  var e = sqEntwurf(false) || {};
+  return '<div class="sq-leiste">' + SQ_SCHRITTE.map(function (x) {
+    return '<button type="button" class="' + (cl.hp.schritt === x[0] ? 'an' : '') + (String(e[x[0]] || '').trim() ? ' ok' : '') + '" onclick="sqSchritt(\'' + x[0] + '\')" aria-label="' + x[1] + '">' + x[0].toUpperCase() + '</button>';
+  }).join('') + '<button type="button" class="' + (cl.hp.schritt === 'fertig' ? 'an' : '') + '" onclick="sqSchritt(\'fertig\')" aria-label="Ergebnis">✓</button></div>';
+}
+function hpScqaHtml() {
+  var e = sqEntwurf(false) || {}, k = cl.hp.schritt || 's';
+  if (k === 'fertig') {
+    var fehlt = SQ_SCHRITTE.filter(function (x) { return !String(e[x[0]] || '').trim(); }).map(function (x) { return x[1]; });
+    return sqSchrittleisteHtml() + '<div class="sq-erg"><div class="sq-titel">' + esc(String(e.titel || '').trim() || 'SCQA ohne Titel') + '</div>'
+      + SQ_SCHRITTE.map(function (x) {
+        var t = String(e[x[0]] || '').trim();
+        return '<h4>' + x[1] + '</h4><p' + (t ? '' : ' class="leise"') + '>' + (t ? esc(t).replace(/\n/g, '<br>') : 'noch leer') + '</p>';
+      }).join('') + '</div>'
+      + (fehlt.length ? '<p class="leise">Noch leer: ' + esc(fehlt.join(', ')) + '.</p>' : '');
+  }
+  var x = SQ_SCHRITTE.filter(function (y) { return y[0] === k; })[0] || SQ_SCHRITTE[0];
+  return sqSchrittleisteHtml()
+    + (x[0] === 's' ? '<label class="sq-frage" for="sqFtitel">Titel</label><input id="sqFtitel" class="sq-feld klein" type="text" autocomplete="off" value="' + esc(e.titel || '') + '" placeholder="Worum geht es?" onchange="sqFeldSetzen(\'titel\',this.value)">' : '')
+    + '<label class="sq-frage" for="sqF' + x[0] + '">' + x[1] + '</label><p class="sq-hilfe">' + esc(x[2]) + '</p>'
+    + '<textarea id="sqF' + x[0] + '" class="sq-feld" rows="6" onchange="sqFeldSetzen(\'' + x[0] + '\',this.value)">' + esc(e[x[0]] || '') + '</textarea>'
+    + '<p class="sq-bsp">Beispiel: „' + esc(x[3]) + '“</p>';
+}
+function sqInsMemo() {
+  sqFelderUebernehmen();
+  var e = sqEntwurf(false);
+  if (!sqHatInhalt(e)) { melde('Der Entwurf ist noch leer.', 'warn'); return; }
+  var s = kpSeiteAnlegen('notiz', String(e.titel || '').trim() || 'SCQA', clNeuKontext(), '');
+  if (!s) { melde('Das Memo ließ sich nicht anlegen.', 'warn'); return; }
+  /* Die erste Zeile ist im Memo Pad der Titel — der Text beginnt mit den vier Teilen */
+  s.text = sqText(e).split('\n').slice(1).join('\n');
+  katPrivatSchreiben(s.__satz, { bereich: clNeuBereich() });
+  s.__satz.angelegt = isoDatum();
+  sqLeeren();
+  melde('Als Memo angelegt.', 'gut');
+  cl.hp.sicht = '';
+  oeffne('memo');
+  memoOeffnen(s.id);
+}
+function sqKopieren() {
+  sqFelderUebernehmen();
+  var text = sqText(sqEntwurf(false));
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    navigator.clipboard.writeText(text).then(function () { melde('Kopiert.', 'gut'); },
+      function () { melde('Kopieren nicht möglich.', 'warn'); });
+  } else {
+    melde('Kopieren nicht möglich.', 'warn');
+  }
+}
+function sqLeeren() {
+  var e = sqEntwurf(false);
+  if (e) { e.titel = ''; e.s = ''; e.c = ''; e.q = ''; e.a = ''; e.geaendert = jetzt(); spaeterSichern(); }
+  cl.hp.schritt = 's';
+}
+/* Zweimal tippen statt Rückfrage-Dialog: erst „Wirklich verwerfen?“, dann leeren */
+function sqVerwerfen() {
+  if (!cl.hp.verwerfen) { cl.hp.verwerfen = true; zeichne(); return; }
+  cl.hp.verwerfen = false;
+  sqLeeren();
+  zeichne();
+}
+
 function helperHtml() {
-  return '<div class="hp">' + (cl.hp.sicht === 'wochencheck' ? hpWochencheckHtml() : hpListeHtml()) + '</div>';
+  var r = cl.hp.sicht === 'wochencheck' ? hpWochencheckHtml() : (cl.hp.sicht === 'scqa' ? hpScqaHtml() : hpListeHtml());
+  return '<div class="hp">' + r + '</div>';
 }
 function hpFussHtml() {
+  if (cl.hp.sicht === 'scqa') {
+    if (cl.hp.schritt === 'fertig') {
+      return '<button type="button" class="knopf" onclick="sqInsMemo()">→ Memo Pad</button>'
+        + '<button type="button" class="knopf" onclick="sqKopieren()">⧉ Kopieren</button>'
+        + '<button type="button" class="knopf rechts" onclick="sqVerwerfen()">' + (cl.hp.verwerfen ? 'Wirklich verwerfen?' : 'Verwerfen') + '</button>';
+    }
+    return (cl.hp.schritt === 's' ? '<button type="button" class="knopf" onclick="sqFelderUebernehmen();hpOeffne(\'\')">‹ Helper</button>'
+        : '<button type="button" class="knopf" onclick="sqWeiter(-1)">‹ Zurück</button>')
+      + '<button type="button" class="knopf rechts" onclick="sqWeiter(1)">Weiter ›</button>';
+  }
   return cl.hp.sicht ? '<button type="button" class="knopf" onclick="hpOeffne(\'\')">‹ Helper</button>' : '';
 }
 
