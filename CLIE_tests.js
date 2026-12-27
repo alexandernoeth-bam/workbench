@@ -302,7 +302,9 @@ const ABGELOEST_0190 = ["jede App im Raster hat ein Symbol als dunkle runde Sche
   "App „Kategorien“ seit 0.109.0 wieder auf dem Start", "Menü über der Leiste (englisch seit 0.71)", "jede App ist erreichbar: im Raster",
   "Ordner am ▸ erkennbar", "Vorlesen und Memo direkt auf dem Start", "Fokus steht im Raster", "kein Knopf oben mehr; die Kachel steht im Raster",
   "elf Felder im Raster", "Find und Bookmarks stehen im Menü", "Fassung 0.189.0 im Titel und in APP_VERSION",
-  "die Übersicht zeigt die Version im Hauptfenster (seit 0.7.1 mit Weg zur Statistik)", "Übersicht ohne Zahlen (außer an „Heute“), die Versionszeile führt zu Abgleich (seit 0.46) und Statistik"];
+  "die Übersicht zeigt die Version im Hauptfenster (seit 0.7.1 mit Weg zur Statistik)", "Übersicht ohne Zahlen (außer an „Heute“), die Versionszeile führt zu Abgleich (seit 0.46) und Statistik",
+  /* 0.191.0: Flashcards wieder im Raster */
+  "im Raster nur Date Book, To Do List, Memo Pad, Helper", "Start zeigt die vier Apps, sonst nichts", "Collections, Fokus, Reader, Categories, Flashcards, Games nur verborgen", "Fassung 0.190.0 im Titel und in APP_VERSION"];
 const ABGELOEST_0185 = ["Alle: keine Priorität in der Zeile (0.139.0)", "Neu: Titel, Kategorie, Fällig (Kein/Heute/Morgen/Datum), Erinnerung, Wiederholung, Notiz — ohne Priorität",
   "Fenster: keine Priorität", "Reiter: Tag · Datum · Kategorie · Alle, seit 0.170.0 ohne Woche", "Zeilen: keine Priorität, keine Listen-Pfeile, kein Memo-Knopf", "Fassung 0.185.0 im Titel und in APP_VERSION",
   /* 0.186.0: im Reiter Filter (früher Alle) steht rechts nur noch die Außenfrist, sortiert wird nach ihr */
@@ -14308,6 +14310,22 @@ function bonsaiTest() {
    ein Ende mit „Z“ wurde umgerechnet (24.12. 1:00) und blieb dann ganz stehen; Zeiten in UTC ohne
    Angabe kamen eine Stunde zu früh.
    ============================================================ */
+/* 0.191.0: Flashcards wieder im Raster — Fehlerart: eine bewusst wieder eingeblendete App verschwindet erneut,
+   oder mit ihr tauchen die übrigen verborgenen Apps wieder auf */
+function flashcardsSichtbarTest() {
+  console.log('\n— 0.191.0: Flashcards wieder sichtbar —');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  const raster = S.CL_APPS.filter(a => a.raster !== false).map(a => a.id);
+  pruefe(raster.join() === 'kalender,aufgaben,memo,helper,lernkartei', 'im Raster Date Book, To Do List, Memo Pad, Helper, Flashcards: ' + raster.join());
+  S.oeffne('uebersicht');
+  const st = S.document.getElementById('inhalt').innerHTML;
+  pruefe(/oeffne\('lernkartei'\)/.test(st) && /oeffne\('helper'\)/.test(st) && !/oeffne\('(sammlungen|fokus|vorlesen|kategorien|spiele|statistik)'\)/.test(st), 'Start zeigt Flashcards, die übrigen bleiben verborgen');
+  pruefe(['sammlungen', 'fokus', 'vorlesen', 'kategorien', 'spiele'].every(id => S.clApp(id) && S.clApp(id).raster === false), 'Collections, Fokus, Reader, Categories, Games weiter verborgen');
+  pruefe(S.SAMMLUNGEN.indexOf('lernkaesten') >= 0 && S.SAMMLUNGEN.indexOf('lernstand') >= 0, 'Lernstand wird weiter abgeglichen');
+  S.cl.app = 'uebersicht';
+  pruefe(/<title>CLIE 0\.191\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.191\.0'/.test(SKRIPT), 'Fassung 0.191.0 im Titel und in APP_VERSION');
+}
 /* 0.190.0: CLIE schlank und Helper — Fehlerarten: eine verborgene App taucht wieder im Raster auf, das Menü ≡
    bekommt die entfernten Einträge zurück, der Wochencheck ist nicht mehr erreichbar, alte Wege (#weekbook)
    laufen ins Leere, verborgene Apps verlieren ihren Code/ihre Daten, Hülle helper.html fehlt */
@@ -14320,7 +14338,7 @@ function helperTest() {
   S.oeffne('uebersicht');
   const st = S.document.getElementById('inhalt').innerHTML;
   pruefe(/oeffne\('helper'\)/.test(st) && !/oeffne\('(sammlungen|fokus|vorlesen|kategorien|lernkartei|spiele|statistik)'\)/.test(st), 'Start zeigt die vier Apps, sonst nichts (auch kein Link „Statistik“)');
-  pruefe(/CLIE v0\.190\.0/.test(st) && /oeffne\('abgleich'\)/.test(st), 'Übersicht zeigt die Version im Hauptfenster, Weg zum Abgleich bleibt');
+  pruefe(st.indexOf('CLIE v' + S.APP_VERSION) >= 0 && /oeffne\('abgleich'\)/.test(st), 'Übersicht zeigt die Version im Hauptfenster, Weg zum Abgleich bleibt');
   pruefe(['sammlungen', 'fokus', 'vorlesen', 'kategorien', 'lernkartei', 'spiele'].every(id => S.clApp(id) && S.clApp(id).raster === false), 'Collections, Fokus, Reader, Categories, Flashcards, Games nur verborgen');
   pruefe(typeof S.saHtml === 'function' || typeof S.sammlungenHtml === 'function' || /cl\.app === 'sammlungen'/.test(SKRIPT), 'Code der verborgenen Apps bleibt');
   pruefe(S.SAMMLUNGEN.indexOf('weekbook') >= 0 && S.SAMMLUNGEN.indexOf('sammlungen') >= 0 && S.SAMMLUNGEN.indexOf('lernstand') >= 0, 'Daten der verborgenen Apps und von Week Book werden weiter abgeglichen');
@@ -14351,7 +14369,6 @@ function helperTest() {
   const hl = fs.existsSync(path.join(ORDNER, 'helper.html')) ? fs.readFileSync(path.join(ORDNER, 'helper.html'), 'utf8') : '';
   pruefe(/src="\.\/clie\.html#helper"/.test(hl) && fs.existsSync(path.join(ORDNER, 'helper.webmanifest')), 'Hülle helper.html mit Manifest liegt daneben');
   S.cl.app = 'uebersicht';
-  pruefe(/<title>CLIE 0\.190\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.190\.0'/.test(SKRIPT), 'Fassung 0.190.0 im Titel und in APP_VERSION');
 }
 /* 0.189.0: Week Book „Woche“ zeigt standardmäßig nur Wochenaufgaben — Fehlerart: Termine, Routinen oder
    Aufgaben ohne Wochen-Haken stehen ungefragt in der Wochensicht, oder das Einblenden geht verloren */
@@ -15838,6 +15855,7 @@ function huellenTest() {
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { flashcardsSichtbarTest(); } catch (e) { fail('0.191.0 Flashcards sichtbar warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { helperTest(); } catch (e) { fail('0.190.0 Helper warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { wochenNurTest(); } catch (e) { fail('0.189.0 nur Wochenaufgaben warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { weekBookTest(); } catch (e) { fail('0.188.0 Week Book warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
