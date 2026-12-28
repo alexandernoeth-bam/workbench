@@ -305,7 +305,7 @@ const ABGELOEST_0190 = ["jede App im Raster hat ein Symbol als dunkle runde Sche
   "die Übersicht zeigt die Version im Hauptfenster (seit 0.7.1 mit Weg zur Statistik)", "Übersicht ohne Zahlen (außer an „Heute“), die Versionszeile führt zu Abgleich (seit 0.46) und Statistik",
   /* 0.191.0: Flashcards wieder im Raster */
   "im Raster nur Date Book, To Do List, Memo Pad, Helper", "Start zeigt die vier Apps, sonst nichts", "Collections, Fokus, Reader, Categories, Flashcards, Games nur verborgen", "Fassung 0.190.0 im Titel und in APP_VERSION",
-  "Fassung 0.191.0 im Titel und in APP_VERSION", "Fassung 0.192.0 im Titel und in APP_VERSION", "Fassung 0.193.0 im Titel und in APP_VERSION", "Fassung 0.194.0 im Titel und in APP_VERSION", "Fassung 0.195.0 im Titel und in APP_VERSION"];
+  "Fassung 0.191.0 im Titel und in APP_VERSION", "Fassung 0.192.0 im Titel und in APP_VERSION", "Fassung 0.193.0 im Titel und in APP_VERSION", "Fassung 0.194.0 im Titel und in APP_VERSION", "Fassung 0.195.0 im Titel und in APP_VERSION", "Fassung 0.196.0 im Titel und in APP_VERSION"];
 const ABGELOEST_0185 = ["Alle: keine Priorität in der Zeile (0.139.0)", "Neu: Titel, Kategorie, Fällig (Kein/Heute/Morgen/Datum), Erinnerung, Wiederholung, Notiz — ohne Priorität",
   "Fenster: keine Priorität", "Reiter: Tag · Datum · Kategorie · Alle, seit 0.170.0 ohne Woche", "Zeilen: keine Priorität, keine Listen-Pfeile, kein Memo-Knopf", "Fassung 0.185.0 im Titel und in APP_VERSION",
   /* 0.186.0: im Reiter Filter (früher Alle) steht rechts nur noch die Außenfrist, sortiert wird nach ihr */
@@ -14311,6 +14311,38 @@ function bonsaiTest() {
    ein Ende mit „Z“ wurde umgerechnet (24.12. 1:00) und blieb dann ganz stehen; Zeiten in UTC ohne
    Angabe kamen eine Stunde zu früh.
    ============================================================ */
+/* 0.197.0: Kategorie × Prio — Fehlerarten: im Reiter Kategorie lässt sich nicht nach Prio ordnen (oder ohne Prio
+   steht oben), die Auswahl wird nicht gemerkt; im Reiter Prio fehlt die Gliederung nach Kategorien oder
+   Aufgaben landen in der falschen Prio/Kategorie */
+function kategoriePrioTest() {
+  console.log('\n— 0.197.0: Kategorie × Prio —');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  S.localStorage.removeItem('clie-pm-katsort');
+  const k1 = S.clPrivatKategorie().id;
+  const add = (id, titel, prio, kat) => S.DB.aufgaben.push({ id: id, titel: titel, status: 'offen', planung: 'backlog', prio: prio, bereich: kat, kontext: 'privat', geaendert: 1 });
+  add('kp1', 'Ohne Prio A', 0, k1); add('kp2', 'Prio drei', 3, k1); add('kp3', 'Prio eins', 1, k1); add('kp4', 'Prio zwei', 2, k1);
+  S.oeffne('aufgaben'); S.pmTab('kategorie');
+  let x = S.pmTodoHtml();
+  pruefe(/class="pm-sw"/.test(x) && /pmKatSortSetzen\('prio'\)/.test(x) && /pmKatSortSetzen\('abc'\)/.test(x), 'Reiter Kategorie: Umschalter Datum · Prio · A–Z');
+  S.pmKatSortSetzen('prio'); x = S.pmTodoHtml();
+  const i = (t) => x.indexOf(t);
+  pruefe(i('Prio eins') < i('Prio zwei') && i('Prio zwei') < i('Prio drei') && i('Prio drei') < i('Ohne Prio A'), 'nach Prio: P1 oben, ohne Prio zuletzt');
+  pruefe(S.localStorage.getItem('clie-pm-katsort') === 'prio' && S.pmKatSort() === 'prio', 'Wahl wird gemerkt');
+  S.pmKatSortSetzen('abc'); x = S.pmTodoHtml();
+  pruefe(i('Ohne Prio A') < i('Prio drei'), 'A–Z alphabetisch');
+  S.pmKatSortSetzen('quatsch');
+  pruefe(S.pmKatSort() === 'abc', 'unbekannter Wert ändert nichts');
+  /* Reiter Prio: nach Prio, darin Kategorien */
+  S.DB.kurs = S.DB.kurs || [];
+  S.pmTab('prio'); S.pmPrioFilterSetzen('pkat'); x = S.pmTodoHtml();
+  pruefe(/Nach Prio, darin Kategorien/.test(x), 'Reiter Prio: Auswahl „Nach Prio, darin Kategorien“');
+  const p1 = x.indexOf('Priorität 1'), p2 = x.indexOf('Priorität 2'), oh = x.indexOf('ohne Priorität');
+  pruefe(p1 >= 0 && p1 < x.indexOf('Prio eins') && x.indexOf('Prio eins') < p2 && p2 < x.indexOf('Prio zwei') && oh < x.indexOf('Ohne Prio A'), 'je Prio ein Balken mit ihren Aufgaben, ohne Prio am Ende');
+  pruefe((x.match(/class="pm-ugr"/g) || []).length >= 4 && x.indexOf('pm-ugr') > p1 && x.indexOf('pm-ugr') < x.indexOf('Prio eins'), 'darunter Zwischenzeilen je Kategorie');
+  S.localStorage.removeItem('clie-pm-katsort'); S.localStorage.removeItem('clie-pm-prio'); S.localStorage.removeItem('clie-pm-tab'); S.cl.pm.prioFilter = undefined; S.cl.app = 'uebersicht';
+  pruefe(/<title>CLIE 0\.197\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.197\.0'/.test(SKRIPT), 'Fassung 0.197.0 im Titel und in APP_VERSION');
+}
 /* 0.196.0: Wochenaufgaben im Date Book (3 Tage, Arbeitswoche, Woche) — Fehlerarten: Wochenaufgaben stehen am falschen
    Tag, erledigte fehlen, übrige Aufgaben oder Routinen tauchen auf, Wochenaufgaben ohne Tag gehen verloren,
    Streifen bleibt leer stehen, obwohl es keine Wochenaufgaben gibt */
@@ -14340,7 +14372,6 @@ function datebookWochenaufgabenTest() {
   S.cl.kal.tage = 5;
   pruefe(S.kalBloeckeHtml(h).split('class="wa-sp').length - 1 === 5, 'Arbeitswoche: fünf Spalten');
   S.cl.kal.tage = 7; S.cl.app = 'uebersicht';
-  pruefe(/<title>CLIE 0\.196\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.196\.0'/.test(SKRIPT), 'Fassung 0.196.0 im Titel und in APP_VERSION');
 }
 /* 0.195.0: CLIE in Mappen folgt dem Mappen-Filter — Fehlerart: CLIE legt mit „▼ Alle“ Aufgaben als privat ohne
    Kategorie an, Mappen zeigt sie unter „Beruf“ oder einer Kategorie nicht (wirkt wie „nicht angelegt“) */
@@ -16042,6 +16073,7 @@ function huellenTest() {
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { kategoriePrioTest(); } catch (e) { fail('0.197.0 Kategorie × Prio warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { datebookWochenaufgabenTest(); } catch (e) { fail('0.196.0 Wochenaufgaben im Date Book warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { mappenFilterTest(); } catch (e) { fail('0.195.0 Mappen-Filter warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { neuImTagTest(); } catch (e) { fail('0.194.0 Neu im Tag warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
