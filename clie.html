@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.195.0</title>
+<title>CLIE 0.196.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -613,6 +613,18 @@ span.hs-thumb{display:block}
 .hp-asst{display:flex;gap:8px;align-items:center;width:100%;text-align:left;border:2px solid var(--px);background:none;color:inherit;font:inherit;padding:6px 8px;margin:4px 0 8px}
 .hp-i{flex:0 0 auto;width:1.8em;height:1.8em;border-radius:50%;background:var(--px);color:var(--lcd);text-align:center;line-height:1.8em}
 .hp-asst small{display:block;color:var(--px-mitte);font-size:.82em}
+/* 0.196.0: Wochenaufgaben im Date Book */
+.wa-lbl{font-size:.62em;color:var(--px-mitte);writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;border-top:2px solid var(--px);padding:4px 0}
+.wa-sp{border-top:2px solid var(--px);border-left:1px dotted var(--px-zart);padding:2px 2px 4px;min-width:0}
+.wa-z,.wa-o{font-size:.74em;line-height:1.25;padding:2px 0}
+.wa-o{display:flex;gap:3px;align-items:flex-start}
+.wa-z{border-bottom:1px dotted var(--px-zart)}
+.wa-z.erl .wa-t,.wa-o.erl .wa-t{color:var(--px-mitte)}
+.wa-k{flex:0 0 auto;width:.95em;height:.95em;border:1.5px solid var(--px);background:none;padding:0;margin:.1em .2em 0 0;position:relative;float:left}
+.wa-k.an{background:var(--px)}.wa-k.an::after{content:"✓";position:absolute;left:.02em;top:-.45em;color:#C8102E;font-weight:900;font-size:1.1em}
+.wa-t{display:inline;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:0;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word}
+.wa-ohne{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;border-top:2px solid var(--px);padding:4px 2px;font-size:.95em}
+.wa-ohne>b{font-size:.78em}
 /* 0.193.0: Aufgabe ↔ Checkliste */
 .pm-cl-zu{border:2px solid var(--px);padding:3px 6px;margin:0 0 6px}
 .pm-cl-zu .verweis{display:block;text-align:left;width:100%;padding:2px 0}
@@ -1475,7 +1487,7 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.195.0';
+var APP_VERSION = '0.196.0';
 
 /* ---------- Seit 0.161.0: CLIE als PDA auf dem Schreibtisch von Mappen ----------
    Mappen lädt diese Datei mit ?eingebettet=1 in einen Rahmen. Dann — und nur dann — gilt:
@@ -6039,7 +6051,45 @@ function kalBloeckeHtml(is) {
     });
     h += '</div>';
   });
-  return h + '</div>';
+  return h + kalWochenaufgabenHtml(tage) + '</div>' + kalWocheOhneTagHtml(tage);
+}
+
+/* ---------- Wochenaufgaben im Date Book (0.196.0) ----------
+   Unter dem Stundenraster: je Tag die Wochenaufgaben (Feld woche = KW), die genau an diesem Tag geplant
+   sind, auch erledigte; ganz unten die Wochenaufgaben der gezeigten KW ohne Tag in dieser Woche.
+   Nur Wochenaufgaben, keine übrigen Aufgaben und keine Routinen — das Date Book bleibt bei den Terminen. */
+function kalWochenaufgaben(tage) {
+  var kws = {};
+  tage.forEach(function (d) { kws[kwSchluessel(d)] = true; });
+  return (DB.aufgaben || []).filter(function (a) {
+    return a && a.id && !a.wiederholung && a.woche && kws[a.woche] && clPasst(a) && !prPrivatVerborgen(null, a);
+  }).sort(function (x, y) {
+    return ((x.status === 'erledigt') - (y.status === 'erledigt')) || pmTitel(x).localeCompare(pmTitel(y), 'de');
+  });
+}
+function kalWaZeileHtml(a, klasse) {
+  var erl = a.status === 'erledigt', id = esc(a.id);
+  return '<div class="' + klasse + (erl ? ' erl' : '') + '">'
+    + '<button type="button" class="wa-k' + (erl ? ' an' : '') + '" onclick="pmHaken(\'' + id + '\')" aria-label="' + (erl ? 'nicht erledigt' : 'erledigt') + '"></button>'
+    + '<button type="button" class="wa-t" onclick="pmDetails(\'' + id + '\')">' + esc(pmTitel(a)) + '</button></div>';
+}
+function kalWochenaufgabenHtml(tage) {
+  var l = kalWochenaufgaben(tage);
+  if (!l.length) { return ''; }
+  var h = '<div class="wa-lbl" aria-hidden="true">Woche</div>';
+  tage.forEach(function (d) {
+    h += '<div class="wa-sp' + (d === isoDatum() ? ' heute' : '') + '">' + l.filter(function (a) { return a.planung === d && a.woche === kwSchluessel(d); })
+      .map(function (a) { return kalWaZeileHtml(a, 'wa-z'); }).join('') + '</div>';
+  });
+  return h;
+}
+function kalWocheOhneTagHtml(tage) {
+  var l = kalWochenaufgaben(tage).filter(function (a) {
+    /* ohne Tag: kein Datum in der eigenen KW */
+    return !(pmIstDatum(a.planung) && kwSchluessel(a.planung) === a.woche);
+  });
+  if (!l.length) { return ''; }
+  return '<div class="wa-ohne"><b>Woche ohne Tag:</b>' + l.map(function (a) { return kalWaZeileHtml(a, 'wa-o'); }).join('') + '</div>';
 }
 
 /* ---------- Agenda (seit 0.66; seit 0.164.0 mit dem Inhalt von Today) ----------

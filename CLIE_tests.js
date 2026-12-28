@@ -305,7 +305,7 @@ const ABGELOEST_0190 = ["jede App im Raster hat ein Symbol als dunkle runde Sche
   "die Übersicht zeigt die Version im Hauptfenster (seit 0.7.1 mit Weg zur Statistik)", "Übersicht ohne Zahlen (außer an „Heute“), die Versionszeile führt zu Abgleich (seit 0.46) und Statistik",
   /* 0.191.0: Flashcards wieder im Raster */
   "im Raster nur Date Book, To Do List, Memo Pad, Helper", "Start zeigt die vier Apps, sonst nichts", "Collections, Fokus, Reader, Categories, Flashcards, Games nur verborgen", "Fassung 0.190.0 im Titel und in APP_VERSION",
-  "Fassung 0.191.0 im Titel und in APP_VERSION", "Fassung 0.192.0 im Titel und in APP_VERSION", "Fassung 0.193.0 im Titel und in APP_VERSION", "Fassung 0.194.0 im Titel und in APP_VERSION"];
+  "Fassung 0.191.0 im Titel und in APP_VERSION", "Fassung 0.192.0 im Titel und in APP_VERSION", "Fassung 0.193.0 im Titel und in APP_VERSION", "Fassung 0.194.0 im Titel und in APP_VERSION", "Fassung 0.195.0 im Titel und in APP_VERSION"];
 const ABGELOEST_0185 = ["Alle: keine Priorität in der Zeile (0.139.0)", "Neu: Titel, Kategorie, Fällig (Kein/Heute/Morgen/Datum), Erinnerung, Wiederholung, Notiz — ohne Priorität",
   "Fenster: keine Priorität", "Reiter: Tag · Datum · Kategorie · Alle, seit 0.170.0 ohne Woche", "Zeilen: keine Priorität, keine Listen-Pfeile, kein Memo-Knopf", "Fassung 0.185.0 im Titel und in APP_VERSION",
   /* 0.186.0: im Reiter Filter (früher Alle) steht rechts nur noch die Außenfrist, sortiert wird nach ihr */
@@ -14311,6 +14311,37 @@ function bonsaiTest() {
    ein Ende mit „Z“ wurde umgerechnet (24.12. 1:00) und blieb dann ganz stehen; Zeiten in UTC ohne
    Angabe kamen eine Stunde zu früh.
    ============================================================ */
+/* 0.196.0: Wochenaufgaben im Date Book (3 Tage, Arbeitswoche, Woche) — Fehlerarten: Wochenaufgaben stehen am falschen
+   Tag, erledigte fehlen, übrige Aufgaben oder Routinen tauchen auf, Wochenaufgaben ohne Tag gehen verloren,
+   Streifen bleibt leer stehen, obwohl es keine Wochenaufgaben gibt */
+function datebookWochenaufgabenTest() {
+  console.log('\n— 0.196.0: Wochenaufgaben im Date Book —');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  const h = S.isoDatum(), mo = S.montagVon(h), kw = S.kwSchluessel(mo);
+  S.oeffne('kalender'); S.cl.kal.ansicht = 'bloecke'; S.cl.kal.tage = 7;
+  pruefe(S.kalBloeckeHtml(h).indexOf('wa-lbl') < 0 && S.kalBloeckeHtml(h).indexOf('wa-ohne') < 0, 'ohne Wochenaufgaben: kein Streifen, keine Zeile');
+  const add = (id, titel, o) => S.DB.aufgaben.push(Object.assign({ id: id, titel: titel, status: 'offen', planung: 'backlog', kontext: 'privat', geaendert: 1 }, o));
+  add('dw1', 'Am Dienstag', { planung: S.tagePlus(mo, 1), woche: kw });
+  add('dw2', 'Erledigt Mittwoch', { planung: S.tagePlus(mo, 2), woche: kw, status: 'erledigt' });
+  add('dw3', 'Ohne Tag', { woche: kw });
+  add('dw4', 'Normale Aufgabe', { planung: S.tagePlus(mo, 1) });
+  add('dw5', 'Andere Woche', { planung: S.tagePlus(mo, 9), woche: S.kwSchluessel(S.tagePlus(mo, 7)) });
+  add('dw6', 'Routine', { planung: S.tagePlus(mo, 1), woche: kw, wiederholung: { art: 'taeglich', n: 1 } });
+  const x = S.kalBloeckeHtml(h);
+  const spalten = x.split('class="wa-sp').slice(1);
+  pruefe(spalten.length === 7 && /Am Dienstag/.test(spalten[1]) && !/Am Dienstag/.test(spalten[0] + spalten[2]), 'Wochenaufgabe am geplanten Tag (Dienstag)');
+  pruefe(/Erledigt Mittwoch/.test(spalten[2]) && /wa-z erl/.test(spalten[2]) && /wa-k an/.test(spalten[2]), 'erledigte Wochenaufgaben stehen mit Haken da');
+  pruefe(/class="wa-ohne"/.test(x) && /Ohne Tag/.test(x.slice(x.indexOf('wa-ohne'))) && x.indexOf('wa-ohne') > x.lastIndexOf('wa-sp'), '„Woche ohne Tag“ ganz unten');
+  pruefe(!/Normale Aufgabe/.test(x) && !/Andere Woche/.test(x) && !/>Routine</.test(x), 'keine übrigen Aufgaben, keine andere KW, keine Routinen');
+  pruefe(/pmHaken\('dw1'\)/.test(x) && /pmDetails\('dw1'\)/.test(x), 'Kästchen hakt ab, Titel öffnet die Aufgabe');
+  S.pmHaken('dw1');
+  pruefe(S.pmAufgabeFinden('dw1').status === 'erledigt' && /wa-z erl/.test(S.kalBloeckeHtml(h).split('class="wa-sp')[2]), 'Abhaken im Date Book: bleibt sichtbar, als erledigt');
+  S.cl.kal.tage = 5;
+  pruefe(S.kalBloeckeHtml(h).split('class="wa-sp').length - 1 === 5, 'Arbeitswoche: fünf Spalten');
+  S.cl.kal.tage = 7; S.cl.app = 'uebersicht';
+  pruefe(/<title>CLIE 0\.196\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.196\.0'/.test(SKRIPT), 'Fassung 0.196.0 im Titel und in APP_VERSION');
+}
 /* 0.195.0: CLIE in Mappen folgt dem Mappen-Filter — Fehlerart: CLIE legt mit „▼ Alle“ Aufgaben als privat ohne
    Kategorie an, Mappen zeigt sie unter „Beruf“ oder einer Kategorie nicht (wirkt wie „nicht angelegt“) */
 function mappenFilterTest() {
@@ -14346,7 +14377,6 @@ function mappenFilterTest() {
   pruefe(S.localStorage.getItem(S.CL_FILTER_KEY) === merk, 'nicht gemerkt — ein eigenständiges CLIE im selben Browser behält seinen Filter');
   pruefe(/if \(d\.typ === 'filter'\) \{ clMappenFilter\(d\.filter, d\.kat\); \}/.test(SKRIPT), 'Nachricht „filter“ aus Mappen wird angenommen');
   S.cl.filter = 'alle'; S.aufklappZu(); S.cl.app = 'uebersicht';
-  pruefe(/<title>CLIE 0\.195\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.195\.0'/.test(SKRIPT), 'Fassung 0.195.0 im Titel und in APP_VERSION');
 }
 /* 0.194.0: Neue Aufgabe im Reiter „Tag“ und Checkliste schon beim Anlegen — Fehlerarten: die neue Aufgabe bekommt
    im Tag kein Datum und ist dort unsichtbar (wirkt, als würde nichts angelegt), die Checkliste lässt sich nur an
@@ -16012,6 +16042,7 @@ function huellenTest() {
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { datebookWochenaufgabenTest(); } catch (e) { fail('0.196.0 Wochenaufgaben im Date Book warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { mappenFilterTest(); } catch (e) { fail('0.195.0 Mappen-Filter warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { neuImTagTest(); } catch (e) { fail('0.194.0 Neu im Tag warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { checklisteZuordnenTest(); } catch (e) { fail('0.193.0 Checkliste zuordnen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
