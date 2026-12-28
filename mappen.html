@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.90.0</title>
+<title>Mappen 0.91.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -374,6 +374,10 @@ input.zwt.edit{background:#fff;color:#222;outline:2px solid #ffd87a;font-weight:
 .pda .pdaglas{flex:none;display:flex}
 /* 0.67.0: der Bildschirm ist immer 320 × 480 wie beim Clié — das Gerät wird als Ganzes skaliert */
 .pda iframe{flex:none;width:320px;height:480px;border:0;background:#c9d3b7}
+/* 0.91.0: der Schirm hat die feste Größe; der Rahmen darin ist um 1/Textfaktor größer und wird per transform
+   verkleinert — statt CSS-zoom im CLIE, den Safari am iPad im skalierten Rahmen nicht richtig rechnet */
+.pda .pdaschirm{position:relative;overflow:hidden;width:320px;height:480px;flex:none}
+.pda .pdaschirm iframe{position:absolute;left:0;top:0;transform-origin:0 0}
 .pda.metapher{transform-origin:0 0;box-sizing:border-box}
 .pda.metapher{background:linear-gradient(160deg,#4a4f57,#2b2e33 40%);border-radius:22px 22px 30px 30px;padding:16px 14px 14px;box-shadow:0 10px 22px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12)}
 .pda.metapher .pdamarke{display:block;color:#c7ccd3;font:600 10px "Segoe UI",sans-serif;letter-spacing:.3em;text-align:center;margin-bottom:7px}
@@ -989,7 +993,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.90.0';
+var APP_VERSION = '0.91.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -9725,7 +9729,7 @@ function pdaSicherstellen() {
   e = document.createElement('div');
   e.id = 'pda';
   e.className = 'pda';
-  e.innerHTML = '<div class="pdamarke"><b>SONY</b> · CLIÉ</div><div class="pdaglas"><iframe title="CLIE" src="' + PDA_DATEI + '" allow="clipboard-read; clipboard-write"></iframe></div>';
+  e.innerHTML = '<div class="pdamarke"><b>SONY</b> · CLIÉ</div><div class="pdaglas"><div class="pdaschirm"><iframe title="CLIE" src="' + PDA_DATEI + '" allow="clipboard-read; clipboard-write"></iframe></div></div>';
   document.body.appendChild(e);
   return e;
 }
@@ -9759,9 +9763,36 @@ function pdaIpad(an) {
   mp.ipad = !!an;
   try { window.localStorage.setItem(PDA_IPAD_KEY, mp.ipad ? '1' : ''); } catch (e) { /* nur für jetzt */ }
   pdaPlatzieren();
+  pdaModusMelden();
   var f = pdaRahmen();
   if (mp.ipad && f && f.focus) { try { f.focus(); } catch (e) { /* egal */ } }
 }
+/* 0.91.0: Textgröße des eingebetteten CLIE — CLIE meldet seinen Faktor (z. B. 0,55), Mappen macht den Rahmen
+   um 1/Faktor größer und verkleinert ihn per transform auf den Schirm. Ein Faktor, eine Verkleinerung. */
+mp.pdaFaktor = 1;
+function pdaSchirmSetzen() {
+  var e = pdaElement(), f = pdaRahmen();
+  var s = e && e.querySelector ? e.querySelector('.pdaschirm') : null;
+  var b = mp.ipad ? IPAD_SCHIRM_B : PDA_SCHIRM_B, h = mp.ipad ? IPAD_SCHIRM_H : PDA_SCHIRM_H;
+  var k = Number(mp.pdaFaktor) || 1;
+  if (s && s.style) { s.style.width = b + 'px'; s.style.height = h + 'px'; }
+  if (f && f.style) {
+    f.style.width = Math.round(b / k) + 'px';
+    f.style.height = Math.round(h / k) + 'px';
+    f.style.transform = k === 1 ? '' : 'scale(' + k.toFixed(4) + ')';
+  }
+  return k;
+}
+function pdaTextFaktor(x) {
+  var k = Number(x);
+  if (!(k >= 0.3 && k <= 1.5)) { return false; }
+  if (Math.abs(k - (Number(mp.pdaFaktor) || 1)) < 0.001) { return false; }
+  mp.pdaFaktor = k;
+  pdaSchirmSetzen();
+  return true;
+}
+/* CLIE erfährt, ob es als iPad oder als PDA läuft (die Rahmenbreite taugt dafür nicht mehr) */
+function pdaModusMelden() { return pdaMelden({ typ: 'modus', ipad: !!mp.ipad }); }
 /* das iPad: mittig, so groß wie das Fenster zulässt (unter der Kopfleiste) */
 function ipadLage(fb, fh) {
   var k = Math.max(0.4, Math.min((fb - 80) / IPAD_B, (fh - 76) / IPAD_H));
@@ -9804,7 +9835,7 @@ function pdaPlatzieren() {
     e.style.left = Math.round(il.x) + 'px'; e.style.top = Math.round(il.y) + 'px';
     e.style.width = IPAD_B + 'px'; e.style.height = IPAD_H + 'px';
     e.style.transform = 'scale(' + il.k.toFixed(4) + ')';
-    if (f && f.style) { f.style.width = IPAD_SCHIRM_B + 'px'; f.style.height = IPAD_SCHIRM_H + 'px'; }
+    pdaSchirmSetzen();
     if (schleier && schleier.style) { schleier.style.display = 'block'; }
     if (knopf && knopf.style) {
       knopf.style.display = 'block';
@@ -9820,7 +9851,7 @@ function pdaPlatzieren() {
   e.style.left = Math.round(l.x) + 'px'; e.style.top = Math.round(l.y) + 'px';
   e.style.width = PDA_B + 'px'; e.style.height = PDA_H + 'px';
   e.style.transform = 'scale(' + l.k.toFixed(4) + ')';
-  if (f && f.style) { f.style.width = ''; f.style.height = ''; }
+  pdaSchirmSetzen();
   weg(schleier);
   if (knopf && knopf.style) {
     knopf.style.display = 'block';
@@ -9860,7 +9891,9 @@ function pdaNachricht(ev) {
      die Meldung verloren geht (sonst fehlten neue Memos aus CLIE bis zum nächsten Abgleich im Notizblock) */
   if (d.typ === 'abgeglichen') { if (tokenGueltig()) { abgleichen(); } return; }
   /* 0.90.0: CLIE ist bereit — es bekommt den Filter von Mappen */
-  if (d.typ === 'bereit') { pdaFilterMelden(); return; }
+  if (d.typ === 'bereit') { pdaModusMelden(); pdaFilterMelden(); return; }
+  /* 0.91.0: Textfaktor aus CLIE */
+  if (d.typ === 'text') { pdaTextFaktor(d.faktor); return; }
   if (d.typ === 'mappe' && d.id) {
     var id = String(d.id);
     if (pdaIpadAn()) { pdaIpad(false); }   /* 0.81.0: die Mappe soll man sehen */

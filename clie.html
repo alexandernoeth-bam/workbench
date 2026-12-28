@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.199.0</title>
+<title>CLIE 0.200.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -1497,7 +1497,7 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.199.0';
+var APP_VERSION = '0.200.0';
 
 /* ---------- Seit 0.161.0: CLIE als PDA auf dem Schreibtisch von Mappen ----------
    Mappen lädt diese Datei mit ?eingebettet=1 in einen Rahmen. Dann — und nur dann — gilt:
@@ -1527,6 +1527,8 @@ function clMappenNachricht(e) {
   if (d.typ === 'abgleichen') { if (tokenGueltig()) { abgleichPlanen(true); } return; }
   if (d.typ === 'oeffne' && typeof d.app === 'string' && clApp(d.app)) { oeffne(d.app); }
   if (d.typ === 'filter') { clMappenFilter(d.filter, d.kat); }
+  /* 0.200.0: Modus aus Mappen; den Textfaktor danach immer melden, damit Mappen den Rahmen richtig skaliert */
+  if (d.typ === 'modus') { clMappenIpad = !!d.ipad; if (!clTextModusPruefen()) { clTextSetzen(); } }
 }
 /* 0.195.0: eingebettet folgt das ▼ dem Filter von Mappen — Kategorie, sonst Beruf → Arbeit, Privat → Privat.
    Nur für jetzt (nicht gemerkt), damit ein eigenständiges CLIE im selben Browser seinen Filter behält.
@@ -26749,7 +26751,9 @@ function clEingebettet() {
 var CL_TEXT_KEY_IPAD = 'clie-text-ipad';
 var CL_TEXT_STUFEN_IPAD = [50, 55, 60];
 var CL_TEXT_IPAD = 55;
-function clIpadModus() { return clEingebettet() && (Number(window.innerWidth) || 0) >= 480; }
+/* 0.200.0: Mappen meldet den Modus (der Rahmen ist wegen der Textgröße größer als der Schirm); ohne Meldung die Breite */
+var clMappenIpad = null;
+function clIpadModus() { return clEingebettet() && (clMappenIpad !== null ? clMappenIpad : (Number(window.innerWidth) || 0) >= 480); }
 function clTextStufen() { return clIpadModus() ? CL_TEXT_STUFEN_IPAD.concat(CL_TEXT_STUFEN) : CL_TEXT_STUFEN; }
 function clTextSchluessel() { return clIpadModus() ? CL_TEXT_KEY_IPAD : (clEingebettet() ? CL_TEXT_KEY_PDA : CL_TEXT_KEY); }
 /* Wechsel PDA ↔ iPad (die Rahmengröße ändert sich): die passende Wahl anwenden */
@@ -26774,6 +26778,17 @@ function clTextWahl() {
 function clTextSetzen() {
   var n = clTextWahl();
   var r = document.documentElement;
+  /* 0.200.0: eingebettet kein CSS-zoom — Safari am iPad rechnet zoom im per transform skalierten Rahmen falsch
+     (Schrift riesig, Zeilen überlappen). Mappen verkleinert stattdessen den ganzen Rahmen um diesen Faktor. */
+  if (clEingebettet()) {
+    if (r && r.style) {
+      r.style.zoom = '';
+      /* --zoom bleibt: die Spalte (.geraet) soll den größeren Rahmen ganz füllen */
+      if (r.style.setProperty) { r.style.setProperty('--zoom', String(n / 100)); }
+    }
+    clMappenMelden({ typ: 'text', faktor: n / 100 });
+    return n;
+  }
   if (r && r.style) {
     r.style.zoom = (n === 100) ? '' : String(n / 100);
     /* Die Spalte soll nicht mitschrumpfen: .geraet teilt seine Breite durch denselben

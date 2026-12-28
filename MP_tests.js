@@ -155,7 +155,7 @@ const ABGELOEST_072 = new Set(['nach links wischen auf „Mappen“: bleibt (let
 /* Seit 0.73.0 ist auch die kleine Pinnwand am Schreibtisch eingeteilt (class "pinnwand wand klein"). Kategorie 96 prüft das. */
 const ABGELOEST_073 = new Set(['Pinnwand mit fünf Farben', 'gezeichnet: die Pinnwand über die ganze Höhe', 'Fassung 0.72.0 im Titel und in APP_VERSION', 'Fassung 0.73.0 im Titel und in APP_VERSION']);
 /* Seit 0.75.0 lassen sich auch die festen Mappen (12-Monats-Plan, Private Ziele, Lebensweise) löschen. Kategorie 98 prüft das. */
-const ABGELOEST_075 = new Set(['12-Monats-Plan: kein Löschen', 'Ziel-Mappe weg, Ziele bleiben und stehen wieder bei Private Ziele', 'der 12-Monats-Plan: kein Löschen', 'Fassung 0.74.0 im Titel und in APP_VERSION', 'Fassung 0.75.0 im Titel und in APP_VERSION', 'Fassung 0.76.0 im Titel und in APP_VERSION', 'Fassung 0.77.0 im Titel und in APP_VERSION', 'Fassung 0.78.0 im Titel und in APP_VERSION', 'Überschriften # ## ###', 'Fassung 0.79.0 im Titel und in APP_VERSION', 'Fassung 0.80.0 im Titel und in APP_VERSION', 'Fassung 0.81.0 im Titel und in APP_VERSION', 'Fassung 0.82.0 im Titel und in APP_VERSION', 'Schreibblock: alle freien Notizen, antippen öffnet, „+ Notiz“ legt an', 'Fassung 0.83.0 im Titel und in APP_VERSION', 'Deckblatt zeigt die Schilder mit „+ Neues Fach“', 'Schild: Nummer, Name, Status', 'Fassung 0.84.0 im Titel und in APP_VERSION', 'Fassung 0.85.0 im Titel und in APP_VERSION', 'Fassung 0.86.0 im Titel und in APP_VERSION', 'Fassung 0.87.0 im Titel und in APP_VERSION', 'Knopf schickt „oeffne weekbook“ an CLIE', 'Knopf „Week Book“ neben dem PDA', 'Fassung 0.88.0 im Titel und in APP_VERSION', 'Fassung 0.89.0 im Titel und in APP_VERSION']);
+const ABGELOEST_075 = new Set(['12-Monats-Plan: kein Löschen', 'Ziel-Mappe weg, Ziele bleiben und stehen wieder bei Private Ziele', 'der 12-Monats-Plan: kein Löschen', 'Fassung 0.74.0 im Titel und in APP_VERSION', 'Fassung 0.75.0 im Titel und in APP_VERSION', 'Fassung 0.76.0 im Titel und in APP_VERSION', 'Fassung 0.77.0 im Titel und in APP_VERSION', 'Fassung 0.78.0 im Titel und in APP_VERSION', 'Überschriften # ## ###', 'Fassung 0.79.0 im Titel und in APP_VERSION', 'Fassung 0.80.0 im Titel und in APP_VERSION', 'Fassung 0.81.0 im Titel und in APP_VERSION', 'Fassung 0.82.0 im Titel und in APP_VERSION', 'Schreibblock: alle freien Notizen, antippen öffnet, „+ Notiz“ legt an', 'Fassung 0.83.0 im Titel und in APP_VERSION', 'Deckblatt zeigt die Schilder mit „+ Neues Fach“', 'Schild: Nummer, Name, Status', 'Fassung 0.84.0 im Titel und in APP_VERSION', 'Fassung 0.85.0 im Titel und in APP_VERSION', 'Fassung 0.86.0 im Titel und in APP_VERSION', 'Fassung 0.87.0 im Titel und in APP_VERSION', 'Knopf schickt „oeffne weekbook“ an CLIE', 'Knopf „Week Book“ neben dem PDA', 'Fassung 0.88.0 im Titel und in APP_VERSION', 'Fassung 0.89.0 im Titel und in APP_VERSION', 'Fassung 0.90.0 im Titel und in APP_VERSION']);
 const ABGELOEST_062_ANFANG = ['eine Linie je Lebensbereich mit Mappen (', 'Landkarte in der Größe ihres Felds gezeichnet ('];
 function pruefe(b, t) { if (b) { ok(t); } else if (ABGELOEST_061.has(t) || ABGELOEST_062.has(t) || ABGELOEST_064.has(t) || ABGELOEST_069.has(t) || ABGELOEST_070.has(t) || ABGELOEST_071.has(t) || ABGELOEST_072.has(t) || ABGELOEST_073.has(t) || ABGELOEST_075.has(t) || ABGELOEST_062_ANFANG.some(a => t.indexOf(a) === 0)) { anzAbgeloest++; console.log('  abgelöst ' + t); } else { fail(t); } }
 
@@ -5359,6 +5359,34 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(S.aufgabePasst({ id: 'x1', titel: 'B', kontext: 'beruflich', bereich: 'kb-arbeit' }), 'CLIE-Aufgabe mit Kategorie Arbeit passt zu „Beruf“');
     S.mp.filter = 'privat';
     pruefe(/<title>Mappen 0\.90\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.90\.0'/.test(SKRIPT), 'Fassung 0.90.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n114. Textgröße des eingebetteten CLIE per transform statt zoom (0.91.0)');
+  {
+    /* Fehlerart: Safari am iPad zeigt CLIE riesig und überlappend, weil CSS-zoom im skalierten Rahmen falsch
+       gerechnet wird; Mappen muss den Rahmen um 1/Faktor vergrößern und per transform verkleinern */
+    const sb = mitBestand(bestand()), S = sb.S;
+    const post = [];
+    const ifr = { style: {}, contentWindow: { postMessage(m) { post.push(m); } } };
+    const schirm = { style: {} };
+    S.pdaRahmen = () => ifr;
+    S.pdaElement = () => ({ querySelector: (q) => q === '.pdaschirm' ? schirm : ifr });
+    S.mp.ipad = false; S.mp.pdaFaktor = 1;
+    pruefe(S.pdaTextFaktor(0.62) === true, 'Faktor 0,62 wird übernommen');
+    pruefe(schirm.style.width === '320px' && schirm.style.height === '480px', 'PDA: Schirm bleibt 320 × 480');
+    pruefe(ifr.style.width === '516px' && ifr.style.height === '774px' && /scale\(0\.62/.test(ifr.style.transform), 'PDA: Rahmen 516 × 774, verkleinert auf 62 %');
+    S.mp.ipad = true; S.pdaSchirmSetzen();
+    pruefe(schirm.style.width === '540px' && ifr.style.width === '871px', 'iPad: Schirm 540, Rahmen 540/0,62');
+    pruefe(S.pdaTextFaktor(0.62) === false && S.pdaTextFaktor(5) === false && S.pdaTextFaktor('x') === false, 'gleicher oder unsinniger Faktor ändert nichts');
+    S.pdaNachricht({ source: ifr.contentWindow, data: { quelle: 'clie', typ: 'text', faktor: 0.5 } });
+    pruefe(S.mp.pdaFaktor === 0.5 && ifr.style.width === '1080px', 'Meldung „text“ aus CLIE setzt den Faktor');
+    post.length = 0;
+    S.pdaNachricht({ source: ifr.contentWindow, data: { quelle: 'clie', typ: 'bereit' } });
+    pruefe(post.some(x => x.typ === 'modus' && x.ipad === true), 'auf „bereit“ meldet Mappen den Modus (iPad/PDA)');
+    pruefe(/pdaPlatzieren\(\);\s*pdaModusMelden\(\);/.test(SKRIPT), 'Umschalten iPad/PDA meldet den Modus');
+    pruefe(/\.pda \.pdaschirm\{[^}]*overflow:hidden/.test(QUELLE) && /\.pda \.pdaschirm iframe\{[^}]*transform-origin:0 0/.test(QUELLE), 'Schirm schneidet ab, Rahmen skaliert von oben links');
+    pruefe(/<title>Mappen 0\.91\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.91\.0'/.test(SKRIPT), 'Fassung 0.91.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (Today/To-Do seit 0.61.0 im PDA; Meilensteine, Aufgaben-Reiter, Ende, Zeitstrahl seit 0.62.0; Gewohnheiten der Lebensweise seit 0.64.0; „Worum es geht“ seit 0.70.0 im Deckblatt; Deckblatt nur Titel und Notiz seit 0.71.0)' : ''));

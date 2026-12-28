@@ -309,7 +309,7 @@ const ABGELOEST_0190 = ["jede App im Raster hat ein Symbol als dunkle runde Sche
   /* 0.198.0: der Streifen mit Zeilen wird zum Wochen-Kanban mit Karten (siehe wochenKanbanTest) */
   "ohne Wochenaufgaben: kein Streifen, keine Zeile", "Wochenaufgabe am geplanten Tag (Dienstag)", "erledigte Wochenaufgaben stehen mit Haken da", "„Woche ohne Tag“ ganz unten",
   "Kästchen hakt ab, Titel öffnet die Aufgabe", "Abhaken im Date Book: bleibt sichtbar, als erledigt", "Arbeitswoche: fünf Spalten", "keine übrigen Aufgaben, keine andere KW, keine Routinen",
-  "Fassung 0.198.0 im Titel und in APP_VERSION"];
+  "Fassung 0.198.0 im Titel und in APP_VERSION", "Fassung 0.199.0 im Titel und in APP_VERSION"];
 const ABGELOEST_0185 = ["Alle: keine Priorität in der Zeile (0.139.0)", "Neu: Titel, Kategorie, Fällig (Kein/Heute/Morgen/Datum), Erinnerung, Wiederholung, Notiz — ohne Priorität",
   "Fenster: keine Priorität", "Reiter: Tag · Datum · Kategorie · Alle, seit 0.170.0 ohne Woche", "Zeilen: keine Priorität, keine Listen-Pfeile, kein Memo-Knopf", "Fassung 0.185.0 im Titel und in APP_VERSION",
   /* 0.186.0: im Reiter Filter (früher Alle) steht rechts nur noch die Außenfrist, sortiert wird nach ihr */
@@ -14317,6 +14317,36 @@ function bonsaiTest() {
    ============================================================ */
 /* 0.199.0: iOS-Text-Autosizing — Fehlerart: in Mappen am iPad (eingebettet, mit Zoom der Textgröße) vergrößert
    Safari die Schrift selbsttätig, Zeilen überlappen und alles wird riesig */
+/* 0.200.0: eingebettet skaliert Mappen den Rahmen statt CSS-zoom — Fehlerart: CLIE setzt eingebettet wieder zoom
+   (Safari am iPad: riesige, überlappende Schrift), meldet seinen Faktor nicht, oder hält den vergrößerten PDA-Rahmen
+   für ein iPad (Breite ≥ 480) */
+function rahmenSkalierungTest() {
+  console.log('\n— 0.200.0: eingebettet skaliert Mappen den Rahmen, kein zoom —');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  const post = [];
+  const eltern = { postMessage(m) { post.push(m); } };
+  const altE = S.clEingebettet;
+  S.CL_EINGEBETTET = true; S.parent = eltern; S.clEingebettet = () => true;
+  S.innerWidth = 516; S.clMappenIpad = null;
+  try { S.localStorage.removeItem('clie-text-pda'); S.localStorage.removeItem('clie-text-ipad'); } catch (e) { /* egal */ }
+  S.clMappenNachricht({ source: eltern, data: { quelle: 'mappen', typ: 'modus', ipad: false } });
+  pruefe(S.clIpadModus() === false, 'Modus kommt von Mappen: PDA bleibt PDA, auch wenn der Rahmen 516 Pixel breit ist');
+  const r = S.document.documentElement;
+  pruefe(!r.style.zoom, 'eingebettet kein CSS-zoom am html');
+  let m = post.filter(x => x.typ === 'text').pop();
+  pruefe(m && m.quelle === 'clie' && Math.abs(m.faktor - 0.62) < 1e-9, 'CLIE meldet Mappen den Textfaktor (PDA 62 %)');
+  post.length = 0;
+  S.clMappenNachricht({ source: eltern, data: { quelle: 'mappen', typ: 'modus', ipad: true } });
+  m = post.filter(x => x.typ === 'text').pop();
+  pruefe(S.clIpadModus() === true && m && Math.abs(m.faktor - 0.55) < 1e-9, 'iPad-Modus aus Mappen: Faktor 55 %');
+  post.length = 0;
+  S.clMappenNachricht({ source: eltern, data: { quelle: 'mappen', typ: 'modus', ipad: true } });
+  pruefe(post.some(x => x.typ === 'text'), 'gleicher Modus erneut gemeldet: Faktor wird trotzdem gemeldet (neuer Rahmen)');
+  S.clEingebettet = altE; S.CL_EINGEBETTET = false; S.clMappenIpad = null;
+  pruefe(/if \(clEingebettet\(\)\) \{[\s\S]{0,200}r\.style\.zoom = '';/.test(SKRIPT.split('function clTextSetzen')[1].split('\nfunction ')[0]), 'clTextSetzen: eingebettet zoom leer');
+  pruefe(/<title>CLIE 0\.200\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.200\.0'/.test(SKRIPT), 'Fassung 0.200.0 im Titel und in APP_VERSION');
+}
 function textAutosizingTest() {
   console.log('\n— 0.199.0: kein Text-Autosizing am iPad —');
   pruefe(/html\{-webkit-text-size-adjust:100%;text-size-adjust:100%\}/.test(QUELLE), 'CLIE schaltet das Text-Autosizing ab (-webkit-text-size-adjust:100%)');
@@ -16125,6 +16155,7 @@ function huellenTest() {
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { rahmenSkalierungTest(); } catch (e) { fail('0.200.0 Rahmen-Skalierung warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { textAutosizingTest(); } catch (e) { fail('0.199.0 Text-Autosizing warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { wochenKanbanTest(); } catch (e) { fail('0.198.0 Wochen-Kanban warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { kategoriePrioTest(); } catch (e) { fail('0.197.0 Kategorie × Prio warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
