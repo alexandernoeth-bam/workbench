@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.193.0</title>
+<title>CLIE 0.194.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -1475,7 +1475,7 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.193.0';
+var APP_VERSION = '0.194.0';
 
 /* ---------- Seit 0.161.0: CLIE als PDA auf dem Schreibtisch von Mappen ----------
    Mappen lädt diese Datei mit ?eingebettet=1 in einen Rahmen. Dann — und nur dann — gilt:
@@ -27981,7 +27981,8 @@ function pmOnZu(knotenId) {
 /* Zurück ins Aufgabenfenster — mit dem, was dort schon getippt war (seit 0.148.0) */
 function pmDetailsZurueck() {
   var f = cl.pm.fenster;
-  if (f && f.id && pmAufgabeFinden(f.id)) { cl.aufklapp = 'pmaufgabe'; aufklappNeu(); } else { aufklappZu(); }
+  /* Seit 0.194.0 auch zurück in eine noch nicht angelegte neue Aufgabe */
+  if (f && ((f.id && pmAufgabeFinden(f.id)) || (f.modus === 'neu' && !f.id))) { cl.aufklapp = 'pmaufgabe'; aufklappNeu(); } else { aufklappZu(); }
 }
 
 /* ---------- Aufgabe ↔ Checkliste (0.193.0) ----------
@@ -28001,7 +28002,7 @@ function pmClListen() {
   }).sort(function (x, y) { return String(x.titel || '').localeCompare(String(y.titel || ''), 'de'); });
 }
 function pmClWahlAuf() {
-  if (!cl.pm.fenster || !cl.pm.fenster.id) { return; }
+  if (!cl.pm.fenster) { return; }
   pmFensterLesen();
   cl.pm.clSuch = '';
   cl.aufklapp = 'pmcl';
@@ -28025,12 +28026,17 @@ function pmClWahlHtml() {
     + '<div id="pmClListe" class="pm-cl-liste">' + pmClListeHtml() + '</div>'
     + '<div class="knoepfe"><button type="button" class="knopf" onclick="pmDetailsZurueck()">Abbrechen</button></div></div></div>';
 }
-/* memoId leer = lösen */
+/* memoId leer = lösen. Bei einer neuen Aufgabe (0.194.0) merkt sich das Fenster die Wahl bis „OK“ */
 function pmClZu(memoId) {
   var f = cl.pm.fenster, a = f && f.id ? pmAufgabeFinden(f.id) : null;
-  if (!a) { aufklappZu(); return; }
+  if (!f) { aufklappZu(); return; }
   var s = memoId ? kpSeiteFinden(memoId) : null;
   if (memoId && !s) { melde('Diese Checkliste gibt es nicht mehr.', 'warn'); return; }
+  if (!a) {
+    if (s) { f.memoListe = s.id; } else { delete f.memoListe; }
+    pmDetailsZurueck();
+    return;
+  }
   if (s) { a.memoListe = s.id; } else { delete a.memoListe; }
   a.geaendert = jetzt();
   spaeterSichern();
@@ -28821,7 +28827,10 @@ function pmShowOk() {
 
 /* Neu — aus dem Date Book mit Tag (und Uhrzeit als Erinnerung) */
 function pmNeu(datum, zeit) {
-  var d = pmIstDatum(datum) ? datum : ((cl.app === 'aufgaben' && cl.pm.tab === 'datum' && cl.pm.datum !== 'ueber') ? isoDatum() : '');
+  /* 0.194.0: im Reiter „Tag“ für den gezeigten Tag — sonst stand die neue Aufgabe ohne Datum da und war im Tag unsichtbar */
+  var d = pmIstDatum(datum) ? datum
+    : (cl.app === 'aufgaben' && cl.pm.tab === 'tag') ? pmTagDatum()
+    : ((cl.app === 'aufgaben' && cl.pm.tab === 'datum' && cl.pm.datum !== 'ueber') ? isoDatum() : '');
   cl.pm.fenster = { modus: 'neu', id: '', titel: '', bereich: clNeuBereich(), privat: false, datum: d,
                     zeit: pmIstZeit(zeit) ? zeit : '', notiz: '', kontext: clNeuKontext(), vorhaben: '' };
   cl.aufklapp = 'pmaufgabe';
@@ -28923,14 +28932,14 @@ function pmFensterHtml() {
     x += '<label>OneNote:</label><div class="pm-zeile">'
       + (on ? '<button type="button" class="verweis" onclick="pmOnOeffnen(\'' + esc(a.id) + '\')">' + (kn ? esc(kn.name || '') : 'Seite öffnen ›') + '</button>' : '<span>–</span>')
       + '<button type="button" class="knopf" onclick="pmOnWahlAuf()">' + (on ? 'Ändern…' : 'OneNote…') + '</button></div>';
-    /* 0.193.0: eine Checkliste aus dem Memo Pad — als Ganzes, nicht ihre Einträge */
-    var cs = pmClVon(a);
-    x += '<label>Checkliste:</label><div class="pm-zeile">'
-      + (cs ? '<button type="button" class="verweis" onclick="pmClOeffnen(\'' + esc(a.id) + '\')">' + esc(cs.titel) + '</button>'
-            + '<button type="button" class="knopf" onclick="pmClZu(\'\')">Lösen</button>'
-            : '<span>–</span><button type="button" class="knopf" onclick="pmClWahlAuf()">Zuordnen…</button>')
-      + '</div>';
   }
+  /* 0.193.0: eine Checkliste aus dem Memo Pad — als Ganzes, nicht ihre Einträge; seit 0.194.0 auch beim Anlegen */
+  var cs = a ? pmClVon(a) : (f.memoListe ? kpSeiteFinden(f.memoListe) : null);
+  x += '<label>Checkliste:</label><div class="pm-zeile">'
+    + (cs ? (a ? '<button type="button" class="verweis" onclick="pmClOeffnen(\'' + esc(a.id) + '\')">' + esc(cs.titel) + '</button>' : '<span>' + esc(cs.titel) + '</span>')
+          + '<button type="button" class="knopf" onclick="pmClZu(\'\')">Lösen</button>'
+          : '<span>–</span><button type="button" class="knopf" onclick="pmClWahlAuf()">Zuordnen…</button>')
+    + '</div>';
   return x + '<div class="knoepfe"><button type="button" class="knopf voll" onclick="pmSpeichern()">OK</button>'
     + '<button type="button" class="knopf" onclick="aufklappZu()">Abbrechen</button>'
     + (a ? '<button type="button" class="knopf" onclick="pmLoeschenFragen()">Löschen…</button>' : '')
@@ -28970,6 +28979,8 @@ function pmUebernehmen() {
     vhSetzen(a, f.vorhaben);
     wcFelderSchreiben(a, f);
     pmPrioSchreiben(a, f);
+    /* 0.194.0: beim Anlegen gewählte Checkliste */
+    if (f.memoListe && kpSeiteFinden(f.memoListe)) { a.memoListe = f.memoListe; }
     return a;
   }
   a.titel = titel.slice(0, 300);

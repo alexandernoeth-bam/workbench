@@ -305,7 +305,7 @@ const ABGELOEST_0190 = ["jede App im Raster hat ein Symbol als dunkle runde Sche
   "die Übersicht zeigt die Version im Hauptfenster (seit 0.7.1 mit Weg zur Statistik)", "Übersicht ohne Zahlen (außer an „Heute“), die Versionszeile führt zu Abgleich (seit 0.46) und Statistik",
   /* 0.191.0: Flashcards wieder im Raster */
   "im Raster nur Date Book, To Do List, Memo Pad, Helper", "Start zeigt die vier Apps, sonst nichts", "Collections, Fokus, Reader, Categories, Flashcards, Games nur verborgen", "Fassung 0.190.0 im Titel und in APP_VERSION",
-  "Fassung 0.191.0 im Titel und in APP_VERSION", "Fassung 0.192.0 im Titel und in APP_VERSION"];
+  "Fassung 0.191.0 im Titel und in APP_VERSION", "Fassung 0.192.0 im Titel und in APP_VERSION", "Fassung 0.193.0 im Titel und in APP_VERSION"];
 const ABGELOEST_0185 = ["Alle: keine Priorität in der Zeile (0.139.0)", "Neu: Titel, Kategorie, Fällig (Kein/Heute/Morgen/Datum), Erinnerung, Wiederholung, Notiz — ohne Priorität",
   "Fenster: keine Priorität", "Reiter: Tag · Datum · Kategorie · Alle, seit 0.170.0 ohne Woche", "Zeilen: keine Priorität, keine Listen-Pfeile, kein Memo-Knopf", "Fassung 0.185.0 im Titel und in APP_VERSION",
   /* 0.186.0: im Reiter Filter (früher Alle) steht rechts nur noch die Außenfrist, sortiert wird nach ihr */
@@ -14311,6 +14311,35 @@ function bonsaiTest() {
    ein Ende mit „Z“ wurde umgerechnet (24.12. 1:00) und blieb dann ganz stehen; Zeiten in UTC ohne
    Angabe kamen eine Stunde zu früh.
    ============================================================ */
+/* 0.194.0: Neue Aufgabe im Reiter „Tag“ und Checkliste schon beim Anlegen — Fehlerarten: die neue Aufgabe bekommt
+   im Tag kein Datum und ist dort unsichtbar (wirkt, als würde nichts angelegt), die Checkliste lässt sich nur an
+   schon angelegten Aufgaben zuordnen, Getipptes geht beim Zuordnen verloren */
+function neuImTagTest() {
+  console.log('\n— 0.194.0: Neu im Tag, Checkliste beim Anlegen —');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  const h = S.isoDatum();
+  const pack = S.kpSeiteAnlegen('notiz', 'Packliste Test', 'privat', ''); pack.text = 'Typ: Checkliste\n[] A';
+  S.oeffne('aufgaben'); S.pmTab('tag'); S.cl.pm.tag = '';
+  S.pmNeu('', '');
+  pruefe(S.cl.pm.fenster.modus === 'neu' && S.cl.pm.fenster.datum === h, 'Neu im Reiter „Tag“: Datum ist der gezeigte Tag (heute)');
+  let f = S.pmFensterHtml();
+  pruefe(/Checkliste:/.test(f) && /pmClWahlAuf\(\)/.test(f), 'neue Aufgabe: Zeile „Checkliste“ mit „Zuordnen…“');
+  S.document.getElementById('pmTitel').value = 'Koffer packen';
+  S.pmClWahlAuf();
+  pruefe(S.cl.aufklapp === 'pmcl', 'Zuordnen… öffnet die Auswahl auch vor dem Anlegen');
+  S.pmClZu(pack.id);
+  pruefe(S.cl.aufklapp === 'pmaufgabe' && S.cl.pm.fenster.memoListe === pack.id && S.cl.pm.fenster.titel === 'Koffer packen', 'zurück im Fenster: Wahl gemerkt, Getipptes bleibt');
+  pruefe(/Packliste Test/.test(S.pmFensterHtml()), 'Fenster zeigt die gewählte Checkliste');
+  S.pmSpeichern();
+  const a = (S.DB.aufgaben || []).filter(x => x.titel === 'Koffer packen')[0];
+  pruefe(a && a.memoListe === pack.id && a.planung === h, 'nach OK: Aufgabe angelegt, mit Checkliste und Datum des Tags');
+  pruefe(/Koffer packen/.test(S.pmTodoHtml()), 'die neue Aufgabe steht im Tag');
+  S.cl.pm.tag = S.tagePlus(h, 2); S.pmNeu('', '');
+  pruefe(S.cl.pm.fenster.datum === S.tagePlus(h, 2), 'im geblätterten Tag: dessen Datum');
+  S.aufklappZu(); S.cl.pm.tag = ''; S.localStorage.removeItem('clie-pm-tab'); S.cl.app = 'uebersicht';
+  pruefe(/<title>CLIE 0\.194\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.194\.0'/.test(SKRIPT), 'Fassung 0.194.0 im Titel und in APP_VERSION');
+}
 /* 0.193.0: Aufgabe mit einer Checkliste verbinden — Fehlerarten: die Verbindung landet an einem Eintrag statt am Memo,
    Notizen ohne „Typ: Checkliste“, Vorlagen oder Archiviertes stehen zur Auswahl, eine gelöschte Checkliste hinterlässt
    eine tote Marke, Lösen geht nicht, die Checkliste zeigt die Aufgabe nicht */
@@ -14352,7 +14381,6 @@ function checklisteZuordnenTest() {
   a.memoListe = 'gibt-es-nicht';
   pruefe(S.pmClVon(a) === null && !/pm-cl/.test(S.pmZeileHtml(a, {})), 'fehlt das Memo, gilt keine Verbindung');
   delete a.memoListe; S.aufklappZu(); S.cl.app = 'uebersicht';
-  pruefe(/<title>CLIE 0\.193\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.193\.0'/.test(SKRIPT), 'Fassung 0.193.0 im Titel und in APP_VERSION');
 }
 /* 0.192.0: Helper SCQA — Fehlerarten: Eingaben gehen beim Blättern verloren, der Entwurf wird nicht abgeglichen,
    das Memo bekommt den Titel doppelt oder keine #### -Überschriften, nach „→ Memo Pad“ bleibt der Entwurf stehen,
@@ -15948,6 +15976,7 @@ function huellenTest() {
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { neuImTagTest(); } catch (e) { fail('0.194.0 Neu im Tag warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { checklisteZuordnenTest(); } catch (e) { fail('0.193.0 Checkliste zuordnen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { scqaTest(); } catch (e) { fail('0.192.0 SCQA warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { flashcardsSichtbarTest(); } catch (e) { fail('0.191.0 Flashcards sichtbar warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
