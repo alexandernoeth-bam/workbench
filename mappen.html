@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.88.0</title>
+<title>Mappen 0.89.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -989,7 +989,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.88.0';
+var APP_VERSION = '0.89.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -9851,7 +9851,9 @@ function pdaNachricht(ev) {
   if (!ev || !f || ev.source !== f.contentWindow) { return; }
   var d = ev.data;
   if (!d || typeof d !== 'object' || d.quelle !== 'clie') { return; }
-  if (d.typ === 'abgeglichen') { if (tokenGueltig() && !sync.laeuft) { abgleichen(); } return; }
+  /* 0.89.0: auch wenn Mappen gerade selbst abgleicht — abgleichen() plant dann einen zweiten Lauf, statt dass
+     die Meldung verloren geht (sonst fehlten neue Memos aus CLIE bis zum nächsten Abgleich im Notizblock) */
+  if (d.typ === 'abgeglichen') { if (tokenGueltig()) { abgleichen(); } return; }
   if (d.typ === 'mappe' && d.id) {
     var id = String(d.id);
     if (pdaIpadAn()) { pdaIpad(false); }   /* 0.81.0: die Mappe soll man sehen */

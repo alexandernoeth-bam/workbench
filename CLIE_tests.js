@@ -305,7 +305,7 @@ const ABGELOEST_0190 = ["jede App im Raster hat ein Symbol als dunkle runde Sche
   "die Übersicht zeigt die Version im Hauptfenster (seit 0.7.1 mit Weg zur Statistik)", "Übersicht ohne Zahlen (außer an „Heute“), die Versionszeile führt zu Abgleich (seit 0.46) und Statistik",
   /* 0.191.0: Flashcards wieder im Raster */
   "im Raster nur Date Book, To Do List, Memo Pad, Helper", "Start zeigt die vier Apps, sonst nichts", "Collections, Fokus, Reader, Categories, Flashcards, Games nur verborgen", "Fassung 0.190.0 im Titel und in APP_VERSION",
-  "Fassung 0.191.0 im Titel und in APP_VERSION"];
+  "Fassung 0.191.0 im Titel und in APP_VERSION", "Fassung 0.192.0 im Titel und in APP_VERSION"];
 const ABGELOEST_0185 = ["Alle: keine Priorität in der Zeile (0.139.0)", "Neu: Titel, Kategorie, Fällig (Kein/Heute/Morgen/Datum), Erinnerung, Wiederholung, Notiz — ohne Priorität",
   "Fenster: keine Priorität", "Reiter: Tag · Datum · Kategorie · Alle, seit 0.170.0 ohne Woche", "Zeilen: keine Priorität, keine Listen-Pfeile, kein Memo-Knopf", "Fassung 0.185.0 im Titel und in APP_VERSION",
   /* 0.186.0: im Reiter Filter (früher Alle) steht rechts nur noch die Außenfrist, sortiert wird nach ihr */
@@ -14311,6 +14311,49 @@ function bonsaiTest() {
    ein Ende mit „Z“ wurde umgerechnet (24.12. 1:00) und blieb dann ganz stehen; Zeiten in UTC ohne
    Angabe kamen eine Stunde zu früh.
    ============================================================ */
+/* 0.193.0: Aufgabe mit einer Checkliste verbinden — Fehlerarten: die Verbindung landet an einem Eintrag statt am Memo,
+   Notizen ohne „Typ: Checkliste“, Vorlagen oder Archiviertes stehen zur Auswahl, eine gelöschte Checkliste hinterlässt
+   eine tote Marke, Lösen geht nicht, die Checkliste zeigt die Aufgabe nicht */
+function checklisteZuordnenTest() {
+  console.log('\n— 0.193.0: Aufgabe ↔ Checkliste —');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  const neuMemo = (titel, text, extra) => { const s = S.kpSeiteAnlegen('notiz', titel, 'privat', ''); s.text = text; Object.assign(s.__satz, extra || {}); return s; };
+  const pack = neuMemo('Packliste Borkum', 'Typ: Checkliste\n[] Badehose\n[] Ladekabel');
+  neuMemo('Nur eine Notiz', 'Gedanken');
+  neuMemo('Vorlage Packliste', 'Typ: Checkliste\n[] X', { istVorlage: true });
+  neuMemo('Alte Packliste', 'Typ: Checkliste\n[] Y', { archiv: true });
+  const wahl = S.pmClListen().map(s => s.titel);
+  pruefe(wahl.indexOf('Packliste Borkum') >= 0 && wahl.indexOf('Nur eine Notiz') < 0 && wahl.indexOf('Vorlage Packliste') < 0 && wahl.indexOf('Alte Packliste') < 0, 'Auswahl: nur Checklisten, ohne Vorlagen und Archiv');
+  S.DB.aufgaben.push({ id: 'cz1', titel: 'Urlaub Borkum vorbereiten', status: 'offen', planung: S.isoDatum(), kontext: 'privat', geaendert: 1 });
+  S.oeffne('aufgaben'); S.pmDetails('cz1');
+  let f = S.pmFensterHtml();
+  pruefe(/Checkliste:/.test(f) && /pmClWahlAuf\(\)/.test(f), 'Aufgabenfenster: Zeile „Checkliste“ mit „Zuordnen…“');
+  S.pmClWahlAuf();
+  pruefe(S.cl.aufklapp === 'pmcl' && /Packliste Borkum/.test(S.pmClWahlHtml()) && /id="pmClSuch"/.test(S.pmClWahlHtml()), 'Zuordnen…: Auswahl mit Suchfeld');
+  S.pmClSuchGetippt('gibtsnicht');
+  pruefe(!/Packliste Borkum/.test(S.pmClListeHtml()), 'Suche filtert nach Titel');
+  S.pmClSuchGetippt('');
+  S.pmClZu(pack.id);
+  const a = S.pmAufgabeFinden('cz1');
+  pruefe(a.memoListe === pack.id && !a.memo && S.cl.aufklapp === 'pmaufgabe', 'verbunden mit dem Memo als Ganzes (memoListe), zurück im Aufgabenfenster');
+  pruefe(pack.text === 'Typ: Checkliste\n[] Badehose\n[] Ladekabel', 'die Einträge der Checkliste bleiben unverändert');
+  f = S.pmFensterHtml();
+  pruefe(/Packliste Borkum/.test(f) && /pmClZu\(''\)/.test(f), 'Aufgabenfenster: Name, Öffnen, Lösen');
+  pruefe(/pmClOeffnen\('cz1'\)/.test(S.pmZeileHtml(a, {})) && /☰/.test(S.pmZeileHtml(a, {})), 'To Do: Marke ☰ an der Aufgabe');
+  pruefe(/Aufgabe: <u>Urlaub Borkum vorbereiten<\/u>/.test(S.pmClAufgabenHtml(pack)) && /pmDetails\('cz1'\)/.test(S.pmClAufgabenHtml(pack)), 'Checkliste zeigt oben die verbundene Aufgabe');
+  S.aufklappZu();
+  S.pmClOeffnen('cz1');
+  pruefe(S.cl.app === 'memo' && S.cl.memo.id === pack.id, '☰ öffnet die Checkliste');
+  pruefe(/pm-cl-zu/.test(S.document.getElementById('inhalt').innerHTML) && S.document.getElementById('inhalt').innerHTML.indexOf('pm-cl-zu') < S.document.getElementById('inhalt').innerHTML.indexOf('Badehose'), 'im Memo Pad steht die Aufgabe über dem Text');
+  S.oeffne('aufgaben'); S.pmDetails('cz1'); S.pmClZu('');
+  pruefe(!a.memoListe && !/☰/.test(S.pmZeileHtml(a, {})), 'Lösen entfernt die Verbindung');
+  /* Gelöschte Checkliste: keine tote Marke */
+  a.memoListe = 'gibt-es-nicht';
+  pruefe(S.pmClVon(a) === null && !/pm-cl/.test(S.pmZeileHtml(a, {})), 'fehlt das Memo, gilt keine Verbindung');
+  delete a.memoListe; S.aufklappZu(); S.cl.app = 'uebersicht';
+  pruefe(/<title>CLIE 0\.193\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.193\.0'/.test(SKRIPT), 'Fassung 0.193.0 im Titel und in APP_VERSION');
+}
 /* 0.192.0: Helper SCQA — Fehlerarten: Eingaben gehen beim Blättern verloren, der Entwurf wird nicht abgeglichen,
    das Memo bekommt den Titel doppelt oder keine #### -Überschriften, nach „→ Memo Pad“ bleibt der Entwurf stehen,
    „Verwerfen“ löscht ohne zweiten Tipp oder benutzt einen blockierenden Dialog */
@@ -14360,7 +14403,6 @@ function scqaTest() {
   pruefe(S.sqEntwurf(false).s === '' && S.cl.hp.schritt === 's', 'zweiter Tipp leert');
   pruefe(!/confirm\(/.test(SKRIPT.slice(SKRIPT.indexOf('/* ---------- SCQA (0.192.0)'), SKRIPT.indexOf('function helperHtml()'))), 'kein blockierender Dialog');
   S.cl.app = 'uebersicht'; S.cl.hp.sicht = '';
-  pruefe(/<title>CLIE 0\.192\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.192\.0'/.test(SKRIPT), 'Fassung 0.192.0 im Titel und in APP_VERSION');
 }
 /* 0.191.0: Flashcards wieder im Raster — Fehlerart: eine bewusst wieder eingeblendete App verschwindet erneut,
    oder mit ihr tauchen die übrigen verborgenen Apps wieder auf */
@@ -15906,6 +15948,7 @@ function huellenTest() {
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { checklisteZuordnenTest(); } catch (e) { fail('0.193.0 Checkliste zuordnen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { scqaTest(); } catch (e) { fail('0.192.0 SCQA warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { flashcardsSichtbarTest(); } catch (e) { fail('0.191.0 Flashcards sichtbar warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { helperTest(); } catch (e) { fail('0.190.0 Helper warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }

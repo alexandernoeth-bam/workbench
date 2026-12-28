@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.192.0</title>
+<title>CLIE 0.193.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -613,6 +613,10 @@ span.hs-thumb{display:block}
 .hp-asst{display:flex;gap:8px;align-items:center;width:100%;text-align:left;border:2px solid var(--px);background:none;color:inherit;font:inherit;padding:6px 8px;margin:4px 0 8px}
 .hp-i{flex:0 0 auto;width:1.8em;height:1.8em;border-radius:50%;background:var(--px);color:var(--lcd);text-align:center;line-height:1.8em}
 .hp-asst small{display:block;color:var(--px-mitte);font-size:.82em}
+/* 0.193.0: Aufgabe ↔ Checkliste */
+.pm-cl-zu{border:2px solid var(--px);padding:3px 6px;margin:0 0 6px}
+.pm-cl-zu .verweis{display:block;text-align:left;width:100%;padding:2px 0}
+.pm-cl-liste{max-height:52vh;overflow:auto}
 /* 0.192.0: SCQA */
 .sq-leiste{display:grid;grid-template-columns:repeat(5,1fr);border:2px solid var(--px);margin:2px 0 8px}
 .sq-leiste button{border:0;border-left:2px solid var(--px);background:none;color:inherit;font:inherit;font-weight:700;padding:1px 0}
@@ -1471,7 +1475,7 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.192.0';
+var APP_VERSION = '0.193.0';
 
 /* ---------- Seit 0.161.0: CLIE als PDA auf dem Schreibtisch von Mappen ----------
    Mappen lädt diese Datei mit ?eingebettet=1 in einen Rahmen. Dann — und nur dann — gilt:
@@ -27980,6 +27984,78 @@ function pmDetailsZurueck() {
   if (f && f.id && pmAufgabeFinden(f.id)) { cl.aufklapp = 'pmaufgabe'; aufklappNeu(); } else { aufklappZu(); }
 }
 
+/* ---------- Aufgabe ↔ Checkliste (0.193.0) ----------
+   Eine Aufgabe kann eine Checkliste aus dem Memo Pad haben (ein Memo mit „Typ: Checkliste“) — verbunden
+   ist sie mit der Checkliste als Ganzes, nicht mit deren Einträgen; Abhaken bleibt getrennt.
+   Feld an der Aufgabe: memoListe = Kennung des Memos. Fehlt das Memo (gelöscht), gilt keine Verbindung. */
+cl.pm.clSuch = '';
+function pmClVon(a) {
+  if (!a || !a.memoListe) { return null; }
+  var s = kpSeiteFinden(a.memoListe);
+  return (s && s.art === 'notiz') ? s : null;
+}
+/* Die Checklisten zur Auswahl: Typ Checkliste, keine Vorlagen, kein Archiv, nach dem ▼ */
+function pmClListen() {
+  return kpSeitenAlle().filter(function (s) {
+    return s.art === 'notiz' && pmKuerzel(s) === 'C' && !memoIstVorlage(s) && !pmArchiviert(s) && clPasst(s) && !prPrivatVerborgen(s, null);
+  }).sort(function (x, y) { return String(x.titel || '').localeCompare(String(y.titel || ''), 'de'); });
+}
+function pmClWahlAuf() {
+  if (!cl.pm.fenster || !cl.pm.fenster.id) { return; }
+  pmFensterLesen();
+  cl.pm.clSuch = '';
+  cl.aufklapp = 'pmcl';
+  aufklappNeu();
+}
+function pmClSuchGetippt(v) {
+  cl.pm.clSuch = String(v || '').slice(0, 80);
+  var el = document.getElementById('pmClListe');
+  if (el) { el.innerHTML = pmClListeHtml(); }
+}
+function pmClListeHtml() {
+  var w = cl.pm.clSuch.toLowerCase().split(/\s+/).filter(Boolean);
+  var l = pmClListen().filter(function (s) { var t = String(s.titel || '').toLowerCase(); return w.every(function (x) { return t.indexOf(x) >= 0; }); });
+  return l.length ? l.map(function (s) {
+    return '<button type="button" class="ra-ziel" onclick="pmClZu(\'' + esc(s.id) + '\')">' + esc(s.titel || '(ohne Titel)') + '</button>';
+  }).join('') : '<p class="leise">' + (w.length ? 'Keine Checkliste mit diesem Titel.' : 'Keine Checkliste im Memo Pad — dort „Neu“, Art Checkliste.') + '</p>';
+}
+function pmClWahlHtml() {
+  return '<div class="fenster"><div class="titel">Checkliste zuordnen</div><div class="rumpf">'
+    + '<div class="pm-such"><span aria-hidden="true">⌕</span><input id="pmClSuch" type="text" autocomplete="off" placeholder="Titel enthält …" aria-label="Suche" value="' + esc(cl.pm.clSuch) + '" oninput="pmClSuchGetippt(this.value)"></div>'
+    + '<div id="pmClListe" class="pm-cl-liste">' + pmClListeHtml() + '</div>'
+    + '<div class="knoepfe"><button type="button" class="knopf" onclick="pmDetailsZurueck()">Abbrechen</button></div></div></div>';
+}
+/* memoId leer = lösen */
+function pmClZu(memoId) {
+  var f = cl.pm.fenster, a = f && f.id ? pmAufgabeFinden(f.id) : null;
+  if (!a) { aufklappZu(); return; }
+  var s = memoId ? kpSeiteFinden(memoId) : null;
+  if (memoId && !s) { melde('Diese Checkliste gibt es nicht mehr.', 'warn'); return; }
+  if (s) { a.memoListe = s.id; } else { delete a.memoListe; }
+  a.geaendert = jetzt();
+  spaeterSichern();
+  melde(s ? 'Mit „' + s.titel + '“ verbunden.' : 'Verbindung gelöst.', null);
+  pmDetailsZurueck();
+}
+function pmClOeffnen(aufgabeId) {
+  var s = pmClVon(pmAufgabeFinden(aufgabeId));
+  if (!s) { melde('Die Checkliste gibt es nicht mehr.', 'warn'); return; }
+  if (cl.pm.fenster) { pmFensterLesen(); }
+  pmMemoOeffnen(s.id);
+}
+/* Im Memo oben: die verbundenen Aufgaben (offene zuerst), Antippen öffnet die Aufgabe */
+function pmClAufgabenHtml(s) {
+  if (!s || s.art !== 'notiz') { return ''; }
+  var l = (DB.aufgaben || []).filter(function (a) { return a && a.id && a.memoListe === s.id && !prPrivatVerborgen(null, a); });
+  if (!l.length) { return ''; }
+  l.sort(function (x, y) { return ((x.status === 'erledigt') - (y.status === 'erledigt')) || pmTitel(x).localeCompare(pmTitel(y), 'de'); });
+  return '<div class="pm-cl-zu">' + l.map(function (a) {
+    var erl = a.status === 'erledigt', d = pmDatum(a);
+    return '<button type="button" class="verweis" onclick="pmDetails(\'' + esc(a.id) + '\')">' + (erl ? '☑' : '☐') + ' Aufgabe: <u>' + esc(pmTitel(a)) + '</u>'
+      + (d && !erl ? ' · ' + esc(pmDatumText(d)) : '') + '</button>';
+  }).join('') + '</div>';
+}
+
 function pmZeileHtml(a, opt) {
   var o = opt || {};
   var show = o.show || pmShow();
@@ -27996,6 +28072,8 @@ function pmZeileHtml(a, opt) {
   if (pmIstZeit(a.uhrzeit)) { sym += '<span class="pm-sym" aria-label="Erinnerung">◉' + (o.zeit ? ' ' + esc(clZeitText(a.uhrzeit)) : '') + '</span>'; }
   if (a.wiederholung) { sym += '<span class="pm-sym" aria-label="Wiederholung">↻</span>'; }
   if (pmOnLink(a)) { sym += '<button type="button" class="pm-on" onclick="pmOnOeffnen(\'' + id + '\')" aria-label="In OneNote öffnen">ON</button>'; }
+  /* 0.193.0: eine verbundene Checkliste aus dem Memo Pad */
+  if (pmClVon(a)) { sym += '<button type="button" class="pm-on pm-cl" onclick="pmClOeffnen(\'' + id + '\')" aria-label="Checkliste öffnen">☰</button>'; }
   /* Seit 0.144.0 steht die Notiz selbst unter dem Titel (höchstens zwei Zeilen) statt ▤ */
   var notiz = String(a.beschreibung || '').trim();
   var datum = '';
@@ -28845,6 +28923,13 @@ function pmFensterHtml() {
     x += '<label>OneNote:</label><div class="pm-zeile">'
       + (on ? '<button type="button" class="verweis" onclick="pmOnOeffnen(\'' + esc(a.id) + '\')">' + (kn ? esc(kn.name || '') : 'Seite öffnen ›') + '</button>' : '<span>–</span>')
       + '<button type="button" class="knopf" onclick="pmOnWahlAuf()">' + (on ? 'Ändern…' : 'OneNote…') + '</button></div>';
+    /* 0.193.0: eine Checkliste aus dem Memo Pad — als Ganzes, nicht ihre Einträge */
+    var cs = pmClVon(a);
+    x += '<label>Checkliste:</label><div class="pm-zeile">'
+      + (cs ? '<button type="button" class="verweis" onclick="pmClOeffnen(\'' + esc(a.id) + '\')">' + esc(cs.titel) + '</button>'
+            + '<button type="button" class="knopf" onclick="pmClZu(\'\')">Lösen</button>'
+            : '<span>–</span><button type="button" class="knopf" onclick="pmClWahlAuf()">Zuordnen…</button>')
+      + '</div>';
   }
   return x + '<div class="knoepfe"><button type="button" class="knopf voll" onclick="pmSpeichern()">OK</button>'
     + '<button type="button" class="knopf" onclick="aufklappZu()">Abbrechen</button>'
@@ -29401,11 +29486,13 @@ function pmMemoSeiteHtml(s) {
      (sie bleibt im Text; nur nicht angezeigt, die Zeilennummern bleiben gleich) */
   var vh = s.art === 'vorhaben';
   var typNr = vh ? vhTypZeile(zeilen) : -1;
+  /* 0.193.0: oben die Aufgaben, mit denen diese Checkliste verbunden ist */
+  var zu = pmClAufgabenHtml(s);
   if (!zeilen.filter(function (z, i) { return i !== typNr; }).join('').trim()) {
     var leer = blaetter || '<p class="leise">Noch leer — „Schreiben“ tippen.</p>';
-    return vh ? vhSeiteHtml(s, leer, false) : leer;
+    return vh ? vhSeiteHtml(s, leer, false) : zu + leer;
   }
-  var h = '';
+  var h = zu;
   var tabelle = [];
   var tabelleAus = function () { if (tabelle.length) { h += memoTabelleHtml(tabelle); tabelle = []; } };
   var id = esc(s.id);
@@ -30343,6 +30430,11 @@ function pmAufklapp(el) {
     return true;
   }
   if (a === 'pmzuordnen') { el.innerHTML = pmZuordnenHtml(); return true; }
+  if (a === 'pmcl') {
+    if (el.innerHTML.indexOf('pmClSuch') >= 0) { return true; }
+    el.innerHTML = pmClWahlHtml();
+    return true;
+  }
   if (a === 'pmmshow') {
     if (el.innerHTML.indexOf('pmMsSpalte') >= 0) { return true; }
     el.innerHTML = pmMShowHtml();
