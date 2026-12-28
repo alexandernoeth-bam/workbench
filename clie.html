@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.197.0</title>
+<title>CLIE 0.198.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -618,18 +618,20 @@ span.hs-thumb{display:block}
 .pm-sw button{border:1.5px solid var(--px);background:none;color:inherit;font:inherit;font-size:.8em;padding:0 .7em;margin-right:-1.5px}
 .pm-sw button.an{background:var(--px);color:var(--lcd)}
 .pm-ugr{font-size:.78em;font-weight:700;border-bottom:1px solid var(--px);margin:6px 0 1px;padding-left:2px}
-/* 0.196.0: Wochenaufgaben im Date Book */
-.wa-lbl{font-size:.62em;color:var(--px-mitte);writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;border-top:2px solid var(--px);padding:4px 0}
-.wa-sp{border-top:2px solid var(--px);border-left:1px dotted var(--px-zart);padding:2px 2px 4px;min-width:0}
-.wa-z,.wa-o{font-size:.74em;line-height:1.25;padding:2px 0}
-.wa-o{display:flex;gap:3px;align-items:flex-start}
-.wa-z{border-bottom:1px dotted var(--px-zart)}
-.wa-z.erl .wa-t,.wa-o.erl .wa-t{color:var(--px-mitte)}
-.wa-k{flex:0 0 auto;width:.95em;height:.95em;border:1.5px solid var(--px);background:none;padding:0;margin:.1em .2em 0 0;position:relative;float:left}
-.wa-k.an{background:var(--px)}.wa-k.an::after{content:"✓";position:absolute;left:.02em;top:-.45em;color:#C8102E;font-weight:900;font-size:1.1em}
-.wa-t{display:inline;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:0;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word}
-.wa-ohne{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;border-top:2px solid var(--px);padding:4px 2px;font-size:.95em}
-.wa-ohne>b{font-size:.78em}
+/* 0.198.0: Wochen-Kanban im Date Book — alle Karten gleich groß */
+.kan-bahn{display:grid;border-top:2px solid var(--px)}
+.kan-lbl{font-size:.62em;font-weight:700;color:var(--px-mitte);writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;padding:4px 0}
+.kan-ziel{border-left:1px dotted var(--px-zart);padding:4px 3px;min-height:4.6em;display:flex;flex-direction:column;gap:4px;min-width:0}
+.kan-ziel.heute{background:var(--lcd-hell)}
+.kan-woche{display:grid;gap:4px 6px;align-content:start}
+.kan-ziel.ueber{outline:2px dashed var(--px);outline-offset:-3px;background:var(--lcd-hell)}
+.kan-karte{position:relative;box-sizing:border-box;height:5.6em;border:1.5px solid var(--px);border-radius:3px;background:var(--lcd);padding:2px 3px;font-size:.68em;line-height:1.2;box-shadow:1px 1px 0 var(--px);overflow:hidden;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;min-width:0}
+.kan-t{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word}
+.kan-p{float:right;margin-left:2px;font-size:.9em}
+.kan-f{font-size:.85em;color:var(--px-mitte);white-space:nowrap}
+.kan-karte.erl{color:var(--px-mitte);background:linear-gradient(to top right,transparent calc(50% - 1.2px),#C8102E calc(50% - 1.2px),#C8102E calc(50% + 1.2px),transparent calc(50% + 1.2px)),linear-gradient(to bottom right,transparent calc(50% - 1.2px),#C8102E calc(50% - 1.2px),#C8102E calc(50% + 1.2px),transparent calc(50% + 1.2px)),var(--lcd)}
+.kan-karte.zieht{opacity:.35}
+.kan-geist{position:fixed;z-index:60;pointer-events:none;transform:rotate(-2deg);box-shadow:3px 3px 0 var(--px);opacity:1}
 /* 0.193.0: Aufgabe ↔ Checkliste */
 .pm-cl-zu{border:2px solid var(--px);padding:3px 6px;margin:0 0 6px}
 .pm-cl-zu .verweis{display:block;text-align:left;width:100%;padding:2px 0}
@@ -1492,7 +1494,7 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.197.0';
+var APP_VERSION = '0.198.0';
 
 /* ---------- Seit 0.161.0: CLIE als PDA auf dem Schreibtisch von Mappen ----------
    Mappen lädt diese Datei mit ?eingebettet=1 in einen Rahmen. Dann — und nur dann — gilt:
@@ -6056,45 +6058,140 @@ function kalBloeckeHtml(is) {
     });
     h += '</div>';
   });
-  return h + kalWochenaufgabenHtml(tage) + '</div>' + kalWocheOhneTagHtml(tage);
+  return h + '</div>' + kalKanbanHtml(tage);
 }
 
-/* ---------- Wochenaufgaben im Date Book (0.196.0) ----------
-   Unter dem Stundenraster: je Tag die Wochenaufgaben (Feld woche = KW), die genau an diesem Tag geplant
-   sind, auch erledigte; ganz unten die Wochenaufgaben der gezeigten KW ohne Tag in dieser Woche.
+/* ---------- Wochen-Kanban im Date Book (0.196.0, seit 0.198.0 als Karten) ----------
+   Unter dem Stundenraster zwei Bahnen: „Tage“ — je Wochenaufgabe (Feld woche = KW) eine Karte am geplanten
+   Tag — und „Ganze Woche“ für die Wochenaufgaben der gezeigten KW ohne Tag. Auch erledigte (diagonal
+   durchgekreuzt). Alle Karten gleich groß. Ziehen zwischen Tagen und Bahnen setzt das Planungsdatum
+   (bzw. nimmt es weg); Antippen öffnet die Aufgabe, langer Tipp hakt ab.
    Nur Wochenaufgaben, keine übrigen Aufgaben und keine Routinen — das Date Book bleibt bei den Terminen. */
+var WK_LANG_MS = 550;
+var WK_SCHWELLE = 8;
+var wk = null;
 function kalWochenaufgaben(tage) {
   var kws = {};
   tage.forEach(function (d) { kws[kwSchluessel(d)] = true; });
   return (DB.aufgaben || []).filter(function (a) {
     return a && a.id && !a.wiederholung && a.woche && kws[a.woche] && clPasst(a) && !prPrivatVerborgen(null, a);
   }).sort(function (x, y) {
-    return ((x.status === 'erledigt') - (y.status === 'erledigt')) || pmTitel(x).localeCompare(pmTitel(y), 'de');
+    return ((x.status === 'erledigt') - (y.status === 'erledigt')) || ((pmPrio(x) || 9) - (pmPrio(y) || 9)) || pmTitel(x).localeCompare(pmTitel(y), 'de');
   });
 }
-function kalWaZeileHtml(a, klasse) {
-  var erl = a.status === 'erledigt', id = esc(a.id);
-  return '<div class="' + klasse + (erl ? ' erl' : '') + '">'
-    + '<button type="button" class="wa-k' + (erl ? ' an' : '') + '" onclick="pmHaken(\'' + id + '\')" aria-label="' + (erl ? 'nicht erledigt' : 'erledigt') + '"></button>'
-    + '<button type="button" class="wa-t" onclick="pmDetails(\'' + id + '\')">' + esc(pmTitel(a)) + '</button></div>';
+function wkTaste(e, id) { if (e && (e.key === 'Enter' || e.key === ' ')) { pmDetails(id); } }
+function wkHatTag(a) { return pmIstDatum(a.planung) && kwSchluessel(a.planung) === a.woche; }
+function wkKarteHtml(a) {
+  var erl = a.status === 'erledigt';
+  return '<div class="kan-karte' + (erl ? ' erl' : '') + '" data-id="' + esc(a.id) + '" role="button" tabindex="0"'
+    + ' onkeydown="wkTaste(event,\'' + esc(a.id) + '\')" aria-label="' + esc(pmTitel(a)) + (erl ? ' (erledigt)' : '') + '">'
+    + '<span class="kan-t">' + (pmPrio(a) ? '<b class="kan-p">' + pmPrio(a) + '</b>' : '') + esc(pmTitel(a))
+    + (!erl && pmIstDatum(a.frist) ? ' <small class="kan-f">⚑ ' + esc(wcTag(a.frist)) + '</small>' : '') + '</span></div>';
 }
-function kalWochenaufgabenHtml(tage) {
+function kalKanbanHtml(tage) {
   var l = kalWochenaufgaben(tage);
   if (!l.length) { return ''; }
-  var h = '<div class="wa-lbl" aria-hidden="true">Woche</div>';
+  var sp = 'grid-template-columns:36px repeat(' + tage.length + ',1fr)';
+  var h = '<div class="kan-bahn" style="' + sp + '"><div class="kan-lbl" aria-hidden="true">Tage</div>';
   tage.forEach(function (d) {
-    h += '<div class="wa-sp' + (d === isoDatum() ? ' heute' : '') + '">' + l.filter(function (a) { return a.planung === d && a.woche === kwSchluessel(d); })
-      .map(function (a) { return kalWaZeileHtml(a, 'wa-z'); }).join('') + '</div>';
+    h += '<div class="kan-ziel' + (d === isoDatum() ? ' heute' : '') + '" data-tag="' + d + '">'
+      + l.filter(function (a) { return a.planung === d && wkHatTag(a); }).map(wkKarteHtml).join('') + '</div>';
   });
+  h += '</div><div class="kan-bahn" style="' + sp + '"><div class="kan-lbl" aria-hidden="true">Ganze Woche</div>'
+    + '<div class="kan-ziel kan-woche" data-tag="" style="grid-column:2 / span ' + tage.length + ';grid-template-columns:repeat(' + tage.length + ',1fr)">'
+    + l.filter(function (a) { return !wkHatTag(a); }).map(wkKarteHtml).join('') + '</div></div>';
   return h;
 }
-function kalWocheOhneTagHtml(tage) {
-  var l = kalWochenaufgaben(tage).filter(function (a) {
-    /* ohne Tag: kein Datum in der eigenen KW */
-    return !(pmIstDatum(a.planung) && kwSchluessel(a.planung) === a.woche);
-  });
-  if (!l.length) { return ''; }
-  return '<div class="wa-ohne"><b>Woche ohne Tag:</b>' + l.map(function (a) { return kalWaZeileHtml(a, 'wa-o'); }).join('') + '</div>';
+/* Ablegen: Tag = Planungsdatum (Uhrzeit fällt weg), '' = ganze Woche (kein Tag); die Woche folgt dem Tag */
+function wkAblegen(id, tag) {
+  var a = pmAufgabeFinden(id);
+  if (!a || a.wiederholung) { return false; }
+  if (tag && !pmIstDatum(tag)) { return false; }
+  if (tag) {
+    if (a.planung === tag) { return false; }
+    a.planung = tag;
+    a.woche = kwSchluessel(tag);
+  } else {
+    if (!wkHatTag(a)) { return false; }
+    a.planung = 'backlog';
+  }
+  a.uhrzeit = '';
+  a.geaendert = jetzt();
+  spaeterSichern();
+  zeichne();
+  melde('„' + pmTitel(a) + '“ ' + (tag ? '→ ' + clWt(tag) + ' ' + wcTag(tag) : '→ ganze Woche'), null);
+  return true;
+}
+function wkZielUnter(x, y) {
+  var l = document.querySelectorAll ? document.querySelectorAll('.kan-ziel') : [];
+  for (var i = 0; i < l.length; i++) {
+    var r = l[i].getBoundingClientRect();
+    if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) { return l[i]; }
+  }
+  return null;
+}
+function wkEnde() {
+  if (!wk) { return; }
+  if (wk.uhr) { window.clearTimeout(wk.uhr); }
+  if (wk.geist && wk.geist.parentNode) { wk.geist.parentNode.removeChild(wk.geist); }
+  if (wk.k && wk.k.classList) { wk.k.classList.remove('zieht'); }
+  if (wk.ziel && wk.ziel.classList) { wk.ziel.classList.remove('ueber'); }
+  wk = null;
+}
+function wkRunter(e) {
+  var k = e.target && e.target.closest ? e.target.closest('.kan-karte') : null;
+  if (!k || (e.button !== undefined && e.button > 0)) { return; }
+  wkEnde();
+  wk = { k: k, id: k.getAttribute('data-id'), x: e.clientX, y: e.clientY, an: false, fertig: false, geist: null, ziel: null };
+  /* langer Tipp ohne Bewegen: abhaken */
+  wk.uhr = window.setTimeout(function () {
+    if (!wk || wk.an) { return; }
+    var id = wk.id;
+    wk.fertig = true;
+    pmHaken(id);
+  }, WK_LANG_MS);
+}
+function wkBewegt(e) {
+  if (!wk || wk.fertig) { return; }
+  if (!wk.an) {
+    if (Math.abs(e.clientX - wk.x) + Math.abs(e.clientY - wk.y) < WK_SCHWELLE) { return; }
+    wk.an = true;
+    if (wk.uhr) { window.clearTimeout(wk.uhr); wk.uhr = null; }
+    var r = wk.k.getBoundingClientRect();
+    wk.dx = e.clientX - r.left; wk.dy = e.clientY - r.top;
+    wk.geist = wk.k.cloneNode(true);
+    wk.geist.className = wk.k.className + ' kan-geist';
+    wk.geist.style.width = r.width + 'px';
+    document.body.appendChild(wk.geist);
+    wk.k.classList.add('zieht');
+  }
+  if (e.preventDefault) { e.preventDefault(); }
+  wk.geist.style.left = (e.clientX - wk.dx) + 'px';
+  wk.geist.style.top = (e.clientY - wk.dy) + 'px';
+  var z = wkZielUnter(e.clientX, e.clientY);
+  if (z !== wk.ziel) {
+    if (wk.ziel) { wk.ziel.classList.remove('ueber'); }
+    wk.ziel = z;
+    if (z) { z.classList.add('ueber'); }
+  }
+}
+function wkHoch() {
+  if (!wk) { return; }
+  var w = wk;
+  if (w.an) {
+    var z = w.ziel;
+    wkEnde();
+    if (z) { wkAblegen(w.id, z.getAttribute('data-tag') || ''); }
+    return;
+  }
+  wkEnde();
+  if (!w.fertig) { pmDetails(w.id); }
+}
+function wkAnbinden() {
+  document.addEventListener('pointerdown', wkRunter);
+  document.addEventListener('pointermove', wkBewegt, { passive: false });
+  document.addEventListener('pointerup', wkHoch);
+  document.addEventListener('pointercancel', wkEnde);
 }
 
 /* ---------- Agenda (seit 0.66; seit 0.164.0 mit dem Inhalt von Today) ----------
@@ -26728,7 +26825,7 @@ function start() {
   /* Seit 0.85.1: unerwartete Fehler zeigen statt still eine leere Seite zu lassen */
   window.addEventListener('error', function (ev) { clFehlerZeigen(ev && (ev.error || ev.message), 'Skript'); });
   window.addEventListener('unhandledrejection', function (ev) { clFehlerZeigen(ev && ev.reason, 'Ablauf'); });
-  [rbAnbinden, clFilterLaden, clWocheTageLaden, aufListeLaden, memoArtLaden, pmTabLaden, aufAnzeigeLaden, rtLaden, saFilterLaden, suLaden].forEach(function (f) {
+  [rbAnbinden, wkAnbinden, clFilterLaden, clWocheTageLaden, aufListeLaden, memoArtLaden, pmTabLaden, aufAnzeigeLaden, rtLaden, saFilterLaden, suLaden].forEach(function (f) {
     try { f(); } catch (e) { clFehlerZeigen(e, f.name); }
   });
   document.addEventListener('keydown', tasteGlobal);

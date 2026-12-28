@@ -305,7 +305,10 @@ const ABGELOEST_0190 = ["jede App im Raster hat ein Symbol als dunkle runde Sche
   "die Übersicht zeigt die Version im Hauptfenster (seit 0.7.1 mit Weg zur Statistik)", "Übersicht ohne Zahlen (außer an „Heute“), die Versionszeile führt zu Abgleich (seit 0.46) und Statistik",
   /* 0.191.0: Flashcards wieder im Raster */
   "im Raster nur Date Book, To Do List, Memo Pad, Helper", "Start zeigt die vier Apps, sonst nichts", "Collections, Fokus, Reader, Categories, Flashcards, Games nur verborgen", "Fassung 0.190.0 im Titel und in APP_VERSION",
-  "Fassung 0.191.0 im Titel und in APP_VERSION", "Fassung 0.192.0 im Titel und in APP_VERSION", "Fassung 0.193.0 im Titel und in APP_VERSION", "Fassung 0.194.0 im Titel und in APP_VERSION", "Fassung 0.195.0 im Titel und in APP_VERSION", "Fassung 0.196.0 im Titel und in APP_VERSION"];
+  "Fassung 0.191.0 im Titel und in APP_VERSION", "Fassung 0.192.0 im Titel und in APP_VERSION", "Fassung 0.193.0 im Titel und in APP_VERSION", "Fassung 0.194.0 im Titel und in APP_VERSION", "Fassung 0.195.0 im Titel und in APP_VERSION", "Fassung 0.196.0 im Titel und in APP_VERSION", "Fassung 0.197.0 im Titel und in APP_VERSION",
+  /* 0.198.0: der Streifen mit Zeilen wird zum Wochen-Kanban mit Karten (siehe wochenKanbanTest) */
+  "ohne Wochenaufgaben: kein Streifen, keine Zeile", "Wochenaufgabe am geplanten Tag (Dienstag)", "erledigte Wochenaufgaben stehen mit Haken da", "„Woche ohne Tag“ ganz unten",
+  "Kästchen hakt ab, Titel öffnet die Aufgabe", "Abhaken im Date Book: bleibt sichtbar, als erledigt", "Arbeitswoche: fünf Spalten", "keine übrigen Aufgaben, keine andere KW, keine Routinen"];
 const ABGELOEST_0185 = ["Alle: keine Priorität in der Zeile (0.139.0)", "Neu: Titel, Kategorie, Fällig (Kein/Heute/Morgen/Datum), Erinnerung, Wiederholung, Notiz — ohne Priorität",
   "Fenster: keine Priorität", "Reiter: Tag · Datum · Kategorie · Alle, seit 0.170.0 ohne Woche", "Zeilen: keine Priorität, keine Listen-Pfeile, kein Memo-Knopf", "Fassung 0.185.0 im Titel und in APP_VERSION",
   /* 0.186.0: im Reiter Filter (früher Alle) steht rechts nur noch die Außenfrist, sortiert wird nach ihr */
@@ -14311,6 +14314,48 @@ function bonsaiTest() {
    ein Ende mit „Z“ wurde umgerechnet (24.12. 1:00) und blieb dann ganz stehen; Zeiten in UTC ohne
    Angabe kamen eine Stunde zu früh.
    ============================================================ */
+/* 0.198.0: Wochen-Kanban im Date Book — Fehlerarten: Karten am falschen Tag oder in der falschen Bahn, erledigte
+   fehlen oder sind nicht durchgekreuzt, Ziehen setzt das Datum falsch (Uhrzeit bleibt, Woche passt nicht),
+   „Ganze Woche“ nimmt den Tag nicht weg, Antippen/langer Tipp machen nicht das Richtige */
+function wochenKanbanTest() {
+  console.log('\n— 0.198.0: Wochen-Kanban im Date Book —');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  const h = S.isoDatum(), mo = S.montagVon(h), kw = S.kwSchluessel(mo);
+  S.oeffne('kalender'); S.cl.kal.ansicht = 'bloecke'; S.cl.kal.tage = 7;
+  pruefe(S.kalBloeckeHtml(h).indexOf('kan-bahn') < 0, 'ohne Wochenaufgaben: keine Bahnen');
+  const add = (id, titel, o) => S.DB.aufgaben.push(Object.assign({ id: id, titel: titel, status: 'offen', planung: 'backlog', kontext: 'privat', geaendert: 1 }, o));
+  add('kb1', 'Am Dienstag', { planung: S.tagePlus(mo, 1), woche: kw, uhrzeit: '09:00', prio: 1, frist: S.tagePlus(mo, 3) });
+  add('kb2', 'Erledigt Mittwoch', { planung: S.tagePlus(mo, 2), woche: kw, status: 'erledigt' });
+  add('kb3', 'Ohne Tag', { woche: kw });
+  add('kb4', 'Normale Aufgabe', { planung: S.tagePlus(mo, 1) });
+  add('kb5', 'Routine', { planung: S.tagePlus(mo, 1), woche: kw, wiederholung: { art: 'taeglich', n: 1 } });
+  let x = S.kalBloeckeHtml(h);
+  const bahnen = x.split('class="kan-bahn"').slice(1);
+  pruefe(bahnen.length === 2 && /Tage/.test(bahnen[0]) && /Ganze Woche/.test(bahnen[1]), 'zwei Bahnen: Tage und Ganze Woche');
+  const tage = bahnen[0].split('class="kan-ziel').slice(1);
+  pruefe(tage.length === 7 && /Am Dienstag/.test(tage[1]) && !/Am Dienstag/.test(tage[0] + tage[2]), 'Karte am geplanten Tag');
+  pruefe(/kan-karte erl" data-id="kb2"/.test(tage[2]), 'erledigte Karte bleibt stehen, durchgekreuzt (Klasse erl)');
+  pruefe(/Ohne Tag/.test(bahnen[1]) && !/Ohne Tag/.test(bahnen[0]), '„Ganze Woche“: Wochenaufgaben ohne Tag');
+  pruefe(!/Normale Aufgabe/.test(x) && !/>Routine</.test(x), 'keine übrigen Aufgaben und keine Routinen');
+  pruefe(/class="kan-p">1</.test(tage[1]) && /⚑/.test(tage[1]), 'Karte zeigt Prio und Außenfrist');
+  pruefe(/\.kan-karte\{[^}]*height:5\.6em/.test(QUELLE) && /\.kan-t\{[^}]*-webkit-line-clamp:4/.test(QUELLE), 'alle Karten gleich groß (feste Höhe, höchstens vier Zeilen)');
+  pruefe(!/^\.wk-(bahn|lbl|ziel|woche|karte|geist)\b/m.test(QUELLE) && /\.kan-t\{/.test(QUELLE), 'eigene Klassen (kan-), keine Überschneidung mit Weekly (.wk-t)');
+  /* Ziehen: auf einen Tag, in die ganze Woche */
+  pruefe(S.wkAblegen('kb3', S.tagePlus(mo, 4)) === true, 'Ganze Woche → Freitag');
+  let a = S.pmAufgabeFinden('kb3');
+  pruefe(a.planung === S.tagePlus(mo, 4) && a.woche === kw && a.uhrzeit === '', 'bekommt den Tag als Planungsdatum, Woche passt');
+  S.wkAblegen('kb1', '');
+  a = S.pmAufgabeFinden('kb1');
+  pruefe(a.planung === 'backlog' && a.woche === kw && a.uhrzeit === '', 'Tag → Ganze Woche: kein Tag mehr, bleibt Wochenaufgabe, ohne Uhrzeit');
+  pruefe(S.wkAblegen('kb5', S.tagePlus(mo, 2)) === false && S.wkAblegen('gibtsnicht', h) === false && S.wkAblegen('kb3', 'kein-datum') === false, 'Routinen, Unbekanntes und Unsinn werden nicht verschoben');
+  S.wkAblegen('kb2', S.tagePlus(mo, 9));
+  pruefe(S.pmAufgabeFinden('kb2').woche === S.kwSchluessel(S.tagePlus(mo, 9)), 'Tag in einer anderen KW: die Woche folgt dem Tag');
+  pruefe(/wkAnbinden, clFilterLaden/.test(SKRIPT) && /addEventListener\('pointermove', wkBewegt, \{ passive: false \}\)/.test(SKRIPT), 'Ziehen ist beim Start angebunden (Maus und Finger)');
+  pruefe(/wkTaste\(event,'kb3'\)/.test(S.kalBloeckeHtml(h)) && /if \(!w\.fertig\) \{ pmDetails\(w\.id\); \}/.test(SKRIPT) && /pmHaken\(id\);\s*\}, WK_LANG_MS\)/.test(SKRIPT), 'Antippen öffnet, langer Tipp hakt ab, Enter öffnet');
+  S.cl.app = 'uebersicht';
+  pruefe(/<title>CLIE 0\.198\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.198\.0'/.test(SKRIPT), 'Fassung 0.198.0 im Titel und in APP_VERSION');
+}
 /* 0.197.0: Kategorie × Prio — Fehlerarten: im Reiter Kategorie lässt sich nicht nach Prio ordnen (oder ohne Prio
    steht oben), die Auswahl wird nicht gemerkt; im Reiter Prio fehlt die Gliederung nach Kategorien oder
    Aufgaben landen in der falschen Prio/Kategorie */
@@ -14341,7 +14386,6 @@ function kategoriePrioTest() {
   pruefe(p1 >= 0 && p1 < x.indexOf('Prio eins') && x.indexOf('Prio eins') < p2 && p2 < x.indexOf('Prio zwei') && oh < x.indexOf('Ohne Prio A'), 'je Prio ein Balken mit ihren Aufgaben, ohne Prio am Ende');
   pruefe((x.match(/class="pm-ugr"/g) || []).length >= 4 && x.indexOf('pm-ugr') > p1 && x.indexOf('pm-ugr') < x.indexOf('Prio eins'), 'darunter Zwischenzeilen je Kategorie');
   S.localStorage.removeItem('clie-pm-katsort'); S.localStorage.removeItem('clie-pm-prio'); S.localStorage.removeItem('clie-pm-tab'); S.cl.pm.prioFilter = undefined; S.cl.app = 'uebersicht';
-  pruefe(/<title>CLIE 0\.197\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.197\.0'/.test(SKRIPT), 'Fassung 0.197.0 im Titel und in APP_VERSION');
 }
 /* 0.196.0: Wochenaufgaben im Date Book (3 Tage, Arbeitswoche, Woche) — Fehlerarten: Wochenaufgaben stehen am falschen
    Tag, erledigte fehlen, übrige Aufgaben oder Routinen tauchen auf, Wochenaufgaben ohne Tag gehen verloren,
@@ -16073,6 +16117,7 @@ function huellenTest() {
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { wochenKanbanTest(); } catch (e) { fail('0.198.0 Wochen-Kanban warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { kategoriePrioTest(); } catch (e) { fail('0.197.0 Kategorie × Prio warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { datebookWochenaufgabenTest(); } catch (e) { fail('0.196.0 Wochenaufgaben im Date Book warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { mappenFilterTest(); } catch (e) { fail('0.195.0 Mappen-Filter warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
