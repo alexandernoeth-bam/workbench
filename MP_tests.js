@@ -155,7 +155,7 @@ const ABGELOEST_072 = new Set(['nach links wischen auf „Mappen“: bleibt (let
 /* Seit 0.73.0 ist auch die kleine Pinnwand am Schreibtisch eingeteilt (class "pinnwand wand klein"). Kategorie 96 prüft das. */
 const ABGELOEST_073 = new Set(['Pinnwand mit fünf Farben', 'gezeichnet: die Pinnwand über die ganze Höhe', 'Fassung 0.72.0 im Titel und in APP_VERSION', 'Fassung 0.73.0 im Titel und in APP_VERSION']);
 /* Seit 0.75.0 lassen sich auch die festen Mappen (12-Monats-Plan, Private Ziele, Lebensweise) löschen. Kategorie 98 prüft das. */
-const ABGELOEST_075 = new Set(['12-Monats-Plan: kein Löschen', 'Ziel-Mappe weg, Ziele bleiben und stehen wieder bei Private Ziele', 'der 12-Monats-Plan: kein Löschen', 'Fassung 0.74.0 im Titel und in APP_VERSION', 'Fassung 0.75.0 im Titel und in APP_VERSION', 'Fassung 0.76.0 im Titel und in APP_VERSION', 'Fassung 0.77.0 im Titel und in APP_VERSION', 'Fassung 0.78.0 im Titel und in APP_VERSION', 'Überschriften # ## ###', 'Fassung 0.79.0 im Titel und in APP_VERSION', 'Fassung 0.80.0 im Titel und in APP_VERSION', 'Fassung 0.81.0 im Titel und in APP_VERSION', 'Fassung 0.82.0 im Titel und in APP_VERSION', 'Schreibblock: alle freien Notizen, antippen öffnet, „+ Notiz“ legt an', 'Fassung 0.83.0 im Titel und in APP_VERSION', 'Deckblatt zeigt die Schilder mit „+ Neues Fach“', 'Schild: Nummer, Name, Status', 'Fassung 0.84.0 im Titel und in APP_VERSION', 'Fassung 0.85.0 im Titel und in APP_VERSION', 'Fassung 0.86.0 im Titel und in APP_VERSION', 'Fassung 0.87.0 im Titel und in APP_VERSION', 'Knopf schickt „oeffne weekbook“ an CLIE', 'Knopf „Week Book“ neben dem PDA', 'Fassung 0.88.0 im Titel und in APP_VERSION']);
+const ABGELOEST_075 = new Set(['12-Monats-Plan: kein Löschen', 'Ziel-Mappe weg, Ziele bleiben und stehen wieder bei Private Ziele', 'der 12-Monats-Plan: kein Löschen', 'Fassung 0.74.0 im Titel und in APP_VERSION', 'Fassung 0.75.0 im Titel und in APP_VERSION', 'Fassung 0.76.0 im Titel und in APP_VERSION', 'Fassung 0.77.0 im Titel und in APP_VERSION', 'Fassung 0.78.0 im Titel und in APP_VERSION', 'Überschriften # ## ###', 'Fassung 0.79.0 im Titel und in APP_VERSION', 'Fassung 0.80.0 im Titel und in APP_VERSION', 'Fassung 0.81.0 im Titel und in APP_VERSION', 'Fassung 0.82.0 im Titel und in APP_VERSION', 'Schreibblock: alle freien Notizen, antippen öffnet, „+ Notiz“ legt an', 'Fassung 0.83.0 im Titel und in APP_VERSION', 'Deckblatt zeigt die Schilder mit „+ Neues Fach“', 'Schild: Nummer, Name, Status', 'Fassung 0.84.0 im Titel und in APP_VERSION', 'Fassung 0.85.0 im Titel und in APP_VERSION', 'Fassung 0.86.0 im Titel und in APP_VERSION', 'Fassung 0.87.0 im Titel und in APP_VERSION', 'Knopf schickt „oeffne weekbook“ an CLIE', 'Knopf „Week Book“ neben dem PDA', 'Fassung 0.88.0 im Titel und in APP_VERSION', 'Fassung 0.89.0 im Titel und in APP_VERSION']);
 const ABGELOEST_062_ANFANG = ['eine Linie je Lebensbereich mit Mappen (', 'Landkarte in der Größe ihres Felds gezeichnet ('];
 function pruefe(b, t) { if (b) { ok(t); } else if (ABGELOEST_061.has(t) || ABGELOEST_062.has(t) || ABGELOEST_064.has(t) || ABGELOEST_069.has(t) || ABGELOEST_070.has(t) || ABGELOEST_071.has(t) || ABGELOEST_072.has(t) || ABGELOEST_073.has(t) || ABGELOEST_075.has(t) || ABGELOEST_062_ANFANG.some(a => t.indexOf(a) === 0)) { anzAbgeloest++; console.log('  abgelöst ' + t); } else { fail(t); } }
 
@@ -5326,6 +5326,39 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     S.mp.filter = 'privat';
     pruefe(S.blockNotizen(false).some(g => g.id === 'clie-memo-1'), 'neues CLIE-Memo erscheint im Notizblock');
     pruefe(/<title>Mappen 0\.89\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.89\.0'/.test(SKRIPT), 'Fassung 0.89.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n113. CLIE im PDA folgt dem Filter von Mappen (0.90.0)');
+  {
+    /* Fehlerart: CLIE im PDA legt Aufgaben mit „▼ Alle“ als privat ohne Kategorie an — unter „Beruf“ oder einer
+       Kategorie zeigt Mappen sie nicht; Mappen muss Privat/Beruf und die Kategorie an CLIE melden */
+    const sb = mitBestand(bestand()), S = sb.S;
+    const post = [];
+    S.pdaRahmen = () => ({ contentWindow: { postMessage(m) { post.push(m); } } });
+    S.filterSetzen('beruf');
+    let m = post.filter(x => x.typ === 'filter').pop();
+    pruefe(m && m.quelle === 'mappen' && m.filter === 'beruf' && m.kat === '', '„Beruf“ wird an CLIE gemeldet');
+    S.filterSetzen('privat');
+    m = post.filter(x => x.typ === 'filter').pop();
+    pruefe(m && m.filter === 'privat', '„Privat“ wird an CLIE gemeldet');
+    const kat = S.liste('kurs').filter(b => b && b.typ === 'bereich' && !b.aus && S.katPasstFilter(b.id))[0];
+    if (kat) {
+      S.katSetzen(kat.id);
+      m = post.filter(x => x.typ === 'filter').pop();
+      pruefe(m && m.kat === kat.id, 'gewählte Kategorie wird an CLIE gemeldet');
+      S.katSetzen('');
+    }
+    post.length = 0;
+    const rahmen = S.pdaRahmen();
+    S.pdaRahmen = () => rahmen;
+    S.pdaNachricht({ source: rahmen.contentWindow, data: { quelle: 'clie', typ: 'bereit' } });
+    pruefe(post.some(x => x.typ === 'filter' && x.filter === 'privat'), 'meldet CLIE „bereit“, bekommt es den Filter');
+    /* Eine Aufgabe, wie CLIE sie unter ▼ Arbeit anlegt, steht unter „Beruf“ */
+    S.mp.filter = 'beruf';
+    pruefe(S.aufgabePasst({ id: 'x1', titel: 'B', kontext: 'beruflich', bereich: 'kb-arbeit' }), 'CLIE-Aufgabe mit Kategorie Arbeit passt zu „Beruf“');
+    S.mp.filter = 'privat';
+    pruefe(/<title>Mappen 0\.90\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.90\.0'/.test(SKRIPT), 'Fassung 0.90.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (Today/To-Do seit 0.61.0 im PDA; Meilensteine, Aufgaben-Reiter, Ende, Zeitstrahl seit 0.62.0; Gewohnheiten der Lebensweise seit 0.64.0; „Worum es geht“ seit 0.70.0 im Deckblatt; Deckblatt nur Titel und Notiz seit 0.71.0)' : ''));

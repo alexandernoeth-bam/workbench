@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.194.0</title>
+<title>CLIE 0.195.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -1475,7 +1475,7 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.194.0';
+var APP_VERSION = '0.195.0';
 
 /* ---------- Seit 0.161.0: CLIE als PDA auf dem Schreibtisch von Mappen ----------
    Mappen lädt diese Datei mit ?eingebettet=1 in einen Rahmen. Dann — und nur dann — gilt:
@@ -1504,6 +1504,17 @@ function clMappenNachricht(e) {
   if (!d || typeof d !== 'object' || d.quelle !== 'mappen') { return; }
   if (d.typ === 'abgleichen') { if (tokenGueltig()) { abgleichPlanen(true); } return; }
   if (d.typ === 'oeffne' && typeof d.app === 'string' && clApp(d.app)) { oeffne(d.app); }
+  if (d.typ === 'filter') { clMappenFilter(d.filter, d.kat); }
+}
+/* 0.195.0: eingebettet folgt das ▼ dem Filter von Mappen — Kategorie, sonst Beruf → Arbeit, Privat → Privat.
+   Nur für jetzt (nicht gemerkt), damit ein eigenständiges CLIE im selben Browser seinen Filter behält.
+   Ohne Prüfung auf Gültigkeit: beim Start sind die Kategorien evtl. noch nicht geladen — clFilter() wertet erst beim Lesen aus. */
+function clMappenFilter(filter, kat) {
+  var k = String(kat || '');
+  var f = /^kb-/.test(k) ? k : (filter === 'beruf' ? CL_ARBEIT : CL_PRIVAT_KAT);
+  if (cl.filter === f) { return; }
+  cl.filter = f;
+  zeichne();
 }
 var DATEINAME   = 'workbench.json';
 var IDB_NAME    = 'clie-speicher';
@@ -26669,6 +26680,8 @@ function start() {
   window.addEventListener('popstate', zurueckGedrueckt);
   if (CL_EINGEBETTET) {
     window.addEventListener('message', clMappenNachricht);
+    /* 0.195.0: Mappen meldet daraufhin seinen Filter (das „load“ des Rahmens kommt evtl. vor diesem Zuhörer) */
+    clMappenMelden({ typ: 'bereit' });
     if (document.body && document.body.classList) { document.body.classList.add('eingebettet'); }
   }
   zurueckScharf();

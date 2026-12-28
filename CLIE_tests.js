@@ -305,7 +305,7 @@ const ABGELOEST_0190 = ["jede App im Raster hat ein Symbol als dunkle runde Sche
   "die Übersicht zeigt die Version im Hauptfenster (seit 0.7.1 mit Weg zur Statistik)", "Übersicht ohne Zahlen (außer an „Heute“), die Versionszeile führt zu Abgleich (seit 0.46) und Statistik",
   /* 0.191.0: Flashcards wieder im Raster */
   "im Raster nur Date Book, To Do List, Memo Pad, Helper", "Start zeigt die vier Apps, sonst nichts", "Collections, Fokus, Reader, Categories, Flashcards, Games nur verborgen", "Fassung 0.190.0 im Titel und in APP_VERSION",
-  "Fassung 0.191.0 im Titel und in APP_VERSION", "Fassung 0.192.0 im Titel und in APP_VERSION", "Fassung 0.193.0 im Titel und in APP_VERSION"];
+  "Fassung 0.191.0 im Titel und in APP_VERSION", "Fassung 0.192.0 im Titel und in APP_VERSION", "Fassung 0.193.0 im Titel und in APP_VERSION", "Fassung 0.194.0 im Titel und in APP_VERSION"];
 const ABGELOEST_0185 = ["Alle: keine Priorität in der Zeile (0.139.0)", "Neu: Titel, Kategorie, Fällig (Kein/Heute/Morgen/Datum), Erinnerung, Wiederholung, Notiz — ohne Priorität",
   "Fenster: keine Priorität", "Reiter: Tag · Datum · Kategorie · Alle, seit 0.170.0 ohne Woche", "Zeilen: keine Priorität, keine Listen-Pfeile, kein Memo-Knopf", "Fassung 0.185.0 im Titel und in APP_VERSION",
   /* 0.186.0: im Reiter Filter (früher Alle) steht rechts nur noch die Außenfrist, sortiert wird nach ihr */
@@ -14311,6 +14311,43 @@ function bonsaiTest() {
    ein Ende mit „Z“ wurde umgerechnet (24.12. 1:00) und blieb dann ganz stehen; Zeiten in UTC ohne
    Angabe kamen eine Stunde zu früh.
    ============================================================ */
+/* 0.195.0: CLIE in Mappen folgt dem Mappen-Filter — Fehlerart: CLIE legt mit „▼ Alle“ Aufgaben als privat ohne
+   Kategorie an, Mappen zeigt sie unter „Beruf“ oder einer Kategorie nicht (wirkt wie „nicht angelegt“) */
+function mappenFilterTest() {
+  console.log('\n— 0.195.0: CLIE folgt dem Filter von Mappen —');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  S.clPrivatKategorie();
+  const arbeitDa = S.clFilterGueltig(S.CL_ARBEIT);
+  S.cl.filter = 'alle';
+  S.clMappenFilter('beruf', '');
+  pruefe(S.cl.filter === (arbeitDa ? S.CL_ARBEIT : 'alle'), 'Mappen „Beruf“ → ▼ Arbeit');
+  if (arbeitDa) {
+    S.oeffne('aufgaben'); S.pmNeu('', '');
+    pruefe(S.cl.pm.fenster.bereich === S.CL_ARBEIT && /value="kb-arbeit" selected/.test(S.pmFensterHtml()), 'Fenster „Neue Aufgabe“: Kategorie Arbeit vorgewählt');
+    S.document.getElementById('pmKat').value = S.cl.pm.fenster.bereich;   /* die Testumgebung kennt „selected“ nicht */
+    S.document.getElementById('pmTitel').value = 'Beruflich aus Mappen'; S.pmSpeichern();
+    const a = S.DB.aufgaben.filter(x => x.titel === 'Beruflich aus Mappen')[0];
+    pruefe(a && a.bereich === S.CL_ARBEIT && a.kontext === 'beruflich', 'neue Aufgabe wird beruflich (Kategorie Arbeit)');
+  }
+  S.clMappenFilter('privat', '');
+  pruefe(S.cl.filter === S.CL_PRIVAT_KAT, 'Mappen „Privat“ → ▼ Privat');
+  S.oeffne('aufgaben'); S.pmNeu('', '');
+  pruefe(S.cl.pm.fenster.bereich === S.CL_PRIVAT_KAT, 'Fenster „Neue Aufgabe“: Kategorie Privat vorgewählt');
+  S.document.getElementById('pmKat').value = S.cl.pm.fenster.bereich;
+  S.document.getElementById('pmTitel').value = 'Privat aus Mappen'; S.pmSpeichern();
+  const b = S.DB.aufgaben.filter(x => x.titel === 'Privat aus Mappen')[0];
+  pruefe(b && b.bereich === S.CL_PRIVAT_KAT && b.kontext === 'privat', 'neue Aufgabe wird privat (Kategorie Privat)');
+  S.clMappenFilter('privat', 'gibt-es-nicht');
+  pruefe(S.cl.filter === S.CL_PRIVAT_KAT, 'kein Kategorie-Wert: Privat/Beruf gilt');
+  pruefe(/window\.addEventListener\('message', clMappenNachricht\);\s*\/\*[^*]*\*\/\s*clMappenMelden\(\{ typ: 'bereit' \}\);/.test(SKRIPT), 'eingebettet meldet CLIE „bereit“, sobald es zuhört');
+  const merk = S.localStorage.getItem(S.CL_FILTER_KEY);
+  S.clMappenFilter('beruf', '');
+  pruefe(S.localStorage.getItem(S.CL_FILTER_KEY) === merk, 'nicht gemerkt — ein eigenständiges CLIE im selben Browser behält seinen Filter');
+  pruefe(/if \(d\.typ === 'filter'\) \{ clMappenFilter\(d\.filter, d\.kat\); \}/.test(SKRIPT), 'Nachricht „filter“ aus Mappen wird angenommen');
+  S.cl.filter = 'alle'; S.aufklappZu(); S.cl.app = 'uebersicht';
+  pruefe(/<title>CLIE 0\.195\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.195\.0'/.test(SKRIPT), 'Fassung 0.195.0 im Titel und in APP_VERSION');
+}
 /* 0.194.0: Neue Aufgabe im Reiter „Tag“ und Checkliste schon beim Anlegen — Fehlerarten: die neue Aufgabe bekommt
    im Tag kein Datum und ist dort unsichtbar (wirkt, als würde nichts angelegt), die Checkliste lässt sich nur an
    schon angelegten Aufgaben zuordnen, Getipptes geht beim Zuordnen verloren */
@@ -14338,7 +14375,6 @@ function neuImTagTest() {
   S.cl.pm.tag = S.tagePlus(h, 2); S.pmNeu('', '');
   pruefe(S.cl.pm.fenster.datum === S.tagePlus(h, 2), 'im geblätterten Tag: dessen Datum');
   S.aufklappZu(); S.cl.pm.tag = ''; S.localStorage.removeItem('clie-pm-tab'); S.cl.app = 'uebersicht';
-  pruefe(/<title>CLIE 0\.194\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.194\.0'/.test(SKRIPT), 'Fassung 0.194.0 im Titel und in APP_VERSION');
 }
 /* 0.193.0: Aufgabe mit einer Checkliste verbinden — Fehlerarten: die Verbindung landet an einem Eintrag statt am Memo,
    Notizen ohne „Typ: Checkliste“, Vorlagen oder Archiviertes stehen zur Auswahl, eine gelöschte Checkliste hinterlässt
@@ -15976,6 +16012,7 @@ function huellenTest() {
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { mappenFilterTest(); } catch (e) { fail('0.195.0 Mappen-Filter warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { neuImTagTest(); } catch (e) { fail('0.194.0 Neu im Tag warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { checklisteZuordnenTest(); } catch (e) { fail('0.193.0 Checkliste zuordnen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { scqaTest(); } catch (e) { fail('0.192.0 SCQA warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
