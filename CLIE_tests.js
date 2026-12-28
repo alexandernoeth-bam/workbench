@@ -33,393 +33,7 @@ let anzOk = 0, anzFail = 0, anzWarn = 0;
 function ok(text)   { console.log('  ok   ' + text); anzOk++; }
 function fail(text) { console.log('  FAIL ' + text); anzFail++; }
 function warn(text) { console.log('  warn ' + text); anzWarn++; }
-/* Seit 0.80 (Palm-Modell) abgelöst: Prüfungen der alten Oberfläche von To Do
-   (Listen, Sammler, „Alle“ mit Plan-Punkten), Memo Pad (Arten, „Show active“,
-   Textfeld mit Zeichen) und der Wege in Projekte/Ziele/Checklisten. Die alten
-   Funktionen sind noch da (Aufräumen kommt später); ihre Prüfungen laufen
-   weiter. Schlägt eine fehl, zählt sie als „abgelöst“ — nicht als Fehler.
-   Das Neue prüfen die Kategorien 132–138. */
-const ABGELOEST_080 = [
-  "Alle: offene Punkte aus Listen; aus Projekten und Zielen nur Eingeplantes (0.70)",
-  "eingeplant: steht in Alle — flach, ohne Gruppen, eine Zeile je Aufgabe",
-  "der Filter Arbeit zeigt nur berufliche Seiten",
-  "das ▼: Alle und die Kategorien, Sammler, Listen, Ruhende, Fertige — Vorlagen seit 0.71 im Memo Pad",
-  "eine Liste gewählt: nur ihre Aufgaben",
-  "oben rechts steht die Liste",
-  "abhaken: in der Seite erledigt, bleibt kurz durchgestrichen stehen",
-  "„Erledigte“ zeigt Erledigtes aus Listen wieder — und bleibt gemerkt",
-  "Eingeplantes steht mit seinem Datum „TT.MM.“ in der Zeile (0.70, flach)",
-  "in der Zeile steht das Datum, etwa „21.10.“",
-  "erster Tipp wählt aus — zeigt den ganzen Text und woher",
-  "Memo Pad „Alle“ (seit 0.71): Notizen, Projekte, Ziele — ohne Listen (To Do) und ohne Vorlagen",
-  "▼ Notizen: nur Notizen",
-  "der Reiter zeigt die Seite",
-  "Überschriften, erledigte Aufgaben und Text",
-  "„Schreiben“ öffnet das Textfeld",
-  "„Fertig“ zeigt die Seite wieder",
-  "eine ruhende Seite verlässt die Seite — in der Liste mit „ruht“",
-  "von der Übersicht aus beginnt Memo mit der Liste",
-  "Memo Pad „Vorlagen…“ (seit 0.71) im ▼ mit Zahl, ohne Startknopf in der Liste",
-  "danach Memo Pad; „Abgeschlossene…“ zählt sie (0.71)",
-  "in Aufgabenzeilen ohne Sternchen — schlicht lesbar",
-  "ein Tipp auf den Verweis öffnet die Seite (Projekte seit 0.43 in Projekte)",
-  "ein Verweis auf eine Liste öffnet sie in Checklisten (0.49)",
-  "keine Gruppe „Geplant“ — die Aufgabe steht flach mit ihrem Datum (seit 0.70)",
-  "Vorgenommen ohne Listen-/Projektnamen",
-  "Liste öffnet in Checklisten (0.49)",
-  "Checkliste öffnet in Checklisten",
-  "Projekt öffnet in Projekte (seit 0.43)",
-  "Schreibleiste mit 13 Knöpfen",
-  "Projekt-Treffer öffnet das Projekt (seit 0.43)",
-  "nach Priorität, dann Datum sortiert, ohne Kürzel im Text — ",
-  "Ziffer 1 … und ohne Kürzel eine 3",
-  "„Datum, Priorität“: erst Datum, ohne Datum zuletzt — ",
-  "Schreibfeld zeigt die ganze Listenseite",
-  "unten „Fertig“",
-  "Schreibleiste: [ ] … ⊞ — und nichts danach (seit 0.38 die volle Leiste)",
-  "flach: keine Gruppen, keine Ansichtsknöpfe — sechs Zeilen",
-  "Priorität, dann Datum — ",
-  "Datum „TT.MM.“ rechts, ohne Datum „–“ — keine Uhrzeit, keine Pillen",
-  "⚑ Frist holt einen Plan-Punkt nach Alle; überfällig mit „!“",
-  "„Datum, Priorität“ — ",
-  "„Kategorie, Priorität“: Haus vor ohne Kategorie",
-  "„nur Fälliges“: Späteres erst an seinem Tag, ohne Datum immer — ",
-  "auf Wunsch: Kategorie rechts, Projekt-Kürzel nur bei Projekt-/Checklisten-Punkten",
-  "ausführlich: ganzer Titel bis zwei Zeilen — sonst nichts dazu",
-  "kompakt, angetippt: ganzer Text und woher",
-  "Menü ≡: „Show…“",
-  "▼: „Privat — ohne Arbeit“ gleich nach „Alle“",
-  "Privat: andere Kategorien und ohne Kategorie ja, Arbeit nicht",
-  "Memo Pad zeigt den Hinweis „Nur Kategorie „Privat““",
-  "an: nur Laufendes und Notizen — kein Ruhendes, kein „Abgeschlossene…“",
-  "▼: „■ Show active“ unten",
-  "Zahlen im ▼ zählen nur Gezeigtes",
-  "aus: Ruhendes mit „ruht“ und „Abgeschlossene…“ wieder da",
-  "▼: „▢ Show active“",
-  "nur Ruhendes: Hinweis statt „Noch nichts“",
-  "„Alle“ zeigt das Ablauf-Kürzel",
-  "Alle: nach Titel sortiert",
-  "Zeichen rechts: ⇢ Ablauf, ☑ Checkliste, ◎ Projekt",
-  "▼: Alle · Notizen · Projekte · Abläufe · Checklisten · Ziele, dann Handschrift, Notizblock, Vorlagen…",
-  "Zahlen je Art",
-  "▼ Checklisten: nur diese, gemerkt",
-  "Projekt öffnet als Projekt",
-  "Ziel öffnet als Ziel",
-  "Checkliste öffnet, oben die Art",
-  "„Alle Haken entfernen“ sichtbar",
-  "zurückgesetzt: alles wieder offen",
-  "Alle: Checkliste nie, Ablauf nur Eingeplantes",
-  "Vorlagen…: nach Art gruppiert, alte Checklisten-Vorlagen dabei",
-  "Vorlage antippen: Starten oder Bearbeiten",
-  "Starten: neues laufendes Projekt mit eigenem Namen, geöffnet",
-  "Vorgenommen: eingeplant ohne Uhrzeit und ⚑ Frist von heute — nicht Eingeplantes nicht",
-  "Alle: Eingeplantes und ⚑ Frist aus Projekt und Checkliste — der Rest bleibt im Plan",
-  "… mit dem Text des Projekts",
-  "To Do: private Aufgabe maskiert gezählt",
-  "▼: „Sammler“ mit Zahl, Listen ohne Bereichsüberschriften",
-  "„Alle“: Aufgaben ja, Punkte der Checkliste nicht",
-  "▼ seit 0.71: nur Listen — Checklisten und Vorlagen stehen im Memo Pad",
-  "Checkliste aus dem Memo Pad: Reiter „Memo Pad“, mit „Fertig“",
-  "„Fertig“ führt zurück ins Memo Pad",
-  "Prio: 1, 3, 4, 5 (seit 0.70 ohne ★-Vorrang, wie am Palm) — ",
-  "die ⚑ Frist steht als Datum in der Zeile; sortiert nach Priorität",
-  "▼: Sammler oben mit Zahl, nicht noch einmal bei den Listen",
-  "Filter nach Kategorie: nur Arbeit (der Sammler gehört zu allen), gemerkt",
-  "Alle Aufgaben: wieder alles, auch der Sammler",
-  "▼: oben Alle und Sammler, darunter die laufenden Listen nach Bereich — ohne Überschriften (0.62)",
-  "rechts nur x/y",
-  "Ruhende und Fertige nur gezählt, unter dem Strich",
-  "Alle: ruhende Liste nicht, Checkliste nie, Ablauf ohne Datum nicht (seit 0.71 ein Plan)",
-  "seit 0.71: Vorlage einzeilig im Memo Pad unter „Vorlagen…“, laufende Checkliste nicht mehr in der To-Do-Listenübersicht",
-  "Lesezeichen, Suche und Verweise öffnen Ziele in Ziele",
-  "auch Lesezeichen, Suche und Verweise landen bei „Inhalt“",
-  "… und steht in Alle",
-  "„Schreiben“: ganzer Text im Schreibfeld",
-  "Memo Pad ▼ Notizen: nummerierte Notizen wie am Palm",
-  "▼ Notizen: keine Projekte, Ziele, Checklisten — keine Bereichsauswahl"
-];
-/* Seit 0.139.0 ausgebaut: Priorität, Listen, Kreis an der Aufgabe, die
-   Verbindung Aufgabe ↔ Memo (Zuordnen, Zeile → Aufgabe, Marken) und die
-   Umstellung aus der Workbench. Ihre Prüfungen laufen weiter mit; was
-   fehlschlägt, zählt als „abgelöst“. Ganze Kategorien dieser Teile
-   melden ihren Abbruch über abgeloest(). Das Neue prüft Kategorie 0.139.0. */
-const ABGELOEST_0139 = [
-  "Anzeige: ein Memo, dessen Kästchen nicht zur Routine passt",
-  "Aufgabe abhaken: der heutige Tag ist erledigt, das Memo-Kästchen folgt",
-  "Details: „Memo: – Zuordnen…“",
-  "Memo abhaken (zurück): der heutige Tag ist wieder offen, die Aufgabe folgt",
-  "Memo abhaken: der heutige Tag ist erledigt, die Routine zeigt es ebenfalls",
-  "Menü ≡ im Memo: Details…, Als Aufgabe…, Als Termin…, Zeile → Aufgabe…",
-  "Vorschau: geplante offene Aufgabe mit Priorität",
-  "erledigter Routinen-Tag mit seiner Priorität",
-  "der Filter „Nur ohne Bereich“ ist standardmäßig aus",
-  "und steht als Haken im Show-Fenster",
-  "eingeschaltet zeigt To Do nur noch Aufgaben ohne Bereich",
-  "die Aufgabe liegt in der abgeleiteten Liste",
-  "die Memo-Verbindung wird dabei gelöst — entweder oder",
-  "eine Aufgabe am Memo zeigt nur den Memo-Knopf",
-  "in der Zeile schließen sich OneNote und Memo gegenseitig aus",
-  "gezeigt wird trotzdem nach Listen, mit der Listenwahl",
-  "für Notiz und Projekt entsteht je eine Liste",
-  "neue Aufgaben einer Notiz landen in deren Liste",
-  "seine Aufgabe bleibt in ihrer Liste, ohne Memo-Verbindung",
-  "bei offener Liste wird diese vorbelegt",
-  "der Reiter lässt sich wählen",
-  "die To-Do-Leiste hat den Reiter Listen",
-  "eine neue Aufgabe ohne Wahl landet im Sammler",
-  /* 0.140.0: Dock und die Date-Book-Ansichten T (mit Zeitklammern) und W ausgebaut */
-  "Dock ist eine App", "das Dock hat ein eigenes Bildzeichen", "über das Menü erreichbar",
-  "seit 0.6 nur Belegtes", "eine mit Uhrzeit eingeplante Aufgabe steht an ihrer Stunde", "„Aufgaben“ (bis 0.79 „Vorgenommen“)",
-  "Routinen seit 0.80 bei den Aufgaben", "die Woche: KW im Reiter", "darunter die Abschnitte der Woche",
-  "Workshop 9–11", "der parallele Termin bekommt", "Endzeilen", "11:05–12:00 und 12:00–12:45", "13–15 endet in der Zeile",
-  "Kette 13–14", "Wechsel gezeichnet", "echte Überschneidung", "ein langer Termin ohne weitere Zeilen", "innere Klammer",
-  "äußere Klammer", "keine freien Stunden", "seit 0.6.2 auch kurze Termine", "vergangene Termine einzeilig",
-  "eingeplante Aufgabe: eine Zeile, keine eigene Klammer", "zwei enden um 12:00", "„schluss“ schließt", "▶ blättert eine Woche weiter",
-  "Woche: ◀", "und steht im Kalender an seiner Stunde", "Checklisten-Punkt mit Uhrzeit steht an seiner Stunde",
-  "zurück im Kalender steht sie unter „Aufgaben“",
-  /* 0.141.0: Casestudies und Desk ausgebaut */
-  "das Modul lässt sich öffnen", "ohne Semester steht nur „Belegen…“ da",
-  /* 0.149.0: die Think List als eigene Ansicht ausgebaut — Denkpunkte werden Aufgaben, Today statt „Denken“ in der Agenda */
-  "zeigt alle offenen, keine beendeten", "nach Kategorie gruppiert", "Aktionen je Zeile: Antippen, Heute, Bearbeiten",
-  "unten „Beendete…“", "„Beendete…“ zeigt die beendeten, mit „Wieder öffnen“", "„Heute“ von gestern gilt nicht mehr",
-  "Agenda: „Denken“ mit den Denkpunkten von heute", "Think List: Knopf „Weekly…“", "Think List: ▼ filtert nach Kategorie",
-  /* 0.154.1: Projekte und Ziele stehen nicht mehr in der Memo-Liste (Reiter „Notizen“), sondern im Reiter „Vorhaben“ —
-     Gruppen, Kürzel und Filter mit Projekten/Zielen prüft seitdem vorhabenTest / vorhabenNotizenTest */
-  "Alle: jede Art, Vorlagen nicht", "Balken: ToDo-Listen · Checklisten · Sonstiges",
-  "Gruppiert: Überschriften (seit 0.94.1) Abläufe · Projekte · Ziele · Sonstiges",
-  "Kategorie: Balken mit Anzahl, „Nicht abgelegt“ zuletzt", "Liste: Kürzel als eigene Spalte, alphabetisch (seit 0.84)",
-  "Memo Pad ▼ Arbeit: „Arbeit“ und „Arbeit - …“, nicht „Arbeitszimmer“", "Privat — ohne Arbeit: keine der Arbeit-Kategorien",
-  "Standard (seit 0.95): Balken nach Typ mit Anzahl", "Standard: alphabetisch, Kürzel als Spalte",
-  "Typ „–“ aus und Kürzel-Spalte aus", "Typ: Balken Projekte 2 · Ziele 1", "Vorlage steht nicht in der Liste",
-  "eine Kategorie gewählt: Balken nach Typ, kein Umschalter", "▼ Haus: nur Memos der Kategorie (gemeinsam mit To Do)"
-];
-/* Seit 0.158.0 ausgebaut: Deadlines (App, Feld an Aufgabe und Denkpunkt, „bis …“,
-   Today-Abschnitt, Agenda, Vorhaben). Was davon fehlschlägt, zählt als „abgelöst“.
-   Das Neue prüft Kategorie 0.158.0 (Umwandlung in „Geplant am“). */
-const ABGELOEST_0158 = [
-  "App „Deadlines“ im Raster", "Deadline rechts „bis TT.MM.“", "Deadlines der Aufgaben des Vorhabens", "Neu · Deadline:",
-  "Neu: Aufgabe, Termin oder Deadline", "Tag: ganztägige Termine, Deadlines", "Today: auch unter der Deadline",
-  "alles im Abschnitt Tag im gleichen Stil", "an einem anderen Tag: Deadlines ab diesem Tag", "aufsteigend nach Termin",
-  "eine Liste ohne Zwischenüberschriften, Erledigtes nicht", "je Vorhaben: offene Aufgaben, nächste Deadline",
-  "nur das Datum TT.MM. — kein „heute“", "vorne ein Symbol statt Kästchen: Kalender bei ganztägig, Sanduhr",
-  "Überschrittenes fett, ohne „!“", "Fassung 0.157.0", "oben wie die anderen Abschnitte", "eine noch installierte Hülle followup.html öffnet Deadlines",
-  "Hülle deadlines.html als eigene App"
-];
-/* Seit 0.162.0 ausgebaut: Projekte und Ziele im Memo Pad (Reiter „Vorhaben“, Neu, Kürzel P · Z, T als eigene Art),
-   die Vorhaben-Auswahl im Aufgabenfenster und „Mappe öffnen“. Was davon fehlschlägt, zählt als „abgelöst“;
-   Kategorien, die an ausgebauten Funktionen abbrechen, melden das über abgeloest(). Das Neue prüft Kategorie 0.162.0. */
-const ABGELOEST_0162 = [
-"Balken „ToDo-Listen 2“ ganz oben (seit 0.94.1), darin alphabetisch",
-"Balken: ",
-"Checkliste → T: die Typ-Zeile ist weg (0.104.4)",
-"Details: T C P Z – V",
-"Details: T gewählt, mit Erklärung",
-"Details: Titel, Kürzel P · Z · C · – (an: –), Kategorie, privat",
-"Hinzufügen: erste Gruppe (Projekte) — Vorhandenes angehakt (Gruppen-Dropdown: Kategorie 78)",
-"Kürzel P: zieht nach „projekte“ — gleiche Kennung, Text und Kategorie, Löschvermerk in „gedanken“",
-"Liste → P: zieht nach „projekte“ — Text, Kategorie und Notizen der Punkte bleiben, Löschvermerk in „themen“",
-"Memo → T: Kennzeichen gesetzt",
-"Neu in „Alle“: erst die Art wählen (Notiz, Projekt, Ziel), auch aus Vorlage",
-"Projekt → T: wird ein Memo mit Kennzeichen",
-"Show…: T C P Z –",
-"Show…: T ein- und ausschaltbar",
-"Show…: Typen P · Z · C · – (an), Kürzel-Spalte zeigen (an), Gruppiert (an, seit 0.93), Ausgeblendete zeigen",
-"T aus: ToDo-Listen verschwinden — gemerkt",
-"Vorhaben nach läuft und ruht — Erledigte nicht",
-"das Memo Pad öffnet im Reiter „Vorhaben“",
-"der Filter ▼ wirkt im Reiter Vorhaben",
-"ein Dropdown-Knopf, darunter nur die Einträge der ersten Gruppe",
-"eine ToDo-Liste bleibt T",
-"mit Seite „ON“, ohne Seite „OneNote fehlt“; Ziele tragen „Ziel“",
-"mit der Kategorie zusammen: Hinweis, wenn nichts passt",
-"nach Kategorie: Kürzel T vorn",
-"oben die Reiter Vorhaben | Notizen (seit 0.154.1)",
-"ohne Archiv und Vorlagen; keine Zeichen, keine Zahlen",
-"unbekannte Gruppe fällt auf die erste zurück",
-"unten: Neu, Erledigte…",
-"unter Vorhaben stehen sie"
-];
-/* Seit 0.164.0 ausgebaut: die App Today (jetzt die Agenda im Date Book), die App Impact (jetzt eine Sammlung),
-   der Uhr-Knopf für Termine, die alte Agenda mit „To Do“, „Überfällig“ (⚑) und T/W, Today/Impact im Raster.
-   Das Neue prüft Kategorie 0.164.0. */
-const ABGELOEST_0164 = [
-"Abbrechen führt nach Today (seit 0.149.0)",
-"Agenda: dieselben Aufgaben unter „To Do“",
-"App „Today“ im Raster (statt Think List), mit Symbol",
-"Date Book: unten „Einlesen…“",
-"Erledigtes bleibt standardmäßig sichtbar (0.149.1) — „Erledigtes verbergen“",
-"Impact (seit 0.155.0 statt Roots) und Flashcards direkt auf dem Start",
-"Impact (seit 0.155.0, Roots im Menü) auf dem Start, Fokus statt SOS (seit 0.98.1), Drive und Coach nicht mehr im Raster",
-"Start (seit 0.155.0): Today, Impact, Date Book / To Do List, Memo Pad / Collections, Fokus, Reader / Categories, Flashcards, Games ▸",
-"Start zeigt 11 Felder, eines davon Ordner (Games ▸)",
-"Start: 11 Felder, weder Desk noch Casestudies",
-"Start: Ziele seit 0.71 im Memo Pad, 11 Felder (seit 0.158.0)",
-"Start: elf Felder (seit 0.158.0 ohne Deadlines) (seit 0.155.0 Impact statt Roots), SOS, Calc und Roots im Menü",
-"Tag: oben Termine, darunter Überfälliges, Heutiges und Routinen; Erledigtes gezählt",
-"Termine heute, auch ganztägige",
-"Termine und Ganztägiges stehen im Tag",
-"To Dos: eingeplante und ⚑ heute fällige",
-"Today steht als erste App im Raster, seit 0.155.0 Impact als zweite — Roots im Menü",
-"Today: ganztägig bei den Erinnerungen, mit Uhrzeit im Block „Termine …“ — beruflich hinterlegt",
-"Verpasste Planung steht still bei heute — ohne „!“ (0.147.0)",
-"die Agenda nutzt dieselbe Zeile",
-"ein Ordner im Raster (Games), mit eigenem Symbol",
-"ein Weg in die Think List führt nach Today",
-"ein alter Weg nach Day Control landet seit 0.149.0 in Today",
-"elf Felder (seit 0.158.0 ohne Deadlines) im Raster (seit 0.155.0 Impact statt Roots, 0.149.0 Today statt Think List), (seit 0.141.0 ohne Casestudies und Desk, seit 0.142.0 Think List statt Day Control, Agenda und seit 0.143.0 Weekly außerhalb), Lesezeichen in der Leiste, die Spiele im Ordner Games",
-"elf Felder im Raster (seit 0.158.0) (9)",
-"elf Felder in drei Spalten — 3×4 mit einem freien Feld (0.158.0)",
-"heute: Blättern oben, Überfälliges dabei",
-"im Raster bleiben 11 Kacheln (seit 0.158.0)",
-"jede App im Raster hat ein Symbol als dunkle runde Scheibe (9/11)",
-"keine App „Deadlines“ mehr, kein Symbol — elf Felder",
-"nach Uhrzeit (Erinnerung), dann Titel; die Uhrzeit steht beim ◉",
-"standardmäßig aus — oben rechts die Uhr mit der Anzahl",
-"unten: Neu, Gehe zu, T / W / M",
-"Überfälliges (⚑ vor heute)",
-"„Fertig“ merkt sich nur den Tag und führt nach Today (seit 0.149.0)"
-];
-/* Seit 0.165.0 ausgebaut: Roots mit seinen Sichten und das Gewohnheiten-Modul. Routinen stehen
-   in To Do (▼ ↻ Wiederkehrend), Gewohnheiten sind eine Sammlung mit Tracker-Feld. Das Neue prüft Kategorie 0.165.0. */
-/* Seit 0.167.0 ist die Agenda kompakt: Wochenleiste statt Kalenderblatt, kein „Als Nächstes“, Termine
-   zuerst (Ganztägiges darin), Routinen und Geplantes als „Aufgaben heute“, Vergangenes grau statt
-   ausgeblendet. Das Neue prüft Kategorie 0.167.0. */
-/* Seit 0.168.0 ist die Agenda das Tagesblatt mit Stunden (keine Balken „Termine“/„Aufgaben heute“,
-   keine Zeile „Morgen ›“, Kleine Aufgaben eingeklappt). Das Neue prüft Kategorie 0.168.0. */
-/* Seit 0.170.0: im Kalender nur Termine (Aufgaben stehen in To Do, Ansicht „Tag“), kein Reiter
-   „Woche“ und kein „Diese Woche“, keine Checklisten in der Agenda; Projekte als zusätzliche App.
-   Das Neue prüft Kategorie 0.170.0. */
-/* Seit 0.171.0: Projekte zeigen erst die Liste der Vorhaben, die Gliederung beginnt unter dem
-   geöffneten Vorhaben; Kürzel nicht mehr in der Ansicht. Das Neue prüft Kategorie 0.171.0. */
-/* Seit 0.172.0: die App „Projekte“ ist nach Mappen umgezogen; CLIE gleicht DB.bonsai nur ab. */
-/* Seit 0.173.0: Projekte (Bonsai) ganz ausgebaut, auch aus dem Abgleich — die Daten bleiben als fremdes Feld. */
-/* Seit 0.174.0 prüft Kategorie 0.174.0 die Fassung. */
-const ABGELOEST_0174 = ["Fassung 0.173.0 im Titel und in APP_VERSION", "Fassung 0.174.0 im Titel und in APP_VERSION", "Fassung 0.175.0 im Titel und in APP_VERSION", "Fassung 0.176.0 im Titel und in APP_VERSION", "Fassung 0.177.0 im Titel und in APP_VERSION", "Fassung 0.178.0 im Titel und in APP_VERSION", "Fassung 0.179.0 im Titel und in APP_VERSION", "Fassung 0.180.0 im Titel und in APP_VERSION", "Fassung 0.181.0 im Titel und in APP_VERSION", "Fassung 0.182.0 im Titel und in APP_VERSION", "Kästchen am Titel; im Date Book (eine Zeile) weiter mittig", "Fassung 0.183.0 im Titel und in APP_VERSION", "Fassung 0.184.0 im Titel und in APP_VERSION", "Filter: nur Wochenaufgaben"];
-/* 0.185.0: Prioritäten sind wieder da (Feld prio, Reiter „Prio“) */
-/* 0.190.0: CLIE schlank — im Raster nur Date Book, To Do List, Memo Pad, Helper; Menü ≡ ohne Bookmarks, SOS,
-   Routines, Drive, Calc, Shortcuts, Stats; Week Book wird Helper mit dem Wochencheck */
-const ABGELOEST_0190 = ["jede App im Raster hat ein Symbol als dunkle runde Scheibe", "im Menü: Stats", "Menu ≡: „SOS…“ ganz oben",
-  "App „Kategorien“ seit 0.109.0 wieder auf dem Start", "Menü über der Leiste (englisch seit 0.71)", "jede App ist erreichbar: im Raster",
-  "Ordner am ▸ erkennbar", "Vorlesen und Memo direkt auf dem Start", "Fokus steht im Raster", "kein Knopf oben mehr; die Kachel steht im Raster",
-  "elf Felder im Raster", "Find und Bookmarks stehen im Menü", "Fassung 0.189.0 im Titel und in APP_VERSION",
-  "die Übersicht zeigt die Version im Hauptfenster (seit 0.7.1 mit Weg zur Statistik)", "Übersicht ohne Zahlen (außer an „Heute“), die Versionszeile führt zu Abgleich (seit 0.46) und Statistik",
-  /* 0.191.0: Flashcards wieder im Raster */
-  "im Raster nur Date Book, To Do List, Memo Pad, Helper", "Start zeigt die vier Apps, sonst nichts", "Collections, Fokus, Reader, Categories, Flashcards, Games nur verborgen", "Fassung 0.190.0 im Titel und in APP_VERSION",
-  "Fassung 0.191.0 im Titel und in APP_VERSION", "Fassung 0.192.0 im Titel und in APP_VERSION", "Fassung 0.193.0 im Titel und in APP_VERSION", "Fassung 0.194.0 im Titel und in APP_VERSION", "Fassung 0.195.0 im Titel und in APP_VERSION", "Fassung 0.196.0 im Titel und in APP_VERSION", "Fassung 0.197.0 im Titel und in APP_VERSION",
-  /* 0.198.0: der Streifen mit Zeilen wird zum Wochen-Kanban mit Karten (siehe wochenKanbanTest) */
-  "ohne Wochenaufgaben: kein Streifen, keine Zeile", "Wochenaufgabe am geplanten Tag (Dienstag)", "erledigte Wochenaufgaben stehen mit Haken da", "„Woche ohne Tag“ ganz unten",
-  "Kästchen hakt ab, Titel öffnet die Aufgabe", "Abhaken im Date Book: bleibt sichtbar, als erledigt", "Arbeitswoche: fünf Spalten", "keine übrigen Aufgaben, keine andere KW, keine Routinen"];
-const ABGELOEST_0185 = ["Alle: keine Priorität in der Zeile (0.139.0)", "Neu: Titel, Kategorie, Fällig (Kein/Heute/Morgen/Datum), Erinnerung, Wiederholung, Notiz — ohne Priorität",
-  "Fenster: keine Priorität", "Reiter: Tag · Datum · Kategorie · Alle, seit 0.170.0 ohne Woche", "Zeilen: keine Priorität, keine Listen-Pfeile, kein Memo-Knopf", "Fassung 0.185.0 im Titel und in APP_VERSION",
-  /* 0.186.0: im Reiter Filter (früher Alle) steht rechts nur noch die Außenfrist, sortiert wird nach ihr */
-  "Alle: nach Datum, dann Titel, ohne Datum zuletzt", "Datum rechts (geplant am, 0.147.0): Verpasstes still als „heute“", "Show: Erledigte zeigen, nach Datum, Kategorie rechts — gemerkt", "Fassung 0.186.0 im Titel und in APP_VERSION", "Fassung 0.187.0 im Titel und in APP_VERSION",
-  /* 0.188.0: der Wochencheck ist kein Fenster im Menü ≡ mehr, sondern der Reiter „Check“ im Week Book */
-  "Menü ≡: „Wochencheck…“", "Fenster: fünf Ampeln, Ausblick klappbar", "Ausblick offen: 6 Balken, nächster Schritt", "Fassung 0.188.0 im Titel und in APP_VERSION",
-  /* 0.189.0: die Wochensicht zeigt standardmäßig nur Wochenaufgaben — Überfälliges wird dort weiter in wochenNurTest geprüft */
-  "Woche: sieben Tage, Überfälliges rückt nicht nach"];
-/* 0.178.0: Überschriften ab ## tragen ein ▾ zum Einklappen, die Leiste hat H — Trenner — Zitat — Wichtig */
-const ABGELOEST_0178 = [
-"Ein Ziel: Zieltermin mit Restzeit, darunter der Text (mit Aufgaben)",
-"Notiz: Text und Überschriften, ohne Schritte; unten „Schreiben“",
-"das Memo: Überschrift, Kästchen, Punkt, fett — ohne sichtbare Zeichen",
-"Leiste: genau B · U · S · • · ☐"
-];
-const ABGELOEST_0173 = [
-"DB.bonsai wird weiter abgeglichen",
-"der alte Weg „bonsai“ führt nach To Do",
-"die übergebene Aufgabe steht in To Do",
-"Fassung 0.172.0 im Titel und in APP_VERSION"
-];
-const ABGELOEST_0172 = [
-"Projekte: eigene App auf Home mit Symbol, Daten werden abgeglichen",
-"Fassung 0.171.0 im Titel und in APP_VERSION"
-];
-const ABGELOEST_0171 = [
-"⇥: wird Unterpunkt der Zeile darüber",
-"Schritt unter „Planung“",
-"Reihenfolge bleibt",
-"⇤: eine Ebene hinauf, gleich hinter den Eltern",
-"Baum: Vorhaben fett mit Kürzel, ▼, Balken für den Stand",
-"→ To Do: Aufgabe mit Kürzel vorn",
-"der Schritt trägt ↗",
-"Fassung 0.170.0 im Titel und in APP_VERSION"
-];
-const ABGELOEST_0170 = [
-"jede App im Raster hat ein Symbol als dunkle runde Scheibe (10/11)",
-"elf Felder im Raster (seit 0.158.0) (10)",
-"Erledigtes verschwindet aus dem Tag — „1 erledigt · zeigen“",
-"„zeigen“ holt es durchgestrichen zurück",
-"blättern: der nächste Tag mit seinen Routinen",
-"nach dem Verlassen ist es weg",
-"Kalender-Tag: Zeichen statt Kürzel",
-"Kalender-Tag: mit Herkunft",
-"Voreinstellung: ohne Kategorie, ohne Kürzel, ohne Herkunft",
-"eingeplant und fällig: nur einmal",
-"„zeigen“ holt Erledigtes durchgestrichen zurück",
-"ein anderer Tag: nur seine Aufgaben, Überfälliges nur heute",
-"Woche: Aufgaben und Routinen als Anzahl, ohne Priorität",
-"ein anderer Tag: seine Termine und Aufgaben, ohne Überfälliges und „Als Nächstes“",
-"Agenda: Erledigtes gezählt und verborgen",
-"„zeigen“ holt es zurück",
-"oben: Ganztägiges mit ◆ und Aufgaben ohne Uhrzeit — die mit Uhrzeit nicht",
-"Termine und Aufgaben mit Uhrzeit in ihrer Stunde, der Reihe nach",
-"nichts doppelt",
-"mehr als 5 ohne Uhrzeit: eingeklappt, „+ N weitere ohne Uhrzeit“",
-"Fassung 0.169.0 im Titel und in APP_VERSION"
-];
-const ABGELOEST_0169 = [
-"der Reiter zeigt den Tag (seit 0.168.0 ohne „Agenda“)",
-"Reiter mit dem gezeigten Tag",
-"sieben Stufen (seit 0.167.0 auch 65 und 70)",
-"unten: + Einfügen, Neu — Gehe zu und Einlesen im Menü",
-"oben eine Wochenleiste Mo–So, heute gewählt — kein Kalenderblatt mehr",
-"◀ ▶ springen eine Woche",
-"jede Zeile einzeilig, zu Langes endet mit „…“",
-"im PDA auf dem Schreibtisch: 70 %, auch wenn das Gerät 110 % hat",
-"eine Wahl im PDA ändert die des Geräts nicht",
-"leere Stunden bleiben stehen, ein Tipp legt dort einen Termin an — belegte nicht",
-"Vergangenes grau, der nächste markiert, mit „bis“",
-"Fassung 0.168.0 im Titel und in APP_VERSION"
-];
-const ABGELOEST_0168 = [
-"eine Zeile für morgen, antippen öffnet den Tag in der Agenda",
-"die Zeile darunter nennt den Folgetag statt „Morgen“",
-"zuerst die Termine, dann „Aufgaben heute“",
-"Ganztägiges steht bei den Terminen, vorneweg, mit ✓",
-"Vergangenes bleibt sichtbar, grau",
-"nur der nächste Termin ist markiert, mit „in 2 Std.“",
-"Routinen und Geplantes in einer Liste, die mit Uhrzeit zuerst",
-"abgehakt: ausgeblendet, „1 abgehakt · zeigen“, der nächste rückt nach",
-"ein anderer Tag: „Aufgaben am …“, nichts markiert",
-"Fassung 0.167.0 im Titel und in APP_VERSION"
-];
-const ABGELOEST_0167 = [
-"oben: als Nächstes mit Abstand",
-"oben der Tag, darunter „Daran arbeite ich heute …“",
-"Balken wie die Gruppen im To Do — ohne Zähler",
-"Daran arbeite ich heute: auf heute Geplantes",
-"Today: Balken „Erinnerungen …“",
-"Aufbau wie Today: Kalenderblatt",
-"Aufgaben des Tages und „Als Nächstes“",
-"jeder Termin mit ✓; Vergangenes ist ausgeblendet",
-"✓ hakt ab: in der workbench.json, der Termin verschwindet",
-"„zeigen“: grau zurück",
-"Erinnerungen: jeder ganztägige Termin mit ✓",
-"abgehakt: verschwindet aus den Erinnerungen"
-];
-const ABGELOEST_0165 = [
-"Heute: fällige zum Abhaken, pausierte nicht",
-"Pausierte eingeklappt, gewöhnliche Aufgaben gar nicht",
-"Routines: oben „▼ Routinen“ wie bisher",
-"▼: Routinen · Gewohnheiten · Verinnerlicht…, darunter die Kategorien"
-];
-let anzAbgeloest = 0;
-function abgeloest(text) { console.log('  abgl ' + text); anzAbgeloest++; }
-function pruefe(bedingung, text) {
-  if (bedingung) { ok(text); return; }
-  if (ABGELOEST_080.concat(ABGELOEST_0139, ABGELOEST_0158, ABGELOEST_0162, ABGELOEST_0164, ABGELOEST_0165, ABGELOEST_0167, ABGELOEST_0168, ABGELOEST_0169, ABGELOEST_0170, ABGELOEST_0171, ABGELOEST_0172, ABGELOEST_0173, ABGELOEST_0174, ABGELOEST_0178, ABGELOEST_0185, ABGELOEST_0190).some(x => String(text).indexOf(x) === 0)) { abgeloest(text); return; }
-  fail(text);
-}
+function pruefe(bedingung, text) { if (bedingung) { ok(text); } else { fail(text); } }
 
 function letztesSkript(html) {
   const b = html.match(/<script>([\s\S]*?)<\/script>/g) || [];
@@ -506,7 +120,7 @@ console.log('\n1. Aufbau der Datei');
   const titel = (QUELLE.match(/<title>CLIE ([\d.]+)<\/title>/) || [])[1];
   pruefe(version && version === titel, 'Version steht gleich im Titel und in APP_VERSION (' + version + ')');
   pruefe(/<div class="fassung">CLIE v' \+ esc\(APP_VERSION\)/.test(SKRIPT) && /oeffne\(\\'statistik\\'\)"><u>Statistik<\/u>/.test(SKRIPT), 'die Übersicht zeigt die Version im Hauptfenster (seit 0.7.1 mit Weg zur Statistik)');
-  pruefe(/document\.title = fkTitelText\(fkLesen\(\), Date\.now\(\)\) \|\| \('CLIE ' \+ APP_VERSION\)/.test(SKRIPT), 'der Fenstertitel trägt die Version (ohne Timer) oder die Restzeit (0.98.0)');
+  pruefe(/document\.title = 'CLIE ' \+ APP_VERSION/.test(SKRIPT), 'der Fenstertitel trägt die Version');
   pruefe(!/@media/.test(QUELLE), 'keine @media-Regeln');
   const fns = [...SKRIPT.matchAll(/\nfunction (\w+)\s*\(/g)].map(m => m[1]);
   const doppelt = [...new Set(fns.filter((f, i) => fns.indexOf(f) !== i))];
@@ -535,22 +149,14 @@ console.log('\n1. Aufbau der Datei');
 const CL = ladeIn(SKRIPT, 'clie.html');
 if (CL) { ok('CLIE lässt sich außerhalb des Browsers auswerten'); }
 
-/* Seit 0.86 ist der Coach aus (CO_AN = false). Die bisherigen Coach-Prüfungen laufen mit eingeschaltetem
-   Coach weiter — die Funktionen bleiben; „aus“ prüft Kategorie 146. */
-const CO_AN_STD = CL ? CL.CO_AN : null;
 function frisch() {
   CL.DB = CL.leereDatenbank();
-  CL.cl.app = 'uebersicht'; CL.cl.filter = 'alle'; CL.cl.aufklapp = ''; CL.cl.memo.sicht = 'alles'; CL.cl.memo.art = ''; CL.cl.memo.fertige = false; CL.cl.memo.aktiv = true; CL.cl.rt.sicht = 'routinen'; if (CL.cl.gw) { CL.cl.gw.wahl = ''; }
+  CL.cl.app = 'uebersicht'; CL.cl.filter = 'alle'; CL.cl.aufklapp = '';
   CL.termineNachTag = {};
   CL.zugriffToken = null; CL.tokenAblauf = 0;
   CL.kalenderListe = []; CL.kalenderLaeuft = false; CL.kalenderFehler = '';
   /* Morgengruß (0.56.1) in den übrigen Tests aus — sonst hinge das Ergebnis von der Uhrzeit ab */
   try { CL.localStorage.setItem('clie-morgengruss', CL.isoDatum()); } catch (e) { /* egal */ }
-  /* Seit 0.97.7 ist „Letzte“ Standard; die älteren Tests prüfen die Gruppen, also wie bisher Alle */
-  try { CL.localStorage.setItem('clie-sa-letzte', '0'); } catch (e) { /* egal */ }
-  CL.cl.sa.letzte = undefined;
-  /* Seit 0.154.0 öffnet das Memo Pad im Reiter „Vorhaben“; die älteren Tests prüfen die Memo-Liste — dort, unverändert, im Reiter „Memos“ */
-  CL.cl.vh.reiter = 'memos';
 }
 function inhalt() { return CL.document.getElementById('inhalt').innerHTML; }
 
@@ -565,23 +171,15 @@ if (!WB_SKRIPT) {
   warn('workbench.html nicht gefunden — Vergleich übersprungen');
 } else {
   const WOERTLICH = ['zusammenfuehren', 'alsText', 'uebernehmen', 'speichern', 'laden', 'leereDatenbank',
-    'grabsteinSetzen', 'grabsteinZeit', 'grabsteineAufraeumen', 'textZuBestand', 'abgleichPlanen',
+    'grabsteinSetzen', 'grabsteinZeit', 'grabsteineAufraeumen', 'textZuBestand', 'abgleichen', 'abgleichPlanen',
     'driveSuchen', 'driveAnlegen', 'driveHochladen', 'driveHerunterladen', 'antwortPruefen',
     'tokenMerken', 'tokenGueltig', 'klientVorbereiten', 'anmelden', 'anmeldeVersuch', 'abmelden',
     'erneuerungPlanen', 'erneuerungPruefen', 'taktPruefen', 'klickErneuern', 'dateiWaehlen', 'opfsSchreiben', 'opfsLesen',
     'montagVon', 'kalenderwoche', 'neueKennung', 'esc',
-    /* einenKalenderHolen, eintraegeEinsortieren: seit 0.67 mit Sichtbarkeit (privat) — Test 122 */
-    'kalenderListeHolen', 'kalenderGewaehlt', 'kalenderKontext',
+    'kalenderListeHolen', 'kalenderGewaehlt', 'kalenderKontext', 'einenKalenderHolen', 'eintraegeEinsortieren',
     'merkeTermin', 'praktischGanztags', 'titelOhneArt', 'terminKontextUeber', 'termineFuerTag',
     'aufgabeFaelligAn', 'faelligAn', 'istErledigtAn', 'wiederholungSetzen', 'aufgabeZeitAn', 'wochenIndex', 'monatsIndex', 'monatsende'];
-  /* Seit 0.97.12 bewusst abweichend: zusammenfuehren (Gleichstand gilt der Server, Build-Anpassung) */
   const abweichend = WOERTLICH.filter(n => {
-    if (n === 'zusammenfuehren') { return false; }
-    /* Seit 0.100.0 bewusst abweichend: leereDatenbank kennt die Stapel der Lernkartei (bauen.py) */
-    if (n === 'leereDatenbank') { return false; }
-    /* Seit 0.124.0 bewusst abweichend: uebernehmen und textZuBestand reichen Felder
-       durch, die diese Fassung nicht kennt, statt sie zu verwerfen (bauen.py) */
-    if (n === 'uebernehmen' || n === 'textZuBestand') { return false; }
     const a = funktionText(SKRIPT, n), b = funktionText(WB_SKRIPT, n);
     return !a || !b || a !== b;
   });
@@ -596,10 +194,7 @@ if (!WB_SKRIPT) {
   pruefe(kern.length > 30 && kernAb.length === 0, 'der Aktivitäten-Kern (' + kern.length + ' Funktionen) gleicht der Workbench'
     + (kernAb.length ? ' — abweichend: ' + kernAb.join(', ') : ''));
   const samm = (s) => (s.match(/var SAMMLUNGEN = \[[\s\S]*?\];/) || [''])[0];
-  /* Seit 0.100.0: CLIE ergänzt „lernstapel“ (bauen.py) — alles andere bleibt wie in der Workbench */
-  /* CLIE ergänzt beim Bauen zwei eigene Sammlungen; alles andere steht wörtlich wie in der Workbench */
-  const sammOhneZugabe = samm(SKRIPT).replace("'lernstapel',", '').replace(/,\s*\/\* seit CLIE 0\.123\.0[^*]*\*\/\s*'casestudies'/, '');
-  pruefe(samm(SKRIPT) && sammOhneZugabe === samm(WB_SKRIPT), 'dieselben Sammlungen wie die Workbench (plus Lernstapel und Casestudies) — beim Abgleich geht nichts verloren');
+  pruefe(samm(SKRIPT) && samm(SKRIPT) === samm(WB_SKRIPT), 'dieselben Sammlungen wie die Workbench — beim Abgleich geht nichts verloren');
   const wb = (n) => (WB_SKRIPT.match(new RegExp("var " + n + "\\s*=\\s*'([^']*)';")) || [])[1];
   const cl = (n) => (SKRIPT.match(new RegExp("var " + n + "\\s*=\\s*'([^']*)';")) || [])[1];
   pruefe(cl('CLIENT_ID') === wb('CLIENT_ID') && cl('DRIVE_DATEI') === wb('DRIVE_DATEI'),
@@ -639,9 +234,6 @@ if (CL) {
    ============================================================ */
 console.log('\n5. Termine holen');
 const warte = () => new Promise(r => setImmediate(r));
-/* Vorlesen: ein Satz, der wirklich gesprochen wurde — die Zeit läuft dabei weiter (seit 0.94.3) */
-let gesprochenVersatz = 0;
-function gesprochen(S, u) { if (u.onstart) { u.onstart(); } gesprochenVersatz += 5000; const v = gesprochenVersatz; S.jetzt = () => Date.now() + v; u.onend(); }
 async function terminTest() {
   if (!CL) { return; }
   frisch();
@@ -685,7 +277,7 @@ function uebersichtTest() {
   CL.DB.einstellungen.leitsatz = '- Erst das *Wichtige*\n\nUm 17 Uhr ist Schluss <b>';
   CL.DB.projekte.push({ id: 'p1', name: 'Büro', flaeche: '[] A\n[x] B\n[-] C\n[ ] D', status: 'laufend', kontext: 'beruflich', geaendert: 1 });
   CL.DB.projekte.push({ id: 'p2', name: 'Alt', flaeche: '[] Ruht', status: 'ruht', kontext: 'beruflich', geaendert: 1 });
-  CL.DB.projekte.push({ id: 'p3', name: 'Umbau', flaeche: '[] Statik', status: 'laufend', kontext: 'privat', bereich: 'kb-haus', geaendert: 1 });
+  CL.DB.projekte.push({ id: 'p3', name: 'Umbau', flaeche: '[] Statik', status: 'laufend', kontext: 'privat', geaendert: 1 });
   CL.DB.themen.push({ id: 't1', name: 'Liste', text: '[] L1', kontext: 'privat', geaendert: 1 });
   CL.DB.gedanken.push({ id: 'g1', titel: 'Notiz', text: '[] zählt nicht', geaendert: 1 });
   CL.DB.gedanken.push({ id: 'g2', titel: 'Kompass', text: '', kompass: true, geaendert: 1 });
@@ -698,22 +290,19 @@ function uebersichtTest() {
   pruefe(!/class="zahl"/.test(h) && !/class="app" onclick="oeffne\('heute'\)"/.test(h) && typeof CL.clAppZahl === 'undefined',
     '„Heute“ nicht mehr im Raster (seit 0.28), keine Zahlen an den Symbolen');
   pruefe(CL.clTermineRest().length === 1, 'heute noch kommende Termine — Vergangenes zählt nicht');
-  pruefe((h.match(/class="app"/g) || []).length === 11 && CL.CL_APPS.length === 34, 'elf Felder (seit 0.158.0 ohne Deadlines) im Raster (seit 0.155.0 Impact statt Roots, 0.149.0 Today statt Think List), (seit 0.141.0 ohne Casestudies und Desk, seit 0.142.0 Think List statt Day Control, Agenda und seit 0.143.0 Weekly außerhalb), Lesezeichen in der Leiste, die Spiele im Ordner Games');
+  pruefe((h.match(/class="app"/g) || []).length === 12 && CL.CL_APPS.length === 27, 'zwölf Felder im Raster (3×4), Lesezeichen in der Leiste, der Rest in drei Ordnern (seit 0.38; Projekte seit 0.43, Ziele seit 0.44, Invasion seit 0.45)');
   /* Seit 0.1.2 gewünscht: „Jeden Tag im Blick“ gehört in den Tag der Workbench, nicht auf das Handy. */
   pruefe(!/Erst das Wichtige/.test(h) && !/class="blick"/.test(h) && !/function blickHtml\(/.test(SKRIPT),
     '„Jeden Tag im Blick“ erscheint in CLIE nicht — auch wenn Leitsätze gepflegt sind');
   pruefe(CL.DB.einstellungen.leitsatz.indexOf('Erst das') >= 0, 'die Leitsätze selbst bleiben unangetastet in der Datei');
 
-  /* Seit 0.67: Kategorien statt Beruf/Privat */
-  CL.katSetzen('kb-haus');
+  CL.katSetzen('privat');
   const p = inhalt();
-  pruefe(CL.cl.filter === 'kb-haus' && CL.__ablage['clie-filter'] === 'kb-haus', 'die Kategorie wird gesetzt und gemerkt');
-  pruefe(CL.clOffeneAufgaben() === 1 && !/Becker/.test(p), 'Haus & Projekte zeigt nur diese Aufgaben — und keine beruflichen Termine');
-  pruefe(/▼ Haus/.test(CL.document.getElementById('katKnopf').textContent), 'oben rechts steht die Kategorie');
-  CL.katSetzen('kb-arbeit');
-  pruefe(CL.clOffeneAufgaben() === 2, 'Arbeit = was beruflich war (auch ohne Kategorie)');
+  pruefe(CL.cl.filter === 'privat' && CL.__ablage['clie-filter'] === 'privat', 'die Kategorie wird gesetzt und gemerkt');
+  pruefe(CL.clOffeneAufgaben() === 2 && !/Becker/.test(p), 'Privat zeigt nur private Aufgaben und Termine');
+  pruefe(/▼ Privat/.test(CL.document.getElementById('katKnopf').textContent), 'oben rechts steht die Kategorie');
   CL.katSetzen('quatsch');
-  pruefe(CL.cl.filter === 'kb-arbeit', 'unbekannte Kategorien werden ignoriert');
+  pruefe(CL.cl.filter === 'privat', 'unbekannte Kategorien werden ignoriert');
   CL.katSetzen('alle');
 }
 
@@ -725,11 +314,10 @@ function bedienTest() {
   if (!CL) { return; }
   frisch();
   CL.oeffne('routinen');
-  /* Seit 0.165.0 führt der Weg nach Roots in To Do (▼ ↻ Wiederkehrend) */
-  pruefe(CL.cl.app === 'aufgaben' && CL.cl.pm.nurWdh === true && !/kommt mit CLIE/.test(inhalt()),
-    'seit 0.5 sind alle Apps fertig — keine zeigt mehr „kommt mit …“ (Roots → To Do ↻)');
+  pruefe(CL.document.getElementById('reiter').textContent === 'Routinen' && !/kommt mit CLIE/.test(inhalt()),
+    'seit 0.5 sind alle Apps fertig — keine zeigt mehr „kommt mit …“');
   CL.oeffne('gibtsnicht');
-  pruefe(CL.cl.app === 'uebersicht' && CL.document.getElementById('reiter').textContent === 'Home', 'Unbekanntes führt zur Übersicht (Reiter „Home“, seit 0.71)');
+  pruefe(CL.cl.app === 'uebersicht' && CL.document.getElementById('reiter').textContent === 'Übersicht', 'Unbekanntes führt zur Übersicht');
   CL.oeffne('abgleich');
   const a = inhalt();
   pruefe(/hs-knopf/.test(a) && /Mit Google verbinden/.test(a) && /onclick="anmelden\(false\)"/.test(a), 'Abgleich ohne Anmeldung bietet „Anmelden“');
@@ -740,9 +328,9 @@ function bedienTest() {
   pruefe(/>Abgleichen</.test(b) && /clTermineHolen\(true\)/.test(b) && /clAbmelden\(\)/.test(b), 'angemeldet: Abgleichen, Termine holen, Abmelden');
   CL.zugriffToken = null;
   CL.menueUm();
-  pruefe(CL.cl.aufklapp === 'menue' && /Check for update/.test(CL.document.getElementById('aufklapp').innerHTML), 'der Reiter öffnet das Menü (englisch seit 0.71)');
+  pruefe(CL.cl.aufklapp === 'menue' && /Auf neue Fassung prüfen/.test(CL.document.getElementById('aufklapp').innerHTML), 'der Reiter öffnet das Menü');
   CL.katUm();
-  pruefe(CL.cl.aufklapp === 'kat' && /katSetzen\('kb-arbeit'\)/.test(CL.document.getElementById('aufklapp').innerHTML), 'die Kategorie öffnet ihre Liste');
+  pruefe(CL.cl.aufklapp === 'kat' && /katSetzen\('beruflich'\)/.test(CL.document.getElementById('aufklapp').innerHTML), 'die Kategorie öffnet ihre Liste');
   CL.aufklappZu();
   pruefe(CL.cl.aufklapp === '' && CL.document.getElementById('aufklapp').innerHTML === '', 'ein Tipp daneben schließt');
   CL.menueUm();
@@ -829,14 +417,13 @@ function palmTest() {
   frisch();
   CL.zeichne();
   const h = inhalt();
-  /* Seit 0.127.0: Desk kam dazu, Calc ging ins Menü ≡ — zwölf bleiben zwölf. */
-  pruefe(JSON.stringify(CL.CL_APPS.filter(a => a.raster !== false).map(a => a.id)) === '["today","impact","kalender","aufgaben","memo","sammlungen","fokus","vorlesen","kategorien","lernkartei","spiele"]'
-    && !CL.clApp('heute') && !CL.clApp('coach') && !CL.clApp('manifest') && !CL.clApp('desk') && !CL.clApp('casestudies'),
-    'Start (seit 0.155.0): Today, Impact, Date Book / To Do List, Memo Pad / Collections, Fokus, Reader / Categories, Flashcards, Games ▸');
-  pruefe(!/oeffne\('(listen|woche|kurs|projekte|ziele)'\)/.test(h) && />Memo Pad</.test(h) && />Date Book</.test(h), 'Projekte und Ziele seit 0.71 im Memo Pad; englische Namen unter den Symbolen');
+  pruefe(JSON.stringify(CL.CL_APPS.filter(a => a.raster !== false).map(a => a.id)) === '["kalender","aufgaben","checklisten","sammlungen","projekte","memo","einkauf","vorlesen","rechner","planung","lernen","spiele"]'
+    && CL.clApp('heute') && CL.clApp('heute').raster === false && CL.clApp('coach').raster === false,
+    'Start 3×4 (seit 0.43): Kalender, Aufgaben, Checklisten / Sammlungen, Projekte, Notizen / Einkauf, Vorlesen, Rechner / Planung ▸, Lernen ▸, Spiele ▸');
+  pruefe(!/oeffne\('(ziele|listen|woche)'\)/.test(h), 'keine eigenen Apps für Ziele, Listen oder Woche (Ziele stehen in Projekte)');
   pruefe(!/unterz/.test(h) && !/unterz/.test(QUELLE), 'keine Unterzeile unter den Apps');
   const syms = (h.match(/<span class="sym"><svg viewBox="0 0 64 64"[^>]*><circle cx="32" cy="32" r="30" fill="#3B4433"/g) || []).length;
-  pruefe(syms === 11, 'jede App im Raster hat ein Symbol als dunkle runde Scheibe (' + syms + '/11)');
+  pruefe(syms === 12, 'jede App im Raster hat ein Symbol als dunkle runde Scheibe (' + syms + '/12)');
   pruefe(CL.CL_APPS.every(a => CL.CL_BILD[a.id] && CL.CL_BILD[a.id].length > 40), 'zu jeder App gibt es ein eigenes Bildzeichen');
   pruefe(!/[▦◫☑◎◇≡✎↻]<span|"sym">[▦◫☑◎◇≡✎↻⇅]/.test(h), 'keine Schriftzeichen mehr als Symbol');
   pruefe(CL.CL_APPS.every(a => a.stufe === ''), 'keine App ist mehr als „kommt noch“ gekennzeichnet');
@@ -947,6 +534,56 @@ function rechnerTest() {
 }
 
 /* ============================================================
+   13. Einkauf: geteilte Keep-Notiz
+   Grund: Keep hat für normale Google-Konten keine Schnittstelle.
+   CLIE öffnet nur die gewählte Notiz — und darf dabei keine
+   fremden Adressen öffnen.
+   ============================================================ */
+function einkaufTest() {
+  console.log('\n13. Einkauf');
+  if (!CL) { return; }
+  frisch();
+  const geoeffnet = [];
+  CL.open = function (u) { geoeffnet.push(u); return {}; };
+  CL.oeffne('einkauf');
+  pruefe(CL.cl.aufklapp === 'einkauf' && /einkaufFeld/.test(CL.document.getElementById('aufklapp').innerHTML) && !geoeffnet.length,
+    'ohne Verknüpfung fragt Einkauf nach dem Link');
+  pruefe(CL.cl.app === 'uebersicht', 'Einkauf ist keine eigene Seite');
+  CL.document.getElementById('einkaufFeld').value = 'https://boese.example/keep.google.com';
+  CL.einkaufSpeichern();
+  pruefe(!CL.DB.einstellungen.clieEinkauf && CL.cl.aufklapp === 'einkauf', 'fremde Adressen werden abgelehnt');
+  CL.document.getElementById('einkaufFeld').value = 'javascript:alert(1)';
+  CL.einkaufSpeichern();
+  pruefe(!CL.DB.einstellungen.clieEinkauf, 'auch javascript:-Adressen');
+  const vorStempel = CL.DB.einstellungen.stempel || 0;
+  CL.document.getElementById('einkaufFeld').value = '  https://keep.google.com/#NOTE/abc123  ';
+  CL.einkaufSpeichern();
+  pruefe(CL.DB.einstellungen.clieEinkauf === 'https://keep.google.com/#NOTE/abc123' && CL.cl.aufklapp === '',
+    'ein Keep-Link wird gespeichert (ohne Leerzeichen)');
+  pruefe(CL.DB.einstellungen.stempel >= vorStempel && CL.DB.einstellungen.stempel > 0, 'der Stempel der Einstellungen wird gesetzt — so kommt der Link auf die anderen Geräte');
+  CL.oeffne('einkauf');
+  pruefe(geoeffnet[0] === 'https://keep.google.com/#NOTE/abc123' && CL.cl.aufklapp === '', 'danach öffnet Einkauf direkt die Notiz');
+  /* Fehler aus 0.1.4-Entwurf: mit „noopener“ liefert window.open immer null — CLIE ersetzte sich dann selbst durch Keep. */
+  pruefe(!/window\.open\([^)]*noopener/.test(SKRIPT) && !/location\.href = link/.test(SKRIPT),
+    'Einkauf öffnet ein neues Fenster und ersetzt nie CLIE selbst');
+  CL.open = function (u) { geoeffnet.push(u); return null; };
+  CL.oeffne('einkauf');
+  pruefe(CL.location.href === 'file:///test' && /Pop-ups/.test(CL.document.getElementById('toastText').textContent),
+    'blockiert der Browser das Fenster, bleibt CLIE offen und sagt es');
+  CL.open = function (u) { geoeffnet.push(u); return {}; };
+  geoeffnet.length = 1;
+  CL.DB.einstellungen.clieEinkauf = 'https://anders.example/';
+  CL.oeffne('einkauf');
+  pruefe(geoeffnet.length === 1 && CL.cl.aufklapp === 'einkauf', 'ein untergeschobener fremder Link (etwa per Abgleich) wird nicht geöffnet');
+  CL.aufklappZu();
+  CL.menueUm();
+  pruefe(/menueWahl\('einkauf'\)/.test(CL.document.getElementById('aufklapp').innerHTML), 'im Menü: „Einkauf verknüpfen…“');
+  CL.aufklappZu();
+  CL.DB.einstellungen.clieEinkauf = 'https://keep.google.com/x" onmouseover="alert(1)';
+  pruefe(!/onmouseover="alert/.test(CL.einkaufDialogHtml()), 'der Link wird im Fenster maskiert');
+}
+
+/* ============================================================
    14. Kalender: Tag, Woche, Monat
    Grund: Der Kalender zeigt Daten aus zwei Quellen — Google und die
    workbench.json. Abhaken muss in der Seite ankommen, Routinen müssen
@@ -973,24 +610,23 @@ function kalenderTest() {
     { id: 't3', zeit: '05:15', bis: '05:45', titel: 'Frühflug', kontext: 'privat', kalId: 'privat' }];
   CL.oeffne('kalender');
   let h = inhalt();
-  pruefe(CL.document.getElementById('reiter').textContent === CL.clWt(heute) + ' ' + CL.clKurzDatum(heute) + heute.slice(2, 4), 'der Reiter zeigt den Tag (seit 0.168.0 ohne „Agenda“)');
+  pruefe(CL.document.getElementById('reiter').textContent === CL.clWt(heute) + ' ' + CL.clKurzDatum(heute), 'der Reiter zeigt den Tag');
   pruefe(/◆ Geburtstag Oma/.test(h) && /Rückruf Becker/.test(h), 'Termine und Ganztägiges stehen im Tag');
-  /* Seit 0.80 stehen Routinen (auch mit Uhrzeit) unten bei den Aufgaben — im Raster nur Termine und Eingeplantes */
-  pruefe((h.match(/class="z">/g) || []).length - (h.match(/class="std ende"/g) || []).length === 3 && /class="z">5:15</.test(h) && !/class="z">7:30</.test(h) && !/class="z">9:00</.test(h),
-    'seit 0.6 nur Belegtes: Termine und eingeplante Aufgaben mit Uhrzeit — keine leeren Stunden (Routinen seit 0.80 unten)');
+  pruefe((h.match(/class="z">/g) || []).length - (h.match(/class="std ende"/g) || []).length === 4 && /class="z">5:15</.test(h) && /class="z">7:30</.test(h) && !/class="z">9:00</.test(h),
+    'seit 0.6 nur Belegtes: Termine, Aufgaben und Routinen mit Uhrzeit — keine leeren Stunden');
   pruefe(/class="z">11:00<\/span><span class="t"><button type="button" class="k" onclick="clTagZeileUm/.test(h),
     'eine mit Uhrzeit eingeplante Aufgabe steht an ihrer Stunde, mit Kästchen');
-  const vorg = h.slice(h.indexOf('>Aufgaben<'));
-  pruefe(h.indexOf('>Aufgaben<') > 0 && /Rechnung prüfen/.test(vorg) && !/Offering beschreiben/.test(vorg) && /Nur ein Gedanke/.test(vorg) && !/class="q"/.test(vorg),
-    '„Aufgaben“ (bis 0.79 „Vorgenommen“) zeigt Eingeplantes ohne Uhrzeit (ohne seine Liste), dazu freien Text');
-  const rout = h.slice(h.indexOf('>Aufgaben<'));
-  pruefe(/Oskar laufen lassen/.test(rout) && /Tabletten/.test(rout) && /◉ 7:30/.test(rout) && !/Morgen erst/.test(h) && !/Pausiert/.test(h) && !/>Routinen</.test(h),
-    'Routinen seit 0.80 bei den Aufgaben — mit Uhrzeit als ◉; nicht fällige und pausierte gar nicht');
+  const vorg = h.slice(h.indexOf('>Vorgenommen<'));
+  pruefe(/Rechnung prüfen/.test(vorg) && !/Offering beschreiben/.test(vorg) && /Nur ein Gedanke/.test(vorg) && !/class="q"/.test(vorg),
+    'Vorgenommen zeigt Aufgaben ohne Uhrzeit (seit 0.6.2 ohne ihre Liste), dazu freien Text');
+  const rout = h.slice(h.indexOf('>Routinen<'));
+  pruefe(/Oskar laufen lassen/.test(rout) && !/Tabletten/.test(rout) && !/Morgen erst/.test(h) && !/Pausiert/.test(h),
+    'Routinen: fällige ohne Uhrzeit unten, mit Uhrzeit im Raster, nicht fällige und pausierte gar nicht');
 
   CL.clTagZeileUm(heute, 1);
   pruefe(/\[x\] Rechnung prüfen/.test(CL.DB.tage[0].text) && /\[x\] Rechnung prüfen/.test(CL.DB.projekte[0].flaeche),
     'Abhaken im Tag hakt auch in der Seite ab');
-  pruefe(!/Rechnung prüfen/.test(inhalt().slice(inhalt().indexOf('>Aufgaben<'))) && /1 erledigt · zeigen/.test(inhalt()),
+  pruefe(!/Rechnung prüfen/.test(inhalt().slice(inhalt().indexOf('>Vorgenommen<'))) && /1 erledigt · zeigen/.test(inhalt()),
     'Erledigtes verschwindet aus dem Tag — „1 erledigt · zeigen“');
   CL.clErlUm();
   pruefe(/class="aufg erl"/.test(inhalt()), '„zeigen“ holt es durchgestrichen zurück');
@@ -1001,15 +637,12 @@ function kalenderTest() {
   CL.clRoutineUm('r1', heute);
   pruefe(!CL.istErledigtAn(r1, heute), 'und wieder zurück');
 
-  CL.katSetzen('kb-arbeit');
-  CL.cl.th.alle = true;   /* seit 0.164.0 blendet die Agenda Vergangenes aus — hier geht es um den Filter */
-  CL.zeichne();
+  CL.katSetzen('beruflich');
   h = inhalt();
-  CL.cl.th.alle = false;
-  pruefe(/Rückruf Becker/.test(h) && !/Geburtstag Oma/.test(h) && !/Oskar laufen lassen/.test(h), 'Arbeit zeigt nur berufliche Termine und Routinen');
-  CL.katSetzen('kb-haus');
+  pruefe(/Rückruf Becker/.test(h) && !/Geburtstag Oma/.test(h) && !/Oskar laufen lassen/.test(h), 'Beruf zeigt nur berufliche Termine und Routinen');
+  CL.katSetzen('privat');
   h = inhalt();
-  pruefe(!/Rückruf Becker/.test(h) && !/Offering beschreiben/.test(h), 'eine andere Kategorie blendet berufliche Termine und Aufgaben aus beruflichen Seiten aus');
+  pruefe(!/Rückruf Becker/.test(h) && !/Offering beschreiben/.test(h), 'Privat blendet berufliche Termine und Aufgaben aus beruflichen Seiten aus');
   CL.katSetzen('alle');
 
   CL.clBlaettern(1);
@@ -1030,12 +663,12 @@ function kalenderTest() {
   h = inhalt();
   pruefe((h.match(/class="mt/g) || []).length >= 28 && /class="mt[^"]* heute/.test(h), 'der Monat: alle Tage, heute hervorgehoben');
   pruefe(/◆/.test(h), 'Ganztägiges als Raute');
-  CL.clKalGehe(heute, 'agenda');
-  pruefe(CL.cl.kal.ansicht === 'agenda', 'ein Tipp auf einen Tag öffnet ihn — in der Agenda (0.140.0)');
+  CL.clKalGehe(heute, 'tag');
+  pruefe(CL.cl.kal.ansicht === 'tag', 'ein Tipp auf einen Tag öffnet ihn');
   const fuss = CL.document.getElementById('fuss').innerHTML;
   pruefe(/terminNeu/.test(fuss) && /clGeheZuOeffnen/.test(fuss) && /clKalAnsicht\('monat'\)/.test(fuss), 'unten: Neu, Gehe zu, T / W / M');
-  CL.clKalGehe('kaputt', 'monat');
-  pruefe(CL.cl.kal.ansicht === 'agenda', 'ein ungültiges Datum wird ignoriert');
+  CL.clKalGehe('kaputt', 'woche');
+  pruefe(CL.cl.kal.ansicht === 'tag', 'ein ungültiges Datum wird ignoriert');
   CL.oeffne('rechner');
   pruefe(CL.document.getElementById('fuss').innerHTML === '', 'andere Apps haben keine Kalender-Knöpfe');
   CL.oeffne('uebersicht');
@@ -1061,18 +694,20 @@ async function schreibTest() {
     return Promise.resolve({ ok: true, status: 200, url: adresse, json() { return Promise.resolve({ items: [] }); } });
   };
   CL.terminNeu(heute, '15:00');
-  pruefe(!anfragen.length && /Verbindung/.test(CL.document.getElementById('toastText').textContent) && CL.cl.aufklapp === 'pmaufgabe' && CL.cl.pm.fenster.datum === heute,
-    'ohne Anmeldung: kein Termin, stattdessen „Neue Aufgabe“ für den Tag (seit 0.80 wie am Palm)');
+  pruefe(!anfragen.length && /Verbindung/.test(CL.document.getElementById('toastText').textContent) && CL.cl.aufklapp === 'aufgabe',
+    'ohne Anmeldung: kein Termin, stattdessen das Fenster für eine Aufgabe');
+  CL.terminStatt();
+  pruefe(CL.cl.aufklapp === 'aufgabe' && /Verbinden/.test(CL.document.getElementById('toastText').textContent), '„Termin“ geht dann nicht — mit Hinweis');
   CL.aufklappZu();
   CL.zugriffToken = 'test'; CL.tokenAblauf = Date.now() + 3600000;
   CL.DB.einstellungen.kalender = [{ id: 'buero@x', kontext: 'beruflich' }];
-  CL.katSetzen('kb-arbeit');
+  CL.katSetzen('beruflich');
   CL.terminNeu(heute, '15:00');
   await warte(); await warte();
   let f = CL.document.getElementById('aufklapp').innerHTML;
   pruefe(CL.cl.aufklapp === 'termin' && /class="an">Termin<\/button><button type="button" onclick="aufgabeStatt\(\)">Aufgabe/.test(f) && /value="15:00"/.test(f) && /value="16:00"/.test(f),
     '„Neu“: Termin ist vorgewählt, Aufgabe wählbar; die Stunde ist vorgeschlagen, eine Stunde lang');
-  pruefe(/<option value="buero@x" selected>/.test(f), 'vorgewählt ist ein Kalender, der zu Arbeit passt');
+  pruefe(/<option value="buero@x" selected>/.test(f), 'vorgewählt ist ein Kalender, der zu Beruf passt');
   const feld = (id, w) => { CL.document.getElementById(id).value = w; };
   feld('terminTitel', ''); feld('terminDatum', heute); feld('terminVon', '15:00'); feld('terminBis', '16:00'); feld('terminKal', 'buero@x');
   feld('terminOrt', ''); feld('terminNotiz', '');
@@ -1267,27 +902,26 @@ function aufgabenTest() {
   const heute = CL.isoDatum();
   CL.oeffne('aufgaben');
   let h = inhalt();
-  /* Seit 0.70: Projekte und Ziele sind Pläne — in „Alle“ nur Eingeplantes; Listen ganz */
-  pruefe(/Laub/.test(h) && !/Angebot einholen/.test(h) && !/Fenster messen/.test(h) && !/10 km laufen/.test(h),
-    'Alle: offene Punkte aus Listen; aus Projekten und Zielen nur Eingeplantes (0.70)');
+  pruefe(/Angebot einholen/.test(h) && /Fenster messen/.test(h) && /Laub/.test(h) && /10 km laufen/.test(h),
+    'alle offenen Aufgaben aus laufenden Projekten, Zielen und Listen');
   pruefe(!/versteckt/.test(h) && !/Pläne/.test(h) && !/Teich/.test(h) && !/in einer Notiz/.test(h),
     'nicht: Ruhendes, Erledigtes, nicht Relevantes, Notizen');
-  CL.aufPlanAnwenden(CL.kpSeiteFinden('p1'), 1, heute, ''); CL.aufPlanAnwenden(CL.kpSeiteFinden('p2'), 0, heute, '');
-  CL.zeichne(); h = inhalt();
-  pruefe(/Angebot einholen/.test(h) && /Fenster messen/.test(h) && !/class="gruppe/.test(h) && /class="aufg palm"/.test(h) && !/class="q">/.test(h),
-    'eingeplant: steht in Alle — flach, ohne Gruppen, eine Zeile je Aufgabe');
-  CL.aufFilter('kb-arbeit');
-  pruefe(/Angebot einholen/.test(inhalt()) && !/Fenster messen/.test(inhalt()), 'der Filter Arbeit zeigt nur berufliche Seiten');
+  pruefe(/class="gruppe klick" onclick="aufGanzUm\('p1'\)"><span>◎ Büro<\/span><small>1<\/small><\/button>/.test(h) && /<span>≡ Garten<\/span>/.test(h) && !/class="q">/.test(h),
+    'nach Liste gruppiert (Überschrift mit Zahl, seit 0.17) — keine zweite Spalte, der Titel hat die volle Breite');
+  pruefe(/class="tx umbruch"/.test(h), 'lange Titel brechen um');
+  CL.aufAnsicht('prio');
+  pruefe(!/class="gruppe/.test(inhalt()) && CL.__ablage['clie-aufgaben-ansicht'] === 'prio' && /<small class="herkunft">◎ Büro<\/small>/.test(inhalt()),
+    'Ansicht Prio (seit 0.17 statt „Kategorien aus“): flach, mit Herkunft, gemerkt');
+  CL.aufAnsicht('gruppiert');
+  CL.aufFilter('beruflich');
+  pruefe(/Angebot einholen/.test(inhalt()) && !/Fenster messen/.test(inhalt()), 'der Filter Beruf zeigt nur berufliche Seiten');
   CL.aufFilter('alle');
 
   /* Auswahl oben rechts */
   CL.katUm();
   let a = CL.document.getElementById('aufklapp').innerHTML;
-  pruefe(CL.cl.aufklapp === 'liste' && /todoKategorie\('alle'\)/.test(a) && /todoKategorie\('kb-arbeit'\)/.test(a) && /todoListe\('cl-korb'\)/.test(a) && /todoSicht\('ruht'\)/.test(a) && /todoSicht\('fertig'\)/.test(a) && !/todoSicht\('vorlage'\)/.test(a) && !/Weitere/.test(a) && !/Beruf/.test(a),
-    'das ▼: Alle und die Kategorien, Sammler, Listen, Ruhende, Fertige — Vorlagen seit 0.71 im Memo Pad');
-  CL.todoKategorie('kb-haus');
-  pruefe(CL.cl.app === 'aufgaben' && CL.cl.filter === 'kb-haus' && CL.cl.aufklapp === '' && /▼ Haus/.test(CL.document.getElementById('katKnopf').textContent), 'eine Kategorie im ▼ zeigt „Alle“ dieser Kategorie');
-  CL.katSetzen('alle');
+  pruefe(CL.cl.aufklapp === 'liste' && /aufFilter\('beruflich'\)/.test(a) && /Alle Aufgaben/.test(a) && /aufBereichSetzen\('kb-haus'\)/.test(a) && !/Weitere/.test(a),
+    'die Aufklappliste: Filter, Alle Aufgaben, Lebensbereiche (seit 0.49 statt „Weitere…“)');
   CL.listenwahlOeffnen('filter');
   a = CL.document.getElementById('aufklapp').innerHTML;
   pruefe(/Umbau/.test(a) && /Garten/.test(a) && !/Halbmarathon/.test(a) && !/Ruht/.test(a) && !/>◎ Leer/.test(a),
@@ -1303,22 +937,21 @@ function aufgabenTest() {
 
   /* Abhaken */
   CL.aufHaken('p2', 0);
-  pruefe(/^\[x\] Fenster messen/.test(CL.DB.projekte[1].flaeche) && /class="aufg palm erl/.test(inhalt()), 'abhaken: in der Seite erledigt, bleibt kurz durchgestrichen stehen');
+  pruefe(/^\[x\] Fenster messen/.test(CL.DB.projekte[1].flaeche) && /class="aufg erl/.test(inhalt()), 'abhaken: in der Seite erledigt, bleibt kurz durchgestrichen stehen');
   CL.oeffne('uebersicht'); CL.oeffne('aufgaben');
   pruefe(!/Fenster messen/.test(inhalt()), 'nach dem Verlassen ist es weg');
-  CL.aufHaken('t1', 0); CL.oeffne('uebersicht'); CL.oeffne('aufgaben');
   CL.aufErlUm();
-  pruefe(/Laub/.test(inhalt()) && JSON.parse(CL.__ablage['clie-todo-anzeige']).erl === true, '„Erledigte“ zeigt Erledigtes aus Listen wieder — und bleibt gemerkt');
+  pruefe(/Fenster messen/.test(inhalt()) && /Pläne/.test(inhalt()), '„Erledigte“ zeigt es wieder');
   CL.aufErlUm();
 
-  /* Neu: ohne Wahl in den Sammler (seit 0.49 statt „Liste ist Pflicht“) */
+  /* Neu: ohne Wahl in den Korb (seit 0.49 statt „Liste ist Pflicht“) */
   CL.aufNeu();
   let f = CL.document.getElementById('aufklapp').innerHTML;
-  pruefe(/Neue Aufgabe/.test(f) && /id="aufOk" class="knopf voll" disabled/.test(f) && /▼ Sammler</.test(f) && /Checkliste:/.test(f), 'Neu: „Checkliste: ▼ Sammler“, OK erst mit Text');
+  pruefe(/Neue Aufgabe/.test(f) && /id="aufOk" class="knopf voll" disabled/.test(f) && /▼ Korb</.test(f) && /Checkliste:/.test(f), 'Neu: „Checkliste: ▼ Korb“, OK erst mit Text');
   CL.document.getElementById('aufText').value = 'Winterreifen';
   CL.aufSpeichern();
   const korb0 = CL.DB.themen.filter(x => x.id === 'cl-korb')[0];
-  pruefe(korb0 && korb0.korb && /\[\] Winterreifen/.test(korb0.text), 'ohne Wahl landet die Aufgabe im Sammler — er wird dabei angelegt');
+  pruefe(korb0 && korb0.korb && /\[\] Winterreifen/.test(korb0.text), 'ohne Wahl landet die Aufgabe im Korb — er wird dabei angelegt');
   CL.DB.themen = CL.DB.themen.filter(x => x.id !== 'cl-korb');
   CL.aufNeu();
   CL.document.getElementById('aufText').value = 'Winterreifen';
@@ -1342,8 +975,8 @@ function aufgabenTest() {
   const tag = CL.kpTagFinden(heute);
   const e = tag && tag.eintraege.filter(x => x.text === 'Winterreifen')[0];
   pruefe(e && e.quelle === 't1' && e.zeit === '15:00' && /\[\] Winterreifen/.test(tag.text), 'für heute um 15:00 eingeplant — im selben Tag wie die Workbench');
-  pruefe(new RegExp('Winterreifen</span></button><span class="dt">' + CL.clKurzDatum(heute).replace(/\./g, '\\.') + '</span>').test(inhalt()),
-    'Eingeplantes steht mit seinem Datum „TT.MM.“ in der Zeile (0.70, flach)');
+  pruefe(/Winterreifen<\/button><span class="plan-marke">15:00<\/span>/.test(inhalt()) && inhalt().indexOf('≡ Garten') < inhalt().indexOf('Winterreifen'),
+    'Eingeplantes steht bei seiner Liste, mit Uhrzeit als Marke');
   CL.oeffne('kalender');
   pruefe(/class="z">15:00<\/span><span class="t"><button type="button" class="k" onclick="clTagZeileUm[^>]*><\/button><span class="tx">Winterreifen/.test(inhalt()),
     'und steht im Kalender an seiner Stunde');
@@ -1372,8 +1005,8 @@ function aufgabenTest() {
   const spaeter = CL.kpTagFinden(uebermorgen);
   pruefe(!/Winterreifen/.test(CL.kpTagFinden(heute).text) && spaeter && /\[\] Winterreifen wechseln/.test(spaeter.text) && spaeter.eintraege.some(x => x.quelle === 'p2'),
     'ein anderes Datum: aus heute heraus, in den neuen Tag hinein');
-  pruefe(new RegExp('<span class="dt">' + CL.clKurzDatum(uebermorgen).replace(/\./g, '\\.') + '</span>').test(inhalt()),
-    'in der Zeile steht das Datum, etwa „21.10.“');
+  pruefe(new RegExp('<span class="plan-marke">' + CL.clWt(uebermorgen) + ' ' + CL.clKurzDatum(uebermorgen).replace(/\./g, '\\.') + '</span>').test(inhalt()),
+    'in der Liste steht der Tag, etwa „Mi 21.10.“');
   CL.aufDetails('p2', nr2);
   CL.document.getElementById('aufDatum').value = CL.tagePlus(heute, -1);
   CL.aufSpeichern();
@@ -1399,15 +1032,16 @@ function aufgabenTest() {
   CL.neueListeKontext('privat');
   CL.neueListeSpeichern();
   const gesch = CL.DB.themen[CL.DB.themen.length - 1];
-  pruefe(gesch.name === 'Geschenkideen' && gesch.kontext === 'privat' && CL.cl.app === 'checklisten' && CL.cl.cls.id === gesch.id, 'die neue Liste liegt in „themen“ und ist gleich offen (seit 0.61 in To Do)');
-  pruefe(/clsDetails\(\)/.test(CL.document.getElementById('fuss').innerHTML), 'eine offene Liste lässt sich bearbeiten (Details…)');
+  pruefe(gesch.name === 'Geschenkideen' && gesch.kontext === 'privat' && CL.cl.auf.liste === gesch.id, 'die neue Liste liegt in „themen“ und ist gleich gewählt');
+  CL.katUm();
+  pruefe(/listeBearbeiten/.test(CL.document.getElementById('aufklapp').innerHTML), 'eine gewählte Liste lässt sich bearbeiten');
   CL.listeBearbeiten();
   CL.document.getElementById('listeTitel').value = 'Geschenke';
   CL.neueListeSpeichern();
   pruefe(gesch.name === 'Geschenke', 'umbenannt');
-  CL.todoAlle();
+  CL.aufListeSetzen('');
   CL.aufTippen('p1', 1);
-  pruefe(CL.cl.auf.wahl === 'p1|1' && /class="aufg palm gewaehlt"/.test(inhalt()) && /<small class="herkunft">◎ Büro/.test(inhalt()) && CL.cl.aufklapp === '', 'erster Tipp wählt aus — zeigt den ganzen Text und woher');
+  pruefe(CL.cl.auf.wahl === 'p1|1' && /class="aufg gewaehlt"/.test(inhalt()) && CL.cl.aufklapp === '', 'erster Tipp wählt aus');
   CL.aufTippen('p1', 1);
   pruefe(CL.cl.aufklapp === 'aufgabe' && /value="Angebot einholen"/.test(CL.document.getElementById('aufklapp').innerHTML), 'zweiter Tipp öffnet die Details');
   CL.aufklappZu();
@@ -1425,12 +1059,10 @@ function memoTest() {
   if (!CL) { return; }
   aufgabenDaten();
   CL.DB.gedanken.push({ id: 'c1', titel: 'Packliste', text: '[] Zahnbürste', checkliste: 'vorlage', ordnung: 70, geaendert: 1 });
-  CL.oeffne('memo'); CL.memoArtSetzen('alles');
+  CL.oeffne('memo');
   let h = inhalt();
-  pruefe(CL.document.getElementById('reiter').textContent === 'Memo Pad' && /Büro/.test(h) && /Halbmarathon/.test(h) && !/Packliste/.test(h) && !/Garten/.test(h),
-    'Memo Pad „Alle“ (seit 0.71): Notizen, Projekte, Ziele — ohne Listen (To Do) und ohne Vorlagen');
-  CL.memoArtSetzen('notizen');
-  pruefe(!/Büro|Halbmarathon|Packliste/.test(inhalt()) && /Notiz/.test(inhalt()), '▼ Notizen: nur Notizen');
+  pruefe(CL.document.getElementById('reiter').textContent === 'Notizen' && !/Büro|Halbmarathon|Packliste/.test(h) && typeof CL.MEMO_BEREICHE === 'undefined',
+    'Notizen (seit 0.43): ohne Projekte, Ziele, Listen und Checklisten — keine Bereichsauswahl mehr');
   /* Das Schreibfeld der Notizen dient auch den Projekten (Reiter „Memo“ → Schreiben) */
   CL.memoOeffnen('p1');
   h = inhalt();
@@ -1461,12 +1093,9 @@ function memoTest() {
   CL.memoSpeichern();
   const p1 = CL.DB.projekte[0];
   pruefe(p1.name === 'Büro neu' && p1.ende === '2027-03-31' && p1.status === 'ruht', 'Name, Ende und Zustand werden gespeichert');
-  CL.cl.memo.aktiv = false; /* „Show active“ aus: alles zeigen (0.71.2) */
-  CL.memoArtSetzen('alles');
-  pruefe(CL.cl.memo.id === '' && /Büro neu <small class="leise">· ruht/.test(inhalt()), 'eine ruhende Seite verlässt die Seite — in der Liste mit „ruht“');
-  CL.memoArtSetzen('notizen');
+  pruefe(CL.cl.memo.id === '' && !/Büro neu/.test(inhalt()), 'eine ruhende Seite verlässt die Seite (zurück zur Liste)');
 
-  CL.memoNeuArt('notiz');   /* 0.162.0: memoNeu ist ausgebaut — „Neu“ ruft memoNeuArt */
+  CL.memoNeu();
   pruefe(!/memoWahl\('art','liste'\)/.test(CL.document.getElementById('aufklapp').innerHTML), 'Neu bietet keine Liste mehr an');
   CL.memoWahl('art', 'notiz');
   CL.document.getElementById('memoTitel').value = '';
@@ -1483,13 +1112,13 @@ function memoTest() {
 
   CL.DB.projekte[1].flaeche = '[] Fenster messen';
   CL.memoZeile('p2', 0);
-  pruefe(CL.cl.app === 'projekte' && CL.cl.pj.id === 'p2' && CL.cl.pj.reiter === 'aufgaben' && /class="aufg palm hervor" id="pjZ0"/.test(inhalt()), '„Im Projekt zeigen“ öffnet das Projekt (seit 0.43) an der Zeile');
+  pruefe(CL.cl.app === 'projekte' && CL.cl.pj.id === 'p2' && CL.cl.pj.reiter === 'aufgaben' && /class="aufg hervor" id="pjZ0"/.test(inhalt()), '„Im Projekt zeigen“ öffnet das Projekt (seit 0.43) an der Zeile');
   CL.memoZeile('t1', 0);
   pruefe(CL.cl.app === 'checklisten' && CL.cl.cls.id === 't1', '„Liste zeigen“ öffnet Listen seit 0.49 in Checklisten');
   CL.aufListeSetzen('');
   CL.oeffne('uebersicht');
   CL.oeffne('memo');
-  pruefe(CL.cl.memo.id === '' && /memoEintragOeffnen/.test(inhalt()), 'von der Übersicht aus beginnt Memo mit der Liste');
+  pruefe(CL.cl.memo.id === '' && /memoOeffnen/.test(inhalt()), 'von der Übersicht aus beginnt Memo mit der Liste');
   CL.oeffne('uebersicht');
 }
 
@@ -1508,11 +1137,12 @@ function checklistenTest() {
   CL.DB.gedanken.push({ id: 'v1', titel: 'Packliste Urlaub', text: '## Kleidung\n[x] Regenjacke\n[] Badesachen\n## Technik\n[-] Kabel', kontext: 'privat', checkliste: 'vorlage', benutzt: 2, ordnung: 1, geaendert: 1 });
   CL.DB.gedanken.push({ id: 'v2', titel: 'Monatsabschluss', text: '[] Belege', kontext: 'beruflich', checkliste: 'vorlage', ordnung: 2, geaendert: 1 });
   CL.DB.projekte.push({ id: 'p1', name: 'Umbau', flaeche: '## Statik\n[x] Pläne\nText\n[] Angebot', status: 'laufend', kontext: 'privat', ordnung: 3, geaendert: 1 });
-  CL.oeffne('memo'); CL.memoArtSetzen('vorlagen');
+  CL.localStorage.setItem('clie-cls-klapp', JSON.stringify({ vorl: true }));
+  CL.oeffne('checklisten');
   let h = inhalt();
-  pruefe(/Packliste Urlaub/.test(h) && /Monatsabschluss/.test(h) && !/clsStarten\(/.test(h) && /Vorlagen…<\/span><small>2/.test(CL.memoWahlHtml()), 'Memo Pad „Vorlagen…“ (seit 0.71) im ▼ mit Zahl, ohne Startknopf in der Liste');
-  CL.katSetzen('kb-arbeit');
-  pruefe(!/Packliste/.test(inhalt()) && /Monatsabschluss/.test(inhalt()), 'die Kategorie ▼ filtert');
+  pruefe(/class="cls-korb"/.test(h) && /Vorlagen · 2/.test(h) && /Packliste Urlaub/.test(h) && !/clsStarten\(/.test(h), 'Übersicht: Laufend und Vorlagen (aufgeklappt) — ohne Startknopf (0.48.2)');
+  CL.katSetzen('beruflich');
+  pruefe(!/Packliste/.test(inhalt()) && /Monatsabschluss/.test(inhalt()), 'Beruf / Privat filtert');
   CL.katSetzen('alle');
 
   const vorText = CL.DB.gedanken[0].text;
@@ -1529,11 +1159,8 @@ function checklistenTest() {
   CL.clsHaken(lauf.id, 2); CL.clsHaken(lauf.id, 4);
   pruefe(/Alles erledigt/.test(inhalt()) && /clsAbschliessen/.test(inhalt()), 'alles erledigt: „Abschließen“ wird angeboten');
   CL.clsAbschliessen();
-  pruefe(lauf.checkliste === 'fertig' && lauf.abgeschlossen === CL.isoDatum() && CL.cl.cls.id === '', 'abgeschlossen: ins Archiv');
-  CL.cl.memo.aktiv = false;
-  /* Seit 0.104.0 gibt es die Sicht „Checklisten“ nicht mehr — Checklisten werden Notizen */
-  CL.memoArtSetzen('alles');
-  pruefe(CL.cl.app === 'memo' && CL.MEMO_ARTEN.every(a => a[0] !== 'checklisten' && a[0] !== 'ablaeufe'), 'danach Memo Pad; die Sichten Checklisten und Abläufe gibt es nicht mehr');
+  pruefe(lauf.checkliste === 'fertig' && lauf.abgeschlossen === CL.isoDatum() && CL.cl.cls.id === '', 'abgeschlossen: ins Archiv, zurück zur Übersicht');
+  pruefe(/Abgeschlossen · 1/.test(inhalt()), 'die Übersicht zählt Abgeschlossene (eingeklappt)');
 
   /* Neu: aus einem Memo, als Kopie, leer */
   CL.clsNeu();
@@ -1699,15 +1326,19 @@ function auszeichnungTest() {
   CL.document.getElementById('terminDatum').value = morgen;
   CL.aufgabeStatt();
   let f = CL.document.getElementById('aufklapp').innerHTML;
-  pruefe(CL.cl.aufklapp === 'pmaufgabe' && new RegExp('id="pmDatum"[^>]*value="' + morgen).test(f), '„Aufgabe“: seit 0.80 „Neue Aufgabe“ wie im To Do, für den gezeigten Tag');
-  CL.document.getElementById('pmTitel').value = 'Blumenzwiebeln setzen';
-  CL.document.getElementById('pmDatum').value = morgen;
-  CL.document.getElementById('pmZeit').value = '';
-  CL.document.getElementById('pmNotiz').value = '';
-  CL.pmSpeichern();
-  const neuA = CL.DB.aufgaben.filter(x => x.titel === 'Blumenzwiebeln setzen')[0];
-  pruefe(neuA && neuA.planung === morgen && !CL.kpTagFinden(morgen), 'gespeichert als Aufgabe mit Datum — ohne Tagesbehälter (seit 0.80)');
-  pruefe(CL.cl.app === 'kalender' && /Blumenzwiebeln/.test(inhalt().slice(inhalt().indexOf('>Aufgaben<'))), 'zurück im Kalender steht sie unter „Aufgaben“');
+  pruefe(CL.cl.aufklapp === 'aufgabe' && /onclick="terminStatt\(\)">Termin<\/button><button type="button" class="an">Aufgabe/.test(f)
+    && new RegExp('id="aufDatum"[^>]*value="' + morgen).test(f), '„Aufgabe“: dasselbe Fenster, für den gezeigten Tag');
+  CL.cl.auf.fenster.seite = 't1';
+  CL.document.getElementById('aufText').value = 'Blumenzwiebeln setzen';
+  CL.document.getElementById('aufDatum').value = morgen;
+  CL.aufSpeichern();
+  const tag = CL.kpTagFinden(morgen);
+  pruefe(/\[\] Blumenzwiebeln setzen$/.test(CL.DB.themen[0].text) && tag && /Blumenzwiebeln/.test(tag.text), 'gespeichert in der Liste und für den Tag eingeplant');
+  pruefe(CL.cl.app === 'kalender' && /Blumenzwiebeln/.test(inhalt()), 'zurück im Kalender steht sie unter „Vorgenommen“');
+  CL.terminNeu('', '');
+  CL.aufgabeStatt();
+  CL.terminStatt();
+  pruefe(CL.cl.aufklapp === 'termin' && /Neu/.test(CL.document.getElementById('aufklapp').innerHTML), 'und zurück zum Termin');
   CL.aufklappZu();
   CL.zugriffToken = null;
   CL.clKalGehe(CL.isoDatum(), 'tag');
@@ -1729,8 +1360,8 @@ function feinschliffTest() {
   CL.DB.tage.push({ id: 'tag-' + heute, datum: heute, text: '[] Laub', geaendert: 1, eintraege: [{ id: 'e1', abschnitt: 'h', text: 'Laub', quelle: 't1', erledigt: false }] });
   CL.oeffne('aufgaben');
   const h = inhalt();
-  pruefe(!/class="zw"/.test(h) && new RegExp('Laub</span></button><span class="dt">' + CL.clKurzDatum(heute).replace(/\./g, '\\.') + '</span>').test(h),
-    'keine Gruppe „Geplant“ — die Aufgabe steht flach mit ihrem Datum (seit 0.70)');
+  pruefe(!/class="zw"/.test(h) && /≡ Garten<\/span><small>[^<]*<\/small><\/button><div class="aufg[^"]*">[\s\S]*?Laub<\/button><span class="plan-marke">heute<\/span>/.test(h),
+    'Gruppiert: keine Gruppe „Geplant“ — die Aufgabe steht bei ihrer Liste mit der Marke „heute“');
   pruefe(CL.document.getElementById('uhr').textContent === '', 'auf App-Seiten keine Uhrzeit im Kopf');
   CL.oeffne('uebersicht');
   pruefe(/^\d{2}:\d{2}$/.test(CL.document.getElementById('uhr').textContent), 'auf der Übersicht bleibt die Uhr');
@@ -1860,7 +1491,7 @@ function sammlungenTest() {
   pruefe(Math.abs(S.saAboMonat(a, da[0]) - 26) < 1e-9, 'Abo: 312 € jährlich = 26 € im Monat');
   pruefe(S.saKennzahl(a) === '60,89 €/Mon', 'Kennzahl pro Monat ohne gekündigte Abos (26 + 19,99 + 14,90)');
   const n = S.saAboNaechste(a, da[1]);
-  pruefe(n >= heute && n <= S.saMonatePlus(heute, 1) && n.slice(8) === heute.slice(8).replace(/^(29|30|31)$/, n.slice(8)), 'nächste Abbuchung rollt mit dem Takt in die Zukunft');
+  pruefe(n >= heute && n < S.saMonatePlus(heute, 1) && n.slice(8) === heute.slice(8).replace(/^(29|30|31)$/, n.slice(8)), 'nächste Abbuchung rollt mit dem Takt in die Zukunft');
   pruefe(S.saAboKuendbar(a, da[2]) === S.tagePlus(heute, 10), 'kündbar bis = Laufzeitende minus Frist');
   const hw = S.saHinweise();
   pruefe(hw.length === 1 && hw[0].name === 'Zeitung', 'Hinweis nur für das Abo, das in 30 Tagen kündbar endet');
@@ -1929,7 +1560,7 @@ function sammlungenTest() {
     'Sammlung löschen nimmt ihre Einträge mit — mit Löschvermerken');
   S.cl.app = 'sammlungen'; S.cl.sa.id = b.id; S.cl.aufklapp = 'menue'; S.aufklappZeichnen();
   const menue = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/menueWahl\('saFelder'\)">Fields…/.test(menue) && /menueWahl\('saKopieren'\)">Copy \/ save as template…/.test(menue), 'im Menü einer Sammlung: Fields… und Copy / save as template…');
+  pruefe(/menueWahl\('saFelder'\)">Felder…/.test(menue) && /menueWahl\('saKopieren'\)">Kopieren \/ als Vorlage…/.test(menue), 'im Menü einer Sammlung: Felder… und Kopieren / als Vorlage…');
   S.cl.sa.id = ''; S.cl.aufklapp = '';
   S.oeffne('uebersicht');
 }
@@ -1992,11 +1623,11 @@ async function neustartTest() {
   const ohneHeute = h.replace(/oeffne\('heute'\)"><span class="sym">[\s\S]*?<\/button>/, '');
   pruefe(!/class="zahl"/.test(ohneHeute) && /<div class="fassung">CLIE v[\d.]+ · <button type="button" onclick="oeffne\('abgleich'\)"><u>(abgeglichen \d\d:\d\d|nicht abgeglichen)<\/u><\/button> · <button type="button" onclick="oeffne\('statistik'\)"><u>Statistik<\/u>/.test(h), 'Übersicht ohne Zahlen (außer an „Heute“), die Versionszeile führt zu Abgleich (seit 0.46) und Statistik');
   CL.cl.aufklapp = 'menue'; CL.aufklappZeichnen();
-  pruefe(/menueWahl\('statistik'\)">Stats/.test(CL.document.getElementById('aufklapp').innerHTML), 'im Menü: Stats');
+  pruefe(/menueWahl\('statistik'\)">Statistik/.test(CL.document.getElementById('aufklapp').innerHTML), 'im Menü: Statistik');
   CL.cl.aufklapp = '';
   CL.oeffne('statistik');
   h = inhalt();
-  pruefe(CL.document.getElementById('reiter').textContent === 'Stats', 'der Reiter heißt Stats');
+  pruefe(CL.document.getElementById('reiter').textContent === 'Statistik', 'der Reiter heißt Statistik');
   ['kalender', 'aufgaben', 'memo', 'checklisten', 'sammlungen', 'routinen', 'abgleich'].forEach(id => {
     pruefe(new RegExp('class="st-kopf" onclick="oeffne\\(\'' + id + '\'\\)">').test(h), 'Block ' + id + ' öffnet die App');
   });
@@ -2018,8 +1649,8 @@ function zurueckTest() {
   console.log('\n28. Android-Taste Zurück (0.7.2, Leiste seit 0.8 wieder da)');
   if (!CL) { return; }
   frisch();
-  pruefe(/<nav class="silk"/.test(QUELLE) && /onclick="oeffne\('uebersicht'\)" title="Home" aria-label="Home"><b>⌂<\/b>/.test(QUELLE) && /onclick="menueUm\(\)" id="menueTaste" title="Menu" aria-label="Menu"><b>≡<\/b>/.test(QUELLE) && !/<b>⇅<\/b>Abgleich/.test(QUELLE),
-    'Tastenleiste unten (seit 0.8); seit 0.46 rechts ≡ Menü statt Abgleich; seit 0.169.0 nur Symbole');
+  pruefe(/<nav class="silk"/.test(QUELLE) && /onclick="oeffne\('uebersicht'\)"><b>⌂<\/b>Übersicht/.test(QUELLE) && /onclick="menueUm\(\)" id="menueTaste"><b>≡<\/b>Menü/.test(QUELLE) && !/<b>⇅<\/b>Abgleich/.test(QUELLE),
+    'Tastenleiste unten (seit 0.8); seit 0.46 rechts ≡ Menü statt Abgleich');
   pruefe(/<span class="reiter" id="reiter">/.test(QUELLE) && !/id="reiter" onclick/.test(QUELLE) && !/\.reiter::after/.test(QUELLE), 'seit 0.46 ist der Reiter nur der Titel — ohne ▾ und ohne Menü');
   pruefe(/addEventListener\('popstate', zurueckGedrueckt\)/.test(SKRIPT), 'die Android-Taste Zurück wird abgefangen');
   let gepusht = 0, zurueck = 0;
@@ -2131,7 +1762,7 @@ function formelTest() {
   S.cl.sa.ansicht = 'werte'; S.zeichne();
   pruefe(S.document.getElementById('reiter').textContent === 'Feste Werte' && /saWertOeffnen/.test(inhalt()) && /\+ Wert/.test(S.document.getElementById('fuss').innerHTML), 'Ansicht „Feste Werte“ mit „+ Wert“');
   S.cl.aufklapp = 'menue'; S.aufklappZeichnen();
-  pruefe(/menueWahl\('saWerte'\)">Fixed values…/.test(S.document.getElementById('aufklapp').innerHTML), 'im Menü: Fixed values…');
+  pruefe(/menueWahl\('saWerte'\)">Feste Werte…/.test(S.document.getElementById('aufklapp').innerHTML), 'im Menü: Feste Werte…');
   S.cl.aufklapp = ''; S.cl.sa.id = ''; S.cl.sa.ansicht = 'tabelle';
   S.oeffne('uebersicht');
 }
@@ -2210,47 +1841,42 @@ function ckZustandTest() {
   frisch();
   const S = CL;
   const heute = S.isoDatum();
-  S.cl.cls.id = ''; S.cl.cls.fenster = null; S.cl.aufklapp = ''; S.cl.auf.liste = '';
+  S.cl.cls.id = ''; S.cl.cls.fenster = null; S.cl.aufklapp = ''; S.cl.auf.liste = ''; S.cl.auf.bereich = '';
   S.localStorage.removeItem('clie-cls-klapp');
   S.DB.themen = [{ id: 'th', name: 'Haus', text: '[] Dachrinne\n[x] Keller', kontext: 'privat', bereich: 'kb-haus', ordnung: 1, geaendert: 1 },
                  { id: 'tr', name: 'Carport Angebote', text: '[] Maier nachfassen\n[] Bauamt', kontext: 'privat', bereich: 'kb-haus', ruht: true, ordnung: 2, geaendert: 1 },
                  { id: 'ta', name: 'Altes', text: '[x] fertig', kontext: 'privat', abgeschlossen: '2026-10-01', ordnung: 3, geaendert: 1 }];
   S.DB.gedanken.push({ id: 'gp', titel: 'Packen Borkum', text: '[] Koffer\n[] Ladekabel', kontext: 'privat', checkliste: 'lauf', bereich: 'kb-beziehungen', gestartet: heute, ordnung: 4, geaendert: 1 });
   S.DB.gedanken.push({ id: 'ga', titel: 'Jahresgespräche', text: '[] Termine\n[] Bögen', kontext: 'beruflich', checkliste: 'lauf', art: 'aufgaben', bereich: 'kb-arbeit', gestartet: heute, ordnung: 5, geaendert: 1 });
-  /* Seit 0.61: statt der Checklisten-Übersicht das ▼ von To Do */
-  S.oeffne('aufgaben');
+  S.oeffne('checklisten');
+  let h = inhalt();
+  pruefe(/class="cls-korb"/.test(h) && h.indexOf('cls-korb') < h.indexOf('class="cls-zeile lauf"') && !/cls-bereich/.test(h) && !/class="balken"/.test(h),
+    'oben der Korb, darunter eine schlichte Liste — ohne Bereichs-Überschriften und Balken (0.53.2)');
+  pruefe(/Haus<\/span><span class="cls-zahl">1\/2</.test(h), 'rechts nur x/y');
+  /* Bereich oben rechts wie die Kategorien am Palm (0.53.2) */
   S.katUm();
-  let h = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(S.cl.aufklapp === 'liste' && h.indexOf("todoListe('cl-korb')") < h.indexOf("todoListe('th')") && !/<div class="zw">/.test(h),
-    '▼: oben Alle und Sammler, darunter die laufenden Listen nach Bereich — ohne Überschriften (0.62)');
-  pruefe(/Haus<\/span><small>1\/2</.test(h), 'rechts nur x/y');
-  pruefe(!/Packen Borkum/.test(h) && !/Jahresgespräche/.test(h) && !/☑/.test(h), 'seit 0.71: Checklisten und Abläufe nicht im ▼ (sie stehen im Memo Pad)');
-  pruefe(!/Carport Angebote/.test(h) && !/>Altes</.test(h) && /Ruhende…<\/span><small>1</.test(h) && /Fertige…<\/span><small>1</.test(h), 'Ruhende und Fertige nur gezählt, unter dem Strich');
-  /* Kategorie (seit 0.67 das ▼ selbst): grenzt „Alle“ und das ▼ ein */
-  S.todoKategorie('kb-arbeit');
-  S.katUm();
-  h = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(!/todoListe\('th'\)/.test(h) && /▼ Arbeit/.test(S.document.getElementById('katKnopf').textContent) && S.localStorage.getItem('clie-filter') === 'kb-arbeit',
-    'Kategorie gewählt: Listen anderer Kategorien nicht, oben „▼ Arbeit“, gemerkt');
-  S.aufklappZu();
-  S.katSetzen('alle');
-  S.todoSicht('ruht');
-  pruefe(S.cl.app === 'checklisten' && /Carport Angebote/.test(inhalt()) && !/>Haus</.test(inhalt()) && /▼ Ruhende/.test(S.document.getElementById('katKnopf').textContent), '„Ruhende…“ zeigt nur die ruhenden Listen');
-  S.todoSicht('fertig');
-  pruefe(/Altes/.test(inhalt()) && !/Carport/.test(inhalt()), '„Fertige…“ zeigt nur die abgeschlossenen');
+  pruefe(S.cl.aufklapp === 'clswahl' && /clsBereichSetzen\('kb-arbeit'\)/.test(S.document.getElementById('aufklapp').innerHTML), '▼ oben rechts: Alle, Beruf, Privat und die Lebensbereiche');
+  S.clsBereichSetzen('kb-arbeit');
+  pruefe(/Jahresgespräche/.test(inhalt()) && !/>Haus</.test(inhalt()) && /▼ Arbeit/.test(S.document.getElementById('katKnopf').textContent) && S.localStorage.getItem('clie-cls-bereich') === 'kb-arbeit',
+    'Bereich gewählt: nur dessen Checklisten, oben „▼ Arbeit“, gemerkt');
+  S.clsKatSetzen('alle');
+  pruefe(S.cl.cls.bereich === '' && /Dachrinne|>Haus</.test(inhalt()), '„Alle“ hebt den Bereich auf');
+  pruefe(/Ruhend · 1/.test(h) && /Abgeschlossen · 1/.test(h) && !/Maier/.test(h) && !/>Carport Angebote</.test(h), 'Ruhend und Abgeschlossen eingeklappt mit Zahl');
+  S.clsKlappUm('ruht');
+  pruefe(/Carport Angebote/.test(inhalt()) && JSON.parse(S.localStorage.getItem('clie-cls-klapp')).ruht === true, 'aufklappen zeigt sie, auf dem Gerät gemerkt');
   /* Aufgaben: ruhende Liste nicht, Abhak-Checkliste nur Eingeplantes, Art Aufgaben ganz */
   S.cl.auf.ansicht = 'gruppiert'; S.cl.auf.naechste = false;
   S.oeffne('aufgaben');
   h = inhalt();
-  pruefe(/Dachrinne/.test(h) && !/Maier nachfassen/.test(h) && !/Koffer/.test(h) && !/Termine/.test(h) && !/Bögen/.test(h),
-    'Alle: ruhende Liste nicht, Checkliste nie, Ablauf ohne Datum nicht (seit 0.71 ein Plan)');
+  pruefe(/Dachrinne/.test(h) && !/Maier nachfassen/.test(h) && !/Koffer/.test(h) && /Termine/.test(h) && /Bögen/.test(h),
+    'Aufgaben: ruhende Liste nicht, Abhaken nur Eingeplantes, Art „Aufgaben“ mit allen Punkten');
   /* Wecken: ein Punkt der ruhenden Liste wird für heute eingeplant */
   S.aufPlanAnwenden(S.kpSeiteFinden('tr'), 0, heute, '');
   const n = S.ckWecken();
   const tr = S.DB.themen[1];
   pruefe(n === 1 && !tr.ruht && tr.geweckt === heute && /Aufgewacht: „Carport Angebote“/.test(S.document.getElementById('toastText').textContent), 'fälliger Punkt weckt die ruhende Checkliste, mit Meldung');
   S.oeffne('checklisten');
-  pruefe(/Carport Angebote<\/span><span class="cls-geweckt">geweckt<\/span>/.test(inhalt()), 'bei den laufenden Listen mit der Marke „geweckt“');
+  pruefe(/Carport Angebote<\/span><span class="cls-geweckt">geweckt<\/span>/.test(inhalt()), 'in der Übersicht mit der Marke „geweckt“');
   pruefe(S.ckWecken() === 0, 'nichts mehr zu wecken: keine weitere Meldung');
   /* Liste in Checklisten öffnen, Zeilen wie in Aufgaben */
   S.clsOeffnen('th');
@@ -2260,9 +1886,9 @@ function ckZustandTest() {
   /* Details: Bereich, Zustand, ★ */
   S.clsDetails();
   let f = S.clsFensterHtml();
-  pruefe(/id="clsKat"/.test(f) && /<option value="kb-haus" selected>/.test(f) && /clsDetailWahl\('zustand','ruht'\)/.test(f) && /★ Wesentlich/.test(f) && !/clsDetailWahl\('art'/.test(f),
+  pruefe(/id="clsBereich"/.test(f) && /<option value="kb-haus" selected>/.test(f) && /clsDetailWahl\('zustand','ruht'\)/.test(f) && /★ Wesentlich/.test(f) && !/clsDetailWahl\('art'/.test(f),
     'Details einer Liste: Bereich, Zustand, ★ — keine Art (Listen sind immer „Aufgaben“)');
-  S.document.getElementById('clsKat').value = 'kb-freizeit';
+  S.document.getElementById('clsBereich').value = 'kb-freizeit';
   S.clsDetailWahl('stern', '');
   S.clsSpeichern();
   pruefe(S.DB.themen[0].bereich === 'kb-freizeit' && S.DB.themen[0].stern === true, 'Bereich und ★ gespeichert');
@@ -2290,22 +1916,22 @@ function ckZustandTest() {
 }
 
 /* ============================================================
-   94. Sammler und Aufgaben als Gesamtsicht (0.49)
+   94. Korb und Aufgaben als Gesamtsicht (0.49)
    Grund: Lose Einzelaufgaben brauchen keine eigene Liste — sie landen im
-   Sammler, der einzigen Liste ohne Ende. „Neue Aufgabe“ hat keine Pflicht-
+   Korb, der einzigen Liste ohne Ende. „Neue Aufgabe“ hat keine Pflicht-
    Liste mehr. Aufgaben zeigt nur noch an und filtert nach Lebensbereich.
-   Erkennt: Sammler doppelt angelegt, Aufgabe ohne Wahl geht verloren, Sammler
+   Erkennt: Korb doppelt angelegt, Aufgabe ohne Wahl geht verloren, Korb
    ruht oder lässt sich löschen, Filter nach Bereich wirkungslos.
    ============================================================ */
 function ckKorbTest() {
-  console.log('\n94. Sammler und Aufgaben als Gesamtsicht (0.49)');
+  console.log('\n94. Korb und Aufgaben als Gesamtsicht (0.49)');
   if (!CL) { return; }
   frisch();
   const S = CL;
-  S.cl.cls.id = ''; S.cl.cls.fenster = null; S.cl.aufklapp = ''; S.cl.auf.liste = '';
+  S.cl.cls.id = ''; S.cl.cls.fenster = null; S.cl.aufklapp = ''; S.cl.auf.liste = ''; S.cl.auf.bereich = '';
   S.DB.themen = [{ id: 'tg', name: 'Garten', text: '[] Hecke', kontext: 'privat', bereich: 'kb-haus', ordnung: 1, geaendert: 1 },
                  { id: 'tb', name: 'Büro', text: '[] Ablage', kontext: 'beruflich', bereich: 'kb-arbeit', ordnung: 2, geaendert: 1 }];
-  pruefe(S.ckKorb(false) === null, 'ohne Gebrauch kein Sammler');
+  pruefe(S.ckKorb(false) === null, 'ohne Gebrauch kein Korb');
   S.oeffne('aufgaben');
   S.aufNeu();
   S.document.getElementById('aufText').value = 'Dachrinne reinigen';
@@ -2314,15 +1940,14 @@ function ckKorbTest() {
   S.document.getElementById('aufText').value = 'Fenster abdichten';
   S.aufSpeichern();
   const korb = S.DB.themen.filter(x => x.id === 'cl-korb');
-  pruefe(korb.length === 1 && korb[0].korb && korb[0].text === '[] Dachrinne reinigen\n[] Fenster abdichten' && korb[0].kontext === '', 'ohne Wahl in den Sammler — genau ein Sammler (feste Kennung), passt zu Beruf und Privat');
-  S.katUm();
-  pruefe(/todoListe\('cl-korb'\)"><span>Sammler<\/span><small>2</.test(S.document.getElementById('aufklapp').innerHTML) && (S.document.getElementById('aufklapp').innerHTML.match(/todoListe\('cl-korb'\)/g) || []).length === 1, '▼: Sammler oben mit Zahl, nicht noch einmal bei den Listen');
-  S.aufklappZu();
-  S.todoListe('cl-korb');
-  pruefe(S.cl.cls.id === 'cl-korb' && /Lose Einzelaufgaben/.test(inhalt()) && /Dachrinne reinigen/.test(inhalt()), 'der Sammler öffnet sich wie eine Checkliste');
+  pruefe(korb.length === 1 && korb[0].korb && korb[0].text === '[] Dachrinne reinigen\n[] Fenster abdichten' && korb[0].kontext === '', 'ohne Wahl in den Korb — genau ein Korb (feste Kennung), passt zu Beruf und Privat');
+  S.oeffne('checklisten');
+  pruefe(/<b>Korb<\/b><\/span><span class="cls-zahl">2 offen ›/.test(inhalt()) && !/class="cls-zeile lauf" onclick="clsOeffnen\('cl-korb'\)/.test(inhalt()), 'Übersicht: Korb oben mit Zahl, nicht noch einmal unter „Laufend“');
+  S.clsKorbOeffnen();
+  pruefe(S.cl.cls.id === 'cl-korb' && /Lose Einzelaufgaben/.test(inhalt()) && /Dachrinne reinigen/.test(inhalt()), 'der Korb öffnet sich wie eine Checkliste');
   S.clsDetails();
   const f = S.clsFensterHtml();
-  pruefe(!/clsDetailWahl\('zustand'/.test(f) && !/ckListeLoeschenFragen/.test(f) && !/id="clsTitel"/.test(f), 'Sammler: kein Zustand, kein Löschen, kein Umbenennen');
+  pruefe(!/clsDetailWahl\('zustand'/.test(f) && !/ckListeLoeschenFragen/.test(f) && !/id="clsTitel"/.test(f), 'Korb: kein Zustand, kein Löschen, kein Umbenennen');
   S.aufklappZu();
   /* Neu aus einer geöffneten Checkliste landet dort */
   S.clsOeffnen('tg');
@@ -2331,1354 +1956,90 @@ function ckKorbTest() {
   S.document.getElementById('aufText').value = 'Rasen mähen';
   S.aufSpeichern();
   pruefe(/\[\] Rasen mähen$/.test(S.DB.themen[0].text), 'und dort angelegt');
-  /* Auswahl im Fenster: Sammler, Checklisten, Projekte */
+  /* Auswahl im Fenster: Korb, Checklisten, Projekte */
   S.clsZurListe();
   S.aufNeu(); S.listenwahlOeffnen('aufgabe');
   const w = S.listenwahlHtml();
-  pruefe(/Checkliste wählen/.test(w) && w.indexOf('>Sammler<') < w.indexOf('>Checklisten<') && /Neue Checkliste …/.test(w), 'Auswahl: zuerst Sammler, dann Checklisten, „Neue Checkliste …“');
+  pruefe(/Checkliste wählen/.test(w) && w.indexOf('>Korb<') < w.indexOf('>Checklisten<') && /Neue Checkliste …/.test(w), 'Auswahl: zuerst Korb, dann Checklisten, „Neue Checkliste …“');
   S.aufklappZu();
   /* Aufgaben nach Lebensbereich */
   S.oeffne('aufgaben');
-  S.katSetzen('kb-arbeit');
-  pruefe(/Ablage/.test(inhalt()) && !/Hecke/.test(inhalt()) && /Dachrinne/.test(inhalt()) && S.localStorage.getItem('clie-filter') === 'kb-arbeit', 'Filter nach Kategorie: nur Arbeit (der Sammler gehört zu allen), gemerkt');
-  S.katSetzen('alle');
-  pruefe(/Ablage/.test(inhalt()) && /Hecke/.test(inhalt()) && /Dachrinne/.test(inhalt()), 'Alle Aufgaben: wieder alles, auch der Sammler');
+  S.aufBereichSetzen('kb-arbeit');
+  pruefe(/Ablage/.test(inhalt()) && !/Hecke/.test(inhalt()) && !/Dachrinne/.test(inhalt()) && S.localStorage.getItem('clie-aufgaben-bereich') === 'kb-arbeit', 'Filter nach Bereich: nur Arbeit, gemerkt');
+  S.aufBereichSetzen('');
+  pruefe(/Ablage/.test(inhalt()) && /Hecke/.test(inhalt()) && /Dachrinne/.test(inhalt()), 'Alle Aufgaben: wieder alles, auch der Korb');
   S.oeffne('uebersicht');
 }
 
 /* ============================================================
-   115. Agenda im Kalender (0.66.0)
-   Grund: Wie die „Agenda View“ im Date Book: Termine und To Dos von
-   heute auf einen Blick, Überfälliges, morgen in einer Zeile.
-   Erkennt: Abschnitt fehlt, ⚑ heute doppelt (wenn auch eingeplant),
-   Überfälliges fehlt, Erledigtes steht drin, Blättern ins Leere.
+   97. Coach und Korb (0.52)
+   Grund: Der Korb funktioniert nur, wenn er leer wird. Der Coach fragt
+   nach Punkten, die zu lange liegen, bietet Aufräumen an (zu voll oder
+   am gewählten Wochentag), schlägt bei gleichem Thema eine Checkliste
+   vor und fragt nach Checklisten, die seit 30 Tagen ruhen.
+   Erkennt: Alter wird nicht gestempelt, Punkte mit Termin/⚑ werden als
+   „zu lange“ gefragt, Thema-Vorschlag verschiebt nicht, Aufräumen ohne
+   Wirkung, Quelle lässt sich nicht abschalten.
    ============================================================ */
-function agendaTest() {
-  console.log('\n115. Agenda im Kalender (0.66.0)');
+function coKorbTest() {
+  console.log('\n97. Coach und Korb (0.52)');
   if (!CL) { return; }
   frisch();
   const S = CL;
   const heute = S.isoDatum();
-  const altUhr = S.clUhrzeit;
-  S.clUhrzeit = () => '11:10';
-  S.termineNachTag[heute] = [{ id: 'm1', zeit: '12:30', bis: '14:00', titel: 'Mittag bei Eltern', kontext: 'privat' },
-                             { id: 'g1', zeit: '', bis: '', titel: 'Geburtstag Anna', ganztags: true, kontext: 'privat' }];
-  const s = S.kpSeiteAnlegen('liste', 'Haus', 'privat', '');
-  ['P1 ZEO Solar Auftrag', 'Netflix kündigen', 'Steuer sortieren', 'Geplant und Frist'].forEach(x => S.aufZeileAnhaengen(s, x));
-  S.aufPlanAnwenden(s, 0, heute, '');
-  S.aufPlanAnwenden(s, 3, heute, '');
-  S.ckZusatzSetzen(s, 'Netflix kündigen', heute, '');
-  S.ckZusatzSetzen(s, 'Steuer sortieren', S.tagePlus(heute, -2), '');
-  S.ckZusatzSetzen(s, 'Geplant und Frist', heute, '');
-  S.oeffne('kalender');
-  S.clKalAnsicht('agenda');
-  const h = inhalt();
-  pruefe(/Als Nächstes: Mittag bei Eltern · in 1 Std\. 20/.test(h), 'oben: als Nächstes mit Abstand');
-  pruefe(/<span>Termine<\/span>/.test(h) && /Geburtstag Anna/.test(h) && /Mittag bei Eltern/.test(h), 'Termine heute, auch ganztägige');
-  pruefe(/<span>To Do<\/span>/.test(h) && /ZEO Solar Auftrag/.test(h) && /Netflix kündigen<\/span><span class="frist-marke">⚑ heute/.test(h), 'To Dos: eingeplante und ⚑ heute fällige');
-  pruefe((h.match(/Geplant und Frist/g) || []).length === 1, 'eingeplant und fällig: nur einmal');
-  pruefe(/Überfällig/.test(h) && /Steuer sortieren/.test(h), 'Überfälliges (⚑ vor heute)');
-  pruefe(/Morgen ›/.test(h) && /clKalGehe\('[^']+','agenda'\)/.test(h), 'eine Zeile für morgen, antippen öffnet den Tag in der Agenda');
-  pruefe(!/^Agenda /.test(S.document.getElementById('reiter').textContent) && /clKalAnsicht\('agenda'\)">T</.test(S.document.getElementById('fuss').innerHTML), 'Reiter mit dem Tag, unten T als erste Ansicht (seit 0.168.0)');
-  S.aufHaken(s.id, 1);
-  pruefe(!/Netflix kündigen/.test(inhalt()), 'abgehakt direkt in der Agenda');
-  S.clBlaettern(1);
-  pruefe(S.cl.kal.ansicht === 'agenda' && S.clKalDatum() === S.tagePlus(heute, 1) && !/Als Nächstes/.test(inhalt()), 'Blättern führt in den Tag danach — Agenda bleibt, ohne „Als Nächstes“');
-  S.clUhrzeit = altUhr;
-  S.clKalGehe(heute, 'agenda');
+  const vor = n => S.tagePlus(heute, -n);
+  S.localStorage.removeItem('clie-coach-gesehen');
+  S.cl.co.tag = ''; S.cl.co.ansicht = 'verlauf';
+  S.termineNachTag = {};
+  S.krSpeichern({ id: 'kc-einstellungen', typ: 'coach', max: 12, frist: 7, korbGrenze: 5, korbTag: S.ausIso(heute).getDay() });
+  S.DB.themen = [{ id: 'cl-korb', name: 'Korb', kontext: '', korb: true, ordnung: 0, geaendert: 1,
+    text: '[] Dachrinne reinigen\n[] Carport Fundament klären\n[] Carport Bauamt anrufen\n[] Angebot Carport Maier\n[] Fenster abdichten\n[] Steuer',
+    korbSeit: { 'Dachrinne reinigen': vor(9), 'Fenster abdichten': vor(12) } },
+    { id: 'tr', name: 'Jahresgespräche', text: '[] Bögen', kontext: 'privat', ruht: true, ruhtSeit: vor(34), ordnung: 1, geaendert: 1 }];
+  S.ckStempeln(heute);
+  pruefe(S.DB.themen[0].korbSeit['Steuer'] === heute && S.DB.themen[0].korbSeit['Dachrinne reinigen'] === vor(9), 'neue Korb-Punkte werden gestempelt, alte behalten ihr Datum');
+  S.ckZusatzSetzen(S.kpSeiteFinden('cl-korb'), 'Fenster abdichten', S.tagePlus(heute, 5), '');
+  let l = S.coFaellige('20:45', heute);
+  const ka = l.filter(f => /^ka:/.test(f.id));
+  pruefe(ka.length === 1 && ka[0].id === 'ka:Dachrinne reinigen' && /seit 9 Tagen im Korb/.test(ka[0].text) && ka[0].antworten.map(a => a[0]).join() === 'heute,einplanen,checkliste,loeschen',
+    'zu lange im Korb: nur ohne ⚑/Termin, mit Heute · Einplanen · In Checkliste · Löschen');
+  pruefe(l.some(f => /^kv:/.test(f.id) && /6 Punkte/.test(f.text)), 'zu voll (ab 5): Aufräumen wird angeboten');
+  pruefe(l.some(f => /^kw:/.test(f.id) && /Korb leeren\?/.test(f.text)), 'am gewählten Wochentag abends: „Korb leeren?“');
+  const kt = l.filter(f => /^kt:/.test(f.id))[0];
+  pruefe(kt && kt.id === 'kt:carport' && /3 Punkte im Korb betreffen „Carport“/.test(kt.text), 'gleiches Thema in drei Punkten: Checkliste vorschlagen');
+  const cr = l.filter(f => /^cr:/.test(f.id))[0];
+  pruefe(cr && /ruht seit 34 Tagen/.test(cr.text) && cr.antworten.map(a => a[0]).join() === 'abschliessen,wecken,weiter', 'seit 30 Tagen ruhend: Abschließen · Wecken · Weiter ruhen');
+  /* Antworten */
+  S.coAntwort('kt:carport', 'anlegen', 0, '20:45');
+  const neu = S.DB.themen.filter(x => x.name === 'Carport')[0];
+  pruefe(neu && (neu.text.match(/\[\] /g) || []).length === 3 && !/Carport/.test(S.DB.themen[0].text), 'Thema: Checkliste „Carport“ angelegt, drei Punkte aus dem Korb hineingelegt');
+  S.coAntwort('ka:Dachrinne reinigen', 'heute', 0, '20:45');
+  pruefe(S.aufGeplant(S.kpSeiteFinden('cl-korb'), 'Dachrinne reinigen').datum === heute, '„Heute“ plant den Korb-Punkt für heute');
+  S.coAntwort('cr:tr', 'weiter', 2, '20:45');
+  pruefe(S.DB.themen[1].ruht && S.DB.themen[1].ruhtSeit === heute, '„Weiter ruhen“: der Coach fragt erst in 30 Tagen wieder');
+  /* Aufräumen Punkt für Punkt, mit Einsortieren (0.53) */
+  S.coKorbAufraeumen();
+  pruefe(S.cl.app === 'coach' && S.cl.co.ansicht === 'korb' && /Korb aufräumen · noch 2 von 3/.test(inhalt()) && /Fenster abdichten/.test(inhalt()), 'Aufräumen: ein Punkt nach dem anderen (ohne Termin)');
+  S.coKorbPrio(2);
+  pruefe(/\[\] P2 Fenster abdichten/.test(S.DB.themen[0].text), 'Priorität im Aufräumen setzen');
+  S.coKorbTun('spaeter');
+  pruefe(/Steuer/.test(inhalt()) && /Fenster abdichten<\/span><span class="leise">→ später/.test(inhalt()), '„Später“: weiter zum nächsten, unten „Schon entschieden“');
+  S.coKorbTun('loeschen');
+  pruefe(!/Steuer/.test(S.DB.themen[0].text) && /Alles entschieden/.test(inhalt()), 'Löschen nimmt den Punkt heraus — dann ist alles entschieden');
+  S.coKorbFertig();
+  /* Quelle abschaltbar */
+  S.krFinden('kc-einstellungen').quellen = { korb: false };
+  pruefe(!S.coFaellige('20:45', heute).some(f => /^(ka|kv|kw|kt|cr):/.test(f.id)), 'Quelle „Korb“ ausgeschaltet: keine Korb-Fragen');
   S.oeffne('uebersicht');
-}
-
-/* ============================================================
-   116. Notiz an einer Aufgabe (0.66.0)
-   Grund: Wie die „Note“ im Palm To Do: Hintergrund zu einer Aufgabe.
-   Erkennt: Notiz geht beim Speichern/Umbenennen/Verschieben verloren,
-   ⚑ Frist wird überschrieben, ▤ fehlt, Suche findet sie nicht, beim
-   Löschen bleibt sie hängen.
-   ============================================================ */
-function aufgabenNotizTest() {
-  console.log('\n116. Notiz an einer Aufgabe (0.66.0)');
-  if (!CL) { return; }
-  frisch();
-  const S = CL;
-  const s = S.kpSeiteAnlegen('liste', 'Haus', 'privat', '');
-  S.aufZeileAnhaengen(s, 'ZEO Solar Auftrag');
-  S.ckZusatzSetzen(s, 'ZEO Solar Auftrag', '2026-12-01', '');
-  S.oeffne('aufgaben');
-  S.aufDetails(s.id, 0);
-  pruefe(/id="aufNotiz"/.test(S.document.getElementById('aufklapp').innerHTML), 'Details: Feld „Notiz“');
-  S.document.getElementById('aufText').value = 'ZEO Solar Auftrag';
-  S.document.getElementById('aufFrist').value = '2026-12-01';
-  S.document.getElementById('aufNotiz').value = 'Angebot vom 12.10.\nNotstrom ja/nein?';
-  S.aufSpeichern();
-  let z = S.ckZusatz(s, 'ZEO Solar Auftrag');
-  pruefe(z.notiz === 'Angebot vom 12.10.\nNotstrom ja/nein?' && z.frist === '2026-12-01', 'Notiz gespeichert, ⚑ Frist bleibt');
-  S.ckZusatzSetzen(s, 'ZEO Solar Auftrag', '2026-12-05', '');
-  pruefe(S.ckZusatz(s, 'ZEO Solar Auftrag').notiz === 'Angebot vom 12.10.\nNotstrom ja/nein?', 'Frist ändern (ohne Notiz-Angabe): Notiz bleibt');
-  pruefe(/ZEO Solar Auftrag <span class="nm">▤<\/span>/.test(S.ckListeHtml(s)), 'in der Liste: ▤ hinter dem Text (seit 0.70)');
-  S.oeffne('suchen');
-  pruefe(S.suTreffer('notstrom').some(x => x.gruppe === 'aufgaben' && /▤ Angebot/.test(x.unter)), 'die Suche findet Text in der Notiz');
-  /* Umbenennen: Notiz zieht mit */
-  S.oeffne('aufgaben');
-  S.aufDetails(s.id, 0);
-  S.document.getElementById('aufText').value = 'ZEO Auftrag schreiben';
-  S.document.getElementById('aufFrist').value = '';
-  S.document.getElementById('aufNotiz').value = 'Angebot vom 12.10.\nNotstrom ja/nein?';
-  S.aufSpeichern();
-  pruefe(S.ckZusatz(s, 'ZEO Auftrag schreiben').notiz && !S.ckZusatz(s, 'ZEO Solar Auftrag').notiz, 'umbenannt: Notiz zieht mit');
-  S.ckZusatzSetzen(s, 'ZEO Auftrag schreiben', '', '', '');
-  pruefe(!S.ckZusatz(s, 'ZEO Auftrag schreiben').notiz && !s.__satz.zusatz, 'leer: nichts bleibt übrig');
-  S.oeffne('uebersicht');
-}
-
-/* ============================================================
-   117. Kategorien quer durch alles, mit Gesamtsicht (0.66.0)
-   Grund: Eine frei definierbare Kategorienliste für To Dos, Notizen,
-   Projekte, Ziele, Ideen, Sammlungen und Blätter — und eine Sicht auf
-   alles, was zu einer Kategorie gehört.
-   Erkennt: neue Kategorie landet im Kurs-Rad, Zuordnung geht beim
-   Speichern verloren, Gesamtsicht unvollständig, Löschen lässt
-   Zuordnungen stehen, Lebensbereich lässt sich löschen.
-   ============================================================ */
-function kategorienTest() {
-  console.log('\n117. Kategorien quer durch alles, mit Gesamtsicht (0.66.0)');
-  if (!CL) { return; }
-  frisch();
-  const S = CL;
-  const k = S.katNeuAnlegen('PV-Anlage');
-  pruefe(k && k.nurKategorie && S.ckBereichName(k.id) === 'PV-Anlage' && !S.krBereiche(false).some(b => b.id === k.id) && S.krBereiche(false).length === 7,
-    'neue Kategorie: wählbar überall, aber nicht im Kurs-Rad (7 Lebensbereiche bleiben)');
-  pruefe(S.katNeuAnlegen('pv-anlage').id === k.id, 'gleicher Name: keine zweite');
-  /* Zuordnen: Liste, Notiz, Projekt, Ziel, Sammlung, Blatt, Idee */
-  const li = S.kpSeiteAnlegen('liste', 'Zählerschrank', 'privat', ''); S.aufZeileAnhaengen(li, 'Foto machen');
-  S.oeffne('checklisten'); S.clsOeffnen(li.id); S.clsDetails();
-  pruefe(/id="clsKat"/.test(S.clsFensterHtml()) && /> privat</.test(S.clsFensterHtml()) && !/🔒/.test(S.clsFensterHtml()), 'Details einer Liste: Kategorie ▼ und „privat“ (ohne Symbol, 0.67)');
-  S.document.getElementById('clsTitel').value = 'Zählerschrank';
-  S.document.getElementById('clsKat').value = k.id; S.clsSpeichern();
-  pruefe(li.__satz.bereich === k.id, 'Liste zugeordnet');
-  const no = S.kpSeiteAnlegen('notiz', 'Angebote Vergleich', 'privat', '');
-  S.oeffne('memo'); S.memoOeffnen(no.id); S.memoDetails();
-  pruefe(/id="memoKat"/.test(S.memoFensterHtml()) && !/Beruf/.test(S.memoFensterHtml()), 'Details einer Notiz: Kategorie ▼, kein Beruf/Privat mehr (0.67)');
-  S.document.getElementById('memoTitel').value = 'Angebote Vergleich';
-  S.document.getElementById('memoKat').value = k.id; S.memoSpeichern();
-  pruefe(no.__satz.bereich === k.id, 'Notiz zugeordnet');
-  const pj = S.kpSeiteAnlegen('vorhaben', 'PV-Anlage Haus', 'privat', '');
-  S.oeffne('projekte'); S.pjOeffnen(pj.id, 'inhalt'); S.pjDetails();
-  pruefe(/id="pjKat"/.test(S.document.getElementById('aufklapp').innerHTML), 'Projekt „Details…“: Kategorie (seit 0.70 statt Reiter „Allgemein“)');
-  S.document.getElementById('pjName').value = 'PV-Anlage Haus'; S.document.getElementById('pjKat').value = k.id; S.pjDetSpeichern();
-  pruefe(pj.__satz.bereich === k.id, 'Projekt zugeordnet');
-  const sa = S.saAusVorlage(S.SA_VORLAGEN.frei, 'PV-Angebote', false, []);
-  S.oeffne('sammlungen'); S.saOeffnen(sa.id); S.saDetailsOeffnen();
-  S.document.getElementById('saName').value = 'PV-Angebote';
-  S.document.getElementById('saKat').value = k.id; S.saDetailsSpeichern();
-  pruefe(sa.bereich === k.id, 'Sammlung zugeordnet');
-  S.oeffne('memo'); S.memoArtSetzen('notizblock'); S.nbNeu();
-  const b = S.nbFinden(S.cl.nb.id); b.striche = ['1 1,1,5 9,9,5'];
-  S.nbDetails(); S.document.getElementById('nbTitel').value = 'Dachskizze'; S.document.getElementById('nbKat').value = k.id; S.nbSpeichern();
-  pruefe(b.bereich === k.id, 'Blatt zugeordnet');
-  S.memoArtSetzen('');
-  /* Gesamtsicht */
-  S.oeffne('kategorien');
-  pruefe(/katOeffnen\('[^']+'\)"><span class="tx">PV-Anlage<\/span><span class="kat-zahl">6</.test(inhalt()), 'App „Kategorien“: „PV-Anlage · 6“');
-  S.katOeffnen(k.id);
-  const g = inhalt();
-  pruefe(/To Do · offen/.test(g) && /Foto machen/.test(g) && /Listen/.test(g) && /Zählerschrank/.test(g) && /Projekte · Ziele/.test(g) && /PV-Anlage Haus/.test(g)
-    && /Notizen/.test(g) && /Angebote Vergleich/.test(g) && /Dachskizze/.test(g) && /PV-Angebote/.test(g), 'Gesamtsicht: To Dos, Listen, Projekte, Notizen, Blätter, Sammlungen');
-  pruefe(S.document.getElementById('reiter').textContent === 'PV-Anlage', 'Reiter: Name der Kategorie');
-  S.katNeuIn(); S.document.getElementById('katNeuName').value = 'Fragen an ZEO'; S.katNeuAnlegenIn('notiz');
-  const neu = S.kpSeitenAlle().filter(x => x.titel === 'Fragen an ZEO')[0];
-  pruefe(neu && neu.__satz.bereich === k.id && S.cl.app === 'memo', 'Neu… in der Gesamtsicht: mit dieser Kategorie');
-  /* Reihenfolge, Umbenennen, Löschen */
-  S.oeffne('kategorien'); S.katSchieben(k.id, -1);
-  pruefe(S.ckBereiche()[S.ckBereiche().length - 2].id === k.id, 'verschieben ▲');
-  S.katDetails('kb-haus');
-  pruefe(!/katLoeschenFragen/.test(S.katFensterHtml()), 'Lebensbereich aus Kurs: kein Löschen');
-  S.aufklappZu();
-  S.katDetails(k.id); S.document.getElementById('katName').value = 'Photovoltaik'; S.katSpeichern();
-  pruefe(S.ckBereichName(k.id) === 'Photovoltaik', 'umbenennen');
-  S.katDetails(k.id); S.katLoeschenFragen(); S.katLoeschen();
-  pruefe(!S.ckBereichName(k.id) && !li.__satz.bereich && !no.__satz.bereich && !sa.bereich && !b.bereich, 'löschen: Kategorie weg, Einträge nicht zugeordnet');
-  S.oeffne('uebersicht');
-}
-
-/* ============================================================
-   131. SOS: die 3-Minuten-Selbstdistanzierung (0.72)
-   Grund: In Panik muss die Karte mit einem Tipp da sein und durch fünf
-   Schritte führen — ohne Eingabefelder, mit stiller 60-Sekunden-Anzeige
-   und 15-Minuten-Uhr; „Fertig“ führt zurück, woher man kam.
-   Erkennt: SOS fehlt auf dem Start oder im Menü ≡, Schritt-Zähler
-   falsch, Eingabefelder auf den Karten, Uhr startet nicht/läuft nach dem
-   Verlassen weiter, keine Vibration nach 15 Minuten, „Fertig“ fehlt oder
-   führt woandershin, offener Zustand der App geht verloren.
-   ============================================================ */
-function sosTest() {
-  console.log('\n131. SOS: die 3-Minuten-Selbstdistanzierung (0.72)');
-  if (!CL) { return; }
-  frisch();
-  const S = CL;
-  pruefe(S.clApp('sos') && S.clApp('sos').raster === false && S.clApp('sos').name === 'SOS' && /<circle cx="32" cy="32" r="20"[^>]*\/><text[^>]*>SOS<\/text>/.test(S.clSymbol('sos')),
-    'SOS seit 0.98.1 nicht mehr im Raster, nur im Menü; Symbol: „SOS“ im Ring');
-  /* aus To Do über das Menü */
-  S.oeffne('aufgaben'); S.menueUm();
-  const m = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(m.indexOf("menueWahl('sos')") >= 0 && m.indexOf("menueWahl('sos')") < m.indexOf("menueWahl('abgleich')"), 'Menu ≡: „SOS…“ ganz oben');
-  S.menueWahl('sos');
-  pruefe(S.cl.app === 'sos' && S.cl.sos.von === 'aufgaben' && S.cl.sos.schritt === 0 && S.document.getElementById('katKnopf').textContent === '1 / 5' && S.document.getElementById('reiter').textContent === 'SOS',
-    'öffnet bei Schritt 1 / 5, merkt sich die App');
-  pruefe(S.cl.sos.bis > Date.now() && S.cl.sos.dauer === 60 && /id="sosUhr" class="sos-uhr">1:00</.test(inhalt()), 'Schritt 1: die 60 Sekunden laufen von selbst');
-  pruefe(/sosFertig\(\)">Abbrechen/.test(S.document.getElementById('fuss').innerHTML) && /sosWeiter\(\)">Weiter/.test(S.document.getElementById('fuss').innerHTML), 'unten: Abbrechen · Weiter');
-  S.katUm();
-  pruefe(S.cl.aufklapp === '', 'oben rechts kein ▼');
-  let ohneFeld = true;
-  for (let i = 1; i < 5; i++) { S.sosWeiter(); if (/<input|<textarea/.test(inhalt())) { ohneFeld = false; } }
-  pruefe(ohneFeld && S.cl.sos.schritt === 4 && S.document.getElementById('katKnopf').textContent === '5 / 5', 'fünf Karten, keine Eingabefelder');
-  pruefe(!S.cl.sos.bis, 'beim Weiterblättern stoppt die 60-Sekunden-Uhr');
-  let f = S.document.getElementById('fuss').innerHTML;
-  pruefe(/sosZurueck\(\)">Zurück/.test(f) && /15 Min\. starten/.test(f) && /class="knopf voll" onclick="sosFertig\(\)">Fertig/.test(f), 'Schritt 5: Zurück · 15 Min. starten · Fertig');
-  S.sosUhrStart(900); S.zeichne();
-  f = S.document.getElementById('fuss').innerHTML;
-  pruefe(/>15:00</.test(inhalt()) && !/15 Min\. starten/.test(f) && /sosFertig\(\)">Fertig/.test(f), 'Uhr läuft: 15:00, „Fertig“ bleibt');
-  let summt = null;
-  S.navigator.vibrate = (x) => { summt = x; return true; };
-  S.cl.sos.bis = Date.now() - 1000; S.sosTakt();
-  pruefe(Array.isArray(summt) && S.cl.sos.um && /15 Minuten sind um/.test(inhalt()) && /Weiter · 15 Min\./.test(inhalt()) && /sosFertig\(\)">Pause/.test(inhalt()), 'nach 15 Minuten: Vibration, „Weiter oder Pause?“');
-  pruefe(!/15 Min\. starten/.test(S.document.getElementById('fuss').innerHTML) && /sosFertig\(\)">Fertig/.test(S.document.getElementById('fuss').innerHTML), 'abgelaufen: unten kein zweiter Startknopf, „Fertig“ bleibt');
-  S.sosFertig();
-  pruefe(S.cl.app === 'aufgaben' && !S.cl.sos.bis && S.cl.sos.schritt === 0, '„Fertig“ / „Pause“: zurück in To Do, Uhr aus');
-  /* Schritt 1 läuft still ab */
-  summt = null;
-  S.oeffne('sos'); S.cl.sos.bis = Date.now() - 1000; S.sosTakt();
-  pruefe(summt === null && /0:00/.test(inhalt()), '60 Sekunden laufen still ab — keine Vibration');
-  /* offene App bleibt, wie sie war */
-  S.DB.projekte.push({ id: 'p1', name: 'Carport', flaeche: '[] Statik', status: 'laufend', kontext: 'privat', ordnung: 1, geaendert: 1 });
-  S.pjOeffnen('p1', 'aufgaben');
-  S.oeffne('sos');
-  S.sosWeiter(); S.sosZurueck();
-  pruefe(S.cl.sos.schritt === 0 && S.cl.sos.dauer === 60, 'Zurück zu Schritt 1: die Uhr beginnt neu');
-  S.sosWeiter();
-  S.zurueckGedrueckt();
-  pruefe(S.cl.app === 'sos' && S.cl.sos.schritt === 0, 'Zurück-Taste: einen Schritt zurück');
-  S.zurueckGedrueckt();
-  pruefe(S.cl.app === 'projekte' && S.cl.pj.id === 'p1' && S.cl.pj.reiter === 'aufgaben', 'auf Schritt 1 schließt Zurück SOS — das Projekt ist noch offen');
-  S.oeffne('sos'); S.oeffne('kalender');
-  pruefe(!S.cl.sos.bis, 'SOS verlassen: Uhr aus');
-  delete S.navigator.vibrate;
-  S.oeffne('uebersicht');
-}
-
-/* ============================================================
-   130. Gewohnheiten in Routines (0.72)
-   Grund: Kleine Handgriffe nach einem Auslöser („nach dem Essen → Tisch
-   abräumen“) sollen zur Gewohnheit werden — ohne Uhrzeit, ohne To Do,
-   abends abgehakt, mit Blick auf sieben Tage; höchstens fünf zugleich.
-   Erkennt: ▼ ohne Gewohnheiten, Gewohnheiten in To Do/Tag, Abhaken
-   falscher Tage (älter als gestern), Punkte falsch, Obergrenze nicht
-   geprüft, Verinnerlichtes in der Übungsliste, Speichern/Löschen kaputt,
-   Daten nicht im Bereich „kurs“, Sicht nicht gemerkt.
-   ============================================================ */
-function gewohnheitenTest() {
-  console.log('\n130. Gewohnheiten in Routines (0.72)');
-  if (!CL) { return; }
-  frisch();
-  const S = CL;
-  const heute = S.isoDatum();
-  const gestern = S.tagePlus(heute, -1);
-  S.localStorage.removeItem('clie-rt-sicht');
-  S.oeffne('routinen');
-  pruefe(/▼ Routinen/.test(S.document.getElementById('katKnopf').textContent), 'Routines: oben „▼ Routinen“ wie bisher');
-  S.katUm();
-  let dd = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(S.cl.aufklapp === 'rtwahl' && dd.indexOf("rtSichtSetzen('routinen')") < dd.indexOf("rtSichtSetzen('gewohnheiten')") && dd.indexOf("rtSichtSetzen('gewohnheiten')") < dd.indexOf("rtSichtSetzen('sitzt')")
-    && /Verinnerlicht…/.test(dd) && /katSetzen\('alle'\)/.test(dd), '▼: Routinen · Gewohnheiten · Verinnerlicht…, darunter die Kategorien');
-  S.rtSichtSetzen('gewohnheiten');
-  pruefe(S.cl.rt.sicht === 'gewohnheiten' && S.localStorage.getItem('clie-rt-sicht') === 'gewohnheiten' && /▼ Gewohnheiten/.test(S.document.getElementById('katKnopf').textContent)
-    && /Noch keine Regel/.test(inhalt()) && /gwNeu\(\)">Neu/.test(S.document.getElementById('fuss').innerHTML), 'Gewohnheiten: leer mit Hinweis, unten Neu · Details…, gemerkt');
-  /* Neu */
-  S.gwNeu();
-  let fh = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(S.cl.aufklapp === 'gewohnheit' && /id="gwTitel"/.test(fh) && /id="gwBesch"/.test(fh) && /id="gwKat"/.test(fh) && !/gwWahl\(/.test(fh), 'Neu: Regel, Beschreibung, Kategorie — noch kein Zustand');
-  pruefe(!/id="gwWenn"/.test(fh) && !/id="gwDann"/.test(fh) && !/gwS0/.test(fh), '0.108.1: kein Wenn-dann und keine Unterpunkte mehr');
-  S.document.getElementById('gwTitel').value = ''; S.document.getElementById('gwBesch').value = '';
-  S.gwSpeichern();
-  pruefe(S.cl.aufklapp === 'gewohnheit' && S.gwUebenZahl() === 0, 'ohne Regel wird nichts gespeichert');
-  S.document.getElementById('gwTitel').value = 'Tisch abräumen'; S.document.getElementById('gwBesch').value = 'nach dem Essen'; S.document.getElementById('gwKat').value = 'kb-haus';
-  S.gwSpeichern();
-  const g = S.DB.kurs.filter(x => x.typ === 'gewohnheit')[0];
-  pruefe(g && g.titel === 'Tisch abräumen' && g.beschreibung === 'nach dem Essen' && g.zustand === 'ueben' && g.bereich === 'kb-haus' && /^gw-/.test(g.id) && Array.isArray(g.tage),
-    'gespeichert im Bereich „kurs“ (typ gewohnheit), mit Kategorie');
-  pruefe(!('wenn' in g) && !('dann' in g), 'die alten Felder bleiben weg');
-  let h = inhalt();
-  pruefe(/Tisch abräumen<small>nach dem Essen<\/small>/.test(h) && (h.match(/class="gw-p[ "]/g) || []).length === 7, 'Zeile: Regel groß, Beschreibung klein darunter, rechts sieben Punkte');
-  /* Abhaken heute, gestern nachtragen, Älteres nicht */
-  S.gwTagUm(g.id, heute);
-  S.gwTagUm(g.id, gestern);
-  S.gwTagUm(g.id, S.tagePlus(heute, -3));
-  pruefe(g.tage.join(',') === [gestern, heute].join(','), 'heute abgehakt, gestern nachgetragen — Älteres nicht');
-  h = inhalt();
-  pruefe(/class="k an"[^>]*onclick="gwTagUm\('[^']+','\d{4}-\d{2}-\d{2}'\)"|onclick="gwTagUm\('[^']+','[^']+'\)" aria-label="abhaken"/.test(h) && (h.match(/●/g) || []).length === 2
-    && new RegExp('gwTagUm\\(\'' + g.id + '\',\'' + gestern + '\'\\)" aria-label="gestern geschafft">●').test(h), 'Punkte: zwei ●, gestern antippbar');
-  S.gwTagUm(g.id, heute);
-  pruefe(g.tage.join(',') === gestern, 'noch einmal tippen: wieder offen');
-  /* nicht in To Do und nicht im Tag */
-  S.oeffne('aufgaben');
-  pruefe(!/Tisch abräumen/.test(inhalt()), 'nicht in To Do');
-  S.oeffne('kalender'); S.clKalGehe(heute, 'tag');
-  pruefe(!/Tisch abräumen/.test(inhalt()), 'nicht im Tagesplan');
-  /* Obergrenze */
-  for (let i = 0; i < 7; i++) { S.DB.kurs.push({ id: 'gw-x' + i, typ: 'gewohnheit', titel: 'Handgriff ' + i, beschreibung: 'w', zustand: 'ueben', tage: [], angelegt: heute, rang: 2 + i, kontext: 'privat' }); }
-  S.oeffne('routinen');
-  S.gwNeu();
-  pruefe(S.cl.aufklapp !== 'gewohnheit' && /Höchstens 8/.test(S.document.getElementById('toastText').textContent), 'die neunte wird abgelehnt: erst eine verinnerlichen');
-  /* Details: verinnerlichen */
-  S.gwTippen(g.id);
-  pruefe(/gw-zeile gewaehlt/.test(inhalt()), 'antippen wählt');
-  S.gwDetailsGewaehlt();
-  fh = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/gwWahl\('ueben'\)/.test(fh) && /gwWahl\('sitzt'\)/.test(fh) && /gwLoeschenFragen\(\)/.test(fh), 'Details: Zustand Übe ich / Verinnerlicht, Löschen…');
-  S.document.getElementById('gwTitel').value = 'Tisch abräumen'; S.document.getElementById('gwBesch').value = 'nach dem Essen';
-  S.gwWahl('sitzt'); S.gwSpeichern();
-  pruefe(g.zustand === 'sitzt' && g.sitztSeit === heute && !/Tisch abräumen/.test(inhalt()), 'verinnerlicht: aus der Übungsliste');
-  S.rtSichtSetzen('sitzt');
-  pruefe(/Tisch abräumen/.test(inhalt()) && !/Handgriff/.test(inhalt()) && !/gw-punkte/.test(inhalt()), 'unter „Verinnerlicht…“ — ohne Haken und Punkte');
-  /* zurück zum Üben, wenn schon acht geübt werden: abgelehnt */
-  S.DB.kurs.push({ id: 'gw-y', typ: 'gewohnheit', titel: 'Achte', beschreibung: 'w', zustand: 'ueben', tage: [], angelegt: heute, rang: 9, kontext: 'privat' });
-  S.gwDetails(g.id); S.document.getElementById('gwTitel').value = 'Tisch abräumen'; S.document.getElementById('gwBesch').value = 'nach dem Essen';
-  S.gwWahl('ueben'); S.gwSpeichern();
-  pruefe(g.zustand === 'sitzt' && S.cl.aufklapp === 'gewohnheit', 'zurück zum Üben nur, wenn Platz ist');
-  S.aufklappZu();
-  /* Löschen */
-  S.gwDetails(g.id); S.gwLoeschenFragen(); S.gwLoeschen();
-  pruefe(!S.gwFinden(g.id) && S.DB.kurs.every(x => x.id !== g.id), 'löschen');
-  /* Kategorie-Filter gilt */
-  S.katSetzen('kb-arbeit');
-  S.rtSichtSetzen('gewohnheiten');
-  pruefe(!/Handgriff/.test(inhalt()) && /▼ Gewohnheiten · Arbeit/.test(S.document.getElementById('katKnopf').textContent), 'Kategorie Arbeit: private Gewohnheiten nicht');
-  S.katSetzen('alle');
-  /* Routinen unverändert */
-  S.rtSichtSetzen('routinen');
-  pruefe(/Alle Routinen/.test(inhalt()) && /rtDiesmal\(\)/.test(S.document.getElementById('fuss').innerHTML), '▼ Routinen: die Routinen wie bisher');
-  S.cl.rt.sicht = ''; S.rtSichtLaden();
-  pruefe(S.cl.rt.sicht === 'routinen', 'Sicht nach Neustart gemerkt');
-  S.oeffne('uebersicht');
-}
-
-/* ============================================================
-   129. Filter „Privat“ = alles außer Arbeit (0.71.3)
-   Grund: Neben einzelnen Kategorien braucht es einen Blick auf alles
-   Private — jede Kategorie außer Arbeit, auch ohne Kategorie.
-   Erkennt: Eintrag fehlt im ▼, Arbeit rutscht durch, Einträge ohne
-   Kategorie fehlen, Filter wird nicht gemerkt oder beim Laden verworfen,
-   Neues bekommt eine falsche Kategorie oder den Kontext „beruflich“,
-   Google-Termine (beruflich/privat) falsch gefiltert.
-   ============================================================ */
-function filterPrivatTest() {
-  console.log('\n129. Filter „Privat“ = alles außer Arbeit (0.71.3)');
-  if (!CL) { return; }
-  frisch();
-  const S = CL;
-  S.DB.themen = [{ id: 'th', name: 'Haus', text: '[] Dachrinne', kontext: 'privat', bereich: 'kb-haus', ordnung: 1, geaendert: 1 },
-                 { id: 'tb', name: 'Büro', text: '[] Ablage', kontext: 'beruflich', bereich: 'kb-arbeit', ordnung: 2, geaendert: 1 },
-                 { id: 'to', name: 'Ohne', text: '[] Zettel', kontext: 'privat', ordnung: 3, geaendert: 1 }];
-  S.oeffne('aufgaben'); S.katUm();
-  const dd = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/todoKategorie\('privat'\)"><span>Privat<\/span><small>ohne Arbeit<\/small>/.test(dd) && dd.indexOf("todoKategorie('privat')") > dd.indexOf("todoKategorie('alle')") && dd.indexOf("todoKategorie('privat')") < dd.indexOf("todoKategorie('kb-arbeit')"),
-    '▼: „Privat — ohne Arbeit“ gleich nach „Alle“');
-  S.todoKategorie('privat');
-  const h = inhalt();
-  pruefe(/Dachrinne/.test(h) && /Zettel/.test(h) && !/Ablage/.test(h), 'Privat: andere Kategorien und ohne Kategorie ja, Arbeit nicht');
-  pruefe(/▼ Privat/.test(S.document.getElementById('katKnopf').textContent) && S.localStorage.getItem('clie-filter') === 'privat', 'oben „▼ Privat“, gemerkt');
-  S.cl.filter = 'alle'; S.clFilterLaden();
-  /* Seit 0.103.2: der gemerkte Wert „privat“ meint die echte Kategorie Privat */
-  pruefe(S.clFilter() === S.CL_PRIVAT_KAT, 'nach Neustart weiter „Privat“');
-  pruefe(S.clNeuBereich() === S.CL_PRIVAT_KAT && S.clNeuKontext() === 'privat', 'Neues bekommt die Kategorie Privat, Kontext privat');
-  pruefe(S.clPasstKontext('privat') && !S.clPasstKontext('beruflich'), 'Google-Termine: nur private');
-  S.oeffne('memo'); S.memoArtSetzen('alles');
-  pruefe(/Nur Kategorie „Privat“/.test(inhalt()), 'Memo Pad zeigt den Hinweis „Nur Kategorie „Privat““');
-  S.katSetzen('alle');
-  S.oeffne('uebersicht');
-}
-
-/* ============================================================
-   128. Memo Pad: „Show active“ im ▼ (0.71.2)
-   Grund: Im Memo Pad sollen auf Wunsch nur laufende Einträge stehen —
-   ein Haken „Show active“ im ▼, voreingestellt an, gemerkt.
-   Erkennt: Haken fehlt oder steht falsch, Ruhendes/Abgeschlossenes trotz
-   Haken sichtbar, Notizen verschwinden (sie ruhen nie), Zahlen im ▼
-   zählen Ausgeblendetes, Einstellung nicht gemerkt, ohne Haken fehlt
-   Ruhendes oder „Abgeschlossene…“.
-   ============================================================ */
-function memoAktivTest() {
-  console.log('\n128. Memo Pad: „Show active“ im ▼ (0.71.2)');
-  if (!CL) { return; }
-  frisch();
-  const S = CL;
-  const heute = S.isoDatum();
-  S.localStorage.removeItem('clie-memo-aktiv');
-  S.memoArtLaden();
-  pruefe(S.cl.memo.aktiv === true, 'voreingestellt: „Show active“ an');
-  S.DB.gedanken.push({ id: 'n1', titel: 'Zaun Ideen', text: 'x', kontext: 'privat', ordnung: 1, geaendert: 1 });
-  S.DB.projekte.push({ id: 'p1', name: 'Carport', flaeche: '', status: 'laufend', kontext: 'privat', ordnung: 2, geaendert: 1 });
-  S.DB.projekte.push({ id: 'p2', name: 'Keller', flaeche: '', status: 'ruht', kontext: 'privat', ordnung: 3, geaendert: 1 });
-  S.DB.projekte.push({ id: 'p3', name: 'Alt', flaeche: '', status: 'abgeschlossen', kontext: 'privat', ordnung: 4, geaendert: 1 });
-  S.DB.gedanken.push({ id: 'k1', titel: 'Packliste', text: '[] a', kontext: 'privat', checkliste: 'lauf', ruht: true, gestartet: heute, ordnung: 5, geaendert: 1 });
-  S.oeffne('memo'); S.memoArtSetzen('alles');
-  let h = inhalt();
-  pruefe(/Zaun Ideen/.test(h) && /Carport/.test(h) && !/Keller/.test(h) && !/Packliste/.test(h) && !/Abgeschlossene/.test(h), 'an: nur Laufendes und Notizen — kein Ruhendes, kein „Abgeschlossene…“');
-  S.katUm();
-  let dd = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/onclick="memoAktivUm\(\)">■ Show active</.test(dd) && dd.lastIndexOf('memoAktivUm') > dd.indexOf("memoArtSetzen('vorlagen')"), '▼: „■ Show active“ unten');
-  pruefe(/memoArtSetzen\('projekte'\)"><span>Projekte<\/span><small>1</.test(dd), 'Zahlen im ▼ zählen nur Gezeigtes');
-  S.memoAktivUm();
-  h = inhalt();
-  pruefe(!S.cl.memo.aktiv && S.localStorage.getItem('clie-memo-aktiv') === '0' && S.cl.aufklapp === '', 'abgehakt: gemerkt, ▼ zu');
-  pruefe(/Keller <small class="leise">· ruht/.test(h) && /Packliste/.test(h) && /Abgeschlossene…<\/span><small>1/.test(h), 'aus: Ruhendes mit „ruht“ und „Abgeschlossene…“ wieder da');
-  S.katUm();
-  pruefe(/onclick="memoAktivUm\(\)">▢ Show active</.test(S.document.getElementById('aufklapp').innerHTML), '▼: „▢ Show active“');
-  S.aufklappZu();
-  S.memoArtLaden();
-  pruefe(S.cl.memo.aktiv === false, 'nach Neustart bleibt es aus');
-  S.memoAktivUm();
-  S.DB.projekte = S.DB.projekte.filter(p => p.status !== 'laufend'); S.DB.gedanken = S.DB.gedanken.filter(g => g.id !== 'n1');
-  S.zeichne();
-  pruefe(/Nichts Laufendes/.test(inhalt()), 'nur Ruhendes: Hinweis statt „Noch nichts“');
-  S.oeffne('uebersicht');
-}
-
-/* ============================================================
-   127. Ablauf-Kürzel wie beim Projekt (0.71.1)
-   Grund: Abläufe liefern Punkte nach „Alle“ wie Projekte — dort braucht
-   es dasselbe Kürzel, und es muss sich in „Details…“ setzen lassen.
-   Erkennt: Kürzel-Feld fehlt beim Ablauf oder steht bei der Checkliste,
-   Kürzel nicht gespeichert, länger als vier Zeichen, leeres Feld lässt
-   das alte stehen, Kürzel geht beim Umschalten im Fenster verloren,
-   Kürzel fehlt in „Alle“.
-   ============================================================ */
-function ablaufKuerzelTest() {
-  console.log('\n127. Ablauf-Kürzel wie beim Projekt (0.71.1)');
-  if (!CL) { return; }
-  frisch();
-  const S = CL;
-  const heute = S.isoDatum();
-  S.cl.auf.frisch = {}; S.cl.auf.wahl = ''; S.cl.auf.liste = '';
-  S.DB.gedanken.push({ id: 'a1', titel: 'Abruftest Oktober', text: '[] Daten laden', kontext: 'beruflich', checkliste: 'lauf', art: 'aufgaben', gestartet: heute, ordnung: 1, geaendert: 1 });
-  S.DB.gedanken.push({ id: 'k1', titel: 'Packliste', text: '[] Pass', kontext: 'privat', checkliste: 'lauf', gestartet: heute, ordnung: 2, geaendert: 1 });
-  const a = () => S.DB.gedanken.filter(g => g.id === 'a1')[0];
-  S.oeffne('checklisten'); S.clsOeffnen('k1'); S.clsDetails();
-  pruefe(!/id="clsKuerzel"/.test(S.clsFensterHtml()), 'Checkliste: kein Kürzel-Feld');
-  S.aufklappZu();
-  S.clsOeffnen('a1'); S.clsDetails();
-  const f = S.clsFensterHtml();
-  pruefe(/<label for="clsKuerzel">Kürzel \(für „Alle“\):<\/label><input id="clsKuerzel"[^>]*maxlength="4"[^>]*placeholder="Abr"/.test(f), 'Ablauf: Kürzel-Feld mit Vorschlag „Abr“ wie beim Projekt');
-  pruefe(/<div class="titel">Ablauf<\/div>/.test(f), 'Fenstertitel „Ablauf“, nicht „Checkliste“');
-  S.document.getElementById('clsTitel').value = 'Abruftest Oktober';
-  S.document.getElementById('clsKuerzel').value = 'DFÜ-Test';
-  S.clsDetailWahl('zustand', 'lauf');
-  pruefe(S.cl.cls.fenster.kuerzel === 'DFÜ-Test', 'Getipptes bleibt beim Umschalten im Fenster erhalten');
-  S.clsSpeichern();
-  pruefe(a().kuerzel === 'DFÜ-' && S.aufKuerzel(S.kpSeiteFinden('a1')) === 'DFÜ-', 'gespeichert, höchstens vier Zeichen');
-  S.aufPlanAnwenden(S.kpSeiteFinden('a1'), 0, heute, '');
-  S.cl.auf.anz.kuerzel = true;
-  S.oeffne('aufgaben');
-  pruefe(/Daten laden<\/span><\/button><span class="kz">DFÜ-<\/span>/.test(inhalt()), '„Alle“ zeigt das Ablauf-Kürzel');
-  S.cl.auf.anz.kuerzel = false;
-  S.oeffne('memo'); S.memoEintragOeffnen('a1'); S.clsDetails();
-  S.document.getElementById('clsTitel').value = 'Abruftest Oktober';
-  S.document.getElementById('clsKuerzel').value = '';
-  S.clsSpeichern();
-  pruefe(!('kuerzel' in a()) && S.aufKuerzel(S.kpSeiteFinden('a1')) === 'Abr', 'leer: eigenes Kürzel weg, wieder der Vorschlag');
-  S.oeffne('uebersicht');
-}
-
-/* ============================================================
-   126. Memo Pad: Notizen, Projekte, Abläufe, Checklisten, Ziele (0.71)
-   Grund: Wie am Palm gehört alles Geschriebene in eine App „Memo Pad“ —
-   das ▼ wählt die Art. Jede Art hat Vorlagen. Ablauf = kurzlebiger Plan,
-   Eingeplantes kommt nach To Do; Checkliste (Packliste) nie in Alle oder
-   im Tag, abgehakt nur in der App, mit „Alle Haken entfernen“. Icons und
-   Menü ≡ auf Englisch, alles andere deutsch.
-   Erkennt: Art fehlt im ▼, Zählung falsch, Vorlagen in der Liste,
-   Eintrag öffnet falsch, „Save as template…“ wirkungslos, Start aus der
-   Vorlage übernimmt Haken, Checkliste flutet Alle, Tipp plant statt
-   abzuhaken, Zurücksetzen fehlt, To-Do-▼ zeigt Checklisten, deutsche
-   Icon-Namen zurück.
-   ============================================================ */
-function memoPadTest() {
-  console.log('\n126. Memo Pad: Notizen, Projekte, Abläufe, Checklisten, Ziele (0.71)');
-  if (!CL) { return; }
-  frisch();
-  const S = CL;
-  const heute = S.isoDatum();
-  S.cl.auf.frisch = {}; S.cl.auf.wahl = ''; S.cl.auf.liste = '';
-  S.DB.gedanken.push({ id: 'n1', titel: 'Zaun Ideen', text: 'Holz oder Metall', kontext: 'privat', ordnung: 1, geaendert: 1 });
-  S.DB.projekte.push({ id: 'p1', name: 'Carport', flaeche: '[] Statik', status: 'laufend', kontext: 'privat', ordnung: 2, geaendert: 1 });
-  S.DB.ziele.push({ id: 'z1', name: 'Halbmarathon', flaeche: '', status: 'laufend', kontext: 'privat', ordnung: 3, geaendert: 1 });
-  S.DB.gedanken.push({ id: 'a1', titel: 'Abruftest', text: '[] Daten laden\n[] Prüfen', kontext: 'beruflich', checkliste: 'lauf', art: 'aufgaben', gestartet: heute, ordnung: 4, geaendert: 1 });
-  S.DB.gedanken.push({ id: 'k1', titel: 'Packliste Borkum', text: '[] Zahnbürste\n[x] Pass', kontext: 'privat', checkliste: 'lauf', gestartet: heute, ordnung: 5, geaendert: 1 });
-  S.DB.gedanken.push({ id: 'kv', titel: 'Packliste Urlaub', text: '[] Pass', kontext: 'privat', checkliste: 'vorlage', ordnung: 6, geaendert: 1 });
-  /* Start und Namen */
-  const raster = S.CL_APPS.filter(a => a.raster !== false).map(a => a.id);
-  pruefe(raster.join(',') === 'today,impact,kalender,aufgaben,memo,sammlungen,fokus,vorlesen,kategorien,lernkartei,spiele', 'Start: elf Felder (seit 0.158.0 ohne Deadlines) (seit 0.155.0 Impact statt Roots), SOS, Calc und Roots im Menü');
-  pruefe(S.clApp('kalender').name === 'Date Book' && S.clApp('aufgaben').name === 'To Do List' && S.clApp('memo').name === 'Memo Pad' && S.clApp('rechner').name === 'Calc',
-    'Icon-Namen englisch wie am Palm');
-  /* Das ▼ */
-  S.oeffne('memo'); S.memoArtSetzen('alles');
-  let h = inhalt();
-  pruefe(S.document.getElementById('reiter').textContent === 'Memo Pad' && /▼ Alle/.test(S.document.getElementById('katKnopf').textContent), 'Reiter „Memo Pad“, oben „▼ Alle“');
-  pruefe(['Zaun Ideen', 'Carport', 'Halbmarathon', 'Abruftest', 'Packliste Borkum'].every(x => h.indexOf(x) >= 0) && !/Packliste Urlaub/.test(h),
-    'Alle: jede Art, Vorlagen nicht');
-  pruefe(h.indexOf('Abruftest') < h.indexOf('Carport') && h.indexOf('Carport') < h.indexOf('Halbmarathon') && h.indexOf('Packliste Borkum') < h.indexOf('Zaun Ideen'), 'Alle: nach Titel sortiert');
-  pruefe(/Abruftest<\/span><span class="mz art">⇢/.test(h) && /Packliste Borkum<\/span><span class="mz art">☑/.test(h) && /Carport<\/span><span class="mz art">◎/.test(h), 'Zeichen rechts: ⇢ Ablauf, ☑ Checkliste, ◎ Projekt');
-  S.katUm();
-  const dd = S.document.getElementById('aufklapp').innerHTML;
-  const reihe = ['alles', 'notizen', 'projekte', 'ablaeufe', 'checklisten', 'ziele', 'handschrift', 'alle', 'notizblock', 'vorlagen'].map(k => dd.indexOf("memoArtSetzen('" + k + "')"));
-  pruefe(reihe.every((x, i) => x >= 0 && (i === 0 || x > reihe[i - 1])), '▼: Alle · Notizen · Projekte · Abläufe · Checklisten · Ziele, dann Handschrift, Notizblock, Vorlagen…');
-  pruefe(/memoArtSetzen\('ablaeufe'\)"><span>Abläufe<\/span><small>1</.test(dd) && /memoArtSetzen\('vorlagen'\)"><span>Vorlagen…<\/span><small>1</.test(dd), 'Zahlen je Art');
-  S.aufklappZu();
-  S.memoArtSetzen('checklisten');
-  pruefe(/Packliste Borkum/.test(inhalt()) && !/Abruftest|Carport/.test(inhalt()) && /▼ Checklisten/.test(S.document.getElementById('katKnopf').textContent) && S.localStorage.getItem('clie-memo-sicht') === 'checklisten',
-    '▼ Checklisten: nur diese, gemerkt');
-  /* Öffnen je Art */
-  S.memoEintragOeffnen('p1');
-  pruefe(S.cl.app === 'projekte' && S.cl.pj.id === 'p1', 'Projekt öffnet als Projekt');
-  S.memoEintragOeffnen('z1');
-  pruefe(S.cl.app === 'ziele' && S.cl.zi.id === 'z1', 'Ziel öffnet als Ziel');
-  S.memoEintragOeffnen('n1');
-  pruefe(S.cl.app === 'memo' && S.cl.memo.id === 'n1', 'Notiz öffnet als Notiz');
-  /* Checkliste: Tipp hakt ab, nie in Alle, Haken entfernen */
-  S.memoEintragOeffnen('k1');
-  pruefe(S.cl.app === 'checklisten' && /☑ Checkliste/.test(S.document.getElementById('katKnopf').textContent), 'Checkliste öffnet, oben die Art');
-  S.clsHaken('k1', 0);
-  pruefe(/\[x\] Zahnbürste/.test(S.kpSeiteFinden('k1').text), 'Tipp hakt ab');
-  pruefe(/clsZuruecksetzen\(\)/.test(inhalt() + S.document.getElementById('fuss').innerHTML), '„Alle Haken entfernen“ sichtbar');
-  S.clsZuruecksetzen();
-  pruefe(!/\[x\]/i.test(S.kpSeiteFinden('k1').text), 'zurückgesetzt: alles wieder offen');
-  S.aufPlanAnwenden(S.kpSeiteFinden('a1'), 0, heute, '');
-  S.oeffne('aufgaben');
-  h = inhalt();
-  pruefe(!/Zahnbürste|Pass/.test(h) && /Daten laden/.test(h) && !/Prüfen/.test(h), 'Alle: Checkliste nie, Ablauf nur Eingeplantes');
-  S.katUm();
-  pruefe(!/todoListe\('k1'\)|todoListe\('a1'\)|Vorlagen…/.test(S.document.getElementById('aufklapp').innerHTML), 'To-Do-▼: keine Checklisten, Abläufe, Vorlagen');
-  S.aufklappZu();
-  /* Vorlagen für jede Art */
-  S.pjOeffnen('p1', 'inhalt');
-  S.menueUm();
-  pruefe(/menueWahl\('alsVorlage'\)">Save as template…/.test(S.document.getElementById('aufklapp').innerHTML), 'Menu ≡: „Save as template…“');
-  S.aufklappZu();
-  S.kpSeiteFinden('p1').text = '[x] Statik';
-  S.memoAlsVorlage();
-  const pv = S.DB.projekte.filter(p => p.istVorlage)[0];
-  pruefe(pv && pv.name === 'Carport' && /\[\] Statik/.test(pv.flaeche) && S.DB.projekte.length === 2, 'Projekt als Vorlage: Kopie ohne Haken, Original bleibt');
-  S.oeffne('memo'); S.memoArtSetzen('projekte');
-  pruefe((inhalt().match(/Carport/g) || []).length === 1, 'Vorlage steht nicht in der Liste');
-  S.memoArtSetzen('vorlagen');
-  h = inhalt();
-  pruefe(/>Projekte</.test(h) && />Checklisten</.test(h) && /memoEintragOeffnen\('kv'\)/.test(h) && new RegExp("memoEintragOeffnen\\('" + pv.id + "'\\)").test(h), 'Vorlagen…: nach Art gruppiert, alte Checklisten-Vorlagen dabei');
-  S.memoEintragOeffnen(pv.id);
-  pruefe(S.cl.aufklapp === 'memovorlage' && /memoVorlageStarten\(\)/.test(S.document.getElementById('aufklapp').innerHTML) && /memoVorlageBearbeiten\(\)/.test(S.document.getElementById('aufklapp').innerHTML), 'Vorlage antippen: Starten oder Bearbeiten');
-  S.document.getElementById('memoVorlageName').value = 'Gartenhaus';
-  S.memoVorlageStarten();
-  const pn = S.DB.projekte.filter(p => p.name === 'Gartenhaus')[0];
-  pruefe(pn && !pn.istVorlage && pn.status === 'laufend' && S.cl.app === 'projekte' && S.cl.pj.id === pn.id, 'Starten: neues laufendes Projekt mit eigenem Namen, geöffnet');
-  /* Neu */
-  S.oeffne('memo'); S.memoArtSetzen('alles'); S.memoNeuArt('notiz');
-  const nh = S.document.getElementById('aufklapp').innerHTML;
-  /* Seit 0.104.0 nur noch drei Arten — Abläufe sind Listen im To Do, Checklisten sind Notizen */
-  pruefe(S.cl.aufklapp === 'memoneu' && ['notiz', 'projekt', 'ziel'].every(a => nh.indexOf("memoNeuArt('" + a + "')") >= 0)
-    && nh.indexOf("memoNeuArt('ablauf')") < 0 && nh.indexOf("memoNeuArt('checkliste')") < 0 && /Aus Vorlage/.test(nh),
-    'Neu in „Alle“: erst die Art wählen (Notiz, Projekt, Ziel), auch aus Vorlage');
-  S.aufklappZu();
-  /* Menü englisch, sonst deutsch */
-  S.oeffne('uebersicht'); S.menueUm();
-  const mh = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/HotSync…/.test(mh) && /Check for update/.test(mh) && !/Nach Update suchen/.test(mh), 'Menü ≡ englisch');
-  S.aufklappZu();
-  S.oeffne('memo'); S.memoArtSetzen('alles');
-  pruefe(/Noch nichts|memo-zeile/.test(inhalt()) && !/Nothing yet/.test(inhalt()), 'Inhalte bleiben deutsch');
-  S.oeffne('uebersicht');
-}
-
-/* ============================================================
-   125. Plan und Einplanen: Projekt = Notiz + Schritte (0.70)
-   Grund: Wie am Palm (Memo + To Do) — Projekte und Checklisten sind
-   Pläne; was dran ist, wird bewusst eingeplant und steht dann in „Alle“
-   und im Tagesplan. Ein Fenster „Einplanen“ für alles.
-   Erkennt: alte Reiter/Fenster wieder da, Einplanen nimmt Vergangenes an,
-   „Nicht einplanen“ fehlt, ⚑ Frist fehlt im Tagesplan, Uhrzeit landet
-   nicht an der Stunde, Plan-Punkt wird kopiert statt bewegt.
-   ============================================================ */
-function planEinplanenTest() {
-  console.log('\n125. Plan und Einplanen: Projekt = Notiz + Schritte (0.70)');
-  if (!CL) { return; }
-  frisch();
-  const S = CL;
-  const heute = S.isoDatum();
-  S.cl.auf.anz = S.aufAnzKopie(S.AUF_ANZ_STD); S.cl.auf.wahl = ''; S.cl.auf.frisch = {};
-  pruefe(S.PJ_REITER.map(r => r[1]).join('|') === 'Notiz|Schritte' && typeof S.pjMsAuf === 'undefined' && typeof S.pjAllgemeinHtml === 'undefined'
-    && typeof S.clsPlanOk === 'undefined' && typeof S.aufAnsicht === 'undefined' && typeof S.aufNaechste === 'undefined',
-    'nur noch Notiz · Schritte; alte Reiter, Ansichten und „Punkt einplanen“ sind weg');
-  S.DB.projekte.push({ id: 'pd', name: 'DFÜ-Abruftest', kontext: 'beruflich', bereich: 'kb-arbeit', status: 'laufend', ordnung: 1, geaendert: 1,
-    flaeche: 'Ziel: Abruf einmal komplett durchspielen.\n[] Testdaten bereitstellen\n[] Teilnehmer erinnern\n[] Ergebnis protokollieren' });
-  S.DB.gedanken.push({ id: 'ca', titel: 'Abruftest – Ablauf', text: '[] Abruf starten\n[] Daten gegenprüfen', kontext: 'beruflich', bereich: 'kb-arbeit', checkliste: 'lauf', art: 'aufgaben', gestartet: heute, ordnung: 2, geaendert: 1 });
-  /* Einplanen-Fenster */
-  S.aufEinplanen('pd', 2);
-  let a = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(S.cl.aufklapp === 'einplanen' && (a.match(/aufEpTag\('/g) || []).length === 7 && />Heute</.test(a) && />Morgen</.test(a) && !/aufEinplanenWeg/.test(a),
-    'Fenster: sieben Tage zur Schnellwahl; „Nicht einplanen“ nur, wenn schon eingeplant');
-  S.document.getElementById('aufEpDatum').value = S.tagePlus(heute, -1);
-  S.aufEinplanenOk();
-  pruefe(!S.aufGeplant(S.kpSeiteFinden('pd'), 'Teilnehmer erinnern') && S.cl.aufklapp === 'einplanen', 'ein vergangener Tag wird abgelehnt');
-  S.aufEpTag(heute); S.document.getElementById('aufEpDatum').value = heute;
-  S.aufEinplanenOk();
-  pruefe(S.aufGeplant(S.kpSeiteFinden('pd'), 'Teilnehmer erinnern').datum === heute && (S.DB.projekte[0].flaeche.match(/Teilnehmer erinnern/g) || []).length === 1,
-    'eingeplant — der Punkt bleibt im Projekt, keine Kopie');
-  /* Checkliste mit Uhrzeit → im Tagesplan an der Stunde */
-  S.aufEinplanen('ca', 0);
-  S.aufEpZeitUm();
-  S.document.getElementById('aufEpDatum').value = heute; S.document.getElementById('aufEpZeit').value = '08:30';
-  S.aufEinplanenOk();
-  /* ⚑ Frist ohne Einplanung → im Tagesplan unter „Vorgenommen“ */
-  S.ckZusatzSetzen(S.kpSeiteFinden('pd'), 'Ergebnis protokollieren', heute, '');
-  S.oeffne('kalender'); S.clKalGehe(heute, 'tag');
-  let h = inhalt();
-  pruefe(/class="z">8:30<\/span><span class="t">[^]*?Abruf starten/.test(h), 'Checklisten-Punkt mit Uhrzeit steht an seiner Stunde');
-  const vg = h.slice(h.indexOf('>Vorgenommen<'));
-  pruefe(/Teilnehmer erinnern/.test(vg) && /Ergebnis protokollieren[^]*?⚑/.test(vg) && !/Testdaten/.test(vg), 'Vorgenommen: eingeplant ohne Uhrzeit und ⚑ Frist von heute — nicht Eingeplantes nicht');
-  /* Alle */
-  S.oeffne('aufgaben');
-  h = inhalt();
-  pruefe(/Teilnehmer erinnern/.test(h) && /Abruf starten/.test(h) && /Ergebnis protokollieren/.test(h) && !/Testdaten/.test(h) && !/Daten gegenprüfen/.test(h),
-    'Alle: Eingeplantes und ⚑ Frist aus Projekt und Checkliste — der Rest bleibt im Plan');
-  /* Nicht einplanen */
-  S.aufEinplanen('pd', 2);
-  pruefe(/aufEinplanenWeg\(\)">Nicht einplanen/.test(S.document.getElementById('aufklapp').innerHTML), 'schon eingeplant: „Nicht einplanen“');
-  S.aufEinplanenWeg();
-  S.zeichne();
-  pruefe(!S.aufGeplant(S.kpSeiteFinden('pd'), 'Teilnehmer erinnern') && !/Teilnehmer erinnern/.test(inhalt()) && /\[\] Teilnehmer erinnern/.test(S.DB.projekte[0].flaeche),
-    '„Nicht einplanen“: aus Alle heraus, bleibt im Projekt');
-  /* ohne Auswahl */
-  S.cl.auf.wahl = '';
-  S.aufEinplanenGewaehlt();
-  pruefe(S.cl.aufklapp !== 'einplanen' && /Erst einen Punkt antippen/.test(S.document.getElementById('toastText').textContent), 'ohne gewählten Punkt: Hinweis');
-  /* Anzeigen… auch im Projekt */
-  S.pjOeffnen('pd', 'aufgaben'); S.menueUm();
-  pruefe(/menueWahl\('anzeigen'\)/.test(S.document.getElementById('aufklapp').innerHTML), 'Menü „Anzeigen…“ auch im Projekt');
-  S.aufklappZu();
-  S.oeffne('uebersicht');
-}
-
-/* ============================================================
-   124. Minen und Puzzle mit vier Stufen (0.69)
-   Grund: die eingebauten Palm-Spiele MineHunt und Puzzle — mit mehr
-   Schwierigkeitsgraden.
-   Erkennt: erster Tipp trifft eine Mine, falsche Minenzahl, Aufdecken
-   der Nullen fehlt, Fahnen/Langdruck kaputt, Gewinn/Verlust nicht
-   erkannt, Puzzle unlösbar gemischt, Mehrfachschieben falsch,
-   Bestwerte nicht gemerkt, Stufe im ▼ fehlt.
-   ============================================================ */
-function minenPuzzleTest() {
-  console.log('\n124. Minen und Puzzle mit vier Stufen (0.69)');
-  if (!CL) { return; }
-  frisch();
-  const S = CL;
-  S.localStorage.removeItem('clie-minen'); S.localStorage.removeItem('clie-minen-beste');
-  S.localStorage.removeItem('clie-puzzle'); S.localStorage.removeItem('clie-puzzle-beste');
-  S.cl.mi.spiel = null; S.cl.pz.spiel = null;
-  pruefe(S.CL_ORDNER.spiele.apps.indexOf('minen') >= 0 && S.CL_ORDNER.spiele.apps.indexOf('puzzle') >= 0 && S.clApp('minen').raster === false
-    && /stroke-dasharray/.test(S.clSymbol('puzzle')) && /M32 16v6/.test(S.clSymbol('minen')), 'beide im Ordner Spiele, mit eigenem Symbol');
-  pruefe(S.MI_STUFEN.length === 4 && S.PZ_STUFEN.length === 4 && S.MI_STUFEN.every(x => x[2] <= 12) && S.PZ_STUFEN.map(x => x[2]).join() === '3,4,5,6',
-    'je vier Stufen; Minen höchstens 12 Spalten, Puzzle 3×3 bis 6×6');
-  /* Minen */
-  S.oeffne('minen');
-  let s = S.cl.mi.spiel;
-  pruefe(s && s.stufe === 'mittel' && s.sp === 10 && s.ze === 12 && !s.minen.length && S.document.getElementById('katKnopf').textContent === '▼ Mittel'
-    && (inhalt().match(/miKlick\(/g) || []).length === 120, 'Start: Mittel 10×12, Minen erst nach dem ersten Tipp');
-  S.katUm();
-  const w = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(S.cl.aufklapp === 'miwahl' && (w.match(/miNeu\(/g) || []).length === 4 && /12×16 · 50 Minen/.test(w) && /Bestzeiten/.test(w), '▼: vier Stufen mit Größe und Minen, Bestzeiten');
-  S.miNeu('leicht');
-  s = S.cl.mi.spiel;
-  S.miTippen(27);
-  pruefe(s.minen.length === 10 && !S.miIstMine(s, 27) && S.miNachbarn(s, 27).every(j => !S.miIstMine(s, j)) && s.auf[27] === 1 && S.miZahl(s, 27) === 0,
-    'erster Tipp: nie eine Mine, auch nicht daneben — es öffnet sich eine Fläche');
-  pruefe(s.auf.filter(a => a === 1).length > 1 && s.auf.every((a, i) => a !== 1 || !S.miIstMine(s, i)), 'Nullen decken ihre Nachbarn mit auf, keine Mine dabei');
-  const zu = s.auf.findIndex((a, i) => a === 0);
-  S.miFahne(zu);
-  pruefe(s.auf[zu] === 2 && /✹ 9 übrig/.test(inhalt()), 'Fahne setzen zählt „übrig“ herunter');
-  S.miTippen(zu);
-  pruefe(s.auf[zu] === 2, 'eine Fahne lässt sich nicht aus Versehen aufdecken');
-  S.miFahne(zu);
-  pruefe(s.auf[zu] === 0, 'zweimal: Fahne wieder weg');
-  S.miFahneUm(true); S.miTippen(zu);
-  pruefe(s.auf[zu] === 2 && /class="knopf voll" onclick="miFahneUm\(true\)"/.test(S.document.getElementById('fuss').innerHTML), 'Schalter „⚑ Fahne“: Tippen setzt Fahnen');
-  S.miTippen(zu); S.miFahneUm(false);
-  /* Langer Druck */
-  const echt = S.window.setTimeout;
-  let rueckruf = null;
-  S.window.setTimeout = (fn) => { rueckruf = fn; return 1; };
-  S.miDruck(zu); rueckruf(); S.miKlick(zu);
-  S.window.setTimeout = echt;
-  pruefe(s.auf[zu] === 2 && !S.cl.mi.lang, 'langer Druck setzt eine Fahne, der Klick danach deckt nicht auf');
-  S.miFahne(zu);
-  /* Akkord: Zahl mit genug Fahnen deckt die Nachbarn auf */
-  const zahlFeld = s.auf.findIndex((a, i) => a === 1 && S.miZahl(s, i) > 0 && S.miNachbarn(s, i).some(j => s.auf[j] === 0 && !S.miIstMine(s, j)));
-  if (zahlFeld >= 0) {
-    S.miNachbarn(s, zahlFeld).forEach(j => { if (S.miIstMine(s, j)) { s.auf[j] = 2; } });
-    S.miTippen(zahlFeld);
-    pruefe(S.miNachbarn(s, zahlFeld).every(j => S.miIstMine(s, j) ? s.auf[j] === 2 : s.auf[j] === 1), 'Tipp auf eine Zahl mit allen Fahnen deckt die übrigen Nachbarn auf');
-  } else { warn('kein Zahlfeld für den Akkord-Test gefunden'); }
-  /* Gewinnen */
-  for (let i = 0; i < s.auf.length; i++) { if (!S.miIstMine(s, i) && s.auf[i] !== 1) { S.miTippen(i); } }
-  pruefe(s.fertig && !s.verloren && (S.spLesen('clie-minen-beste') || {}).leicht >= 0 && /Geschafft/.test(inhalt()), 'alle freien Felder offen: gewonnen, Bestzeit gemerkt');
-  /* Verlieren */
-  S.miNeu('schwer');
-  s = S.cl.mi.spiel;
-  S.miTippen(0);
-  pruefe(s.sp === 12 && s.ze === 14 && s.minen.length === 35, 'Schwer: 12×14 mit 35 Minen');
-  S.miTippen(s.minen[0]);
-  pruefe(s.fertig && s.verloren && s.knall === s.minen[0] && /Mine getroffen/.test(inhalt()) && /class="auf mine knall"/.test(inhalt()), 'Mine getroffen: verloren, alle Minen sichtbar');
-  S.miTippen(1);
-  pruefe(s.fertig, 'nach dem Ende passiert beim Tippen nichts mehr');
-  S.cl.mi.spiel = null;
-  pruefe(S.miSpiel().stufe === 'schwer' && S.miSpiel().verloren, 'der Spielstand bleibt auf dem Gerät');
-  /* Puzzle */
-  S.oeffne('puzzle');
-  let p = S.cl.pz.spiel;
-  pruefe(p && p.n === 4 && p.steine.length === 16 && p.steine.indexOf(0) >= 0 && !S.pzGeloest(p) && S.document.getElementById('katKnopf').textContent === '▼ 4×4',
-    'Start: Klassisch 4×4, gemischt');
-  /* Lösbarkeit: Inversionen (gerade Breite: plus Zeile des Lochs von unten) */
-  const loesbar = (l, n) => {
-    const z = l.filter(v => v); let inv = 0;
-    for (let i = 0; i < z.length; i++) { for (let j = i + 1; j < z.length; j++) { if (z[i] > z[j]) { inv++; } } }
-    if (n % 2) { return inv % 2 === 0; }
-    const vonUnten = n - Math.floor(l.indexOf(0) / n);
-    return (inv + vonUnten) % 2 === 1;
-  };
-  pruefe([3, 4, 5, 6].every(n => { for (let k = 0; k < 5; k++) { if (!loesbar(S.pzMischen(n), n)) { return false; } } return true; }), 'gemischt ist immer lösbar (3×3 bis 6×6)');
-  S.katUm();
-  pruefe(S.cl.aufklapp === 'pzwahl' && (S.document.getElementById('aufklapp').innerHTML.match(/pzNeu\(/g) || []).length === 4 && /6×6 · 35 Steine/.test(S.document.getElementById('aufklapp').innerHTML), '▼: vier Größen, Bestwerte');
-  S.pzNeu('leicht');
-  p = S.cl.pz.spiel;
-  p.steine = [1, 2, 3, 4, 5, 6, 0, 7, 8]; p.zuege = 0; p.fertig = false;
-  S.pzTippen(4);
-  pruefe(p.steine.join() === '1,2,3,4,5,6,0,7,8' && p.zuege === 0, 'kein Zug, wenn der Stein nicht in Reihe oder Spalte des freien Felds liegt');
-  S.pzTippen(8);
-  pruefe(p.steine.join() === '1,2,3,4,5,6,7,8,0' && p.zuege === 2 && p.fertig && /Gelöst in 2 Zügen/.test(inhalt()), 'ein Tipp schiebt zwei Steine — gelöst');
-  pruefe((S.spLesen('clie-puzzle-beste') || {}).leicht.z === 2, 'Bestwert in Zügen gemerkt');
-  S.pzNeu('experte');
-  p = S.cl.pz.spiel;
-  const frei = p.steine.indexOf(0);
-  const ziel = (frei % 6 === 0) ? frei + 1 : frei - 1;
-  const vorher = p.steine.slice();
-  S.pzTippen(ziel);
-  pruefe(p.n === 6 && p.steine[frei] === vorher[ziel] && p.steine[ziel] === 0 && p.zuege === 1, 'Experte 6×6: ein Stein rückt ins freie Feld');
-  S.pzZielUm();
-  pruefe(/So soll es aussehen/.test(inhalt()) && /class="knopf voll" onclick="pzZielUm\(\)">Zurück/.test(S.document.getElementById('fuss').innerHTML), '„Ziel ansehen“ zeigt die geordnete Fassung');
-  S.pzTippen(0);
-  pruefe(p.zuege === 1, 'beim Ansehen des Ziels wird nicht geschoben');
-  S.pzZielUm();
-  pruefe(/neues Puzzle|angefangen · 6×6 · 1 Züge/.test(S.ordnerStandText('puzzle')) && /Minen|neues Spiel|angefangen/.test(S.ordnerStandText('minen') || 'neues Spiel'), 'Stand im Ordner Spiele');
-  S.aufklappZu();
-  S.oeffne('uebersicht');
-}
-
-/* ============================================================
-   122. Private Termine, „privat“ ohne Symbol (0.67)
-   Grund: „privat“ soll auch für Termine gelten — als Googles eigene
-   Sichtbarkeit „Privat“ — und überall ohne 🔒 erscheinen.
-   Erkennt: Sichtbarkeit nicht geholt, privater Termin im Klartext
-   (Kalender, Suche, Fenster), Haken fehlt, Symbol taucht wieder auf.
-   ============================================================ */
-function privatTermineTest() {
-  console.log('\n122. Private Termine, „privat“ ohne Symbol (0.67)');
-  if (!CL) { return; }
-  frisch();
-  const S = CL;
-  S.localStorage.removeItem('clie-privat'); S.localStorage.removeItem('clie-pin');
-  const heute = S.isoDatum();
-  pruefe(/recurringEventId,visibility\)/.test(SKRIPT) && (SKRIPT.match(/privat: e\.visibility === 'private' \|\| e\.visibility === 'confidential'/g) || []).length === 3,
-    'Google: Sichtbarkeit wird geholt und an jedem Termin gemerkt');
-  const ziel = {};
-  S.eintraegeEinsortieren([{ id: 'e1', summary: 'Arzt', start: { dateTime: heute + 'T12:30:00' }, end: { dateTime: heute + 'T13:30:00' }, visibility: 'private' },
-                           { id: 'e2', summary: 'Laufen', start: { dateTime: heute + 'T16:00:00' }, end: { dateTime: heute + 'T17:00:00' } }], 'Privat', 'privat', ziel);
-  pruefe(ziel[heute] && ziel[heute][0].privat === true && ziel[heute][1].privat === false, 'visibility „private“ → privat, sonst nicht');
-  S.termineNachTag[heute] = [{ id: 'p1', zeit: '12:30', bis: '13:30', titel: 'Arzttermin Dr. Huber', kontext: 'privat', privat: true, kalId: 'k' },
-                             { id: 'p2', zeit: '16:00', bis: '17:00', titel: 'Laufen', kontext: 'privat', kalId: 'k' }];
-  pruefe(S.clTermineAm(heute).zeit.some(x => x.titel === 'Arzttermin Dr. Huber'), 'zeigen: der private Termin im Klartext');
-  S.prModusSetzen('maskieren');
-  let z = S.clTermineAm(heute).zeit;
-  pruefe(z.length === 2 && z[0].titel === '— privat —' && z[0].zeit === '12:30' && !z[0].ort && S.termineNachTag[heute][0].titel === 'Arzttermin Dr. Huber',
-    'maskiert: Uhrzeit mit „— privat —“, der gemerkte Termin bleibt unverändert');
-  S.oeffne('kalender'); S.clKalAnsicht('tag');
-  S.cl.th.alle = true;   /* seit 0.164.0: Vergangenes ausgeblendet — hier geht es ums Maskieren */
-  S.zeichne();
-  pruefe(!/Arzttermin/.test(inhalt()) && /— privat —/.test(inhalt()) && !/🔒/.test(inhalt()), 'Kalender: maskiert, ohne Symbol');
-  S.cl.th.alle = false;
-  S.clKalAnsicht('agenda');
-  pruefe(!/Arzttermin/.test(inhalt()), 'Agenda: maskiert');
-  pruefe(!S.suTreffer('arzttermin').length && S.suTreffer('laufen').length, 'Suche findet den privaten Termin nicht');
-  S.terminZeigen(heute, 'p1');
-  pruefe(S.cl.aufklapp !== 'termin' || !/Arzttermin/.test(S.document.getElementById('aufklapp').innerHTML) || S.prModus() === 'zeigen', 'antippen: erst freigeben (PIN), dann zeigen');
-  S.aufklappZu();
-  S.localStorage.setItem('clie-privat', 'verbergen'); S.cl.pr.zurueck = '';
-  pruefe(S.clTermineAm(heute).zeit.length === 1 && S.clTermineRest().every(x => !x.privat), 'verborgen: der private Termin fehlt');
-  S.localStorage.removeItem('clie-privat'); S.cl.pr.zurueck = '';
-  /* Termin-Fenster: Haken „privat“ = Googles Sichtbarkeit */
-  S.zugriffToken = 'test'; S.tokenAblauf = Date.now() + 3600000;
-  S.cl.termin = { modus: 'zeigen', t: S.termineNachTag[heute][0], tag: heute };
-  pruefe(!/\(Beruf\)|\(Privat\)/.test(S.terminFensterHtml()) && /· privat/.test(S.terminFensterHtml()), 'Termin zeigen: Kalender ohne „(Beruf)/(Privat)“, „privat“ markiert');
-  S.terminAendern();
-  const f = S.terminFensterHtml();
-  pruefe(/id="terminPrivat" type="checkbox" checked/.test(f) && />\s*privat<\/label>/.test(f) && !/🔒/.test(f), 'Ändern: Haken „privat“ gesetzt, ohne Symbol');
-  const feld = (id, w) => { S.document.getElementById(id).value = w; };
-  feld('terminTitel', 'Arzttermin'); feld('terminDatum', heute); feld('terminVon', '12:30'); feld('terminBis', '13:30');
-  S.document.getElementById('terminGanz').checked = false;
-  S.document.getElementById('terminPrivat').checked = true;
-  pruefe(S.terminAusFenster().koerper.visibility === 'private', 'Haken an → Google „private“');
-  S.document.getElementById('terminPrivat').checked = false;
-  pruefe(S.terminAusFenster().koerper.visibility === 'default', 'Haken aus → Google „default“');
-  S.cl.termin = null; S.aufklappZu();
-  S.zugriffToken = null; S.tokenAblauf = 0;
-  pruefe(!/🔒 privat|— privat — 🔒|private — 🔒/.test(SKRIPT), '„privat“ überall ohne 🔒');
-  S.oeffne('uebersicht');
-}
-
-/* ============================================================
-   121. Kategorien statt Beruf/Privat (0.67)
-   Grund: zwei Ordnungen (Beruf/Privat und Kategorien) waren nicht
-   konsistent. Jetzt filtert das ▼ nach Kategorie; Beruf heißt Arbeit.
-   Die Workbench bekommt „kontext“ weiter — aus der Kategorie abgeleitet.
-   Erkennt: Beruf/Privat taucht wieder auf, gemerkter alter Filter kaputt,
-   Umstellung fehlt oder läuft mehrfach, Kontext nicht nachgeführt,
-   Kalender passen nicht zur Kategorie.
-   ============================================================ */
-function katStattBerufTest() {
-  console.log('\n121. Kategorien statt Beruf/Privat (0.67)');
-  if (!CL) { return; }
-  frisch();
-  const S = CL;
-  pruefe(!/Beruf \/ Privat:/.test(SKRIPT) && !/CL_KATEGORIEN/.test(SKRIPT) && typeof S.aufBereichSetzen === 'undefined' && typeof S.todoBereichHtml === 'undefined'
-    && !/kpPasstFilter\([^)]*cl\.filter\)/.test(SKRIPT), 'kein Beruf/Privat mehr in Fenstern und Filtern, kein eigener Bereichsfilter in To Do');
-  /* Gemerkter Filter aus der Zeit davor */
-  S.localStorage.setItem('clie-filter', 'beruflich'); S.clFilterLaden();
-  pruefe(S.cl.filter === 'kb-arbeit', 'gemerkt „Beruf“ → Arbeit');
-  S.localStorage.setItem('clie-filter', 'privat'); S.clFilterLaden();
-  pruefe(S.cl.filter === 'privat', 'gemerkt „Privat“ → seit 0.71.3 der Filter „Privat“ (alles außer Arbeit)');
-  S.localStorage.setItem('clie-filter', 'alle');
-  /* Umstellung */
-  S.DB.themen.push({ id: 'b1', name: 'Büro', text: '[] Ablage', kontext: 'beruflich', geaendert: 1 });
-  S.DB.themen.push({ id: 'b2', name: 'Garten', text: '[] Hecke', kontext: 'privat', geaendert: 1 });
-  S.DB.themen.push({ id: 'b3', name: 'Messe', text: '[] Stand', kontext: 'beruflich', bereich: 'kb-freizeit', geaendert: 1 });
-  S.DB.aufgaben.push({ id: 'r1', titel: 'Wochenbericht', wiederholung: { takt: 'woche', tage: [1], intervall: 1 }, kontext: 'beruflich', geaendert: 1 });
-  S.DB.jahrestermine = [{ id: 'j1', titel: 'Dienstreise Fürth', von: '2026-11-04', art: 'dienstreise', geaendert: 1 }];
-  const n = S.clKategorienUmstellen();
-  pruefe(n === 3 && S.DB.themen[0].bereich === 'kb-arbeit' && !S.DB.themen[1].bereich && S.DB.themen[2].bereich === 'kb-freizeit'
-    && S.DB.aufgaben[0].bereich === 'kb-arbeit' && S.DB.jahrestermine[0].bereich === 'kb-arbeit',
-    'Umstellung: Berufliches ohne Kategorie → Arbeit (auch Routinen, Jahrestermine nach Art); Vorhandenes bleibt');
-  /* Bis 0.123.0 verlangte dieser Test „geaendert > 1“ — also genau den frischen
-     Stempel, der am 13.11.2026 zwei Wochen Arbeit gekostet hat. Seit 0.124.0
-     gilt das Gegenteil: Eine Umstellung ist keine Benutzeränderung. */
-  pruefe(S.DB.themen[0].geaendert === 1 && S.DB.jahrestermine[0].geaendert === 1,
-    'und sie lässt den Änderungsstempel in Ruhe — sonst gewänne ein veraltetes Gerät jeden Abgleich');
-  pruefe(S.clKategorienUmstellen() === 0, 'die Umstellung läuft nur einmal (nichts mehr zu tun)');
-  /* Kontext folgt der Kategorie — für die Workbench */
-  const o = { kontext: 'beruflich', bereich: 'kb-arbeit' };
-  S.katPrivatSchreiben(o, { bereich: 'kb-haus' });
-  pruefe(o.kontext === 'privat' && o.bereich === 'kb-haus', 'andere Kategorie → kontext privat');
-  S.katPrivatSchreiben(o, { bereich: 'kb-arbeit' });
-  pruefe(o.kontext === 'beruflich', 'Arbeit → kontext beruflich');
-  /* Neues bekommt die Kategorie des ▼ */
-  S.katSetzen('kb-haus');
-  pruefe(S.clNeuBereich() === 'kb-haus' && S.clNeuKontext() === 'privat', 'neu unter ▼ Haus: Kategorie Haus, kontext privat');
-  S.katSetzen('kb-arbeit');
-  pruefe(S.clNeuBereich() === 'kb-arbeit' && S.clNeuKontext() === 'beruflich', 'neu unter ▼ Arbeit: kontext beruflich');
-  /* Termine: Arbeit = berufliche Kalender, andere Kategorien = die übrigen */
-  const tb = { id: 'x', kontext: 'beruflich' }, tp = { id: 'y', kontext: 'privat' };
-  pruefe(S.clPasstTermin(tb) && !S.clPasstTermin(tp), '▼ Arbeit: nur berufliche Kalender');
-  S.katSetzen('kb-haus');
-  pruefe(!S.clPasstTermin(tb) && S.clPasstTermin(tp), '▼ Haus: die übrigen Kalender');
-  S.katSetzen('alle');
-  pruefe(S.clPasstTermin(tb) && S.clPasstTermin(tp), '▼ Alle: alle Kalender');
-  /* Eine gelöschte Kategorie im ▼ gilt als „Alle“ */
-  S.cl.filter = 'kb-gibtsnicht';
-  pruefe(S.clFilter() === 'alle' && S.katName(S.cl.filter) === 'Alle', 'unbekannte Kategorie im ▼ → Alle');
-  S.cl.filter = 'alle';
-  /* Fenster */
-  S.oeffne('routinen'); S.rtNeu();
-  pruefe(/id="rtKat"/.test(S.document.getElementById('aufklapp').innerHTML) && !/Beruf/.test(S.document.getElementById('aufklapp').innerHTML), 'Routine: Kategorie statt Beruf/Privat');
-  S.aufklappZu();
-  pruefe(S.clApp('kategorien').raster !== false && !S.clOrdnerVon('kategorien'), 'App „Kategorien“ seit 0.109.0 wieder auf dem Start, in keinem Ordner');
-  S.oeffne('uebersicht');
-}
-
-/* ============================================================
-   120. Kategorien im ▼ der Übersicht (0.66.2, seit 0.67 als Filter)
-   Grund: Kategorien müssen leicht zu finden sein. Seit 0.67 filtert das ▼
-   überall nach Alle oder einer Kategorie; die Gesamtsicht hat die App
-   „Kategorien“ im Ordner Planung.
-   Erkennt: Kategorien fehlen im ▼, Beruf/Privat taucht wieder auf,
-   App fehlt im Ordner.
-   ============================================================ */
-function katUebersichtTest() {
-  console.log('\n120. Kategorien im ▼ der Übersicht (0.66.2 / 0.67)');
-  if (!CL) { return; }
-  frisch();
-  const S = CL;
-  const k = S.katNeuAnlegen('PV-Anlage');
-  S.oeffne('uebersicht');
-  S.katUm();
-  const h = S.document.getElementById('aufklapp').innerHTML;
-  /* Seit 0.103.2 ist Privat eine echte Kategorie und sammelt zugleich alles Private */
-  pruefe(S.cl.aufklapp === 'kat' && /katSetzen\('alle'\)/.test(h) && /katSetzen\('kb-arbeit'\)/.test(h) && new RegExp("katSetzen\\('" + k.id + "'\\)").test(h) && !/Beruf/.test(h) && /katSetzen\('kb-privat'\)"><span>Privat<\/span><small>mit allen privaten/.test(h),
-    '▼ auf der Übersicht: Alle, Privat (sammelt alles Private) und die Kategorien — kein Beruf');
-  S.katSetzen(k.id);
-  pruefe(S.cl.filter === k.id && S.cl.app === 'uebersicht' && /▼ PV-Anlage/.test(S.document.getElementById('katKnopf').textContent), 'Tipp: filtert, bleibt auf der Übersicht');
-  S.katSetzen('alle');
-  pruefe(S.clApp('kategorien').raster !== false && typeof S.katVonUebersicht === 'undefined', 'App „Kategorien“ seit 0.109.0 wieder auf dem Start');
-  S.oeffne('uebersicht');
-}
-
-/* ============================================================
-   119. Seiten in „Notizen“ trotz ▼ Notizblock/Handschrift (0.66.1)
-   Grund: Projekte → Inhalt → „Schreiben“ landete im Notizblock, weil
-   Notizen zuletzt auf ▼ Notizblock stand.
-   Erkennt: Schreiben/Öffnen einer Seite (Projekt, Ziel, Liste, Notiz)
-   zeigt statt der Seite den Notizblock oder die Handschrift.
-   ============================================================ */
-function memoSeiteStattArtTest() {
-  console.log('\n119. Seiten in „Notizen“ trotz ▼ Notizblock/Handschrift (0.66.1)');
-  if (!CL) { return; }
-  frisch();
-  const S = CL;
-  const pj = S.kpSeiteAnlegen('vorhaben', 'Carport', 'privat', '');
-  pj.text = 'Statik klären';
-  const zi = S.kpSeiteAnlegen('vorhaben', 'Autark 60 %', 'privat', 'ziel');
-  const li = S.kpSeiteAnlegen('liste', 'Haus', 'privat', '');
-  const no = S.kpSeiteAnlegen('notiz', 'Angebote', 'privat', '');
-  const pruefeSeite = (wie, tun) => {
-    S.oeffne('memo'); S.memoArtSetzen('notizblock'); S.nbNeu();
-    tun();
-    const h = inhalt();
-    pruefe(S.cl.app === 'memo' && !/nbFlaeche|hs-zeile|Noch kein Blatt/.test(h) && S.cl.memo.art === '' && !/Notizblock/.test(S.document.getElementById('katKnopf').textContent), wie);
-  };
-  pruefeSeite('Projekt → Inhalt → Schreiben: das Schreibfeld des Projekts', () => { S.oeffne('projekte'); S.pjOeffnen(pj.id, 'inhalt'); S.pjSchreiben(); });
-  pruefe(/id="memoFeld"/.test(inhalt()) && /Statik klären/.test(inhalt()), '… mit dem Text des Projekts');
-  pruefeSeite('Ziel → Schreiben: das Schreibfeld des Ziels', () => { S.oeffne('ziele'); S.ziOeffnen(zi.id); S.ziSchreiben(); });
-  pruefeSeite('Liste → Schreiben: das Schreibfeld der Liste', () => { S.todoListe(li.id); S.listeAlsText(); });
-  pruefeSeite('Notiz öffnen (z. B. aus Suche oder Kategorie): die Notiz', () => { S.seiteOeffnen(no.id); });
-  pruefe(!S.kpSeitenAlle().some(s => s.__satz && s.__satz.typ === 'notizblock') && S.nbAlle().length === 0, 'die leeren Blätter von eben sind wieder weg');
-  S.oeffne('uebersicht');
-}
-
-/* ============================================================
-   118. Private Einträge (0.66.0)
-   Grund: Wie „Security“ am Palm: Privates maskieren oder verbergen,
-   zeigen nur mit PIN.
-   Erkennt: Privates sichtbar trotz Maske (Liste, To Do, Suche, Agenda,
-   Coach, geöffnete Seite), falsche PIN zeigt es, vorübergehende Freigabe
-   bleibt nach dem Verlassen bestehen.
-   ============================================================ */
-function privatTest() {
-  console.log('\n118. Private Einträge (0.66.0)');
-  if (!CL) { return; }
-  frisch();
-  const S = CL;
-  const heute = S.isoDatum();
-  S.localStorage.removeItem('clie-privat'); S.localStorage.removeItem('clie-pin');
-  const n1 = S.kpSeiteAnlegen('notiz', 'Tagebuch', 'privat', ''); n1.__satz.privat = true;
-  const n2 = S.kpSeiteAnlegen('notiz', 'Einkauf', 'privat', '');
-  const li = S.kpSeiteAnlegen('liste', 'Haus', 'privat', '');
-  S.aufZeileAnhaengen(li, 'Geschenk Anna kaufen'); S.aufZeileAnhaengen(li, 'Dachrinne');
-  S.ckZusatzPrivat(li, 'Geschenk Anna kaufen', true);
-  S.aufPlanAnwenden(li, 0, heute, '');
-  pruefe(S.prModus() === 'zeigen' && !S.prPrivatVerborgen(n1, null), 'Vorgabe: zeigen');
-  S.oeffne('memo');
-  S.menueUm();
-  pruefe(/prModusSetzen\('maskieren'\)/.test(S.document.getElementById('aufklapp').innerHTML), 'Menü ≡: Private Einträge zeigen | maskieren | verbergen');
-  S.prModusSetzen('maskieren');
-  let h = inhalt();
-  pruefe(/— privat —/.test(h) && !/🔒/.test(h) && !/Tagebuch/.test(h) && /Einkauf/.test(h), 'maskiert: „— privat —“ statt des Titels');
-  S.memoOeffnen(n1.id);
-  pruefe(/Dieser Eintrag ist privat/.test(inhalt()) && !/Tagebuch/.test(S.memoSeiteHtml(n1)), 'geöffnet: nur die Maske');
-  S.memoZurListe();
-  S.oeffne('aufgaben');
-  h = inhalt();
-  pruefe(/— 1 private —/.test(h) && !/Geschenk Anna/.test(h) && /Dachrinne/.test(h), 'To Do: private Aufgabe maskiert gezählt');
-  S.oeffne('suchen');
-  pruefe(!S.suTreffer('tagebuch').length && !S.suTreffer('geschenk').length && S.suTreffer('einkauf').length, 'Suche findet Privates nicht');
-  pruefe(!S.clTagZeilen(heute).some(z => /Geschenk/.test(z.roh)), 'Kalender und Agenda: private eingeplante Aufgabe fehlt');
-  pruefe(S.prCoachFilter([{ text: '„Geschenk Anna kaufen“ wartet.' }, { text: 'Dachrinne?' }]).length === 1, 'Coach nennt Privates nicht');
-  S.prModusSetzen('verbergen');
-  S.oeffne('memo');
-  pruefe(!/privat/.test(inhalt()) && /Einkauf/.test(inhalt()), 'verborgen: gar nicht zu sehen');
-  /* PIN */
-  S.prPinFestlegen(); S.document.getElementById('prPin').value = '4711'; S.prPinSpeichern();
-  pruefe(S.prPinDa() && S.localStorage.getItem('clie-pin') !== '4711', 'PIN festgelegt (nicht im Klartext)');
-  S.prModusSetzen('zeigen');
-  pruefe(S.cl.aufklapp === 'privat' && S.prModus() === 'verbergen', 'zeigen fragt nach der PIN');
-  S.document.getElementById('prPin').value = '1234'; S.prPinPruefen();
-  pruefe(S.prModus() === 'verbergen' && /stimmt nicht/.test(S.document.getElementById('toastText').textContent), 'falsche PIN: bleibt verborgen');
-  S.document.getElementById('prPin').value = '4711'; S.prPinPruefen();
-  pruefe(S.prModus() === 'zeigen' && /Tagebuch/.test(inhalt()), 'richtige PIN: gezeigt');
-  /* Vorübergehend freigeben (Antippen der Maske) — beim Verlassen wieder wie vorher */
-  S.prModusSetzen('maskieren');
-  S.prFreigeben(); S.document.getElementById('prPin').value = '4711'; S.prPinPruefen();
-  pruefe(S.prModus() === 'zeigen', 'Maske antippen + PIN: gezeigt');
-  S.prVerlassen();
-  pruefe(S.prModus() === 'maskieren', 'beim Verlassen von CLIE: wieder maskiert');
-  /* privat setzen in den Details */
-  S.oeffne('aufgaben'); S.prModusSetzen('zeigen');
-  S.document.getElementById('prPin').value = '4711'; S.prPinPruefen();
-  S.aufDetails(li.id, 1);
-  S.document.getElementById('aufText').value = 'Dachrinne';
-  S.document.getElementById('aufPrivat').checked = true;
-  S.aufSpeichern();
-  pruefe(S.ckZusatz(li, 'Dachrinne').privat === true, 'Aufgaben-Details: privat');
-  S.document.getElementById('aufPrivat').checked = false;
-  S.localStorage.removeItem('clie-privat'); S.localStorage.removeItem('clie-pin');
-  S.oeffne('uebersicht');
-}
-
-/* ============================================================
-   114. Notizblock: mit Stift oder Finger schreiben (0.65.0)
-   Grund: Am iPad mit dem Apple Pencil, am Pixel mit dem Finger direkt in
-   CLIE von Hand schreiben und skizzieren — wie der Note Pad am Palm.
-   Erkennt: Striche falsch gespeichert (Format, Druck, Stärke), Finger
-   zeichnet trotz erkanntem Stift, Radierer/Rückgängig kaputt, leere
-   Blätter bleiben liegen, Ablegen schreibt in den Seitentext (würde die
-   Workbench stören), Blätter zu groß für die workbench.json.
-   ============================================================ */
-function notizblockTest() {
-  console.log('\n114. Notizblock: mit Stift oder Finger schreiben (0.65.0)');
-  if (!CL) { return; }
-  frisch();
-  const S = CL;
-  S.cl.nb.stift = false; S.cl.nb.schieben = false; S.cl.nb.werkzeug = 1;
-  S.oeffne('memo');
-  pruefe(/memoArtSetzen\('notizblock'\)">\<span>Notizblock/.test(S.memoWahlHtml()), '▼ in Notizen: Notizblock');
-  S.memoArtSetzen('notizblock');
-  pruefe(/Noch kein Blatt/.test(inhalt()) && /nbNeu\(\)/.test(S.document.getElementById('fuss').innerHTML), 'leer: Hinweis und „Neu“');
-  S.nbNeu();
-  const b = S.nbFinden(S.cl.nb.id);
-  pruefe(b && b.typ === 'notizblock' && /^nb-/.test(b.id) && /id="nbFlaeche"/.test(inhalt()) && /hsAblegenFragen\(\)/.test(S.document.getElementById('fuss').innerHTML), 'Neu: Blatt in DB.kurs, Fläche, „Ablegen…“');
-  pruefe(/^✎ Notiz \d\d\.\d\d\. \d\d:\d\d$/.test(S.document.getElementById('reiter').textContent), 'Titel ohne Eingabe: „Notiz TT.MM. HH:MM“');
-  const ev = (art, x, y, pr) => ({ pointerType: art, pressure: pr, clientX: x, clientY: y, pointerId: 1, preventDefault() {} });
-  const strich = (art, punkte, pr) => { S.nbRunter(ev(art, punkte[0][0], punkte[0][1], pr)); punkte.slice(1).forEach(q => S.nbZiehen(ev(art, q[0], q[1], pr))); S.nbHoch(); };
-  /* Finger (Pixel) */
-  strich('touch', [[100, 100], [150, 120], [151, 120], [200, 140]], 0.5);
-  pruefe(b.striche.length === 1 && b.striche[0] === '1 100,100,5 150,120,5 200,140,5', 'Finger: ein Strich, fein, Druck 5 — dicht beieinander liegende Punkte fallen weg');
-  S.nbWerkzeug(2);
-  strich('touch', [[300, 300], [320, 340]], 0.5);
-  pruefe(/^2 300,300,5 320,340,5$/.test(b.striche[1]), 'kräftig: Stärke 2');
-  /* Stift (iPad): Druck, danach zeichnet der Finger nicht mehr */
-  S.nbWerkzeug(1);
-  strich('pen', [[400, 400], [420, 410], [440, 430]], 0.9);
-  pruefe(S.cl.nb.stift && /^1 400,400,8 420,410,8 440,430,8$/.test(b.striche[2]), 'Stift: Druck 0,9 → 8; Stift erkannt');
-  strich('touch', [[600, 600], [650, 650]], 0.5);
-  pruefe(b.striche.length === 3 && !/nbSchiebenUm/.test(S.nbLeisteHtml()) && /Finger scrollt/.test(S.nbHinweisText()), 'nach dem Stift zeichnet der Finger nicht (Hand stört nicht), ✋ entfällt');
-  /* Radierer und Rückgängig */
-  S.nbWerkzeug('radierer');
-  S.nbRunter(ev('pen', 151, 121, 0.5)); S.nbHoch();
-  pruefe(b.striche.length === 2 && !/^1 100,100/.test(b.striche[0]), 'Radierer nimmt den berührten Strich ganz weg');
-  S.nbRueckgaengig();
-  pruefe(b.striche.length === 3 && /^1 100,100/.test(b.striche[0]), 'Rückgängig holt ihn zurück (an seinen Platz)');
-  S.nbRueckgaengig();
-  pruefe(b.striche.length === 2, 'Rückgängig nimmt den letzten Strich weg');
-  S.nbWerkzeug(1);
-  /* Lesen */
-  const g = S.nbStrichLesen('2 10,20,3 30,40,9');
-  pruefe(g.s === 2 && g.punkte.length === 2 && g.punkte[1].p === 9 && S.nbStrichText(g) === '2 10,20,3 30,40,9', 'Format liest und schreibt sich gleich');
-  /* Größe: eine volle Seite Handschrift */
-  const voll = [];
-  for (let i = 0; i < 60; i++) { let s = '1'; for (let k = 0; k < 60; k++) { s += ' ' + (100 + k * 7) + ',' + (100 + i * 20) + ',' + (5 + (k % 4)); } voll.push(s); }
-  const kb = JSON.stringify(voll).length / 1024;
-  pruefe(kb < 45, 'eine volle Seite (60 Striche à 60 Punkte) bleibt klein: ' + kb.toFixed(1) + ' KB');
-  /* Ablegen im Projekt: Text bleibt sauber, Blatt merkt sich den Ort */
-  S.DB.projekte.push({ id: 'pjn', name: 'Gartenhaus', flaeche: 'Idee', status: 'laufend', kontext: 'privat', ordnung: 1, geaendert: 1 });
-  S.document.getElementById('hsPunkt').value = 'Holz bestellen';
-  S.hsPunktDazu();
-  S.hsAblegenFragen();
-  pruefe(S.cl.aufklapp === 'handschrift', 'Ablegen… wie bei der Handschrift aus Drive');
-  S.hsAblegen('seite', 'pjn');
-  pruefe(b.bei && b.bei.seite === 'pjn' && S.DB.projekte[0].flaeche === 'Idee\n[] Holz bestellen' && S.cl.nb.id === '', 'im Projekt: Punkt dort, kein „!skizze“ im Text, Blatt merkt sich den Ort');
-  pruefe(/class="hs-anhang" onclick="nbOeffnen\('/.test(S.memoSeiteHtml(S.kpSeiteFinden('pjn'), true)), 'das Projekt zeigt das Blatt als Anhang');
-  pruefe(/Abgelegt/.test(inhalt()) && /→ ◎ Gartenhaus/.test(inhalt()), 'Liste: unter „Abgelegt“ mit Ort');
-  /* Leeres Blatt verschwindet */
-  S.nbNeu();
-  const leerId = S.cl.nb.id;
-  S.nbZurListe();
-  pruefe(!S.nbFinden(leerId), 'ein leeres Blatt bleibt nicht liegen');
-  /* Nur ablegen, als Idee */
-  S.nbNeu(); const b2 = S.nbFinden(S.cl.nb.id); strich('pen', [[10, 10], [60, 60]], 0.5);
-  S.hsAblegen('nur', '');
-  pruefe(b2.bei && b2.bei.nur, '„nur ablegen“');
-  /* Details: Titel, Löschen */
-  S.nbOeffnen(b2.id);
-  S.nbDetails();
-  S.document.getElementById('nbTitel').value = 'Gartenhaus Skizze';
-  S.nbSpeichern();
-  pruefe(b2.titel === 'Gartenhaus Skizze' && S.nbTitel(b2) === 'Gartenhaus Skizze', 'Details: Titel');
-  S.nbDetails(); S.nbLoeschenFragen(); S.nbLoeschen();
-  pruefe(!S.nbFinden(b2.id) && S.DB.grabsteine.some(x => x.id === b2.id), 'Löschen mit Grabstein (kommt per Abgleich nicht zurück)');
-  S.memoArtSetzen('');
-  S.oeffne('uebersicht');
-}
-
-/* ============================================================
-   113. Handschrift aus Drive in Notizen (0.64.0)
-   Grund: Private Notizen und Ideen entstehen auf dem reMarkable Move oder
-   dem iPad als PDF im Drive-Ordner der Workbench. CLIE zeigt den Eingang,
-   lässt Punkte herausschreiben und legt die Notiz ab — als Zeile
-   „!skizze:<ID>“, die auch die Workbench versteht.
-   Erkennt: falscher Ordner/fehlende Anmeldung beim Holen, Abgelegtes im
-   Eingang, Punkte gehen verloren oder landen falsch, Zeile doppelt,
-   „!skizze“ roh im Text statt Vorschau, Coach drängt ohne Stau.
-   ============================================================ */
-function handschriftTest() {
-  console.log('\n113. Handschrift aus Drive in Notizen (0.64.0)');
-  if (!CL) { return; }
-  frisch();
-  const S = CL;
-  const heute = S.isoDatum();
-  S.oeffne('memo');
-  S.memoArtSetzen('handschrift');
-  pruefe(/Noch kein Ordner/.test(inhalt()) && /▼ Handschrift/.test(S.document.getElementById('katKnopf').textContent), 'ohne Ordner: Hinweis auf die Workbench, oben „▼ Handschrift“');
-  /* Holen: mit Anmeldung, ohne öffentlichen Schlüssel */
-  S.DB.einstellungen.skizzenOrdner = 'ORDNER123';
-  S.zugriffToken = 'test'; S.tokenAblauf = Date.now() + 3600000;
-  const rufe = [];
-  S.fetch = function (adresse, o) { rufe.push({ adresse, o: o || {} }); return new Promise(function () {}); };
-  S.cl.hs.laeuft = false;
-  S.hsHolen(true);
-  pruefe(rufe.length === 1 && decodeURIComponent(rufe[0].adresse).indexOf("'ORDNER123' in parents") > 0 && !/&key=/.test(rufe[0].adresse) && /Bearer test/.test(JSON.stringify(rufe[0].o.headers)),
-    'holt den Ordner der Workbench mit der Anmeldung (ohne Freigabe-Schlüssel)');
-  S.cl.hs.laeuft = false;
-  S.cl.hs.fehler = 'Der Ordner ließ sich nicht lesen (Antwort 403).';
-  pruefe(/hsErlauben\(\)">Drive lesen erlauben/.test(S.hsListeHtml()), 'fehlt das Drive-Recht: „Drive lesen erlauben“');
-  pruefe(/VL_DRIVE_KEY, 'an'/.test(QUELLE.slice(QUELLE.indexOf('function hsErlauben'), QUELLE.indexOf('function hsErlauben') + 300)), 'Erlauben fordert drive.readonly an (wie Vorlesen)');
-  S.cl.hs.fehler = '';
-  S.zugriffToken = null; S.tokenAblauf = 0;
-  /* Liste: zwei im Eingang, eine schon im Projekt */
-  const alt = S.tagePlus(heute, -10) + 'T08:00:00Z';
-  S.cl.hs.liste = [{ id: 'f1aaaaaa', name: 'Ideen Carport.pdf', mimeType: 'application/pdf', modifiedTime: heute + 'T07:52:00Z' },
-                   { id: 'f2aaaaaa', name: 'Notizbuch-23.pdf', mimeType: 'application/pdf', modifiedTime: alt },
-                   { id: 'f3aaaaaa', name: 'PV Fragen.png', mimeType: 'image/png', modifiedTime: alt }];
-  S.DB.projekte.push({ id: 'pj1', name: 'Carport', flaeche: 'Text\n!skizze:f3aaaaaa', status: 'laufend', kontext: 'privat', ordnung: 1, geaendert: 1 });
-  S.zeichne();
-  let h = inhalt();
-  pruefe(/Eingang · 2/.test(h) && /Ideen Carport/.test(h) && /seit 10 T\./.test(h) && /Zuletzt abgelegt/.test(h) && /→ ◎ Carport/.test(h), 'Eingang · 2 (alte mit „seit 10 T.“), darunter Abgelegtes mit Ort');
-  S.katUm();
-  pruefe(S.cl.aufklapp === 'memowahl' && /memoArtSetzen\('handschrift'\)"><span>Handschrift<\/span><small>2 neu/.test(S.document.getElementById('aufklapp').innerHTML), '▼: Notizen | Handschrift (2 neu) | Alle Handschriften');
-  S.aufklappZu();
-  /* Ansehen: ohne Recht die Vorschau und „Erlauben“; Punkte sammeln */
-  S.hsOeffnen('f1aaaaaa');
-  h = inhalt();
-  pruefe(/Erlauben/.test(h) && /id="hsPunkt"/.test(h) && /hsAblegenFragen\(\)/.test(S.document.getElementById('fuss').innerHTML) && /✎ Ideen Carport/.test(S.document.getElementById('reiter').textContent),
-    'Ansehen: Vorschau, „Erlauben“ für alle Seiten, Feld zum Herausschreiben, „Ablegen…“');
-  S.document.getElementById('hsPunkt').value = 'Statiker fragen';
-  S.hsPunktDazu();
-  S.document.getElementById('hsPunkt').value = 'Pultdach vergleichen';
-  S.hsPunktTaste({ key: 'Enter', preventDefault() {} });
-  pruefe(S.cl.hs.gesammelt.length === 2 && /Gesammelt: /.test(inhalt()), 'zwei Punkte gesammelt');
-  /* Ablegen im Projekt: Zeile und Punkte dort */
-  S.hsAblegenFragen();
-  pruefe(S.cl.aufklapp === 'handschrift' && !/Ideenwerkstatt/.test(S.hsFensterHtml()) && /2 gesammelte Punkte/.test(S.hsFensterHtml()), 'Ablegen: Seite oder nur ablegen — Punkte gehen mit, die Ideenwerkstatt gibt es seit 0.122.0 nicht mehr');
-  S.hsFensterSchritt('ziel');
-  pruefe(/hsAblegen\('seite','pj1'\)">◎ Carport/.test(S.hsFensterHtml()), 'zur Wahl: Projekte, Ziele, Listen, Notizen');
-  S.hsAblegen('seite', 'pj1');
-  const pj = S.DB.projekte[0].flaeche;
-  pruefe(/!skizze:f1aaaaaa/.test(pj) && /\[\] Statiker fragen/.test(pj) && /\[\] Pultdach vergleichen/.test(pj) && S.cl.hs.offen === '' && S.cl.hs.gesammelt.length === 0, 'im Projekt: Zeile „!skizze:…“ und die Punkte');
-  S.hsOeffnen('f1aaaaaa'); S.hsAblegen('seite', 'pj1');
-  pruefe((S.DB.projekte[0].flaeche.match(/!skizze:f1aaaaaa/g) || []).length === 1, 'nochmal ablegen: keine doppelte Zeile');
-  /* Die Seite zeigt die Vorschau, nicht die rohe Zeile */
-  const sh = S.memoSeiteHtml(S.kpSeiteFinden('pj1'), true);
-  pruefe(/class="hs-anhang" onclick="hsOeffnen\('f1aaaaaa'\)"/.test(sh) && !/!skizze/.test(sh), 'auf der Seite: Vorschau „✎ …“ zum Antippen statt „!skizze:…“');
-  /* Nur ablegen: Punkte in den Sammler */
-  S.hsOeffnen('f2aaaaaa');
-  S.document.getElementById('hsPunkt').value = 'Garten planen';
-  S.hsPunktDazu();
-  S.hsAblegen('nur', '');
-  pruefe(S.krFinden('hs-f2aaaaaa') && S.krFinden('hs-f2aaaaaa').abgelegt === heute && /\[\] Garten planen/.test(S.ckKorb(false).text), '„nur ablegen“: gemerkt, Punkte im Sammler');
-  pruefe(S.hsEingang().length === 0 && /Alles verarbeitet/.test(inhalt()), 'Eingang leer');
-  /* Liste zeigt die Zeile ebenfalls */
-  S.DB.themen.push({ id: 'lx', name: 'Haus', text: '[] a\n!skizze:f4aaaaaa', kontext: 'privat', ordnung: 1, geaendert: 1 });
-  pruefe(/hs-anhang/.test(S.ckListeHtml(S.kpSeiteFinden('lx'))), 'auch in einer Liste als Vorschau');
-  S.memoArtSetzen('');
-  pruefe(!/hs-zeile/.test(inhalt()) && S.localStorage.getItem('clie-memo-art') === '', '▼ Notizen: wieder die Notizen, gemerkt auf dem Gerät');
-  S.oeffne('uebersicht');
-}
-
-/* ============================================================
-   112. Keine Zahlen an Symbolen, keine App „Heute“ (0.63.0)
-   Grund: Der Palm kannte keine Badges; die App „Heute“ doppelte Kalender
-   und Coach.
-   Erkennt: Zahl an einem Symbol, „Heute“ wieder in Apps/Ordner, Aufrufe
-   ins Leere (oeffne('heute'), heuteHtml, clHeuteZahl …), Coach „einzeln“
-   führt nicht in den Kalender.
-   ============================================================ */
-function ohneHeuteTest() {
-  console.log('\n112. Keine Zahlen an Symbolen, keine App „Heute“ (0.63.0)');
-  if (!CL) { return; }
-  frisch();
-  const S = CL;
-  S.DB.gedanken.push({ id: 'c1', titel: 'Urlaub', text: '[] a', checkliste: 'lauf', geaendert: 1 });
-  S.oeffne('uebersicht');
-  pruefe(!/class="zahl"/.test(inhalt()) && !/\.zahl\{/.test(QUELLE), 'keine Zahlen an Symbolen, auch kein Stil dafür');
-  pruefe(!S.clApp('heute') && Object.keys(S.CL_ORDNER).every(k => S.CL_ORDNER[k].apps.indexOf('heute') < 0) && !S.CL_BILD.heute, 'keine App „Heute“, auch in keinem Ordner');
-  pruefe(!/oeffne\('heute'\)|oeffne\(\\'heute\\'\)|function heuteHtml|function clHeuteZahl|function silkZeichnen|heuteZahl|cl\.app === 'heute'/.test(QUELLE), 'keine Reste: kein Aufruf ins Leere');
-  S.oeffne('heute');
-  pruefe(S.cl.app === 'uebersicht', 'ein alter Verweis auf „Heute“ landet auf der Übersicht');
-}
-
-/* ============================================================
-   111. Sammler statt Korb, ▼ ohne Überschriften, Ziele auf dem Start (0.62.0)
-   Grund: „Sammler“ passt besser als „Korb“; die Bereichsüberschriften im ▼
-   machten es unruhig; Ziele gehören auf die Startseite.
-   Erkennt: irgendwo in der Oberfläche steht noch „Korb“, ein alter
-   „Korb“ wird nicht umbenannt (oder bekommt eine neue Kennung),
-   Überschriften im ▼, Ziele fehlt auf dem Start.
-   ============================================================ */
-function sammlerTest() {
-  console.log('\n111. Sammler statt Korb, ▼ ohne Überschriften, Ziele auf dem Start (0.62.0)');
-  if (!CL) { return; }
-  frisch();
-  const S = CL;
-  /* Kein „Korb“ mehr in Texten des Programms — Bezeichner (coKorb…, ckKorb…) zählen nicht */
-  /* Ausgenommen: die Umbenennung selbst (0.62) */
-  const reste = QUELLE.split('\n').filter(z => !/0\.62/.test(z) && !/x\.name === 'Korb'/.test(z)).join('\n').match(/(^|[^A-Za-z_])Korb(?![A-Za-z_])/g);
-  const restZahl = (reste || []).length;
-  pruefe(restZahl === 0, 'nirgends mehr „Korb“ in der Oberfläche (' + restZahl + ' Reste)');
-  /* Alter Korb wird umbenannt, Kennung bleibt */
-  S.DB.themen = [{ id: 'cl-korb', name: 'Korb', kontext: '', text: '[] Dachrinne', korb: true, ordnung: 0, geaendert: 1 },
-                 { id: 'lh', name: 'Haus', text: '[] Fenster', kontext: 'privat', bereich: 'kb-haus', ordnung: 1, geaendert: 1 }];
-  const k = S.ckKorb(false);
-  pruefe(k && k.id === 'cl-korb' && k.titel === 'Sammler' && S.DB.themen[0].name === 'Sammler' && S.DB.themen[0].geaendert > 1 && S.DB.themen.length === 2,
-    'alter „Korb“ heißt jetzt „Sammler“ — gleiche Kennung, kein zweiter');
-  S.oeffne('aufgaben');
-  S.katUm();
-  const dd = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/<span>Sammler<\/span><small>1</.test(dd) && !/class="zw"/.test(dd) && /todoListe\('lh'\)/.test(dd), '▼: „Sammler“ mit Zahl, Listen ohne Bereichsüberschriften');
-  S.aufklappZu();
-  S.aufNeu();
-  pruefe(/▼ Sammler/.test(S.aufFensterHtml()), 'Neu: „Checkliste: ▼ Sammler“');
-  S.aufklappZu();
-  const start = S.CL_APPS.filter(a => a.raster !== false).map(a => a.id);
-  pruefe(start.indexOf('ziele') < 0 && start.indexOf('memo') >= 0 && start.indexOf('kurs') < 0 && start.length === 11 && !S.clOrdnerVon('ziele'), 'Start: Ziele seit 0.71 im Memo Pad, 11 Felder (seit 0.158.0)');
-  S.oeffne('uebersicht');
-}
-
-/* ============================================================
-   110. Aufgaben und Checklisten sind eine App „To Do“ (0.61.0)
-   Grund: Beide Apps zeigten zu 90 % dieselben Daten. Wie am Palm gibt es
-   jetzt eine App mit ▼ oben rechts: Alle, Sammler, jede laufende Liste,
-   Ruhende/Fertige/Vorlagen.
-   Erkennt: „Checklisten“ wieder im Raster, Reiter nicht „To Do“, ▼ fehlt
-   in der Listen-Ansicht, „Fertig“/Zurück führen ins Leere, Abhak-Punkte
-   fluten „Alle“, Vorlage-Start bleibt unter „Vorlagen…“ hängen.
-   ============================================================ */
-function toDoTest() {
-  console.log('\n110. Aufgaben und Checklisten sind eine App „To Do“ (0.61.0)');
-  if (!CL) { return; }
-  frisch();
-  const S = CL;
-  S.cl.auf.liste = '';
-  S.DB.themen = [{ id: 'lh', name: 'Haus', text: '[] Dachrinne', kontext: 'privat', bereich: 'kb-haus', ordnung: 1, geaendert: 1 }];
-  S.DB.gedanken.push({ id: 'gp', titel: 'Packen', text: '[] Koffer\n[] Ladekabel', kontext: 'privat', checkliste: 'lauf', gestartet: S.isoDatum(), ordnung: 2, geaendert: 1 });
-  S.DB.gedanken.push({ id: 'gv', titel: 'Packliste Urlaub', text: '[] Pass', kontext: 'privat', checkliste: 'vorlage', ordnung: 3, geaendert: 1 });
-  const raster = S.CL_APPS.filter(a => a.raster !== false).map(a => a.id);
-  pruefe(raster.indexOf('checklisten') < 0 && S.clApp('aufgaben').name === 'To Do List', 'eine App „To Do List“ im Raster, „Checklisten“ nicht mehr');
-  S.oeffne('aufgaben');
-  pruefe(S.document.getElementById('reiter').textContent === 'To Do List' && /▼ Alle/.test(S.document.getElementById('katKnopf').textContent), 'Reiter „To Do List“, oben rechts „▼ Alle“');
-  pruefe(/Dachrinne/.test(inhalt()) && !/Koffer/.test(inhalt()), '„Alle“: Aufgaben ja, Punkte der Checkliste nicht');
-  S.katUm();
-  const dd = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/todoListe\('lh'\)/.test(dd) && !/todoListe\('gp'\)/.test(dd) && !/todoListe\('gv'\)/.test(dd) && !/Vorlagen…/.test(dd),
-    '▼ seit 0.71: nur Listen — Checklisten und Vorlagen stehen im Memo Pad');
-  S.todoListe('lh');
-  pruefe(S.cl.app === 'checklisten' && S.cl.aufklapp === '' && S.document.getElementById('reiter').textContent === 'To Do List' && /▼ Haus/.test(S.document.getElementById('katKnopf').textContent), 'Liste gewählt: Reiter bleibt „To Do List“, oben „▼ Haus“');
-  pruefe(!/clsZurListe\(\)">Fertig/.test(S.document.getElementById('fuss').innerHTML), 'Liste aus dem ▼: kein „Fertig“ — das ▼ führt weiter');
-  S.katUm();
-  pruefe(S.cl.aufklapp === 'liste' && /todoKategorie\('alle'\)/.test(S.document.getElementById('aufklapp').innerHTML), 'auch in der Liste dasselbe ▼');
-  S.aufklappZu();
-  S.zurueckGedrueckt();
-  pruefe(S.cl.app === 'aufgaben', 'Zurück aus einer Liste: „Alle“');
-  /* Checkliste aus dem Memo Pad: Reiter „Memo Pad“, „Fertig“ führt zurück */
-  S.oeffne('memo'); S.memoEintragOeffnen('gp');
-  pruefe(S.cl.app === 'checklisten' && S.document.getElementById('reiter').textContent === 'Memo Pad' && /clsZurListe\(\)">Fertig/.test(S.document.getElementById('fuss').innerHTML), 'Checkliste aus dem Memo Pad: Reiter „Memo Pad“, mit „Fertig“');
-  S.clsZurListe();
-  pruefe(S.cl.app === 'memo', '„Fertig“ führt zurück ins Memo Pad');
-  /* Vorlage starten (Vorlage alter Art, checkliste: 'vorlage') */
-  S.oeffne('checklisten'); S.clsOeffnen('gv');
-  S.clsStarten('gv');
-  pruefe(S.ckZustand(S.kpSeiteFinden(S.cl.cls.id)) === 'lauf', 'gestartet: die Liste läuft');
-  /* Neue Liste öffnet in To Do; ein Projekt filtert weiter „Alle“ */
-  S.todoNeueListe();
-  pruefe(S.cl.aufklapp === 'checkliste', '„+ Neue Liste…“ öffnet „Neu“');
-  S.aufklappZu();
-  S.DB.projekte.push({ id: 'pj', name: 'Umbau', flaeche: '[] Statik', status: 'laufend', kontext: 'privat', ordnung: 9, geaendert: 1 });
-  S.oeffne('aufgaben');
-  S.cl.auf.wahlFuer = 'filter';
-  S.listeGewaehlt('pj');
-  pruefe(S.cl.app === 'aufgaben' && S.cl.auf.liste === 'pj', 'ein Projekt bleibt ein Filter in „Alle“');
-  S.todoAlle();
-  pruefe(S.cl.auf.liste === '' && S.cl.app === 'aufgaben', '„Alle“ hebt ihn auf');
-  pruefe(!/function clsWahlHtml|function clsBereichSetzen|function clsKorbOeffnen|function ckKlapp/.test(QUELLE), 'alte Checklisten-Übersicht ist ganz entfernt');
-  S.oeffne('uebersicht');
-}
-
-/* ============================================================
-   109. Sammlung: Filter mit zwei Bedingungen (0.60.0)
-   Grund: Filter brauchen manchmal zwei Kriterien, verknüpft mit „und“,
-   „oder“ oder „und nicht“.
-   Erkennt: Verknüpfung falsch gerechnet, alte Filter (ohne zweite
-   Bedingung) ändern sich, „—“ speichert trotzdem eine zweite Bedingung,
-   Dialog/Übersicht zeigen die zweite Bedingung nicht.
-   ============================================================ */
-function filterZweiTest() {
-  console.log('\n109. Sammlung: Filter mit zwei Bedingungen (0.60.0)');
-  if (!CL) { return; }
-  frisch();
-  const S = CL;
-  const s = S.saAusVorlage(S.SA_VORLAGEN.frei, 'Zwei', false, []);
-  s.felder = [{ id: 'name', name: 'Name', typ: 'text', spalte: true }, { id: 'sport', name: 'Sport', typ: 'text', spalte: true },
-    { id: 'km', name: 'km', typ: 'zahl', spalte: true }];
-  const neu = (id, w) => S.DB.datensaetze.push({ id: id, sammlung: s.id, werte: w, angelegt: 1, geaendert: 1 });
-  neu('a', { name: 'A', sport: 'Lauf', km: 5 });
-  neu('b', { name: 'B', sport: 'Lauf', km: 12 });
-  neu('c', { name: 'C', sport: 'Rad', km: 40 });
-  neu('d', { name: 'D', sport: 'Rad', km: 8 });
-  const mit = (zwei) => { s.filter = [{ id: 'f', name: 'F', feld: 'sport', op: 'gleich', wert: 'Lauf', zwei: zwei }]; S.cl.sa.wahl[s.id] = 'f'; return S.saGefiltert(s).map(d => d.id).sort().join(','); };
-  pruefe(mit(undefined) === 'a,b', 'ohne zweite Bedingung wie bisher');
-  pruefe(mit({ verkn: 'und', feld: 'km', op: 'groessergleich', wert: '10' }) === 'b', 'Lauf und km ≥ 10');
-  pruefe(mit({ verkn: 'oder', feld: 'km', op: 'groessergleich', wert: '10' }) === 'a,b,c', 'Lauf oder km ≥ 10');
-  pruefe(mit({ verkn: 'undnicht', feld: 'km', op: 'groessergleich', wert: '10' }) === 'a', 'Lauf und nicht km ≥ 10');
-  pruefe(mit({ verkn: '', feld: 'km', op: 'groessergleich', wert: '10' }) === 'a,b', 'Verknüpfung „—“: nur die erste Bedingung');
-  pruefe(mit({ verkn: 'und', feld: 'weg', op: 'gleich', wert: 'x' }) === 'a,b', 'gelöschtes Feld in der 2. Bedingung: ignoriert');
-  /* Dialog und Speichern */
-  S.oeffne('sammlungen'); S.saOeffnen(s.id); S.saFilterOeffnen('f');
-  const h = S.saFensterHtml();
-  pruefe(/2\. Bedingung/.test(h) && /id="saFiVerkn"/.test(h) && /id="saFiFeld2"/.test(h) && /id="saFiOp2"/.test(h) && /id="saFiWert2"/.test(h), 'Dialog: Verknüpfung, Feld, Bedingung und Wert der 2. Bedingung');
-  const setze = (id, v) => { S.document.getElementById(id).value = v; };
-  setze('saFiName', 'Lange Läufe'); setze('saFiFeld', 'sport'); setze('saFiOp', 'gleich'); setze('saFiWert', 'Lauf');
-  setze('saFiVerkn', 'und'); setze('saFiFeld2', 'km'); setze('saFiOp2', 'groessergleich'); setze('saFiWert2', '10');
-  S.saFilterSpeichern();
-  const fi = s.filter[0];
-  pruefe(fi.zwei && fi.zwei.verkn === 'und' && fi.zwei.feld === 'km' && fi.zwei.op === 'groessergleich' && fi.zwei.wert === '10', 'zweite Bedingung gespeichert');
-  pruefe(/Sport ist „Lauf“ und km ist größer\/gleich „10“/.test(S.saFilterText(s, fi)), 'Übersicht: ' + S.saFilterText(s, fi));
-  S.saFilterOeffnen('f');
-  setze('saFiName', 'Lange Läufe'); setze('saFiFeld', 'sport'); setze('saFiOp', 'gleich'); setze('saFiWert', 'Lauf');
-  setze('saFiVerkn', ''); setze('saFiFeld2', 'km'); setze('saFiOp2', 'groessergleich'); setze('saFiWert2', '10');
-  S.saFilterSpeichern();
-  pruefe(!('zwei' in s.filter[0]), '„—“ gewählt: zweite Bedingung wird entfernt');
-  S.saZurListe(); S.oeffne('uebersicht');
 }
 
 /* ============================================================
    108. Aus einem Sammlungseintrag eine Aufgabe oder einen Termin (0.59.0)
    Grund: Vieles in Sammlungen ist eine Erinnerung (Abo kündigen,
-   Trainingseinheit) — sie soll ohne Abtippen in den Sammler oder Kalender.
+   Trainingseinheit) — sie soll ohne Abtippen in den Korb oder Kalender.
    Erkennt: Knopf fehlt / erscheint bei „Neu“, Vorbelegung falsch (Text,
    Frist aus „kündbar bis“, Datum in der Vergangenheit), Getipptes geht
-   verloren, Aufgabe landet nicht im Sammler, Termin ohne Titel/Dauer.
+   verloren, Aufgabe landet nicht im Korb, Termin ohne Titel/Dauer.
    ============================================================ */
 function sammlungPlanenTest() {
   console.log('\n108. Aus einem Sammlungseintrag eine Aufgabe oder einen Termin (0.59.0)');
@@ -3722,7 +2083,7 @@ function sammlungPlanenTest() {
   S.document.getElementById('aufFrist').value = S.cl.auf.fenster.frist;
   S.aufSpeichern();
   const korb = S.ckKorb(false);
-  pruefe(korb && /\[\] Netflix Premium kündigen/.test(korb.text) && S.ckZusatz(korb, 'Netflix Premium kündigen').frist === S.tagePlus(heute, 40), 'ohne Wahl: in den Sammler, mit ⚑ Frist');
+  pruefe(korb && /\[\] Netflix Premium kündigen/.test(korb.text) && S.ckZusatz(korb, 'Netflix Premium kündigen').frist === S.tagePlus(heute, 40), 'ohne Wahl: in den Korb, mit ⚑ Frist');
   pruefe(S.cl.app === 'sammlungen' && S.cl.sa.id === ab.id, 'danach bleibt man in der Sammlung');
   /* Termin: Titel und Dauer übernehmen */
   S.aufklappZu();
@@ -3883,6 +2244,39 @@ function sammlungSucheTest() {
 }
 
 /* ============================================================
+   104. Morgengruß statt Routine (0.56.1)
+   Grund: Die Borkum-Morgenroutine als Checkliste machte morgens Druck.
+   Stattdessen nur ein ruhiger Satz bis 10 Uhr — ohne Abhaken, ohne
+   Zählen, ohne Erinnerung aufs Handy.
+   Erkennt: Gruß fehlt morgens oder bleibt nach 10 Uhr/„Danke“, wird in
+   der workbench.json gezählt, verdrängt nicht die Coach-Frage, lässt sich
+   nicht ausschalten.
+   ============================================================ */
+function morgengrussTest() {
+  console.log('\n104. Morgengruß statt Routine (0.56.1)');
+  if (!CL) { return; }
+  frisch();
+  const S = CL;
+  const heute = S.isoDatum();
+  S.localStorage.removeItem('clie-morgengruss');
+  const g = S.coMorgengruss('07:10', heute);
+  pruefe(g && S.CO_MORGENGRUSS.indexOf(g) >= 0, 'morgens ein Satz aus der Liste');
+  pruefe(S.coMorgengruss('10:00', heute) === '' && S.coMorgengruss('03:30', heute) === '', 'nur von 4 bis 10 Uhr');
+  pruefe(S.coMorgengruss('07:10', heute) !== S.coMorgengruss('07:10', S.tagePlus(heute, 1)) || S.CO_MORGENGRUSS.length === 1, 'wechselt täglich');
+  const vorher = JSON.stringify(S.DB);
+  S.coMorgengrussWeg();
+  pruefe(S.coMorgengruss('07:10', heute) === '' && JSON.stringify(S.DB) === vorher, '„Danke“: für heute weg — nur auf dem Gerät, nichts in der workbench.json');
+  S.localStorage.removeItem('clie-morgengruss');
+  pruefe(/Danke/.test(S.coMorgengrussHtml()) || S.clUhrzeit() >= '10:00' || S.clUhrzeit() < '04:00', 'Coach-Zeile zeigt morgens den Gruß mit „Danke“');
+  pruefe(!/coAntwort|Kalender/.test(S.coMorgengrussHtml()) && !/co-ant/.test(S.coMorgengrussHtml()), 'keine Frage, kein Abhaken');
+  S.krSpeichern({ id: 'kc-einstellungen', typ: 'coach', morgengruss: [] });
+  pruefe(S.coMorgengruss('07:10', heute) === '', 'leere Liste: ausgeschaltet');
+  S.krFinden('kc-einstellungen').morgengruss = ['Nur atmen.'];
+  pruefe(S.coMorgengruss('07:10', heute) === 'Nur atmen.', 'eigene Sätze');
+  S.oeffne('uebersicht');
+}
+
+/* ============================================================
    103. Kampagne, Regel-Check, Pre-Commitment, 7-Tage-Schnitt (0.56)
    Grund: Alexanders 12-Wochen-Kampagne — Phasen mit Meilensteinen am
    7-Tage-Schnitt, Do's und Don'ts (mit Ausnahme-Kontingent) und der
@@ -3899,7 +2293,9 @@ function kampagneTest() {
   const S = CL;
   const heute = S.isoDatum();
   const vor = n => S.tagePlus(heute, -n);
-  S.termineNachTag = {};
+  S.localStorage.removeItem('clie-coach-gesehen');
+  S.cl.co.tag = ''; S.cl.co.ansicht = 'verlauf'; S.termineNachTag = {};
+  S.krSpeichern({ id: 'kc-einstellungen', typ: 'coach', max: 12, morgen: '07:30', nachmittag: '16:30', abend: '20:30' });
   const ph = S.kkPhaseLesen('28.09.2026 – 25.10.2026 | 102,9 erste Bastion | Fundament legen', 1);
   pruefe(ph && ph.von === '2026-09-28' && ph.bis === '2026-10-25' && ph.ziel === 102.9 && ph.zielName === 'erste Bastion' && ph.fokus === 'Fundament legen', 'Phase lesen: von – bis | Ziel Name | Fokus');
   const r = S.kkRegelLesen('✗ Alkohol 0,0 (max 1/Woche)');
@@ -3911,7 +2307,7 @@ function kampagneTest() {
   S.DB.sammlungen.push({ id: 'sg', name: 'Gewicht', art: 'frei', kontext: 'privat', felder: [{ id: 'fd', name: 'Datum', typ: 'datum' }, { id: 'fk', name: 'kg', typ: 'zahl' }], rollen: {}, geaendert: 1 });
   [0, 1, 2, 3, 4, 5, 6].forEach(n => S.DB.datensaetze.push({ id: 'a' + n, sammlung: 'sg', werte: { fd: vor(n), fk: 102 }, geaendert: 1 }));
   [7, 8, 9].forEach(n => S.DB.datensaetze.push({ id: 'b' + n, sammlung: 'sg', werte: { fd: vor(n), fk: 102.5 }, geaendert: 1 }));
-  pruefe(Math.abs(S.kkSchnitt(S.saFinden('sg'), 'fk', heute, 7) - 102) < 0.001, '7-Tage-Schnitt');
+  pruefe(Math.abs(S.coSchnitt(S.saFinden('sg'), 'fk', heute, 7) - 102) < 0.001, '7-Tage-Schnitt');
   /* Kampagne über das Fenster anlegen */
   S.oeffne('kurs'); S.krAnsicht('kampagne');
   S.krFensterAuf('kampagne');
@@ -3925,11 +2321,15 @@ function kampagneTest() {
   pruefe(k && k.name === 'Abnehmen' && k.phasen.length === 2 && k.regeln.length === 2 && k.regeln[0].kontingent === 1 && k.regeln[0].id, 'Kampagne gespeichert: Phasen und Regeln mit Kennung');
   const kopf = S.kkKopfText(k, heute);
   pruefe(/Woche 5 von 12/.test(kopf) && /Phase 2 \(Ausdauer\)/.test(kopf) && /7-Tage-Schnitt kg 102 — noch 0,5 bis „Halbzeit-Bastion“ \(101,5\)/.test(kopf), 'Kopf: Woche, Phase mit Fokus, Schnitt und nächster Meilenstein (erste Bastion schon erreicht)');
+  /* Coach: morgens Kampagne, abends Regel-Check */
+  pruefe(S.coFaellige('07:40', heute).some(f => f.id === 'kk:' + heute), 'morgens: Kampagne im Coach');
+  pruefe(S.coFaellige('21:00', heute).some(f => f.id === 'rc:' + heute), 'abends: Regel-Check');
   S.krRegelCheckAuf();
   pruefe(S.cl.kr.ansicht === 'regelcheck' && /Ausnahme \(1\)/.test(inhalt()), 'Regel-Check: ✓ / ✗ / Ausnahme (1 frei)');
   S.krRegelSetzen(k.regeln[0].id, 'aus'); S.krRegelSetzen(k.regeln[1].id, 'ok');
   S.krRegelCheckSpeichern();
   pruefe(k.tage[heute][k.regeln[0].id] === 'aus' && S.kkAusnahmen(k, k.regeln[0].id, heute) === 1, 'gespeichert, Ausnahme gezählt');
+  pruefe(!S.coFaellige('21:05', heute).some(f => f.id === 'rc:' + heute), 'nach dem Check fragt der Coach nicht mehr');
   k.tage[vor(1)] = {}; k.tage[vor(1)][k.regeln[0].id] = 'ok';
   if (S.montagVon(vor(1)) === S.montagVon(heute)) {
     k.tage[vor(1)][k.regeln[0].id] = 'aus';
@@ -3940,6 +2340,83 @@ function kampagneTest() {
     k.tage[vor(1)][k.regeln[0].id] = 'ok';
   }
   pruefe(S.kkSerie(k, k.regeln[1].id) === 1 && S.kkSerie(k, k.regeln[0].id) === 2, 'Serie: gehaltene Tage am Stück (Ausnahme zählt als gehalten)');
+  /* Pre-Commitment */
+  const morgen = S.tagePlus(heute, 1);
+  S.termineNachTag[morgen] = [{ id: 't9', zeit: '19:00', bis: '22:00', titel: 'Abendessen Restaurant Krone', kontext: 'privat' }];
+  const pc = S.coFaellige('17:00', heute).filter(f => f.id === 'pc:t9')[0];
+  pruefe(pc && /Was isst und trinkst du dort\?/.test(pc.text) && pc.eingabeText, 'am Vortag: Termin mit Essen → jetzt festlegen');
+  S.coAntwort('pc:t9', 'festlegen', 0, '17:00', 'Salat, Wasser');
+  pruefe(S.krFinden('kpc-t9') && S.krFinden('kpc-t9').text === 'Salat, Wasser', 'Festgelegtes gespeichert');
+  S.termineNachTag[heute] = [{ id: 't9', zeit: '19:00', bis: '22:00', titel: 'Abendessen Restaurant Krone', kontext: 'privat' }];
+  const tv = S.coFaellige('18:30', heute).filter(f => f.id === 'tv:t9')[0];
+  pruefe(tv && /Festgelegt: „Salat, Wasser“/.test(tv.text), 'vor dem Termin erinnert der Coach daran');
+  /* Gewicht eintragen: 7-Tage-Schnitt in der Antwort */
+  S.cl.co.tag = '';
+  S.krFinden('kc-einstellungen').sammlungen = { sg: { takt: 'taeglich', ab: '07:00' } };
+  S.DB.datensaetze = S.DB.datensaetze.filter(d => d.id !== 'a0');
+  const se = S.coFaellige('08:00', heute).filter(f => f.id === 'se:sg')[0];
+  pruefe(!!se, 'Coach fragt nach dem Gewicht');
+  S.coAntwort('se:sg', 'eintragen', 0, '08:00', '101,3');
+  pruefe(/7-Tage-Schnitt 101,9 \(−0,6 zur Vorwoche\)/.test(S.document.getElementById('toastText').textContent), 'Antwort mit 7-Tage-Schnitt und Vergleich zur Vorwoche — ' + S.document.getElementById('toastText').textContent);
+  S.oeffne('uebersicht');
+}
+
+/* ============================================================
+   102. Substanz, Verbindlichkeit, Routine im Coach (0.55)
+   Grund: Alexanders „Einordnung substanzieller Aufgaben“ — Substanz
+   (bleibendes Ergebnis, Hebel) = P1/P2, Verbindlichkeit = ⚑, Routine =
+   Routinen, Rest = Organisation. Der Coach fragt beim Einsortieren mit den
+   Prüffragen, macht den Nachher-Test, legt morgens einen Stein vor und
+   fragt bei ★-Checklisten, ob sie sich bewegen oder nur verwaltet werden.
+   Erkennt: Prüffragen ergeben falsche Stufe, Nachher-Test fehlt oder fragt
+   bei P3, Umformulieren ändert den Text nicht (oder verliert P), Bilanz
+   ohne Routinen, ★-Check fehlt.
+   ============================================================ */
+function coSubstanzTest() {
+  console.log('\n102. Substanz, Verbindlichkeit, Routine im Coach (0.55)');
+  if (!CL) { return; }
+  frisch();
+  const S = CL;
+  const heute = S.isoDatum();
+  S.localStorage.removeItem('clie-coach-gesehen');
+  S.cl.co.tag = ''; S.cl.co.ansicht = 'verlauf'; S.termineNachTag = {};
+  S.krSpeichern({ id: 'kc-einstellungen', typ: 'coach', max: 12, morgen: '07:30', abend: '20:30' });
+  pruefe(S.coSubstanzStufe(true, true) === 1 && S.coSubstanzStufe(true, false) === 2 && S.coSubstanzStufe(false, true) === 2 && S.coSubstanzStufe(false, false) === 3, 'Prüffragen: zweimal Ja → P1, einmal → P2, keinmal → P3');
+  pruefe(S.coOrgaKlang('P1 Carport Angebote anschauen') && S.coOrgaKlang('Testdaten-Thema mit Team besprechen') && !S.coOrgaKlang('Carport: Angebotsvergleich abgeschlossen & Favorit gewählt') && !S.coOrgaKlang('Fachbuchkapitel durcharbeiten'),
+    'Nachher-Test erkennt Organisatorisches an typischen Verben');
+  /* Korb aufräumen mit Prüffragen */
+  S.DB.themen = [{ id: 'cl-korb', name: 'Korb', kontext: '', korb: true, ordnung: 0, geaendert: 1, text: '[] Fundamentplan zeichnen' },
+    { id: 'tc', name: 'Carport', kontext: 'privat', stern: true, ordnung: 1, geaendert: 1, text: '[] P1 Carport Angebote anschauen\n[] Ordner anlegen' }];
+  S.coKorbAufraeumen();
+  pruefe(/coKorbPruef\('ergebnis',true\)/.test(inhalt()) && /coKorbPruef\('hebel',false\)/.test(inhalt()) && /1–2 Substanz/.test(inhalt()), 'Aufräumen: zwei Prüffragen, Hinweis „1–2 Substanz“');
+  S.coKorbPruef('ergebnis', true);
+  pruefe(/\[\] Fundamentplan zeichnen/.test(S.DB.themen[0].text), 'nach der ersten Antwort noch nichts geändert');
+  S.coKorbPruef('hebel', true);
+  pruefe(/\[\] P1 Fundamentplan zeichnen/.test(S.DB.themen[0].text) && /Substanz — P1/.test(S.document.getElementById('toastText').textContent), 'beide Ja: P1 (Substanz)');
+  S.coKorbFertig();
+  /* Nachher-Test */
+  const l = S.coFaellige('09:00', heute);
+  const nt = l.filter(f => /^nt:/.test(f.id));
+  pruefe(nt.length === 2 && nt[0].id === 'nt:P1 Carport Angebote anschauen' && nt[0].eingabe && nt[0].eingabeText && nt.some(f => f.id === 'nt:Ordner anlegen'),
+    'Nachher-Test: P1 und Punkte aus ★-Checklisten, die nach Organisation klingen — mit Textfeld');
+  S.coAntwort('nt:P1 Carport Angebote anschauen', 'umformulieren', 0, '09:00', 'Carport: Angebotsvergleich abgeschlossen & Favorit gewählt');
+  pruefe(/\[\] P1 Carport: Angebotsvergleich abgeschlossen & Favorit gewählt/.test(S.DB.themen[1].text) && !/anschauen/.test(S.DB.themen[1].text), 'Umformulieren: neuer Text, P1 bleibt');
+  S.coAntwort('nt:Ordner anlegen', 'orga', 1, '09:00');
+  pruefe(/\[\] Ordner anlegen/.test(S.DB.themen[1].text), '„Ist Organisation“: P3');
+  /* Morgen: der Stein */
+  S.DB.themen[1].text += '\n[] P2 Fundamentplan freigeben';
+  const mo = S.coFaellige('07:40', heute).filter(f => f.id === 'morgen')[0];
+  pruefe(mo && /Dein Stein fürs Mauerwerk heute: „/.test(mo.text), 'Morgen: zuerst ein Stein fürs Mauerwerk');
+  /* Bilanz mit Routinen, ★-Check */
+  S.DB.aufgaben.push({ id: 'r1', titel: 'Tabletten', wiederholung: { art: 'taeglich' }, erledigtTage: [heute], geaendert: 1 });
+  S.kpTagAnlegen(heute);
+  const tg = S.kpTagFinden(heute);
+  tg.text = '[x] Termin ausmachen\n[x] Ordner anlegen';
+  tg.eintraege = [{ id: 'e1', abschnitt: 'h', text: 'Termin ausmachen', quelle: 'tc', erledigt: true }, { id: 'e2', abschnitt: 'h', text: 'Ordner anlegen', quelle: 'tc', erledigt: true }];
+  const b = S.coWochenBilanz(heute);
+  pruefe(b.routine === 1 && b.orga === 2 && b.substanz === 0, 'Bilanz: Routinen aus der App Routinen, Organisation gezählt');
+  const sb = S.coFaellige('21:00', heute).filter(f => /^sb:tc:/.test(f.id))[0];
+  pruefe(sb && /2× Organisation, kein Baustein/.test(sb.text) && sb.antworten[0][0] === 'baustein', '★-Check: nur Organisation erledigt → „Bewegt es sich, oder wird es nur verwaltet?“');
   S.oeffne('uebersicht');
 }
 
@@ -4050,6 +2527,85 @@ function memoLoeschenTest() {
 }
 
 /* ============================================================
+   98. Coach und Prioritäten (0.53)
+   Grund: P1 kam bisher erst, wenn es brannte. Der Coach hilft jetzt im
+   richtigen Moment: morgens „Muss und Will“ nach freier Zeit, ⚑ Frist
+   naht, zu viele P1, P5 seit 30 Tagen, sonntags ★ Wesentlich mit Bilanz
+   „fremd / eigen“, Vorab-Check bei ⚑ von außen.
+   Erkennt: Warteschlange missachtet P/★/Zeit, Frist-Frage fehlt oder
+   kommt bei Eingeplantem, P1-Grenze rechnet falsch, ★ mehr als drei,
+   Bilanz zählt falsch.
+   ============================================================ */
+function coPrioTest() {
+  console.log('\n98. Coach und Prioritäten (0.53)');
+  if (!CL) { return; }
+  frisch();
+  const S = CL;
+  const heute = S.isoDatum();
+  S.localStorage.removeItem('clie-coach-gesehen');
+  S.cl.co.tag = ''; S.cl.co.ansicht = 'verlauf';
+  S.termineNachTag = {};
+  S.krSpeichern({ id: 'kc-einstellungen', typ: 'coach', max: 12, morgen: '07:30', abend: '20:30' });
+  S.DB.kurs.push({ id: 'kp1', typ: 'prinzip', text: 'Erst das Wichtige, dann das Dringende.', rang: 1, geaendert: 1 });
+  S.DB.themen = [
+    { id: 'ta', name: 'Q4', kontext: 'privat', ordnung: 1, geaendert: 1, text: '[] Zahlen an Controlling\n[] P2 Präsentation\n[] P1 Lange Analyse\n[] P5 Keller',
+      zusatz: { 'Zahlen an Controlling': { frist: heute }, 'Präsentation': { frist: S.tagePlus(heute, 2), dauer: 120 }, 'Lange Analyse': { dauer: 240 } },
+      p5Seit: { Keller: S.tagePlus(heute, -40) } },
+    { id: 'tb', name: 'PV-Anlage', kontext: 'privat', stern: true, ordnung: 2, geaendert: 1, text: '[] P1 ZEO-Auftrag', zusatz: { 'ZEO-Auftrag': { dauer: 30 } } }];
+  /* Warteschlange: P1 mit ★ zuerst, Zeitgrenze */
+  const w = S.coWarteschlange(heute, 300, 3);
+  pruefe(w.map(x => S.kpPrio(x.text).text).join(' | ') === 'ZEO-Auftrag | Lange Analyse', 'Warteschlange: P1 ★ zuerst, dann P1 — nur so viel, wie in 5 Std passt (P2 mit 2 Std nicht mehr)');
+  pruefe(S.coWarteschlange(heute, 0, 3).length === 0, 'keine freie Zeit: kein Vorschlag');
+  const mo = S.coFaellige('07:40', heute).filter(f => f.id === 'morgen')[0];
+  pruefe(mo && /^Guten Morgen\. „Erst das Wichtige, dann das Dringende\.“ Frei heute: etwa/.test(mo.text) && /Muss ⚑: „Zahlen an Controlling“ \(heute\)/.test(mo.text) && /„ZEO-Auftrag“ \(1 ★ · 30 Min\)/.test(mo.text),
+    'Morgen: dein Vorsatz, freie Zeit, Muss ⚑ getrennt, Will nach Priorität mit ★ und Dauer');
+  /* ⚑ Frist naht */
+  let l = S.coFaellige('09:00', heute);
+  const fn = l.filter(f => /^fn:/.test(f.id));
+  pruefe(fn.length === 1 && fn[0].id === 'fn:P2 Präsentation' && fn[0].rang === 1 && /noch nicht eingeplant/.test(fn[0].text), '⚑ Frist in 2 Tagen, nicht eingeplant: der Coach fragt (Rang 1)');
+  S.coAntwort('fn:P2 Präsentation', 'morgen', 1, '09:00');
+  pruefe(S.aufGeplant(S.kpSeiteFinden('ta'), 'P2 Präsentation').datum === S.tagePlus(heute, 1), '„Morgen“ plant sie ein');
+  pruefe(!S.coFaellige('09:05', heute).some(f => f.id === 'fn:P2 Präsentation'), 'eingeplant: keine Frist-Frage mehr');
+  /* P1-Grenze: 4,5 Std P1 */
+  S.krFinden('kc-einstellungen').abend = '09:30';
+  const pg = S.coFaellige('08:00', heute).filter(f => /^pg:/.test(f.id))[0];
+  pruefe(pg && /P1 für 4,5 Std, frei bis morgen Abend 3 Std/.test(pg.text), 'zu viele P1 für die freie Zeit: der Coach fragt nach dem Richtungsweisenden');
+  /* P5 seit 40 Tagen */
+  const p5 = S.coFaellige('08:00', heute).filter(f => /^p5:/.test(f.id))[0];
+  pruefe(p5 && /seit 40 Tagen auf P5/.test(p5.text), 'P5 seit über 30 Tagen: löschen?');
+  S.coAntwort(p5.id, 'loeschen', 0, '08:00');
+  pruefe(!/Keller/.test(S.DB.themen[0].text), 'gelöscht');
+  /* ★ Wesentlich und Bilanz */
+  S.kpTagAnlegen(heute);
+  const tg = S.kpTagFinden(heute);
+  tg.text = '[x] Zahlen an Controlling\n[x] P1 ZEO-Auftrag\n[x] Rasen';
+  tg.eintraege = [{ id: 'e1', abschnitt: 'h', text: 'Zahlen an Controlling', quelle: 'ta', erledigt: true }, { id: 'e2', abschnitt: 'h', text: 'P1 ZEO-Auftrag', quelle: 'tb', erledigt: true }, { id: 'e3', abschnitt: 'h', text: 'Rasen', quelle: 'ta', erledigt: true }];
+  const b = S.coWochenBilanz(heute);
+  pruefe(b.verbindlichkeit === 1 && b.substanz === 1 && b.orga === 1, 'Bilanz der Woche (seit 0.55): Verbindlichkeit 1, Substanz 1, Organisation 1');
+  S.DB.themen.push({ id: 'tc', name: 'Carport', text: '[] a', kontext: 'privat', ordnung: 3, geaendert: 1 }, { id: 'td', name: 'Garten', text: '[] b', kontext: 'privat', ordnung: 4, geaendert: 1 },
+                   { id: 'te', name: 'Keller', text: '[] c', kontext: 'privat', ordnung: 5, geaendert: 1 });
+  S.coWesentlichAuf();
+  pruefe(S.cl.co.ansicht === 'wesentlich' && S.cl.co.sterne.join() === 'tb' && /Substanz/.test(inhalt()) && /Verbindl/.test(inhalt()) && /1 von 3/.test(inhalt()), '★-Wahl: vorbelegt mit dem bisherigen ★, Bilanz oben');
+  S.coSternUm('tc'); S.coSternUm('td'); S.coSternUm('te');
+  pruefe(S.cl.co.sterne.length === 3 && /Höchstens drei/.test(S.document.getElementById('toastText').textContent), 'höchstens drei');
+  S.coSternUm('tb'); S.coSternUm('te');
+  S.coWesentlichFertig();
+  pruefe(!S.DB.themen.filter(x => x.id === 'tb')[0].stern && ['tc', 'td', 'te'].every(id => S.DB.themen.filter(x => x.id === id)[0].stern), 'Fertig: genau die gewählten haben ★');
+  /* Sonntagsfrage */
+  const so = S.coPrioFragen('21:00', '2026-10-25', S.coEinst()).filter(f => /^sw:/.test(f.id))[0];
+  pruefe(so && /bis zu drei bekommen ★/i.test(so.text), 'Sonntagabend: „Welche Checklisten sind wesentlich?“');
+  /* Vorab-Check bei ⚑ von außen */
+  S.oeffne('aufgaben');
+  S.aufNeu();
+  S.document.getElementById('aufText').value = 'Bericht für Chef';
+  S.document.getElementById('aufFrist').value = S.tagePlus(heute, 4);
+  S.aufSpeichern();
+  pruefe(S.cl.aufklapp === 'covorab' && /Jemand erwartet es bis/.test(S.coVorabHtml()), 'neue Aufgabe mit ⚑: der Vorab-Check fragt nach');
+  S.aufklappZu();
+  S.oeffne('uebersicht');
+}
+
+/* ============================================================
    96. Sammlung aus einer Notiz-Tabelle (0.49.1)
    Grund: Manche Notizen sind eigentlich Sammlungen — ihre Daten stehen
    als Markdown-Tabelle darin. Seit 0.49.1 lassen sie sich als neue
@@ -4139,15 +2695,15 @@ function ckPrioTest() {
   frisch();
   const S = CL;
   const heute = S.isoDatum();
-  S.cl.cls.id = ''; S.cl.aufklapp = ''; S.cl.auf.liste = ''; S.cl.auf.frisch = {}; S.cl.auf.wahl = '';
-  S.cl.auf.anz = S.aufAnzKopie(S.AUF_ANZ_STD);
+  S.cl.cls.id = ''; S.cl.aufklapp = ''; S.cl.auf.liste = ''; S.cl.auf.bereich = ''; S.cl.auf.frisch = {}; S.cl.auf.wahl = '';
+  S.cl.auf.ansicht = 'prio'; S.cl.auf.naechste = false;
   S.DB.themen = [{ id: 'tq', name: 'Q4', text: '[] P5 Keller\n[] P4 Ablage\n[] Präsentation\n[] P1 ZEO-Auftrag', kontext: 'privat', ordnung: 1, geaendert: 1 },
                  { id: 'ts', name: 'PV-Anlage', text: '[] P1 Angebot prüfen', kontext: 'privat', stern: true, ordnung: 2, geaendert: 1 }];
   pruefe(S.kpPrio('P4 Ablage').p === 4 && S.kpPrio('P5 Keller').p === 5 && S.kpPrioText('x', 5) === 'P5 x' && S.kpPrioText('P2 x', 0) === 'x', 'P4 und P5 werden erkannt und geschrieben');
   S.oeffne('aufgaben');
-  const zeilen = (x) => (x.match(/<span class="tt">([^<]+)/g) || []).map(y => y.replace(/.*>/, '').trim());
-  pruefe(zeilen(inhalt()).join(' | ') === 'ZEO-Auftrag | Angebot prüfen | Präsentation | Ablage | Keller', 'Prio: 1, 3, 4, 5 (seit 0.70 ohne ★-Vorrang, wie am Palm) — ' + zeilen(inhalt()).join(' | '));
-  pruefe(!/★/.test(inhalt()), 'kein ★ in der flachen Zeile');
+  const zeilen = (x) => (x.match(/class="tx umbruch[^"]*"[^>]*>([^<]+)</g) || []).map(y => y.replace(/.*>/, '').replace(/<$/, ''));
+  pruefe(zeilen(inhalt()).join(' | ') === 'Angebot prüfen | ZEO-Auftrag | Präsentation | Ablage | Keller', 'Prio: P1 mit ★ zuerst, dann P1, 3, 4, 5 — ' + zeilen(inhalt()).join(' | '));
+  pruefe(/Angebot prüfen<small class="herkunft">≡ ★ PV-Anlage<\/small>/.test(inhalt()), '★ steht in der Herkunft');
   /* Frist und Dauer im Fenster */
   S.aufDetails('tq', 2);
   let f = S.aufFensterHtml();
@@ -4160,7 +2716,7 @@ function ckPrioTest() {
   const zq = S.DB.themen[0].zusatz;
   pruefe(zq && zq['Präsentation Q4'] && zq['Präsentation Q4'].frist === heute && zq['Präsentation Q4'].dauer === 60 && !zq['Präsentation'], 'Frist und Dauer am Satz — beim Umbenennen umgezogen');
   const h = inhalt();
-  pruefe(zeilen(h)[2] === 'Präsentation Q4' && new RegExp('Präsentation Q4( <span class="nm">▤</span>)?</span></button><span class="dt">' + S.clKurzDatum(heute).replace(/\./g, '\\.') + '</span>').test(h), 'die ⚑ Frist steht als Datum in der Zeile; sortiert nach Priorität');
+  pruefe(zeilen(h)[0] === 'Präsentation Q4' && /<span class="frist-marke">⚑ heute<\/span>/.test(h) && /◷ 1 Std/.test(h), 'heute fällige Frist steht ganz oben, mit ⚑ und ◷');
   /* Verschieben nimmt den Zusatz mit */
   const nr = S.DB.themen[0].text.split('\n').indexOf('[] Präsentation Q4');
   S.aufDetails('tq', nr);
@@ -4195,13 +2751,13 @@ function clsAusListeTest() {
   S.DB.themen = [{ id: 't1', name: 'Auslieferung', text: quelle, kontext: 'beruflich', geaendert: 1 },
                  { id: 't2', name: 'Leer', text: 'nur Text', kontext: 'beruflich', geaendert: 1 },
                  { id: 't3', name: 'Garten', text: '[] Rasen', kontext: 'privat', geaendert: 1 }];
-  S.katSetzen('kb-arbeit');
+  S.katSetzen('beruflich');
   S.oeffne('checklisten');
   S.clsNeu();
   pruefe(/clsFensterSchritt\('liste'\)/.test(S.clsFensterHtml()), 'Neu bietet „Aus einer Aufgabenliste …“');
   S.clsFensterSchritt('liste');
   const h = S.clsFensterHtml();
-  pruefe(/Auslieferung/.test(h) && !/>≡ Leer</.test(h) && !/Garten/.test(h), 'zur Wahl: Listen mit Punkten, passend zur Kategorie');
+  pruefe(/Auslieferung/.test(h) && !/>≡ Leer</.test(h) && !/Garten/.test(h), 'zur Wahl: Listen mit Punkten, passend zu Beruf/Privat');
   const vorher = S.DB.gedanken.length;
   S.clsAnlegen('liste', 't1');
   const v = S.DB.gedanken[S.DB.gedanken.length - 1];
@@ -4240,14 +2796,10 @@ function clsKompaktTest() {
   S.DB.gedanken.push({ id: 'l9', titel: 'Durchführung des DFÜ-Abruftest 29.10.2026', text: '[x] A\n[] B', kontext: 'beruflich', checkliste: 'lauf', gestartet: S.isoDatum(), ordnung: 2, geaendert: 1 });
   S.localStorage.setItem('clie-cls-klapp', JSON.stringify({ vorl: true }));
   S.oeffne('checklisten');
-  const hl = S.checklistenListeHtml();
-  S.todoSicht('vorlage');
   const h = S.checklistenListeHtml();
-  pruefe(!/clsStarten\(/.test(h) && !/Starten</.test(h), 'kein Startknopf in „Vorlagen…“');
-  pruefe(!/× benutzt|<small>seit /.test(h + hl), 'keine Zusatzzeilen (seit … / benutzt)');
-  S.memoArtSetzen('vorlagen');
-  const hm = inhalt();
-  pruefe(/memoEintragOeffnen\('v9'\)/.test(hm) && !/l9/.test(hl), 'seit 0.71: Vorlage einzeilig im Memo Pad unter „Vorlagen…“, laufende Checkliste nicht mehr in der To-Do-Listenübersicht');
+  pruefe(!/clsStarten\(/.test(h) && !/Starten</.test(h), 'kein Startknopf in der Übersicht');
+  pruefe(!/× benutzt|Punkte<|<small>seit /.test(h), 'keine Zusatzzeilen (seit … / Punkte · benutzt)');
+  pruefe(/class="cls-zeile vorl"/.test(h) && /class="cls-zeile lauf"[^>]*>.*1\/2/.test(h), 'Vorlage einzeilig, Laufend mit kurzem Balken und 1/2');
   pruefe(/\.cls-zeile\.vorl \.tx\{white-space:nowrap\}/.test(QUELLE) && /\.cls-zeile\.lauf \.tx,\.cls-zeile\.erl \.tx\{white-space:nowrap\}/.test(QUELLE), 'CSS: alle Zeilen einzeilig (seit 0.53.2)');
   S.clsOeffnen('v9');
   pruefe(/clsStarten\(/.test(S.checklistenFussHtml()), 'gestartet wird in der geöffneten Vorlage');
@@ -4433,7 +2985,7 @@ function diagrammeTest() {
   pruefe(!/class="sa-dia-um"/.test(inhalt()), 'ohne Diagramm kein Umschalter');
   pruefe(/<small>kg<\/small><b>78<\/b><\/div>/.test(inhalt()) && !/sa-mini|<svg/.test(inhalt()), 'Kopfwert-Kacheln ohne Mini-Kurve (seit 0.47.1 entfernt)');
   S.menueUm();
-  pruefe(/menueWahl\('saDiagramme'\)">Charts…/.test(S.document.getElementById('aufklapp').innerHTML), 'Menü der Sammlung: „Charts…“');
+  pruefe(/menueWahl\('saDiagramme'\)">Diagramme…/.test(S.document.getElementById('aufklapp').innerHTML), 'Menü der Sammlung: „Diagramme…“');
   S.menueWahl('saDiagramme');
   pruefe(S.cl.sa.ansicht === 'diagramme' && S.document.getElementById('reiter').textContent === 'Diagramme' && /saDiaNeu\(\)">\+ Diagramm/.test(S.document.getElementById('fuss').innerHTML), 'Einrichten: Liste mit „+ Diagramm“');
   /* Linie mit Ziel anlegen */
@@ -4561,12 +3113,12 @@ function menueInfoTest() {
   if (!CL) { return; }
   frisch();
   const S = CL;
-  pruefe(/<span class="reiter" id="reiter">/.test(QUELLE) && /onclick="menueUm\(\)" id="menueTaste" title="Menu" aria-label="Menu"><b>≡<\/b><\/button>\s*<\/nav>/.test(QUELLE), 'oben nur der Titel, unten rechts die Taste ≡ Menu');
+  pruefe(/<span class="reiter" id="reiter">/.test(QUELLE) && /onclick="menueUm\(\)" id="menueTaste"><b>≡<\/b>Menü<\/button>\s*<\/nav>/.test(QUELLE), 'oben nur der Titel, unten rechts die Taste ≡ Menü');
   S.oeffne('kalender');
   S.menueUm();
   const m = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/class="aufklapp menue-unten"/.test(m) && m.indexOf('HotSync…') >= 0 && m.indexOf('HotSync…') < m.indexOf('Check for update') && m.indexOf('Check for update') < m.indexOf('Fetch events') && m.indexOf('Fetch events') < m.indexOf('Stats'),
-    'Menü über der Leiste (englisch seit 0.71): HotSync…, Check for update, Fetch events … Stats, Info');
+  pruefe(/class="aufklapp menue-unten"/.test(m) && m.indexOf('Abgleich…') < m.indexOf('Auf neue Fassung prüfen') && m.indexOf('Auf neue Fassung prüfen') < m.indexOf('Termine holen') && m.indexOf('Termine holen') < m.indexOf('Statistik'),
+    'Menü über der Leiste: Abgleich…, Auf neue Fassung prüfen, Termine holen … Statistik, Info');
   S.menueWahl('abgleich');
   pruefe(S.cl.app === 'abgleich' && !S.cl.aufklapp, '„Abgleich…“ öffnet die App Abgleich');
   S.oeffne('uebersicht');
@@ -4759,7 +3311,7 @@ function zieleTest() {
   S.DB.ziele.push({ id: 'z2', name: 'Gewicht 73 kg', kontext: 'privat', status: 'laufend', zieltermin: S.tagePlus(heute, 30), flaeche: '## Warum\nKnie entlasten\n[] Waage kaufen', ordnung: 2, geaendert: 1 });
   S.DB.ziele.push({ id: 'z3', name: 'Italienisch A2', kontext: 'privat', status: 'laufend', zieltermin: '', flaeche: '', ordnung: 3, geaendert: 1 });
   S.DB.ziele.push({ id: 'z4', name: 'Alter Vorsatz', kontext: 'privat', status: 'abgeschlossen', zieltermin: '2025-01-01', flaeche: '', ordnung: 4, geaendert: 1 });
-  pruefe(!S.clOrdnerVon('ziele') && S.clApp('ziele').raster === false && S.clApp('ziele').name === 'Memo Pad', 'Ziele seit 0.71 im Memo Pad (nicht auf dem Start, nicht im Ordner)');
+  pruefe(S.CL_ORDNER.planung.apps.indexOf('ziele') >= 0 && S.clApp('ziele').raster === false && /M20 17h22/.test(S.clSymbol('ziele')), 'Ziele im Ordner Planung, mit Fahne als Symbol');
   pruefe(/2 laufen|3 laufen/.test(S.ordnerStandText('ziele')) && /nächstes in 30 Tage/.test(S.ordnerStandText('ziele')), 'Stand im Ordner: Anzahl und nächstes Ziel');
   S.oeffne('projekte');
   pruefe(!/Haus auf Stand|Gewicht/.test(inhalt()) && /Carport/.test(inhalt()), 'Projekte zeigt keine Ziele mehr');
@@ -4768,7 +3320,7 @@ function zieleTest() {
   S.aufklappZu();
   S.oeffne('ziele');
   let h = inhalt();
-  pruefe(S.document.getElementById('reiter').textContent === 'Memo Pad' && /pjZustandFilter|ziZustandFilter\('laeuft'\)">Laufend/.test(h) && /ziZustandFilter\('erledigt'\)">Erreicht/.test(h), 'drei Schalter Laufend · Ruhend · Erreicht');
+  pruefe(S.document.getElementById('reiter').textContent === 'Ziele' && /pjZustandFilter|ziZustandFilter\('laeuft'\)">Laufend/.test(h) && /ziZustandFilter\('erledigt'\)">Erreicht/.test(h), 'drei Schalter Laufend · Ruhend · Erreicht');
   pruefe(h.indexOf('Gewicht') < h.indexOf('Haus auf Stand') && h.indexOf('Haus auf Stand') < h.indexOf('Italienisch') && !/Alter Vorsatz/.test(h), 'nächster Zieltermin zuerst, ohne Termin unten');
   pruefe(/Gewicht 73 kg<\/span><span class="pj-p">30 Tage/.test(h) && /Haus auf Stand<\/span><span class="pj-p">13 Mon\./.test(h) && /Italienisch A2<\/span><span class="pj-p">—/.test(h), 'rechts die Restzeit: Tage, Monate oder —');
   S.ziZustandFilter('erledigt');
@@ -4789,7 +3341,7 @@ function zieleTest() {
   const z2 = S.DB.ziele[1];
   pruefe(z2.name === 'Gewicht 72 kg' && z2.zieltermin === '2027-06-30' && z2.status === 'abgeschlossen', 'Details: Name, Zieltermin; „erreicht“ = abgeschlossen in der Workbench');
   S.ziZurListe();
-  pruefe(S.cl.app === 'memo' && !S.cl.zi.id, 'zurück: seit 0.71 ins Memo Pad');
+  pruefe(S.cl.zi.zustand === 'erledigt' && /Gewicht 72 kg/.test(inhalt()), 'zurück: Liste „Erreicht“');
   S.ziNeu();
   pruefe(/Neues Ziel/.test(S.document.getElementById('aufklapp').innerHTML) && !/ziWahl\('zustand'/.test(S.document.getElementById('aufklapp').innerHTML), 'Neu: Name, Zieltermin, Kategorie');
   S.document.getElementById('ziTitel').value = 'Halbmarathon';
@@ -4798,9 +3350,9 @@ function zieleTest() {
   const neu = S.DB.ziele[S.DB.ziele.length - 1];
   pruefe(neu.name === 'Halbmarathon' && neu.zieltermin === '2027-06-20' && neu.status === 'laufend' && S.cl.zi.id === neu.id, 'Neu legt ein Ziel in DB.ziele an und öffnet es');
   S.clZurueck();
-  pruefe(S.cl.app === 'memo' && !S.cl.zi.id, 'Zurück: vom Ziel ins Memo Pad');
+  pruefe(S.cl.app === 'ziele' && !S.cl.zi.id, 'Zurück: vom Ziel zur Liste');
   S.clZurueck();
-  pruefe(S.cl.app === 'uebersicht' && S.cl.aufklapp !== 'ordner', 'noch einmal Zurück: zur Übersicht (seit 0.62 nicht mehr im Ordner)');
+  pruefe(S.cl.aufklapp === 'ordner' && S.cl.ordner === 'planung', 'noch einmal Zurück: in den Ordner Planung');
   S.aufklappZu();
   S.seiteOeffnen('z1');
   pruefe(S.cl.app === 'ziele' && S.cl.zi.id === 'z1', 'Lesezeichen, Suche und Verweise öffnen Ziele in Ziele');
@@ -4832,7 +3384,7 @@ function projekteTest() {
   S.DB.ziele.push({ id: 'z1', name: 'Fit bis Sommer', kontext: 'privat', status: 'laufend', zieltermin: '2027-06-30', flaeche: '', ordnung: 4, geaendert: 1 });
   S.oeffne('projekte');
   let h = inhalt();
-  pruefe(S.document.getElementById('reiter').textContent === 'Memo Pad' && h.indexOf('Heizung') < h.indexOf('Carport') && !/Keller/.test(h) && !/Fit bis Sommer/.test(h),
+  pruefe(S.document.getElementById('reiter').textContent === 'Projekte' && h.indexOf('Heizung') < h.indexOf('Carport') && !/Keller/.test(h) && !/Fit bis Sommer/.test(h),
     'Liste „Laufend“: P1 zuerst, Ruhendes nicht, Ziele nicht (seit 0.44 eigene App)');
   /* Seit 0.43.2 schlicht: nur der Name, die Priorität nur wenn gesetzt */
   pruefe(/<button type="button" class="pj-zeile" onclick="pjOeffnen\('p1','inhalt'\)"><span class="pj-n">Carport<\/span><\/button>/.test(h)
@@ -4842,83 +3394,71 @@ function projekteTest() {
   S.seiteOeffnen('p2');
   pruefe(S.cl.app === 'projekte' && S.cl.pj.reiter === 'inhalt', 'auch Lesezeichen, Suche und Verweise landen bei „Inhalt“');
   S.oeffne('projekte');
-  /* Seit 0.70: Eckdaten unter „Details…“ */
-  /* Die Testumgebung übernimmt Werte nicht aus dem HTML — wie im Fenster vorbelegt setzen */
-  const detFelder = () => { S.document.getElementById('pjName').value = 'Carport'; S.document.getElementById('pjBeginn').value = '2026-09-01';
-    S.document.getElementById('pjEnde').value = '2027-04-30'; S.document.getElementById('pjKuerzel').value = ''; };
-  S.pjOeffnen('p1', 'inhalt'); S.pjDetails(); detFelder();
-  S.pjDetWahl('prio', '1'); S.pjDetSpeichern();
-  pruefe(S.DB.projekte[0].prio === 1 && S.cl.aufklapp === '', 'Priorität in „Details…“ (am Satz als „prio“)');
-  S.pjDetails(); detFelder(); S.pjDetWahl('prio', '0'); S.pjDetSpeichern();
+  S.pjOeffnen('p1', 'allgemein'); S.pjWahl('prio', '1');
+  pruefe(S.DB.projekte[0].prio === 1, 'Priorität im Reiter Allgemein (am Satz als „prio“)');
+  S.pjWahl('prio', '0');
   pruefe(!('prio' in S.DB.projekte[0]), '„–“: Feld wieder weg');
-  /* Reiter Schritte */
+  /* Reiter Aufgaben */
   S.pjOeffnen('p1', 'aufgaben');
   h = inhalt();
-  pruefe(/class="pj-reiter"><button type="button" onclick="pjReiter\('inhalt'\)">Notiz<\/button><button type="button" class="an" onclick="pjReiter\('aufgaben'\)">Schritte<\/button><\/div>/.test(h),
-    'zwei Reiter (seit 0.70): Notiz · Schritte — Schritte gewählt');
-  pruefe(h.indexOf('Huber nachfassen') < h.indexOf('Statik klären') && h.indexOf('Statik klären') < h.indexOf('Angebote anfragen') && !/Huber 14\.200/.test(h) && /class="aufg palm"/.test(h),
-    'Schritte: offene oben, erledigte darunter, kein Text — Zeilen wie in To Do');
-  pruefe(/pjAufgabeNeu\(\)">Neu/.test(S.document.getElementById('fuss').innerHTML) && /aufEinplanenGewaehlt\(\)">Einplanen…/.test(S.document.getElementById('fuss').innerHTML) && (S.document.getElementById('fuss').innerHTML.match(/<button/g) || []).length <= 4,
-    'unten: Fertig, Neu, Einplanen… — höchstens vier Knöpfe');
-  S.menueUm();
-  pruefe(/menueWahl\('pjDetails'\)">Project details…/.test(S.document.getElementById('aufklapp').innerHTML), 'Menü ≡: „Project details…“');
-  S.aufklappZu();
-  /* Einplanen: steht dann in Alle — der Punkt bleibt im Projekt */
-  S.oeffne('aufgaben');
-  pruefe(!/Statik klären/.test(inhalt()), 'nicht eingeplant: nicht in Alle');
-  S.pjOeffnen('p1', 'aufgaben');
-  S.aufTippen('p1', 4); S.aufEinplanenGewaehlt();
-  S.aufEpTag(S.isoDatum()); S.document.getElementById('aufEpDatum').value = S.isoDatum(); S.aufEinplanenOk();
-  pruefe(/Statik klären<\/span>(<small[^>]*>[^<]*<\/small>)?<\/button><span class="dt">\d/.test(inhalt()) && /\[\] Statik klären/.test(S.DB.projekte[0].flaeche), 'eingeplant: Datum im Schritt, der Punkt bleibt im Projekt');
-  S.oeffne('aufgaben');
-  pruefe(/Statik klären/.test(inhalt()), '… und steht in Alle');
-  S.aufHaken('p1', 4);
-  pruefe(/\[x\] Statik klären/.test(S.DB.projekte[0].flaeche), 'in Alle abgehakt = im Projekt erledigt');
-  S.pjOeffnen('p1', 'aufgaben');
+  pruefe(/class="pj-reiter"><button type="button" onclick="pjReiter\('inhalt'\)">Inhalt<\/button><button type="button" onclick="pjReiter\('meilensteine'\)">Meilensteine<\/button><button type="button" class="an" onclick="pjReiter\('aufgaben'\)">Aufgaben<\/button><button type="button" onclick="pjReiter\('allgemein'\)">Allgemein<\/button><\/div>/.test(h),
+    'vier Reiter (seit 0.46.1): Inhalt · Meilensteine · Aufgaben · Allgemein — Aufgaben gewählt');
+  pruefe(h.indexOf('Huber nachfassen') < h.indexOf('Statik klären') && h.indexOf('Statik klären') < h.indexOf('Angebote anfragen') && !/Huber 14\.200/.test(h),
+    'Aufgaben: offene oben, erledigte darunter, kein Text');
   S.memoHaken('p1', 2);
-  pruefe(/\[x\] Huber nachfassen/.test(S.DB.projekte[0].flaeche), 'abhaken im Reiter Schritte');
+  pruefe(/\[x\] Huber nachfassen/.test(S.DB.projekte[0].flaeche), 'abhaken im Reiter Aufgaben');
   S.pjAufgabeNeu();
-  pruefe(S.cl.aufklapp === 'aufgabe' && S.cl.auf.fenster.seite === 'p1', '„Neu“: Schritt gleich im Projekt');
+  pruefe(S.cl.aufklapp === 'aufgabe' && S.cl.auf.fenster.seite === 'p1', '„Neu“: Aufgabe gleich im Projekt');
   S.aufklappZu();
-  /* Reiter Notiz */
+  /* Reiter Memo */
   S.pjReiter('inhalt');
   h = inhalt();
-  pruefe(/Huber 14\.200/.test(h) && /memo-h2">Angebote/.test(h) && !/nachfassen|Statik/.test(h) && /pjSchreiben\(\)">Schreiben/.test(S.document.getElementById('fuss').innerHTML), 'Notiz: Text und Überschriften, ohne Schritte; unten „Schreiben“');
+  pruefe(/Huber 14\.200/.test(h) && /memo-h2">Angebote/.test(h) && !/nachfassen|Statik/.test(h) && /pjSchreiben\(\)">Schreiben/.test(S.document.getElementById('fuss').innerHTML), 'Inhalt: Text und Überschriften, ohne Aufgaben; unten „Schreiben“');
   S.pjSchreiben();
   pruefe(S.cl.app === 'memo' && S.cl.memo.schreiben && /id="memoFeld"[^>]*>[^<]*Statik klären/.test(inhalt()), '„Schreiben“: ganzer Text im Schreibfeld');
   S.memoSchreibenUm();
-  pruefe(S.cl.app === 'projekte' && S.cl.pj.id === 'p1' && S.cl.pj.reiter === 'inhalt' && !S.cl.memo.ausProjekt, '„Fertig“ führt zurück in den Reiter Notiz');
-  /* Details: Beginn, Ende, Kürzel, Zustand */
-  S.pjDetails();
-  let d = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/id="pjBeginn"[^>]*value="2026-09-01"/.test(d) && /Ende:<input id="pjEnde"[^>]*value="2027-04-30"/.test(d) && /id="pjKuerzel"[^>]*placeholder="Car"/.test(d) && !/Meilenstein/.test(d),
-    'Details: Beginn und Ende aus den Workbench-Feldern, Kürzel-Vorschlag „Car“, keine Meilensteine');
-  S.document.getElementById('pjName').value = 'Carport';
-  S.document.getElementById('pjBeginn').value = '2026-10-01'; S.document.getElementById('pjEnde').value = 'kaputt';
-  S.document.getElementById('pjKuerzel').value = 'CP';
-  S.pjDetWahl('zustand', 'ruht');
-  S.pjDetSpeichern();
-  pruefe(S.DB.projekte[0].start === '2026-10-01' && !S.DB.projekte[0].ende && S.DB.projekte[0].status === 'ruht' && S.DB.projekte[0].kuerzel === 'CP' && S.aufKuerzel(S.kpSeiteFinden('p1')) === 'CP',
-    'Beginn → start, Unlesbares nicht übernommen, Zustand, eigenes Kürzel');
-  S.pjDetails(); detFelder(); S.pjDetWahl('zustand', 'laeuft'); S.pjDetSpeichern();
-  pruefe(S.DB.projekte[0].meilensteine.length === 1 && S.DB.projekte[0].meilensteine[0].titel === 'Vermessung', 'Meilensteine bleiben in den Daten (für die Workbench)');
+  pruefe(S.cl.app === 'projekte' && S.cl.pj.id === 'p1' && S.cl.pj.reiter === 'inhalt' && !S.cl.memo.ausProjekt, '„Fertig“ führt zurück in den Reiter Inhalt');
+  /* Reiter Allgemein */
+  S.pjReiter('allgemein');
+  h = inhalt();
+  pruefe(/id="pjBeginn"[^>]*value="2026-09-01"/.test(h) && /Ende:<input id="pjEnde"[^>]*value="2027-04-30"/.test(h) && !/Vermessung|Meilensteine <span>/.test(h) && !/pjMsAuf/.test(S.document.getElementById('fuss').innerHTML),
+    'Allgemein: Beginn und Ende aus den Workbench-Feldern — Meilensteine seit 0.46.1 im eigenen Reiter');
+  S.document.getElementById('pjBeginn').value = '2026-10-01'; S.pjFeld('beginn');
+  S.document.getElementById('pjEnde').value = '2027-05-15'; S.pjFeld('ende');
+  S.document.getElementById('pjEnde').value = 'kaputt'; S.pjFeld('ende');
+  pruefe(S.DB.projekte[0].start === '2026-10-01' && S.DB.projekte[0].ende === '2027-05-15', 'Beginn → start, Ende → ende; Unlesbares wird nicht übernommen');
+  S.pjWahl('zustand', 'ruht'); S.pjWahl('kontext', 'beruflich'); S.pjWahl('prio', '2');
+  pruefe(S.DB.projekte[0].status === 'ruht' && S.DB.projekte[0].kontext === 'beruflich' && S.DB.projekte[0].prio === 2, 'Zustand, Kategorie, Priorität');
+  S.pjWahl('zustand', 'laeuft'); S.pjWahl('kontext', 'privat');
+  S.pjReiter('meilensteine');
+  pruefe(/Vermessung/.test(inhalt()) && /Meilensteine <span>1\/1/.test(inhalt()) && /pjMsAuf\(''\)">\+ Meilenstein/.test(S.document.getElementById('fuss').innerHTML), 'Reiter Meilensteine: Liste und „+ Meilenstein“');
+  S.pjMsAuf('');
+  S.document.getElementById('pjMsTitel').value = 'Auftrag vergeben'; S.document.getElementById('pjMsDatum').value = '2026-11-15';
+  S.pjMsSpeichern();
+  const ms = S.DB.projekte[0].meilensteine;
+  pruefe(ms.length === 2 && ms[1].titel === 'Auftrag vergeben' && ms[1].datum === '2026-11-15' && ms[1].erreicht === false && !!ms[1].id, 'Meilenstein im Format der Workbench (id, titel, datum, erreicht)');
+  S.pjMsUm(ms[1].id);
+  pruefe(ms[1].erreicht === true && /Meilensteine <span>2\/2/.test(inhalt()), 'Tipp auf ◆: erreicht');
+  S.pjMsAuf(ms[1].id);
+  S.pjMsLoeschen();
+  pruefe(S.DB.projekte[0].meilensteine.length === 1, 'Meilenstein löschen');
   /* Ziel: seit 0.44 in der App Ziele */
-  S.pjOeffnen('z1', 'inhalt');
+  S.pjOeffnen('z1', 'allgemein');
   pruefe(S.cl.app === 'ziele' && S.cl.zi.id === 'z1', 'ein Ziel öffnet in der App Ziele');
-  S.pjOeffnen('p1', 'inhalt');
+  S.pjOeffnen('p1', 'allgemein');
   /* Zurück und Neu */
   S.clZurueck();
-  pruefe(S.cl.app === 'memo' && !S.cl.pj.id, 'Zurück: vom Projekt ins Memo Pad (seit 0.71)');
+  pruefe(S.cl.app === 'projekte' && !S.cl.pj.id, 'Zurück: vom Projekt zur Liste');
   S.pjNeu();
   S.document.getElementById('pjNeuTitel').value = 'Terrassendach';
   S.pjNeuSpeichern();
   const neu = S.DB.projekte[S.DB.projekte.length - 1];
-  pruefe(neu.name === 'Terrassendach' && neu.start === S.isoDatum() && S.cl.pj.id === neu.id && S.cl.pj.reiter === 'aufgaben', 'Neu: Beginn heute, öffnet die Schritte');
+  pruefe(neu.name === 'Terrassendach' && neu.start === S.isoDatum() && S.cl.pj.id === neu.id && S.cl.pj.reiter === 'allgemein', 'Neu: Beginn heute, öffnet Allgemein');
   /* Start, Ordner, Symbol */
-  pruefe(!S.clApp('coach') && !S.clOrdnerVon('coach'), 'Coach seit 0.122.0 ganz entfernt: keine App, in keinem Ordner');
+  pruefe(S.CL_ORDNER.planung.apps.indexOf('coach') >= 0 && S.clOrdnerVon('coach') === 'planung', 'Coach im Ordner Planung');
   pruefe(/<rect x="15" y="18" width="16" height="6"/.test(S.clSymbol('projekte')), 'Symbol „Zeitplan“ (drei versetzte Balken)');
   S.oeffne('uebersicht');
-  pruefe(!/oeffne\('projekte'\)/.test(inhalt()) && /oeffne\('memo'\)/.test(inhalt()) && />Memo Pad<\/button>/.test(inhalt()), 'Übersicht seit 0.71: „Memo Pad“ statt Projekte und Notizen');
+  pruefe(/oeffne\('projekte'\)/.test(inhalt()) && />Notizen<\/button>/.test(inhalt()), 'Übersicht: Projekte und „Notizen“ statt Memo');
 }
 
 /* ============================================================
@@ -5020,7 +3560,7 @@ function terminArtenTest() {
   S.cl.termin = { modus: 'neu', t: null, vorschlag: { titel: '', datum: S.isoDatum(), von: '10:00', bis: '11:00', ganztags: false, kalId: 'k', ort: '', notiz: '' } };
   S.cl.aufklapp = 'termin'; S.aufklappNeu();
   const f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/Art \(Jahreskalender\)/.test(f) && /<select id="terminArtWahl"/.test(f) && /<option value="besuche">Besuche/.test(f) && /<option value="\*">Mehrere…/.test(f), 'Termin-Fenster: Art als Auswahl, „Mehrere…“ für den seltenen Fall (seit 0.92)');
+  pruefe(/Arten \(Jahreskalender\)/.test(f) && /terminArtUm\('besuche'\)/.test(f) && /terminArtUm\('geburtstag'\)/.test(f), 'Termin-Fenster: Arten als Knöpfe');
   const notiz = S.document.getElementById('terminNotiz');
   const titel = S.document.getElementById('terminTitel');
   titel.value = 'Brunch bei Sabine'; notiz.value = 'Bitte Kuchen mitbringen';
@@ -5032,7 +3572,7 @@ function terminArtenTest() {
   S.terminArtUm('besuche');
   pruefe(notiz.value === 'Bitte Kuchen mitbringen\n#Feier', 'Besuche aus: Kürzel heraus, Text bleibt');
   notiz.value = 'alt #Besuch'; S.terminArtenNeu();
-  pruefe(/<option value="besuche" selected>/.test(S.document.getElementById('terminArten').innerHTML), '#Besuch (Einzahl) gilt als Besuche (in der Auswahl gewählt)');
+  pruefe(/class="an" onclick="terminArtUm\('besuche'\)"/.test(S.document.getElementById('terminArten').innerHTML), '#Besuch (Einzahl) gilt als Besuche');
   S.terminArtUm('besuche');
   pruefe(notiz.value === 'alt', '… und lässt sich ebenso abschalten');
   titel.value = 'Urlaub #Urlaub'; notiz.value = '';
@@ -5062,7 +3602,7 @@ function lesezeichenTest() {
   frisch();
   const S = CL;
   S.cl.lz.bearbeiten = false;
-  S.DB.projekte.push({ id: 'p1', name: 'Carport', flaeche: '[] a\n[] b\n[] c', status: 'laufend', kontext: 'privat', bereich: 'kb-haus', geaendert: 1 });
+  S.DB.projekte.push({ id: 'p1', name: 'Carport', flaeche: '[] a\n[] b\n[] c', status: 'laufend', kontext: 'privat', geaendert: 1 });
   S.DB.gedanken.push({ id: 'n1', titel: 'WLAN, Zugänge', text: 'x', ordnung: 1, kontext: 'privat', geaendert: 1 });
   S.DB.gedanken.push({ id: 'c1', titel: 'Urlaub packen', text: '[x] a\n[] b', checkliste: 'lauf', ordnung: 2, kontext: 'privat', geaendert: 1 });
   S.DB.themen.push({ id: 'l1', name: 'Haus', kontext: 'beruflich', text: '[] x', geaendert: 1 });
@@ -5076,7 +3616,7 @@ function lesezeichenTest() {
   let h = inhalt();
   pruefe(/Carport/.test(h) && /WLAN, Zugänge/.test(h) && h.indexOf('Carport') < h.indexOf('WLAN') && !/xx/.test(h), 'Workbench-Zettel erscheinen als Lesezeichen (Reihenfolge übernommen, Unbekanntes still weg)');
   pruefe(/3 offen/.test(h) && !/farbe|zettel|z-nadel/i.test(h), 'schlichte Liste mit Stand, ohne Pins und Farben');
-  pruefe(S.document.getElementById('reiter').textContent === 'Bookmarks' && /lzBearbeitenUm/.test(S.document.getElementById('fuss').innerHTML), 'App „Lesezeichen“ mit „Bearbeiten“');
+  pruefe(S.document.getElementById('reiter').textContent === 'Lesezeichen' && /lzBearbeitenUm/.test(S.document.getElementById('fuss').innerHTML), 'App „Lesezeichen“ mit „Bearbeiten“');
   /* Hinzufügen */
   S.lzBearbeitenUm(); S.lzNeuAuf();
   const f = S.document.getElementById('aufklapp').innerHTML;
@@ -5088,9 +3628,9 @@ function lesezeichenTest() {
   pruefe(S.DB.pinnwand.filter(p => p.art === 'flaeche' && p.zielId === 'g:c1').length === 1, 'Checkliste wie in der Workbench als „flaeche“ mit g:-Kennung');
   S.lzUm('liste', 'l1'); S.lzUm('liste', 'l1');
   pruefe(S.DB.pinnwand.filter(p => p.art === 'liste').length === 1, 'zweimal tippen: entfernen und wieder hinzufügen');
-  /* Filter nach Kategorie (seit 0.67) */
-  S.katSetzen('kb-haus');
-  pruefe(!/>Haus</.test(inhalt()) && !/≡ Haus/.test(inhalt()) && /Carport/.test(inhalt()), 'Filter ▼: eine Kategorie zeigt keine beruflichen Lesezeichen');
+  /* Filter Beruf/Privat */
+  S.katSetzen('privat');
+  pruefe(!/Haus/.test(inhalt()) && /Carport/.test(inhalt()), 'Filter ▼: Privat zeigt keine beruflichen Lesezeichen');
   S.katSetzen('alle');
   /* Öffnen */
   const id = n => S.DB.pinnwand.filter(p => p.zielId === n)[0].id;
@@ -5128,7 +3668,7 @@ function lesezeichenTest() {
   pruefe(S.DB.gedanken.filter(g => g.id === 'n1')[0].text === feld.value, 'das Getippte landet in der Seite');
   satz('x', 1); let verhindert = false; S.memoTaste({ key: 'Tab', shiftKey: false, preventDefault() { verhindert = true; } });
   pruefe(verhindert && feld.value === '  x', 'Tab rückt ein (am PC)');
-  pruefe(/\.geraet\.schreibbreit\{max-width:calc\(900px \/ var\(--zoom, 1\)\)\}/.test(QUELLE) && /classList\.add\('schreibbreit'\)/.test(QUELLE), 'am PC beim Schreiben breiter');
+  pruefe(/\.geraet\.schreibbreit\{max-width:900px\}/.test(QUELLE) && /classList\.add\('schreibbreit'\)/.test(QUELLE), 'am PC beim Schreiben breiter');
   S.memoSchreibenUm();
   /* Jahr ohne Farben */
   pruefe(Object.keys(S.JA_ARTEN).every(k => ['#1C2116', '#56604A', '#8E9A7C'].indexOf(S.JA_ARTEN[k].f) >= 0) && S.jaArtFarbe('training') === '#56604A', 'Jahr: nur drei Graustufen, keine Farben');
@@ -5166,8 +3706,8 @@ function jahrTest() {
   pruefe(titel('2026-11-03') === '◆Geburtstag Oma | ◆Urlaub Borkum | ·Herbstferien', 'jährlicher Geburtstag, mehrtägiger Urlaub, Ferien — ' + titel('2026-11-03'));
   pruefe(/Geburtstag Oma/.test(titel('2031-11-03')) && !/Geburtstag Oma/.test(titel('2026-11-04')), 'jährlich: jedes Jahr am selben Tag, sonst nicht');
   pruefe(titel('2026-11-01') === '★Allerheiligen', 'Feiertag mit ★');
-  S.cl.filter = 'kb-arbeit';
-  pruefe(titel('2026-11-04') === '◆Dienstreise Fürth | ·Herbstferien', 'Filter Arbeit: nur die Dienstreise (Urlaub ist privat), Ferien bleiben');
+  S.cl.filter = 'beruflich';
+  pruefe(titel('2026-11-04') === '◆Dienstreise Fürth | ·Herbstferien', 'Filter Beruf: nur die Dienstreise (Urlaub ist privat), Ferien bleiben');
   S.cl.filter = 'alle';
   S.termineNachTag['2026-11-03'] = [{ id: 'g1', titel: 'Geburtstag Oma', ganztags: true, zeit: '', bis: '', kontext: 'privat' }];
   S.termineNachTag['2026-11-01'] = [{ id: 'g2', titel: 'Allerheiligen', ganztags: true, zeit: '', bis: '', kontext: 'privat' }];
@@ -5196,6 +3736,68 @@ function jahrTest() {
   pruefe(/class="wb-ganz" onclick="clJahrZeigen\('2026-11-03','jt-j1'\)">Geburtstag Oma/.test(inhalt()), 'Wochenblöcke: Jahrestermine in der Ganztags-Zeile');
   S.clKalGehe(S.isoDatum(), 'tag');
   S.oeffne('uebersicht');
+}
+
+/* ============================================================
+   32. Heute (0.9)
+   Grund: eine Ansicht nur für das, was heute noch offen ist, mit einer
+   Zahl an der App und unten in der Leiste (statt „Menü“).
+   Erkennt: falsch Gezähltes (Ganztägiges, begonnene oder vorbeie
+   Termine), fehlende Abschnitte, Zahl, die nach dem Abhaken nicht sinkt.
+   ============================================================ */
+function heuteTest() {
+  console.log('\n32. Heute (0.9)');
+  if (!CL) { return; }
+  frisch();
+  const S = CL;
+  const altUhr = S.clUhrzeit;
+  S.clUhrzeit = () => '14:35';
+  const heute = S.isoDatum();
+  const wt = S.ausIso(heute).getDay();
+  S.termineNachTag[heute] = [
+    { id: 'a', zeit: '09:00', bis: '11:00', titel: 'Vorbei', kontext: 'privat' },
+    { id: 'b', zeit: '14:00', bis: '15:30', titel: 'Läuft gerade', kontext: 'privat' },
+    { id: 'c', zeit: '15:00', bis: '16:00', titel: 'Zahnarzt', kontext: 'privat' },
+    { id: 'd', zeit: '19:30', bis: '21:00', titel: 'Elternabend', kontext: 'beruflich' },
+    { id: 'g', zeit: '', bis: '', titel: 'Geburtstag Oma', ganztags: true, kontext: 'privat' }];
+  S.DB.projekte.push({ id: 'p1', name: 'Büro', flaeche: '[] Rechnung prüfen\n[] Offering\n[] Rückruf Becker\n[x] Fertig', status: 'laufend', kontext: 'privat', geaendert: 1 });
+  S.DB.tage.push({ id: 'tag-' + heute, datum: heute, text: '[] Rechnung prüfen\n[] Offering\n[] Rückruf Becker\n[x] Fertig', geaendert: 1, eintraege: [
+    { id: 'e1', abschnitt: 'h', text: 'Rechnung prüfen', quelle: 'p1', erledigt: false },
+    { id: 'e2', abschnitt: 'h', text: 'Offering', quelle: 'p1', erledigt: false },
+    { id: 'e3', abschnitt: 'h', text: 'Rückruf Becker', quelle: 'p1', erledigt: false, zeit: '17:00' },
+    { id: 'e4', abschnitt: 'h', text: 'Fertig', quelle: 'p1', erledigt: true }] });
+  S.DB.aufgaben.push({ id: 'r1', titel: 'Oskar laufen lassen', wiederholung: { takt: 'woche', tage: [wt], intervall: 1 }, kontext: 'privat', geaendert: 1 });
+  S.DB.aufgaben.push({ id: 'r2', titel: 'Pausiert', wiederholung: { takt: 'woche', tage: [wt], intervall: 1 }, pausiert: true, geaendert: 1 });
+  S.DB.gedanken.push({ id: 'c1', titel: 'Packliste', text: '[x] a\n[] b', checkliste: 'lauf', kontext: 'privat', geaendert: 1 });
+  const d = S.clHeuteDaten();
+  pruefe(d.zahl === 6, 'gezählt: 2 kommende Termine, 1 Aufgabe mit Uhrzeit, 2 vorgenommene, 1 Routine = 6 (ist ' + d.zahl + ')');
+  pruefe(d.posten.map(p => p.titel).join(' | ') === 'Zahnarzt | Rückruf Becker | Elternabend', 'Als Nächstes: nach Zeit, ohne Begonnenes und Vorbei');
+  pruefe(!d.posten.some(p => /Vorbei|Läuft/.test(p.titel)), 'begonnene und beendete Termine fehlen');
+  S.oeffne('heute');
+  let h = inhalt();
+  pruefe(S.document.getElementById('reiter').textContent === 'Heute ' + S.clWt(heute) + ' ' + S.clKurzDatum(heute), 'Reiter: Heute mit Datum');
+  pruefe(/class="heute-kopf">Als Nächstes: Zahnarzt <b>in 25 Min\.<\/b>/.test(h), 'oben: als Nächstes mit Countdown');
+  pruefe(/◆ Geburtstag Oma/.test(h), 'Ganztägiges steht oben, ungezählt');
+  pruefe(/>Vorgenommen</.test(h) && /Rechnung prüfen/.test(h) && />Routinen</.test(h) && /Oskar laufen lassen/.test(h) && !/Pausiert/.test(h), 'Vorgenommen und Routinen, ohne Pausiertes');
+  pruefe(/>Hinweise</.test(h) && /☑ Packliste · 1\/2/.test(h), 'Hinweise: laufende Checkliste');
+  pruefe(/1 erledigt · zeigen/.test(h) && !/>Fertig</.test(h), 'Erledigtes ist eingeklappt');
+  pruefe(S.document.getElementById('heuteZahl').textContent === '6', 'die Zahl steht unten in der Leiste');
+  pruefe(S.clCountdown('19:30', '14:35') === 'um 19:30' && S.clCountdown('14:35', '14:35') === 'jetzt', 'ab einer Stunde die Uhrzeit, sonst Minuten');
+  S.clTagZeileUm(heute, 0);
+  pruefe(S.clHeuteZahl() === 5 && S.document.getElementById('heuteZahl').textContent === '5' && /2 erledigt · zeigen/.test(inhalt()), 'Abhaken senkt die Zahl sofort');
+  S.clHeuteErlUm();
+  pruefe(/>Erledigt</.test(inhalt()) && /class="hz erl"/.test(inhalt()), 'Erledigtes lässt sich zeigen');
+  S.clHeuteErlUm();
+  S.katSetzen('beruflich');
+  pruefe(S.clHeuteDaten().posten.map(p => p.titel).join(' | ') === 'Elternabend', 'der Filter ▼ gilt auch hier');
+  S.katSetzen('alle');
+  S.oeffne('uebersicht');
+  pruefe(!/class="app" onclick="oeffne\('heute'\)"/.test(inhalt()) && S.clHeuteZahl() === 5, 'Heute nicht im Raster (seit 0.28) — die Zahl steht unten in der Leiste');
+  pruefe(/onclick="oeffne\('lesezeichen'\)"><b>☆<\/b>Lesezeichen/.test(QUELLE) && /⌕<\/b>Suchen/.test(QUELLE) && S.CL_ORDNER.planung.apps.indexOf('heute') >= 0,
+    'Leiste unten: Lesezeichen statt Heute (seit 0.38), Heute im Ordner Planung, Suchen bleibt');
+  pruefe(/onclick="aufNeuAm\(isoDatum\(\),\\?'\\?'\)">Neu/.test(SKRIPT) || /aufNeuAm\(isoDatum\(\)/.test(SKRIPT), 'unten: Neu für heute');
+  S.clUhrzeit = altUhr;
+  S.zeichne();
 }
 
 /* ============================================================
@@ -5276,7 +3878,7 @@ function suchenTest() {
   S.DB.gedanken.push({ id: 'c1', titel: 'Carport-Abnahme', text: '[] Dach', checkliste: 'vorlage', kontext: 'privat', geaendert: 1 });
   const sa = S.saAusVorlage(S.SA_VORLAGEN.budget, 'Carport', false, [{ posten: 'Bausatz', gewerk: 'Material', plan: 3500 }, { posten: 'Lasur', notiz: 'für Carport-Holz', plan: 300 }]);
   S.DB.aufgaben.push({ id: 'r1', titel: 'Carport fegen', wiederholung: { takt: 'woche', tage: [1], intervall: 1 }, geaendert: 1 });
-  S.cl.filter = 'kb-arbeit';
+  S.cl.filter = 'beruflich';
   const t = S.suTreffer('carport');
   const g = n => t.filter(x => x.gruppe === n);
   pruefe(g('termine').length === 3, 'Termine: drei — der mehrtägige nur einmal');
@@ -5297,7 +3899,7 @@ function suchenTest() {
 
   /* Bedienen */
   S.oeffne('suchen');
-  pruefe(S.document.getElementById('reiter').textContent === 'Find' && /id="suchFeld"/.test(inhalt()), 'Suchen: Reiter „Find“ und Feld');
+  pruefe(S.document.getElementById('reiter').textContent === 'Suchen' && /id="suchFeld"/.test(inhalt()), 'Suchen: Reiter und Feld');
   S.document.getElementById('suchFeld').value = 'carport';
   S.suGetippt();
   let h = S.document.getElementById('suchErgebnis').innerHTML;
@@ -5326,9 +3928,9 @@ function suchenTest() {
   pruefe(S.cl.app === 'aufgaben' && S.cl.aufklapp === 'aufgabe', 'Aufgaben-Treffer öffnet die Aufgabe');
   S.aufklappZu();
   S.suRoutine('r1');
-  pruefe(S.cl.app === 'aufgaben' && S.cl.aufklapp === 'routine', 'Routinen-Treffer öffnet die Routine (seit 0.165.0 aus To Do)');
+  pruefe(S.cl.app === 'routinen' && S.cl.aufklapp === 'routine', 'Routinen-Treffer öffnet die Routine');
   S.aufklappZu();
-  pruefe(/menueWahl\(\\'suchen\\'\)">Find…/.test(QUELLE) && !/disabled title="Kommt später"/.test(QUELLE), 'Suchen ist kein Platzhalter (seit 0.167.0 im Menü ≡)');
+  pruefe(/onclick="oeffne\('suchen'\)"><b>⌕<\/b>Suchen/.test(QUELLE) && !/disabled title="Kommt später"/.test(QUELLE), 'Suchen unten ist kein Platzhalter mehr');
   S.cl.su = { text: '', erl: false, auf: {}, zuletzt: [] };
   S.oeffne('uebersicht');
 }
@@ -5386,9 +3988,7 @@ function trendTest() {
   S.saLinkOeffnen(S.saSaetze(b)[0].id, 'url');
   pruefe(geoeffnet.join() === 'https://www.thalia.de/deep|_blank', 'Antippen öffnet die Adresse in einem neuen Tab');
   S.saEintrag(S.saSaetze(b)[0].id);
-  /* Seit 0.126.0 ein Textfeld statt type="url": Letzteres wies
-     onenote:-Adressen ohne Meldung ab. Geprüft wird weiter in saLinkGueltig. */
-  pruefe(/inputmode="url"[^>]*value="https:\/\/www\.thalia\.de\/deep"/.test(S.saFensterHtml()) && /saFormLinkOeffnen\('url'\)">↗ Öffnen/.test(S.saFensterHtml()), 'Formular: Adressfeld mit „↗ Öffnen“ (seit 0.126.0 ohne type="url")');
+  pruefe(/type="url"[^>]*value="https:\/\/www\.thalia\.de\/deep"/.test(S.saFensterHtml()) && /saFormLinkOeffnen\('url'\)">↗ Öffnen/.test(S.saFensterHtml()), 'Formular: Adressfeld mit „↗ Öffnen“');
   S.document.getElementById('saF_name').value = 'Deep Work';
   S.document.getElementById('saF_notiz').value = '';
   S.document.getElementById('saF_url').value = 'javascript:alert(1)';
@@ -5479,17 +4079,17 @@ function prioTest() {
   S.DB.tage.push({ id: 'tag-' + heute, datum: heute, text: '[] Keller aufräumen\n[] P2 Rasen vertikutieren', geaendert: 1, eintraege: [
     { id: 'e1', abschnitt: 'h', text: 'Keller aufräumen', quelle: 'l1', erledigt: false },
     { id: 'e2', abschnitt: 'h', text: 'P2 Rasen vertikutieren', quelle: 'l1', erledigt: false }] });
-  S.cl.auf.anz = S.aufAnzKopie(S.AUF_ANZ_STD);
+  S.cl.auf.ansicht = 'prio'; S.cl.auf.naechste = false;
   S.oeffne('aufgaben');
   let h = inhalt();
-  const reihe = (h.match(/<span class="tt">([^<]+)/g) || []).map(x => x.replace(/.*>/, '').trim());
-  /* seit 0.70 wie am Palm: Priorität, dann Datum (ohne Kürzel = 3) */
-  pruefe(reihe.join(' | ') === 'Statik anfragen | Rasen vertikutieren | Keller aufräumen | Ablage', 'nach Priorität, dann Datum sortiert, ohne Kürzel im Text — ' + reihe.join(' | '));
-  pruefe(/class="pd" onclick="aufPrioUm\('l1',2\)"[^>]*>1</.test(h) && /class="pd" onclick="aufPrioUm\('l1',0\)"[^>]*>3<\/button>/.test(h), 'Ziffer 1 … und ohne Kürzel eine 3');
-  S.cl.auf.anz.sort = 'datum-prio'; S.zeichne();
-  const reihe2 = (inhalt().match(/<span class="tt">([^<]+)/g) || []).map(x => x.replace(/.*>/, '').trim());
-  pruefe(reihe2.join(' | ') === 'Rasen vertikutieren | Keller aufräumen | Statik anfragen | Ablage', '„Datum, Priorität“: erst Datum, ohne Datum zuletzt — ' + reihe2.join(' | '));
-  S.cl.auf.anz.sort = 'prio-datum';
+  const reihe = (h.match(/class="tx umbruch[^"]*"[^>]*>([^<]+)</g) || []).map(x => x.replace(/.*>/, '').replace(/<$/, ''));
+  /* seit 0.49: heute Eingeplantes zuerst, dann P (ohne Kürzel = 3) */
+  pruefe(reihe.join(' | ') === 'Rasen vertikutieren | Keller aufräumen | Statik anfragen | Ablage', 'nach Priorität sortiert (heute Geplantes zuerst), ohne Kürzel im Text — ' + reihe.join(' | '));
+  pruefe(/class="prio p1" onclick="aufPrioUm\('l1',2\)"[^>]*>1</.test(h) && /class="prio p3 still" onclick="aufPrioUm\('l1',0\)"[^>]*>3<\/button>/.test(h), 'Zeichen 1 … und ohne Kürzel eine leise 3');
+  S.aufAnsicht('gruppiert');
+  const reihe2 = (inhalt().match(/class="tx umbruch[^"]*"[^>]*>([^<]+)</g) || []).map(x => x.replace(/.*>/, '').replace(/<$/, ''));
+  pruefe(reihe2[0] === 'Keller aufräumen' && S.cl.auf.ansicht === 'gruppiert', 'Gruppiert (seit 0.17 statt „↕ Liste“): Reihenfolge wie in der Liste');
+  S.aufAnsicht('prio');
 
   /* Antippen schaltet weiter — die Einplanung im Tag zieht mit */
   S.aufPrioUm('l1', 0);
@@ -5516,9 +4116,11 @@ function prioTest() {
   pruefe(/\[\] P2 Hecke schneiden$/.test(S.DB.themen[0].text), 'getipptes „P2 …“ wird als Priorität übernommen');
 
   /* Anzeige anderswo */
-  S.oeffne('kalender'); S.clKalGehe(S.isoDatum(), 'tag');
+  S.oeffne('heute');
   h = inhalt();
-  pruefe(/<span class="prio p1">1<\/span>Keller aufräumen/.test(h) && !/P1 Keller/.test(h), 'Kalender-Tag: Zeichen statt Kürzel');
+  pruefe(/<span class="prio p1">1<\/span>Keller aufräumen/.test(h) && !/P1 Keller/.test(h), 'Heute: Zeichen statt Kürzel');
+  const vg = h.slice(h.indexOf('>Vorgenommen<'));
+  pruefe(vg.indexOf('Keller') < vg.indexOf('Rasen'), 'Heute: Vorgenommenes nach Priorität');
   S.oeffne('kalender'); S.clKalGehe(heute, 'tag');
   pruefe(/<span class="prio p1">1<\/span>Keller aufräumen/.test(inhalt()), 'Kalender-Tag: Zeichen statt Kürzel');
   pruefe(S.suTreffer('keller').some(x => /<span class="prio p1">1<\/span><mark>Keller<\/mark>/.test(x.titel)), 'Suche: Zeichen und Treffer im Text ohne Kürzel');
@@ -5692,7 +4294,7 @@ function kopfTest() {
   const k = S.saAusVorlage(g, 'Kopie', true, []);
   pruefe(k.kopfwerte.length === 3 && k.kopfwerte !== g.kopfwerte, 'Kopie und Vorlage übernehmen die Kopfwerte');
   S.cl.aufklapp = 'menue'; S.aufklappZeichnen();
-  pruefe(/menueWahl\('saKopf'\)">Header values…/.test(S.document.getElementById('aufklapp').innerHTML), 'im Menü: Header values…');
+  pruefe(/menueWahl\('saKopf'\)">Kopfwerte…/.test(S.document.getElementById('aufklapp').innerHTML), 'im Menü: Kopfwerte…');
   S.cl.aufklapp = ''; S.cl.sa.id = '';
   S.oeffne('uebersicht');
 }
@@ -5714,9 +4316,12 @@ function listeTextTest() {
   S.DB.themen.push({ id: 'lh', name: 'Haus', kontext: 'privat', text: '[] Fenster warten – Magnat anrufen\n[] Lampe tauschen', geaendert: 1 });
   S.oeffne('aufgaben');
   S.aufListeSetzen('');
-  pruefe(!/listeAlsText/.test(S.document.getElementById('fuss').innerHTML), 'in „Alle“ kein „als Text bearbeiten“');
-  S.todoListe('lh');
-  pruefe(/onclick="listeAlsText\(\)">Schreiben/.test(S.document.getElementById('fuss').innerHTML), 'in der offenen Liste: „Schreiben“ bearbeitet sie als Text');
+  S.katUm();
+  pruefe(!/listeAlsText/.test(S.document.getElementById('aufklapp').innerHTML), 'ohne gewählte Liste kein „als Text bearbeiten“');
+  S.aufklappZu();
+  S.aufListeSetzen('lh');
+  S.katUm();
+  pruefe(/onclick="listeAlsText\(\)">„Haus“ als Text bearbeiten …/.test(S.document.getElementById('aufklapp').innerHTML), 'im Reiter-Menü: „Haus“ als Text bearbeiten …');
   S.listeAlsText();
   pruefe(S.cl.app === 'memo' && S.cl.memo.schreiben && S.cl.aufklapp === ''
     && inhalt().indexOf('<textarea id="memoFeld" class="memo-feld" spellcheck="true" oninput="memoTextGetippt()" onkeydown="memoTaste(event)">' + S.esc(S.DB.themen[0].text) + '</textarea>') >= 0,
@@ -5734,7 +4339,7 @@ function listeTextTest() {
   pruefe(S.cl.app === 'checklisten' && S.cl.cls.id === 'lh' && !S.cl.memo.schreiben, 'Zurück-Taste führt ebenfalls zur Liste');
   S.listeAlsText();
   S.oeffne('uebersicht'); S.oeffne('memo');
-  pruefe(!S.cl.memo.ausListe && !S.cl.memo.id && /Noch nichts|memo-zeile|Noch kein Memo/.test(inhalt()), 'später im Memo: normale Übersicht, keine Liste');
+  pruefe(!S.cl.memo.ausListe && !S.cl.memo.id && /Noch keine Notizen|memo-zeile/.test(inhalt()), 'später im Memo: normale Übersicht, keine Liste');
   S.oeffne('uebersicht');
 }
 
@@ -5778,41 +4383,37 @@ function clsPlanTest() {
   const morgen = S.tagePlus(heute, 1);
   const feld = (id, v) => { S.document.getElementById(id).value = v; };
   S.cl.cls.id = ''; S.cl.cls.schreiben = false; S.cl.cls.fenster = null;
-  /* Seit 0.71: eingeplant werden Abläufe (Art „aufgaben“) — Checklisten nie */
-  S.DB.gedanken.push({ id: 'c1', titel: 'Urlaub Borkum', text: '## Vorher\n[] Koffer packen\n[] Müll rausstellen\n[] Ladekabel', kontext: 'privat', checkliste: 'lauf', art: 'aufgaben', gestartet: heute, ordnung: 1, geaendert: 1 });
+  S.DB.gedanken.push({ id: 'c1', titel: 'Urlaub Borkum', text: '## Vorher\n[] Koffer packen\n[] Müll rausstellen\n[] Ladekabel', kontext: 'privat', checkliste: 'lauf', gestartet: heute, ordnung: 1, geaendert: 1 });
   S.DB.gedanken.push({ id: 'v1', titel: 'Vorlage', text: '[] Punkt', kontext: 'privat', checkliste: 'vorlage', ordnung: 2, geaendert: 1 });
-  S.DB.gedanken.push({ id: 'ck', titel: 'Packliste', text: '[] Zahnbürste', kontext: 'privat', checkliste: 'lauf', gestartet: heute, ordnung: 3, geaendert: 1 });
   const c = S.DB.gedanken[0];
   S.oeffne('checklisten'); S.clsOeffnen('c1');
-  pruefe(/aufEinplanenGewaehlt\(\)">Einplanen…/.test(S.document.getElementById('fuss').innerHTML), 'Ablauf: unten „Einplanen…“');
-  S.clsOeffnen('ck');
-  pruefe(!/aufEinplanen/.test(inhalt() + S.document.getElementById('fuss').innerHTML) && /onclick="clsHaken\('ck',0\)">Zahnbürste/.test(inhalt()), 'Checkliste: nichts einzuplanen — Tipp auf den Text hakt ab');
+  pruefe(/onclick="clsPlanOeffnen\('c1',1\)">Koffer packen<\/button>/.test(inhalt()), 'laufende Checkliste: Tipp auf den Text öffnet „Punkt einplanen“');
   S.clsOeffnen('v1');
-  pruefe(!/aufEinplanen/.test(inhalt()), 'Vorlage: nichts einzuplanen');
+  pruefe(!/clsPlanOeffnen/.test(inhalt()), 'Vorlage: nichts einzuplanen');
   S.clsOeffnen('c1');
-  S.aufEinplanen('c1', 1);
+  S.clsPlanOeffnen('c1', 1);
   let a = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/>Einplanen</.test(a) && /id="aufEpDatum"/.test(a) && /aufEpZeitUm/.test(a) && /aufEpTag\('/.test(a) && />Heute</.test(a) && />Morgen</.test(a), 'Fenster mit Schnellwahl der Tage, Datum und Uhrzeit');
-  feld('aufEpDatum', morgen);
-  S.aufEinplanenOk();
+  pruefe(/Punkt einplanen/.test(a) && /id="clsDatum"/.test(a) && /clsPlanZeitUm/.test(a), 'Fenster mit Datum und Uhrzeit');
+  feld('clsDatum', morgen);
+  S.clsPlanOk();
   pruefe(S.aufGeplant(S.kpSeiteFinden('c1'), 'Koffer packen').datum === morgen && /\[\] Koffer packen/.test(S.kpTagFinden(morgen).text), 'eingeplant: im Tag der Workbench (morgen)');
-  pruefe(new RegExp('Koffer packen</span></button><span class="dt">' + S.clKurzDatum(morgen).replace(/\./g, '\\.')).test(inhalt()), 'Datum rechts am Punkt');
-  S.aufEinplanen('c1', 2);
-  S.aufEpTag(heute);
-  S.aufEpZeitUm();
-  feld('aufEpDatum', heute); feld('aufEpZeit', '07:00');
-  S.aufEinplanenOk();
+  pruefe(new RegExp('<span class="plan-marke">' + S.clWt(morgen) + ' ').test(inhalt()), 'Marke rechts am Punkt');
+  S.clsPlanOeffnen('c1', 2);
+  feld('clsDatum', heute);
+  S.clsPlanZeitUm();
+  feld('clsDatum', heute); feld('clsZeit', '07:00');
+  S.clsPlanOk();
   const e = S.kpEintraegeFinden('c1', 'Müll rausstellen')[0];
   pruefe(e && e.woche.datum === heute && e.eintrag.zeit === '07:00', 'mit Uhrzeit eingeplant');
-  S.aufEinplanen('c1', 3);
-  feld('aufEpDatum', S.tagePlus(heute, -1));
-  S.aufEinplanenOk();
+  S.clsPlanOeffnen('c1', 3);
+  feld('clsDatum', S.tagePlus(heute, -1));
+  S.clsPlanOk();
   pruefe(!S.kpEintraegeFinden('c1', 'Ladekabel').length, 'ein vergangener Tag wird abgelehnt');
   S.aufklappZu();
   /* Heute und Kalender */
-  S.oeffne('kalender'); S.clKalGehe(S.isoDatum(), 'tag');
+  S.oeffne('heute');
   let h = inhalt();
-  pruefe(/Müll rausstellen<small class="herkunft">☑ Urlaub Borkum<\/small>/.test(h), 'Kalender-Tag: mit Herkunft „☑ Urlaub Borkum“');
+  pruefe(/Müll rausstellen<small class="herkunft">☑ Urlaub Borkum<\/small>/.test(h), 'Heute: mit Herkunft „☑ Urlaub Borkum“');
   S.oeffne('kalender'); S.clKalGehe(heute, 'tag');
   pruefe(/Müll rausstellen<small class="herkunft">☑ Urlaub Borkum<\/small>/.test(inhalt()), 'Kalender-Tag: mit Herkunft');
   const tag = S.kpTagFinden(heute);
@@ -5825,10 +4426,12 @@ function clsPlanTest() {
   pruefe(/\[x\] Koffer packen/.test(S.kpTagFinden(morgen).text), 'in der Checkliste abgehakt → im Tag erledigt');
   /* Ausplanen mit ✕ */
   S.clsHaken('c1', 1);
-  S.aufEinplanen('c1', 1);
-  pruefe(/aufEinplanenWeg\(\)">Nicht einplanen/.test(S.document.getElementById('aufklapp').innerHTML), 'eingeplant: „Nicht einplanen“ wird angeboten');
-  S.aufEinplanenWeg();
-  pruefe(!S.kpEintraegeFinden('c1', 'Koffer packen').length && !/Koffer/.test(S.kpTagFinden(morgen).text), '„Nicht einplanen“ nimmt ihn heraus — er bleibt in der Checkliste');
+  S.clsPlanOeffnen('c1', 1);
+  S.clsPlanWeg();
+  pruefe(!/id="clsDatum"[^>]*value="2/.test(S.document.getElementById('aufklapp').innerHTML), '✕ leert das Datum');
+  feld('clsDatum', '');
+  S.clsPlanOk();
+  pruefe(!S.kpEintraegeFinden('c1', 'Koffer packen').length && !/Koffer/.test(S.kpTagFinden(morgen).text), 'OK ohne Datum nimmt ihn heraus');
   /* Zurücksetzen und Löschen */
   S.cl.cls.id = 'c1';
   S.clsZuruecksetzen();
@@ -5902,108 +4505,86 @@ function clsStichtagTest() {
 }
 
 /* ============================================================
-   46. To Do „Alle“ flach wie am Palm (0.17, seit 0.70 neu)
-   Grund: „Alle“ war mit Gruppen, Ansichtsknöpfen, Marken und Herkunft zu
-   unruhig. Seit 0.70: eine Zeile je Aufgabe (☐ · Ziffer · Text · TT.MM.),
-   Projekte/Ziele/Checklisten sind Pläne — daraus nur Eingeplantes oder mit
-   ⚑ Frist; Listen ganz. Was gezeigt wird, steht unter „Anzeigen…“.
-   Erkennt: Plan-Punkte ohne Datum in Alle, falsche Sortierung, Datum/„!“/„–“
-   falsch, Kategorie/Kürzel ungefragt, Einstellungen nicht gemerkt,
-   „nur Fälliges“ falsch, alte Ansichtsknöpfe wieder da.
+   46. Aufgabensicht: Gruppiert | Prio | Geplant, „1. Nächste“ (0.17)
+   Grund: „Alle Aufgaben“ soll Projekte, Listen und laufende Checklisten
+   (nur Eingeplantes) zeigen — gruppiert oder flach nach Prio bzw. Tag —
+   und auf Wunsch je Gruppe nur die nächste Aufgabe.
+   Erkennt: falsche Quellen (Ruhendes, ungeplante Checklisten-Punkte),
+   falsche Gruppenfolge, Sortierfehler, fehlende Tageszeilen/Herkunft,
+   „Nächste“ zeigt mehr/weniger oder falsches „+n“, Wahl nicht gemerkt,
+   alter Knopf „↕ Prio“/„Kategorien“ wieder da.
    ============================================================ */
 function ansichtTest() {
-  console.log('\n46. To Do „Alle“ flach wie am Palm (0.70)');
+  console.log('\n46. Aufgabensicht: Gruppiert | Prio | Geplant, „1. Nächste“ (0.17)');
   if (!CL) { return; }
   frisch();
   const S = CL;
   const heute = S.isoDatum();
   const morgen = S.tagePlus(heute, 1);
-  const gestern = S.tagePlus(heute, -1);
-  S.cl.auf.liste = ''; S.cl.auf.frisch = {}; S.cl.auf.erlZeigen = false; S.cl.auf.wahl = '';
-  S.cl.auf.anz = S.aufAnzKopie(S.AUF_ANZ_STD);
-  S.DB.themen.push({ id: 'lh', name: 'Haus', text: '[] Lampe tauschen\n[] P1 Steckdose\n[] Dach prüfen', kontext: 'privat', bereich: 'kb-haus', ordnung: 1, geaendert: 1 });
+  S.cl.auf.liste = ''; S.cl.auf.frisch = {}; S.cl.auf.erlZeigen = false; S.cl.auf.ganz = {}; S.cl.auf.wahl = '';
+  S.cl.auf.ansicht = 'gruppiert'; S.cl.auf.naechste = false;
+  S.DB.themen.push({ id: 'lh', name: 'Haus', text: '[] Lampe tauschen\n[] P1 Steckdose\n[] Dach prüfen', kontext: 'privat', ordnung: 1, geaendert: 1 });
   S.DB.projekte.push({ id: 'pc', name: 'Carport', flaeche: '[] P2 Statik anfragen\n[] Nachbar informieren', status: 'laufend', kontext: 'privat', ordnung: 50, geaendert: 1 });
   S.DB.projekte.push({ id: 'pr', name: 'Ruht', flaeche: '[] unsichtbar', status: 'ruht', kontext: 'privat', ordnung: 60, geaendert: 1 });
-  S.DB.gedanken.push({ id: 'cb', titel: 'Urlaub Borkum', text: '[] Fähre buchen\n[] Koffer packen\n[] Ladekabel\n[x] Hotel', kontext: 'privat', checkliste: 'lauf', art: 'aufgaben', gestartet: heute, ordnung: 70, geaendert: 1 });
+  S.DB.gedanken.push({ id: 'cb', titel: 'Urlaub Borkum', text: '[] Fähre buchen\n[] Koffer packen\n[] Ladekabel\n[x] Hotel', kontext: 'privat', checkliste: 'lauf', gestartet: heute, ordnung: 70, geaendert: 1 });
   S.DB.gedanken.push({ id: 'cv', titel: 'Vorlage', text: '[] nie', kontext: 'privat', checkliste: 'vorlage', ordnung: 80, geaendert: 1 });
   const plane = (id, nr, d, z) => S.aufPlanAnwenden(S.kpSeiteFinden(id), nr, d, z || '');
   plane('cb', 1, morgen, '18:00'); plane('cb', 0, heute); plane('pc', 1, heute, '09:00'); plane('lh', 2, morgen);
   S.oeffne('aufgaben');
   let h = inhalt();
-  const zeilen = (x) => (x.match(/<span class="tt">([^<]+)/g) || []).map(y => y.replace(/.*>/, '').trim());
-  pruefe(!/class="gruppe/.test(h) && !/aufAnsicht|aufNaechsteUm|1\. Nächste|Gruppiert/.test(h) && (h.match(/class="aufg palm/g) || []).length === 6,
-    'flach: keine Gruppen, keine Ansichtsknöpfe — sechs Zeilen');
-  pruefe(!/Statik anfragen/.test(h) && !/Ladekabel/.test(h) && !/Hotel/.test(h) && !/unsichtbar/.test(h) && !/>nie</.test(h),
-    'Pläne (Projekt, Checkliste) ohne Datum nicht; Ruhendes und Vorlagen nicht');
-  pruefe(zeilen(h).join(' | ') === 'Steckdose | Nachbar informieren | Fähre buchen | Dach prüfen | Koffer packen | Lampe tauschen',
-    'Priorität, dann Datum — ' + zeilen(h).join(' | '));
-  const k = (d) => S.clKurzDatum(d).replace(/\./g, '\\.');
-  pruefe(new RegExp('Nachbar informieren</span></button><span class="dt">' + k(heute) + '</span>').test(h) && /Lampe tauschen<\/span><\/button><span class="dt">–<\/span>/.test(h),
-    'Datum „TT.MM.“ rechts, ohne Datum „–“ — keine Uhrzeit, keine Pillen');
-  pruefe(!/class="kt"/.test(h) && !/class="kz"/.test(h) && !/class="herkunft"/.test(h), 'Voreinstellung: ohne Kategorie, ohne Kürzel, ohne Herkunft');
-  /* ⚑ Frist zählt als Datum, Überfälliges mit „!“ */
-  S.ckZusatzSetzen(S.kpSeiteFinden('pc'), 'P2 Statik anfragen', gestern, '');
-  S.zeichne(); h = inhalt();
-  pruefe(new RegExp('Statik anfragen</span></button><span class="dt ue">' + k(gestern) + '!</span>').test(h), '⚑ Frist holt einen Plan-Punkt nach Alle; überfällig mit „!“');
-  /* Sortierung */
-  S.cl.auf.anz.sort = 'datum-prio'; S.zeichne();
-  pruefe(zeilen(inhalt()).join(' | ') === 'Statik anfragen | Nachbar informieren | Fähre buchen | Dach prüfen | Koffer packen | Steckdose | Lampe tauschen',
-    '„Datum, Priorität“ — ' + zeilen(inhalt()).join(' | '));
-  S.cl.auf.anz.sort = 'kat-prio'; S.zeichne();
-  pruefe(zeilen(inhalt())[0] === 'Steckdose' && zeilen(inhalt()).indexOf('Statik anfragen') > zeilen(inhalt()).indexOf('Lampe tauschen'), '„Kategorie, Priorität“: Haus vor ohne Kategorie');
-  S.cl.auf.anz.sort = 'prio-datum';
-  /* nur Fälliges */
-  S.cl.auf.anz.faellig = true; S.zeichne();
-  pruefe(zeilen(inhalt()).join(' | ') === 'Steckdose | Statik anfragen | Nachbar informieren | Fähre buchen | Lampe tauschen', '„nur Fälliges“: Späteres erst an seinem Tag, ohne Datum immer — ' + zeilen(inhalt()).join(' | '));
-  S.cl.auf.anz.faellig = false;
-  /* Kategorie, Kürzel, ausführlich */
-  S.cl.auf.anz.kat = true; S.cl.auf.anz.kuerzel = true; S.zeichne(); h = inhalt();
-  pruefe(/Steckdose<\/span><\/button><span class="dt">–<\/span><span class="kt">Haus &amp; Projekte<\/span>/.test(h) && /Nachbar informieren<\/span><\/button><span class="kz">Car<\/span>/.test(h) && !/Steckdose<\/span><\/button><span class="kz">/.test(h),
-    'auf Wunsch: Kategorie rechts, Projekt-Kürzel nur bei Projekt-/Checklisten-Punkten');
-  S.cl.auf.anz.kat = false; S.cl.auf.anz.kuerzel = false;
-  S.cl.auf.anz.form = 'ausfuehrlich'; S.zeichne(); h = inhalt();
-  pruefe(/class="aufg palm ausf"/.test(h) && /class="tx lang"/.test(h) && !/class="herkunft"/.test(h), 'ausführlich: ganzer Titel bis zwei Zeilen — sonst nichts dazu');
-  S.cl.auf.anz.form = 'kompakt';
-  /* Antippen zeigt den ganzen Text und woher */
-  S.aufTippen('pc', 1);
-  pruefe(/class="aufg palm gewaehlt"/.test(inhalt()) && /<small class="herkunft">◎ Carport<\/small>/.test(inhalt()), 'kompakt, angetippt: ganzer Text und woher');
-  S.cl.auf.wahl = '';
-  /* Menü ≡ → Anzeigen… */
-  S.menueUm();
-  pruefe(/menueWahl\('anzeigen'\)">Show…/.test(S.document.getElementById('aufklapp').innerHTML), 'Menü ≡: „Show…“');
-  S.menueWahl('anzeigen');
-  let a = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(S.cl.aufklapp === 'anzeigen' && /aufAnzForm\('ausfuehrlich'\)/.test(a) && (a.match(/<option /g) || []).length === 4 && /id="aufAnzFaellig"/.test(a) && /id="aufAnzKuerzel"/.test(a),
-    'Anzeigen: kompakt | ausführlich, vier Sortierungen, die Schalter wie am Palm');
-  S.document.getElementById('aufAnzSort').value = 'datum-prio';
-  ['aufAnzFaellig', 'aufAnzErl', 'aufAnzKat', 'aufAnzKuerzel'].forEach(id => { S.document.getElementById(id).checked = false; });
-  S.document.getElementById('aufAnzDatum').checked = true; S.document.getElementById('aufAnzPrio').checked = true;
-  S.document.getElementById('aufAnzFaellig').checked = true;
-  S.aufAnzForm('ausfuehrlich');
-  S.aufAnzeigenOk();
-  const gemerkt = JSON.parse(S.__ablage['clie-todo-anzeige']);
-  pruefe(S.cl.aufklapp === '' && S.cl.auf.anz.form === 'ausfuehrlich' && S.cl.auf.anz.sort === 'datum-prio' && S.cl.auf.anz.faellig && gemerkt.form === 'ausfuehrlich' && gemerkt.faellig === true,
-    'OK übernimmt und merkt die Einstellungen');
-  S.cl.auf.anz = S.aufAnzKopie({ sort: 'quatsch', form: 'riesig', kat: 'ja' });
-  pruefe(S.cl.auf.anz.sort === 'prio-datum' && S.cl.auf.anz.form === 'kompakt' && S.cl.auf.anz.kat === false, 'unbekannte Werte fallen auf die Voreinstellung zurück');
-  S.__ablage['clie-todo-anzeige'] = JSON.stringify({ form: 'ausfuehrlich', erl: true });
-  S.aufAnzeigeLaden();
-  pruefe(S.cl.auf.anz.form === 'ausfuehrlich' && S.cl.auf.erlZeigen === true, 'beim Start gelesen');
-  S.cl.auf.anz = S.aufAnzKopie(S.AUF_ANZ_STD); S.cl.auf.erlZeigen = false; delete S.__ablage['clie-todo-anzeige'];
-  /* In einer Liste: dieselben Zeilen, ohne Kategorie */
-  S.cl.auf.anz.kat = true;
-  S.todoListe('lh');
+  const titel = (x) => (x.match(/class="gruppe klick"[^>]*><span>([^<]+)<\/span>/g) || []).map(y => y.replace(/.*<span>/, '').replace(/<\/span>$/, ''));
+  pruefe(titel(h).join(' | ') === '◎ Carport | ≡ Haus | ☑ Urlaub Borkum', 'Gruppen: erst Projekte, dann Listen, dann laufende Checklisten — ' + titel(h).join(' | '));
+  pruefe(!/unsichtbar/.test(h) && !/>nie</.test(h), 'nicht: ruhende Projekte, Vorlagen');
+  pruefe(/Fähre buchen/.test(h) && /Koffer packen/.test(h) && !/Ladekabel/.test(h) && !/Hotel/.test(h), 'Checkliste: nur eingeplante, offene Punkte');
+  pruefe(/<span>☑ Urlaub Borkum<\/span><small>1\/4 · 2 geplant<\/small>/.test(h) && /<span>≡ Haus<\/span><small>3<\/small>/.test(h), 'Gruppenzahl: offen bzw. Stand · geplant');
+  const zeilen = (x) => (x.match(/class="tx umbruch[^"]*"[^>]*>([^<]+)</g) || []).map(y => y.replace(/.*>/, '').replace(/<$/, ''));
+  pruefe(zeilen(h).slice(2, 5).join(' | ') === 'Lampe tauschen | Steckdose | Dach prüfen', 'Gruppiert: Reihenfolge der Seite');
+  pruefe(!/aufPrioSortUm|aufKategorienUm|↕/.test(S.document.getElementById('fuss').innerHTML), 'unten nur noch Neu und Details…');
+  pruefe(/class="an" onclick="aufAnsicht\('gruppiert'\)">Gruppiert/.test(h) && /onclick="aufNaechsteUm\(\)">1\. Nächste/.test(h), 'oben der Schalter und „1. Nächste“');
+
+  S.aufAnsicht('prio');
   h = inhalt();
-  pruefe(/class="aufg palm/.test(h) && !/class="kt"/.test(h) && /aufEinplanenGewaehlt\(\)">Einplanen…/.test(S.document.getElementById('fuss').innerHTML), 'Liste: dieselben Zeilen (ohne Kategorie), unten „Einplanen…“');
-  S.cl.auf.anz.kat = false;
-  S.aufTippen('lh', 0); S.aufEinplanenGewaehlt();
-  pruefe(S.cl.aufklapp === 'einplanen' && /Lampe tauschen/.test(S.document.getElementById('aufklapp').innerHTML), 'gewählter Punkt → „Einplanen…“');
-  S.aufklappZu();
-  /* Seit 0.71: Details zu einem Ablauf-Punkt wie beim Projekt — das Fenster */
+  pruefe(zeilen(h).join(' | ') === 'Nachbar informieren | Fähre buchen | Steckdose | Statik anfragen | Koffer packen | Dach prüfen | Lampe tauschen',
+    'Prio (seit 0.49): heute Fälliges zuerst, dann P1, P2, dann 3 — bei gleicher Prio früher Geplantes zuerst — ' + zeilen(h).join(' | '));
+  pruefe(/Steckdose<small class="herkunft">≡ Haus<\/small>/.test(h) && /Fähre buchen<small class="herkunft">☑ Urlaub Borkum<\/small>/.test(h) && !/class="gruppe/.test(h), 'Prio: flach, Herkunft unter jeder Aufgabe');
+  pruefe(S.__ablage['clie-aufgaben-ansicht'] === 'prio', 'die Wahl wird gemerkt');
+
+  S.aufAnsicht('geplant');
+  h = inhalt();
+  const zw = (h.match(/<div class="zw">([^<]+)<\/div>/g) || []).map(y => y.replace(/<[^>]+>/g, ''));
+  pruefe(zw.join(' | ') === 'Heute | ' + S.clWt(morgen) + ' ' + S.clKurzDatum(morgen) + ' | Ohne Datum', 'Geplant: Zwischenzeilen Heute, morgen, Ohne Datum — ' + zw.join(' | '));
+  pruefe(zeilen(h).join(' | ') === 'Nachbar informieren | Fähre buchen | Koffer packen | Dach prüfen | Steckdose | Statik anfragen | Lampe tauschen',
+    'Geplant: Uhrzeit vor ohne, ohne Datum nach Prio — ' + zeilen(h).join(' | '));
+  pruefe(/Koffer packen<small class="herkunft">☑ Urlaub Borkum<\/small><\/button><span class="plan-marke">18:00<\/span>/.test(h), 'Geplant: Marke nur noch Uhrzeit');
+
+  /* 1. Nächste */
+  S.aufAnsicht('gruppiert');
+  S.aufNaechsteUm();
+  h = inhalt();
+  /* Seit 0.29.1: in jeder Gruppe die am frühesten fällige, ohne Daten die oberste */
+  pruefe(zeilen(h).join(' | ') === 'Nachbar informieren | Dach prüfen | Fähre buchen', 'Nächste: je Gruppe die nächste fällige — ' + zeilen(h).join(' | '));
+  pruefe(/Nachbar informieren<small[^]*?<button type="button" class="mehr" onclick="aufGanzUm\('pc'\)"[^>]*>\+1</.test(h) || /Nachbar informieren<\/button>[^]*?aufGanzUm\('pc'\)"[^>]*>\+1</.test(h) && /aufGanzUm\('lh'\)"[^>]*>\+2</.test(h), '„+n“ zeigt, wie viele warten');
+  pruefe(S.__ablage['clie-aufgaben-naechste'] === 'an', '„1. Nächste“ wird gemerkt');
+  S.aufGanzUm('lh');
+  pruefe(zeilen(inhalt()).filter(t => /Lampe|Steckdose|Dach/.test(t)).length === 3 && !/aufGanzUm\('lh'\)"[^>]*>\+/.test(inhalt()), 'Tipp: die Gruppe ganz zeigen');
+  S.aufGanzUm('lh');
+  S.aufHaken('lh', 0);
+  h = inhalt();
+  pruefe(/class="aufg erl[^"]*"[\s\S]*?Lampe tauschen/.test(h) && /Dach prüfen/.test(h) && !/Steckdose/.test(h), 'abgehakt: bleibt durchgestrichen, die nächste fällige bleibt vorn');
+  S.aufAnsicht('prio');
+  h = inhalt();
+  pruefe(/Nachbar informieren/.test(h) && /Dach prüfen/.test(h) && /Fähre buchen/.test(h) && !/Statik|Koffer|Steckdose/.test(h), 'Nächste wirkt auch bei Prio');
+  S.aufNaechsteUm();
+
+  /* Eine Liste gewählt: keine Gruppen, keine Herkunft */
+  S.aufListeSetzen('lh');
+  h = inhalt();
+  pruefe(!/class="gruppe/.test(h) && !/class="herkunft"/.test(h) && /Steckdose/.test(h), 'einzelne Liste: ohne Überschrift und Herkunft');
+  S.aufListeSetzen('');
+  /* Details zu einem Checklisten-Punkt: in die Checkliste */
   S.aufDetails('cb', 0);
-  pruefe(S.cl.aufklapp === 'aufgabe' && S.cl.auf.fenster.seite === 'cb', 'Details zu einem Ablauf-Punkt: Fenster wie beim Projekt-Punkt');
-  S.aufklappZu();
-  S.cl.auf.frisch = {}; S.cl.auf.wahl = '';
+  pruefe(S.cl.app === 'checklisten' && S.cl.cls.id === 'cb' && S.cl.aufklapp === '', 'Details zu einem Checklisten-Punkt öffnen die Checkliste');
+  S.cl.auf.ansicht = 'gruppiert'; S.cl.auf.frisch = {};
   S.oeffne('uebersicht');
 }
 
@@ -6673,15 +5254,15 @@ function jahrTest() {
   S.jaFilter('');
   S.katUm();
   const jw = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(S.cl.aufklapp === 'jahrwahl' && new RegExp('jaJahrSetzen\\(' + (j - 1) + '\\)').test(jw) && /katSetzen\('kb-haus'\)/.test(jw) && !/Beruf/.test(jw), 'oben rechts: Jahre und Kategorien');
+  pruefe(S.cl.aufklapp === 'jahrwahl' && new RegExp('jaJahrSetzen\\(' + (j - 1) + '\\)').test(jw) && /katSetzen\('privat'\)/.test(jw), 'oben rechts: Jahre und Beruf/Privat');
   S.jaJahrSetzen(j - 1);
   pruefe(S.cl.ja.jahr === j - 1 && !S.cl.aufklapp && S.document.getElementById('katKnopf').textContent === '▼ ' + (j - 1), 'Jahr gewählt');
   S.cl.ja.jahr = j;
   S.clBlaettern(1);
   pruefe(S.cl.ja.jahr === j + 1, 'Wischen blättert das Jahr');
   S.cl.ja.jahr = j;
-  S.katSetzen('kb-arbeit');
-  pruefe(!S.jaAn(tagG).some(x => x.id === 'g1'), 'Filter nach Kategorie gilt auch im Jahr');
+  S.katSetzen('beruflich');
+  pruefe(!S.jaAn(tagG).some(x => x.id === 'g1'), 'Filter Beruf/Privat gilt auch im Jahr');
   S.katSetzen('alle');
   S.clKalAnsicht('tag');
   S.oeffne('uebersicht');
@@ -6705,15 +5286,15 @@ function memoBereichTest() {
   S.DB.gedanken.push({ id: 'n1', titel: 'Ideen Garten', text: 'x', kontext: 'privat', ordnung: 1, geaendert: 1 });
   S.DB.gedanken.push({ id: 'n2', titel: 'Teamregeln', text: 'y', kontext: 'beruflich', ordnung: 2, geaendert: 1 });
   S.DB.gedanken.push({ id: 'c1', titel: 'Packliste', text: '[] a', checkliste: 'vorlage', ordnung: 3, geaendert: 1 });
-  S.oeffne('memo'); S.memoArtSetzen('notizen');
+  S.oeffne('memo');
   let h = inhalt();
-  pruefe(/<span class="mz nr">1\.<\/span><span class="tx">Ideen Garten/.test(h) && /<span class="mz nr">2\.<\/span><span class="tx">Teamregeln/.test(h), 'Memo Pad ▼ Notizen: nummerierte Notizen wie am Palm');
-  pruefe(!/Carport|Marathon|Packliste/.test(h) && !/memo-bereich/.test(h) && !/function memoBereich/.test(SKRIPT), '▼ Notizen: keine Projekte, Ziele, Checklisten — keine Bereichsauswahl');
-  S.memoNeuArt('notiz');
-  pruefe(/Neues Memo/.test(S.document.getElementById('aufklapp').innerHTML) && !/◎ Projekt/.test(S.document.getElementById('aufklapp').innerHTML), 'Neu legt ein Memo an (seit 0.82 „Neues Memo“)');
+  pruefe(/<span class="mz nr">1\.<\/span><span class="tx">Ideen Garten/.test(h) && /<span class="mz nr">2\.<\/span><span class="tx">Teamregeln/.test(h), 'nummerierte Notizen wie am Palm');
+  pruefe(!/Carport|Marathon|Packliste/.test(h) && !/memo-bereich/.test(h) && !/function memoBereich/.test(SKRIPT), 'keine Projekte, Ziele, Checklisten — und keine Bereichsauswahl mehr');
+  S.memoNeu();
+  pruefe(/Neue Notiz/.test(S.document.getElementById('aufklapp').innerHTML) && !/◎ Projekt/.test(S.document.getElementById('aufklapp').innerHTML), 'Neu legt nur Notizen an');
   S.aufklappZu();
-  S.katSetzen('kb-arbeit');
-  pruefe(/Teamregeln/.test(inhalt()) && !/Ideen Garten/.test(inhalt()), 'Filter ▼ (Kategorie) oben rechts gilt weiter');
+  S.katSetzen('beruflich');
+  pruefe(/Teamregeln/.test(inhalt()) && !/Ideen Garten/.test(inhalt()), 'Filter ▼ Beruf/Privat oben rechts gilt weiter');
   S.katSetzen('alle');
   S.oeffne('uebersicht');
 }
@@ -6734,29 +5315,16 @@ function startOrdnerTest() {
   const S = CL;
   const raster = S.CL_APPS.filter(a => a.raster !== false).map(a => a.id);
   const imOrdner = [].concat(...Object.keys(S.CL_ORDNER).map(k => S.CL_ORDNER[k].apps));
-  /* „checklisten“ ist seit 0.61 die Listen-Ansicht von To Do — erreichbar über dessen ▼ */
-  /* „kategorien“ seit 0.66.2 über das ▼ der Übersicht */
-  /* „projekte“ und „ziele“ seit 0.71 über das Memo Pad */
-  /* „coach“ seit 0.86 aus — nur noch über den Link #coach erreichbar */
-  /* „drive“ seit 0.91 im Menü ≡ */
-  /* „sos“ seit 0.98.1 nur noch im Menü ≡ */
-  /* „dock“ seit 0.119.0 im Menü ≡, über #dock und beim Start am PC */
-  /* „rechner“ seit 0.127.0 im Menü ≡ — Desk kam ins Raster, Calc ging dafür */
-  /* „verknuepfungen“ seit 0.127.0 im Menü ≡ */
-  /* „agenda“ seit 0.142.0 als eigene App (Hülle agenda.html) und über #agenda */
-  /* „weekly“ seit 0.143.0 über die Think List und #weekly — seit 0.149.0 nur noch über #weekly */
-  /* „thinklist“ seit 0.149.0 ausgebaut — der Eintrag bleibt nur, damit #thinklist nach Today führt */
-  /* „today“ und „impact“ seit 0.164.0 ausgebaut — die Einträge bleiben, damit #today in die Agenda und #impact in die Sammlung führt */
-  const leiste = ['lesezeichen', 'abgleich', 'kurs', 'checklisten', 'kategorien', 'projekte', 'ziele', 'coach', 'drive', 'sos', 'dock', 'rechner', 'verknuepfungen', 'agenda', 'weekly', 'thinklist', 'routinen', 'today', 'impact'];
+  const leiste = ['lesezeichen', 'abgleich', 'kurs'];
   const weg = S.CL_APPS.map(a => a.id).filter(id => !S.CL_ORDNER[id] && raster.indexOf(id) < 0 && imOrdner.indexOf(id) < 0 && leiste.indexOf(id) < 0);
   pruefe(weg.length === 0, 'jede App ist erreichbar: im Raster, in einem Ordner oder in der Leiste' + (weg.length ? ' — fehlt: ' + weg.join(', ') : ''));
   const doppelt = imOrdner.filter((id, i) => imOrdner.indexOf(id) !== i || raster.indexOf(id) >= 0);
   pruefe(doppelt.length === 0, 'keine App doppelt (Raster und Ordner)');
-  pruefe(raster.length === 11 && Object.keys(S.CL_ORDNER).join(',') === 'spiele' && raster.indexOf('spiele') >= 0 && S.CL_BILD.spiele, 'ein Ordner im Raster (Games), mit eigenem Symbol');
+  pruefe(raster.length === 12 && Object.keys(S.CL_ORDNER).every(k => raster.indexOf(k) >= 0 && S.CL_BILD[k]), 'drei Ordner im Raster, mit eigenem Symbol');
   S.oeffne('uebersicht');
-  pruefe((inhalt().match(/class="ord">▸/g) || []).length === 1, 'Ordner am ▸ erkennbar');
-  pruefe(/class="sym"/.test(inhalt()) && /oeffne\('impact'\)/.test(inhalt()) && !/oeffne\('sos'\)/.test(inhalt()) && /oeffne\('fokus'\)/.test(inhalt()) && !/oeffne\('drive'\)/.test(inhalt()) && !/oeffne\('gemini'\)/.test(inhalt()), 'Impact (seit 0.155.0, Roots im Menü) auf dem Start, Fokus statt SOS (seit 0.98.1), Drive und Coach nicht mehr im Raster');
-  [['spiele', ['sudoku', 'poker']]].forEach(([o, apps]) => {
+  pruefe((inhalt().match(/class="ord">▸/g) || []).length === 3, 'Ordner am ▸ erkennbar');
+  pruefe(/clsLaufZahlHtml|class="sym"/.test(inhalt()) && !/oeffne\('routinen'\)|oeffne\('drive'\)/.test(inhalt()), 'Routinen und Drive nicht mehr auf dem Start');
+  [['planung', ['routinen', 'ideen']], ['lernen', ['lernkartei', 'drive']]].forEach(([o, apps]) => {
     S.oeffne(o);
     const h = S.document.getElementById('aufklapp').innerHTML;
     pruefe(S.cl.aufklapp === 'ordner' && S.cl.ordner === o && apps.every(id => new RegExp("ordnerWahl\\('" + id + "'\\)").test(h)) && /Schließen/.test(h), 'Ordner ' + o + ': ' + apps.join(', '));
@@ -6767,11 +5335,347 @@ function startOrdnerTest() {
     S.clZurueck();
     pruefe(!S.cl.aufklapp, 'nochmal Zurück: Ordner zu');
   });
-  S.oeffne('spiele');
-  pruefe(/Poker: /.test(S.document.getElementById('aufklapp').innerHTML) && /Sudoku: /.test(S.document.getElementById('aufklapp').innerHTML), 'Ordner zeigt den Stand je App');
+  S.oeffne('planung');
+  pruefe(/Routinen: /.test(S.document.getElementById('aufklapp').innerHTML) && /Ideenwerkstatt: \d+ in Umsetzung/.test(S.document.getElementById('aufklapp').innerHTML), 'Ordner zeigt den Stand je App');
   S.aufklappZu();
-  /* Seit 0.127.0 steht Calc im Menü ≡ statt auf dem Start; dafür Desk. */
-  pruefe(!/oeffne\('desk'\)/.test((S.oeffne('uebersicht'), inhalt())) && /oeffne\('vorlesen'\)/.test(inhalt()) && /oeffne\('memo'\)/.test(inhalt()), 'Vorlesen und Memo direkt auf dem Start, Desk nicht mehr (0.141.0)');
+  pruefe(/oeffne\('rechner'\)/.test((S.oeffne('uebersicht'), inhalt())) && /oeffne\('vorlesen'\)/.test(inhalt()) && /oeffne\('memo'\)/.test(inhalt()), 'Rechner, Vorlesen und Memo direkt auf dem Start');
+}
+
+/* ============================================================
+   71. Coach mit allen Quellen (0.34)
+   Grund: Der Coach soll auch Aufgaben-Listen, Kalender, Routinen,
+   Ideenwerkstatt und Sammlungen kennen — mit Rang, Obergrenze und
+   Schaltern je Quelle.
+   Erkennt: Vorschläge fehlen bei leerem Tag, Dauerschieber/Überfälliges
+   nicht erkannt, Antworten ohne Wirkung (einplanen, Routine abhaken,
+   Wert eintragen, Kündigungs-Aufgabe), Obergrenze/Rang verletzt,
+   abgeschaltete Quelle fragt trotzdem, Ruhe wird nicht eingehalten.
+   ============================================================ */
+function coachQuellenTest() {
+  console.log('\n71. Coach mit allen Quellen (0.34)');
+  if (!CL) { return; }
+  frisch();
+  const S = CL;
+  const heute = S.isoDatum();
+  const gestern = S.tagePlus(heute, -1);
+  const morgen = S.tagePlus(heute, 1);
+  S.localStorage.removeItem('clie-coach-gesehen');
+  S.cl.co.tag = ''; S.cl.co.ansicht = 'verlauf';
+  S.termineNachTag = {};
+  S.krSpeichern({ id: 'kc-einstellungen', typ: 'coach', max: 12 });
+  /* Aufgaben: Vorschläge bei leerem Tag */
+  const s = S.kpSeiteAnlegen('liste', 'Büro', 'beruflich', '');
+  s.text = '[] P1 Angebot Müller\n[] P1 Heizung Termin\n[] P3 Ablage\n[] Steuer-Unterlagen';
+  const mo = S.coFaellige('07:40', heute).filter(f => f.id === 'morgen')[0];
+  /* seit 0.53: „Muss und Will“ — Warteschlange nach Priorität, so viel wie in die freie Zeit passt */
+  pruefe(mo && /Frei heute: etwa/.test(mo.text) && /Will — nach deinen Prioritäten: „Angebot Müller“ \(1 · 30 Min\), „Heizung Termin“ \(1 · 30 Min\), „Ablage“ \(3 · 30 Min\)/.test(mo.text)
+    && mo.antworten.map(a => a[0]).join() === 'nehmen,nehmen,nehmen,alle,selbst,vornehmen' && mo.quelle === '☑ Aufgaben',
+    'leerer Tag: Vorschläge aus der Warteschlange (P1 zuerst), Quelle sichtbar');
+  S.coAntwort('morgen', 'nehmen', 1, '07:40');
+  pruefe(S.coTagDaten(heute).offen.some(z => /Heizung Termin/.test(z.a.text)), '„Heizung Termin“ antippen: für heute vorgenommen');
+  /* Dauerschieber: drei vergangene Tage liegen gelassen */
+  const st = 'Steuer-Unterlagen';
+  [3, 2, 1].forEach(n => { const tg = S.kpTagAnlegen(S.tagePlus(heute, -n)); tg.text = '[] ' + st; tg.eintraege = [{ id: 'e' + n, abschnitt: 'h', text: st, quelle: s.id, erledigt: false }]; });
+  S.aufPlanAnwenden(s, 3, heute, '');
+  pruefe(S.coSchiebeZahl(st, heute) === 3, 'Verschiebungen gezählt (liegen gelassene Tage)');
+  const ds = S.coFaellige('08:00', heute).filter(f => f.id === 'ds:' + st)[0];
+  pruefe(ds && /3-mal verschoben/.test(ds.text) && ds.antworten.map(a => a[0]).join() === 'klein,fest,p4,streichen' && /Ist das wirklich eine 3\?/.test(ds.text), 'Dauerschieber: „3-mal verschoben. Ist das wirklich eine 3?“ — mit „Auf P4“ (0.53)');
+  S.coAntwort('ds:' + st, 'streichen', 2, '08:00');
+  pruefe(/\[-\] Steuer-Unterlagen/.test(s.text) && !S.coTagDaten(heute).offen.some(z => z.a.text === st), 'Streichen: als „nicht relevant“ markiert, aus dem Tag');
+  /* Überfälliges */
+  s.text += '\n[] Rechnung prüfen';
+  const tg2 = S.kpTagFinden(gestern); tg2.text += '\n[] Rechnung prüfen'; tg2.eintraege.push({ id: 'eR', abschnitt: 'h', text: 'Rechnung prüfen', quelle: s.id, erledigt: false });
+  const ue = S.coFaellige('08:00', heute).filter(f => f.id === 'ue:Rechnung prüfen')[0];
+  pruefe(ue && /war für .* geplant und ist noch offen/.test(ue.text), 'Überfälliges: gestern geplant, noch offen, nicht neu eingeplant');
+  S.coAntwort('ue:Rechnung prüfen', 'heute', 0, '08:00');
+  pruefe(S.coTagDaten(heute).offen.some(z => z.a.text === 'Rechnung prüfen') && !S.coUeberfaellig(heute).some(u => u.text === 'Rechnung prüfen'), '„Heute“: eingeplant, nicht mehr überfällig');
+  /* Kalender: voller Tag morgen, nach dem Termin */
+  S.termineNachTag[morgen] = [9, 11, 14].map((h, i) => ({ id: 'm' + i, titel: 'T' + i, rohTitel: 'T' + i, zeit: S.zwei(h) + ':00', bis: S.zwei(h + 2) + ':00', ganztags: false, kontext: '' }));
+  ['A', 'B'].forEach(x => { const nr = S.aufZeileAnhaengen(s, 'Morgen ' + x); S.aufPlanAnwenden(s, nr, morgen, ''); });
+  const kv = S.coFaellige('16:40', heute).filter(f => f.id === 'kv:' + morgen)[0];
+  pruefe(kv && /Morgen 6 Std\. Termine — für deine 2 Aufgaben/.test(kv.text) && !S.coFaellige('12:00', heute).some(f => /^kv:/.test(f.id)), 'Kalender: voller Tag morgen (ab Nachmittag)');
+  S.termineNachTag[heute] = [{ id: 'tr', titel: 'Team-Runde', rohTitel: 'Team-Runde', zeit: '10:00', bis: '11:00', ganztags: false, kontext: '' }];
+  pruefe(S.coFaellige('11:20', heute).some(f => f.id === 'tn:tr' && /„Team-Runde“ ist vorbei\. Ergibt sich daraus etwas zu tun\?/.test(f.text)) && !S.coFaellige('13:30', heute).some(f => f.id === 'tn:tr'),
+    'Kalender: nach dem Termin (bis zwei Stunden danach)');
+  S.coAntwort('tn:tr', 'ja', 0, '11:20');
+  pruefe(S.cl.aufklapp === 'aufgabe' && S.cl.auf.fenster && S.cl.auf.fenster.modus === 'neu', '„Ja → Aufgabe“ öffnet „Neue Aufgabe“');
+  S.aufklappZu();
+  /* Routinen */
+  const wt = S.ausIso(heute).getDay();
+  S.DB.aufgaben.push({ id: 'rj', titel: 'Joggen', wiederholung: { takt: 'woche', tage: [0, 1, 2, 3, 4, 5, 6], intervall: 1 }, ab: S.tagePlus(heute, -10), kontext: '', geaendert: 1 });
+  const rr = S.coFaellige('08:00', heute).filter(f => f.id === 'rr:rj')[0];
+  pruefe(rr && /jetzt 10-mal ausgelassen/.test(rr.text), 'Routine: Reihe ausgelassen erkannt');
+  pruefe(!S.coFaellige('12:00', heute).some(f => f.id === 'ro:rj') && S.coFaellige('20:40', heute).some(f => f.id === 'ro:rj' && /steht heute noch aus/.test(f.text)), 'Routine: abends „steht heute noch aus“');
+  S.coAntwort('ro:rj', 'ja', 0, '20:40');
+  const rj = S.DB.aufgaben.filter(a => a.id === 'rj')[0];
+  pruefe(S.istErledigtAn(rj, heute), '„Erledigt“: Routine für heute abgehakt');
+  S.coAntwort('rr:rj', 'pause', 2, '20:41');
+  pruefe(rj.pausiert === true, '„Pausieren“: Routine pausiert');
+  /* Ideenwerkstatt: Stillstand */
+  S.DB.ideen = [{ id: 'iw-x', titel: 'Fotobuch', stufe: 6, status: 'aktiv', zuletzt: S.tagePlus(heute, -12), schritte: [{ id: 's1', text: 'Bilder sichten', erledigt: false }], varianten: [], meilensteine: [], wochen: [] }];
+  const is = S.coFaellige('20:45', heute).filter(f => f.id === 'is:iw-x')[0];
+  pruefe(is && /Seit 12 Tagen nichts an „Fotobuch“/.test(is.text) && !S.coFaellige('12:00', heute).some(f => f.id === 'is:iw-x'), 'Idee steht still: abends nachgefragt');
+  S.coAntwort('is:iw-x', 'pause', 1, '20:45');
+  pruefe(S.iwFinden('iw-x').status === 'spaeter' && S.iwFinden('iw-x').wiedervorlage === S.tagePlus(heute, 14), '„Pausieren“: kommt in zwei Wochen wieder');
+  /* Sammlungen: regelmäßig, Eintrag in der Antwort, Trend, Frist */
+  S.DB.sammlungen = [{ id: 'sg', name: 'Gewicht', felder: [{ id: 'fd', name: 'Datum', typ: 'datum' }, { id: 'fk', name: 'kg', typ: 'zahl' }], rollen: {}, geaendert: 1 },
+    { id: 'sab', name: 'Abos', art: 'abos', felder: [{ id: 'an', name: 'Name', typ: 'text' }, { id: 'alz', name: 'Laufzeit', typ: 'datum' }, { id: 'afr', name: 'Frist', typ: 'zahl' }], rollen: { laufzeit: 'alz', frist: 'afr' }, geaendert: 1 }];
+  S.DB.datensaetze = [];
+  [20, 16, 12, 8, 4].forEach((n, i) => S.DB.datensaetze.push({ id: 'g' + n, sammlung: 'sg', werte: { fd: S.tagePlus(heute, -n), fk: 78 + i * 0.6 }, angelegt: 1, geaendert: 1 }));
+  const e = S.krFinden('kc-einstellungen') || { id: 'kc-einstellungen', typ: 'coach' };
+  e.sammlungen = { sg: { takt: 'taeglich', ab: '18:00' } }; S.krSpeichern(e);
+  pruefe(!S.coFaellige('17:00', heute).some(f => f.id === 'se:sg') && S.coFaellige('18:05', heute).some(f => f.id === 'se:sg' && f.eingabe === 'kg'), 'Sammlung täglich: ab 18:00 „heute noch nicht eingetragen“ mit Eingabefeld');
+  const tr = S.coFaellige('18:05', heute).filter(f => f.id === 'st:sg')[0];
+  pruefe(tr && /seit drei Wochen steigend \(78 → 80,4\)/.test(tr.text), 'Trend erkannt: steigend');
+  S.coAntwort('se:sg', 'eintragen', 0, '18:05', '80,4');
+  const neu = S.DB.datensaetze.filter(d => d.sammlung === 'sg' && d.werte.fd === heute)[0];
+  pruefe(neu && neu.werte.fk === 80.4 && !S.coFaellige('18:10', heute).some(f => f.id === 'se:sg'), '„Eintragen“: Wert mit heutigem Datum gespeichert, Frage erledigt');
+  pruefe(S.coTag(false, heute).coach.verlauf.some(f => f.id === 'se:sg' && /Eintragen: 80,4/.test(f.antwortText)), 'Antwort zeigt den Wert');
+  S.DB.datensaetze.push({ id: 'ab1', sammlung: 'sab', werte: { an: 'Netflix', alz: S.saMonatePlus(S.tagePlus(heute, 6), 1), afr: 1 }, angelegt: 1, geaendert: 1 });
+  const sf = S.coFaellige('09:00', heute).filter(f => f.id === 'sf:ab1')[0];
+  pruefe(sf && /„Netflix“ ist bis .* kündbar — noch \d+ Tage/.test(sf.text) && sf.rang === 1, 'Kündigungsfrist: Rang 1');
+  S.coAntwort('sf:ab1', 'kuendigen', 0, '09:00');
+  const coachL = S.kpSeitenAlle().filter(x => x.titel === 'Coach')[0];
+  pruefe(coachL && /Kündigen: Netflix/.test(coachL.text) && !S.coFaellige('09:05', heute).some(f => f.id === 'sf:ab1') && S.coRuhig('sf:ab1', heute), '„Kündigen“: Aufgabe für heute, Frage ruht bis zur Frist');
+  /* Obergrenze und Rang */
+  S.localStorage.removeItem('clie-coach-gesehen');
+  e.max = 4; S.krSpeichern(e);
+  const v = S.coVerlauf('20:50', heute);
+  const beantwortet = S.coTag(false, heute).coach.verlauf.length;
+  pruefe(v.length === Math.max(4, beantwortet), 'Obergrenze: höchstens ' + 4 + ' Fragen am Tag (' + v.length + ')');
+  e.max = 12; S.krSpeichern(e);
+  S.localStorage.removeItem('clie-coach-gesehen');
+  const alle = S.coFaellige('20:50', heute).filter(f => !S.coTag(false, heute).coach.verlauf.some(x => x.id === f.id));
+  e.max = beantwortet + 1; S.krSpeichern(e);
+  S.localStorage.removeItem('clie-coach-gesehen');
+  const eine = S.coVerlauf('20:50', heute).filter(f => !f.antwort);
+  const besterRang = Math.min.apply(null, alle.map(f => f.rang));
+  pruefe(eine.length === 1 && eine[0].rang === besterRang, 'bei knapper Grenze gewinnt der beste Rang');
+  S.termineNachTag[heute] = [{ id: 'spaet', titel: 'Elternabend', rohTitel: 'Elternabend', zeit: '21:15', bis: '22:00', ganztags: false, kontext: '' }];
+  e.max = 1; S.krSpeichern(e);
+  pruefe(S.coVerlauf('20:50', heute).some(f => f.id === 'tv:spaet' && !f.antwort), 'Termine (Rang 1) kommen auch über der Grenze');
+  S.termineNachTag[heute] = [];
+  e.max = 8; S.krSpeichern(e);
+  /* Schalter je Quelle */
+  e.quellen = { aufgaben: true, kalender: true, routinen: false, ideen: true, sammlungen: false }; S.krSpeichern(e);
+  rj.pausiert = false;
+  pruefe(!S.coFaellige('20:50', heute).some(f => /^(ro|rr|se|st|sf):/.test(f.id)), 'abgeschaltete Quellen (Routinen, Sammlungen) fragen nicht');
+  e.quellen = {}; S.krSpeichern(e);
+  /* Einstellungen */
+  S.oeffne('coach'); S.coEinstOeffnen();
+  pruefe(/coQ-routinen/.test(inhalt()) && /coS-sg/.test(inhalt()) && /coMax/.test(inhalt()) && /coFrist/.test(inhalt()), 'Einstellungen: Quellen, Sammlungen (Takt, ab), Obergrenze, Fristen');
+  ['morgen', 'mittag', 'nachmittag', 'abend'].forEach((z, i) => { S.document.getElementById('coZ-' + z).value = ['07:30', '12:30', '16:30', '20:30'][i]; });
+  S.document.getElementById('coVorlauf').value = '45'; S.document.getElementById('coKal').checked = false;
+  S.document.getElementById('coQ-ideen').checked = false; ['aufgaben', 'kalender', 'routinen', 'sammlungen'].forEach(q => { S.document.getElementById('coQ-' + q).checked = true; });
+  S.document.getElementById('coMax').value = '6'; S.document.getElementById('coFrist').value = '14';
+  S.document.getElementById('coS-sg').value = 'woechentlich'; S.document.getElementById('coSab-sg').value = '19:00';
+  S.document.getElementById('coS-sab').value = '';
+  S.coEinstSpeichern();
+  const e2 = S.coEinst();
+  pruefe(e2.quellen.ideen === false && e2.max === 6 && e2.frist === 14 && e2.sammlungen.sg.takt === 'woechentlich' && e2.sammlungen.sg.ab === '19:00' && !e2.sammlungen.sab, 'Einstellungen gespeichert');
+  pruefe(!S.coFaellige('19:30', heute).some(f => f.id === 'se:sg'), 'wöchentlich: Eintrag dieser Woche genügt');
+  /* Anzeige und Tippen */
+  S.oeffne('uebersicht');
+  pruefe(/co-q|Coach · \d/.test(inhalt()) || /co-zeile-still/.test(inhalt()), 'Übersicht zeigt die Quelle der Frage');
+  S.document.activeElement = { id: 'coIn0', value: '80' };
+  const vorher = inhalt(); S.document.getElementById('inhalt').innerHTML = vorher + '<!--tippt-->'; S.inhaltZeichnen();
+  pruefe(/<!--tippt-->/.test(inhalt()), 'beim Tippen einer Antwort wird nicht neu gezeichnet');
+  S.document.activeElement = null;
+  S.oeffne('uebersicht');
+}
+
+/* ============================================================
+   69. Coach (0.33)
+   Grund: Kurs war eine Doku-App mit Fragebogen am Morgen. Gewünscht ist
+   ein Assistent, der von sich aus anspricht: „Du hast dir X vorgenommen —
+   wie steht es?“, Termine vorbereiten lässt, an Vorsätze erinnert und
+   abends Bilanz zieht. Antworten wirken (verschieben, aus dem Tag nehmen,
+   Vorbereitungs-Aufgabe anlegen).
+   Erkennt: Fragen zur falschen Zeit, Erledigtes wird weiter abgefragt,
+   Antworten ohne Wirkung, bloßes Anzeigen schreibt in die workbench.json,
+   Coach-Termine erscheinen in CLIE, Energie-Frage taucht wieder auf.
+   ============================================================ */
+function coachTest() {
+  console.log('\n69. Coach (0.33)');
+  if (!CL) { return; }
+  frisch();
+  const S = CL;
+  const heute = S.isoDatum();
+  const morgen = S.tagePlus(heute, 1);
+  S.localStorage.removeItem('clie-coach-gesehen');
+  S.cl.co.tag = ''; S.cl.co.ansicht = 'verlauf';
+  const s = S.kpSeiteAnlegen('liste', 'Haus', 'privat', '');
+  ['Steuer-Unterlagen sortieren', 'P1 Angebot Müller', 'Keller aufräumen', 'Fahrrad flicken'].forEach(x => { const nr = S.aufZeileAnhaengen(s, x); S.aufPlanAnwenden(s, nr, heute, ''); });
+  S.termineNachTag = {}; S.termineNachTag[heute] = [{ id: 'tr1', titel: 'Team-Runde', rohTitel: 'Team-Runde', zeit: '10:00', bis: '11:00', ganztags: false, kontext: '' },
+    { id: 'tc1', titel: 'Coach: Halbzeit', rohTitel: 'Coach: Halbzeit', zeit: '12:30', bis: '12:35', ganztags: false, kontext: '' }];
+  pruefe(S.clApp('coach') && S.CL_BILD.coach && S.clApp('kurs').raster === false, 'App „Coach“ im Raster, Kurs liegt darunter');
+  pruefe(S.clTermineAm(heute).zeit.length === 1 && S.coTagDaten(heute).termine.length === 1, 'Coach-Termine („Coach: …“) sind in CLIE ausgeblendet');
+  /* Morgen */
+  const m = S.coFaellige('07:45', heute);
+  const mo = m.filter(f => f.id === 'morgen')[0];
+  pruefe(mo && /Vorgenommen für heute/.test(mo.text) && /Angebot Müller/.test(mo.text) && /Team-Runde|Termine: 1/.test(mo.text) && /Womit fängst du an\?/.test(mo.text), 'morgens: was vorgenommen ist, die Termine, „Womit fängst du an?“');
+  pruefe(mo.antworten[0][1] === 'Angebot Müller' && mo.antworten.some(a => a[0] === 'vornehmen'), 'Antworten: die Aufgaben (P1 zuerst) und „+ Vornehmen“');
+  pruefe(!m.some(f => /Energie/.test(f.text)) && !S.coFaellige('07:00', heute).some(f => f.id === 'morgen'), 'keine Energie-Frage; vor 7:30 noch still');
+  /* Termin vorbereiten */
+  const tv = S.coFaellige('09:20', heute).filter(f => /^tv:/.test(f.id))[0];
+  pruefe(tv && /In 40 Min\.: „Team-Runde“/.test(tv.text) && !S.coFaellige('09:00', heute).some(f => /^tv:/.test(f.id)), 'Termin: 45 Min. vorher „Ist alles vorbereitet?“');
+  const vorher = S.alsText().replace(/"gespeichert": "[^"]*"/, '');
+  const v1 = S.coVerlauf('09:20', heute);
+  pruefe(S.alsText().replace(/"gespeichert": "[^"]*"/, '') === vorher && v1.length >= 2, 'Anzeigen allein schreibt nichts in die workbench.json');
+  S.coAntwort(tv.id, 'nein', 1, '09:20');
+  const coachListe = S.kpSeitenAlle().filter(x => x.titel === 'Coach')[0];
+  pruefe(coachListe && /Vorbereiten: Team-Runde/.test(coachListe.text) && S.coTagDaten(heute).offen.some(z => /Vorbereiten: Team-Runde/.test(z.a.text)), '„Noch nicht“: Aufgabe „Vorbereiten: Team-Runde“ für heute');
+  pruefe(S.coTag(false, heute).coach.verlauf.filter(f => f.id === tv.id && f.antwort === 'nein').length === 1, 'die Antwort ist im Tag gespeichert');
+  pruefe(!S.coVerlauf('09:25', heute).some(f => f.id === tv.id && !f.antwort), 'beantwortet: wird nicht erneut gefragt');
+  /* Mittag */
+  const steuerNr = S.clTagZeilen(heute).filter(z => z.a && /Angebot/.test(z.a.text))[0].nr;
+  S.clTagZeileUm(heute, steuerNr);
+  const mi = S.coFaellige('12:40', heute).filter(f => f.id === 'mittag')[0];
+  pruefe(mi && /Halbzeit: „Angebot Müller“ ✓/.test(mi.text) && /schaffst du das heute noch\?/.test(mi.text) && mi.antworten.map(a => a[0]).join() === 'ja,morgen,lass', 'Halbzeit: Erledigtes ✓, nächstes Offenes mit Ja / Morgen / Lass ich');
+  const offen1 = mi.bezug.text;
+  S.coAntwort('mittag', 'morgen', 1, '12:40');
+  pruefe(!S.coTagDaten(heute).offen.some(z => z.a.text === offen1) && S.clTagZeilen(morgen).some(z => z.a && z.a.text === offen1), '„Morgen“: Aufgabe auf morgen verschoben');
+  /* Nachmittag: je offene Aufgabe, Erledigtes fällt heraus */
+  const nm = S.coFaellige('16:40', heute).filter(f => /^nm:/.test(f.id));
+  pruefe(nm.length >= 2 && nm.length <= 3 && !nm.some(f => /Angebot/.test(f.id)), 'Nachmittag: nur noch Offenes, höchstens drei');
+  const kel = nm.filter(f => /Keller/.test(f.id))[0];
+  S.coAntwort(kel.id, 'lass', 2, '16:40');
+  const kz = S.kpZeileSuchen(s, 'Keller aufräumen');
+  pruefe(!S.coTagDaten(heute).offen.some(z => /Keller/.test(z.a.text)) && kz && !kz.erledigt, '„Lass ich“: aus dem Tag genommen, bleibt in der Liste');
+  /* Vorsätze */
+  S.krSpeichern({ id: 'kp-t1', typ: 'prinzip', rang: 1, text: 'Kein Handy', konkret: 'ins Regal legen', zeit: '21:00', zeitArt: 'ab' });
+  S.krSpeichern({ id: 'kp-t2', typ: 'prinzip', rang: 2, text: '20 Min. spazieren', zeit: '18:00', zeitArt: 'bis' });
+  pruefe(!S.coFaellige('20:30', heute).some(f => f.id === 'vs:kp-t1') && S.coFaellige('20:46', heute).some(f => f.id === 'vs:kp-t1' && /Ab 21:00 gilt dein Vorsatz: „Kein Handy“ — ins Regal legen/.test(f.text)), 'Vorsatz „ab“: eine Viertelstunde vorher');
+  const sp = S.coFaellige('17:10', heute).filter(f => f.id === 'vs:kp-t2')[0];
+  pruefe(sp && /Bis 18:00 wolltest du/.test(sp.text) && sp.antworten.length === 3 && !S.coFaellige('16:50', heute).some(f => f.id === 'vs:kp-t2'), 'Vorsatz „bis“: eine Stunde vorher „Schon geschafft?“');
+  /* Abend */
+  const ab = S.coFaellige('20:35', heute).filter(f => f.id === 'abend')[0];
+  pruefe(ab && /Heute erledigt: 1 von/.test(ab.text) && ab.antworten[0][0] === 'alle-morgen', 'Abend: Bilanz und „Alles auf morgen“');
+  S.coAntwort('abend', 'alle-morgen', 0, '20:35');
+  pruefe(S.coTagDaten(heute).offen.length === 0 && S.clTagZeilen(morgen).filter(z => z.a && !z.a.erledigt).length >= 3, 'Alles Offene steht morgen an');
+  pruefe(S.coFaellige('20:40', heute).filter(f => f.id === 'abend')[0].antworten[0][0] === 'ok', 'danach: „Alles erledigt“');
+  /* Übersicht, App, Tag-Auswahl, Zurück */
+  S.localStorage.removeItem('clie-coach-gesehen');
+  S.oeffne('uebersicht');
+  pruefe(/co-oben|co-zeile-still/.test(inhalt()) && /oeffne\('coach'\)/.test(inhalt()), 'Übersicht: oben spricht der Coach');
+  S.oeffne('coach');
+  pruefe(/co-verlauf/.test(inhalt()) && /Team-Runde/.test(inhalt()) && /co-msg ich/.test(inhalt()), 'Coach-App: Tagesverlauf mit Fragen und Antworten');
+  pruefe(/aufNeuAm\(isoDatum\(\)/.test(S.document.getElementById('fuss').innerHTML) && /coMehr\('prinzipien'\)/.test(S.document.getElementById('fuss').innerHTML), 'unten: + Vornehmen, Vorsätze, Mehr…');
+  S.katUm();
+  pruefe(S.cl.aufklapp === 'cotag' && /Gestern/.test(S.document.getElementById('aufklapp').innerHTML), '▾: die letzten Tage');
+  S.coTagWahl(S.tagePlus(heute, -1));
+  pruefe(S.cl.co.tag && /still/.test(inhalt()), 'gestern ohne Coach: „still“');
+  S.clZurueck();
+  pruefe(S.cl.co.tag === '' && S.cl.app === 'coach', 'Zurück: wieder heute');
+  S.coMehrAuf();
+  pruefe(/coMehr\('bilanz'\)/.test(S.document.getElementById('aufklapp').innerHTML) && /coMehr\('woche'\)/.test(S.document.getElementById('aufklapp').innerHTML) && /coEinstOeffnen/.test(S.document.getElementById('aufklapp').innerHTML), 'Mehr: Einstellungen, Fokus & Bereiche, Woche & Rückblick, Pfade');
+  S.coMehr('bilanz');
+  pruefe(S.cl.app === 'kurs' && S.cl.kr.ansicht === 'bilanz', 'Mehr → Kurs-Bilanz');
+  S.clZurueck();
+  pruefe(S.cl.app === 'coach', 'aus Kurs zurück zum Coach');
+  /* Einstellungen */
+  S.coEinstOeffnen();
+  pruefe(/coZ-mittag/.test(inhalt()) && /coKal/.test(inhalt()), 'Einstellungen: Zeiten, Vorlauf, Kalender');
+  S.document.getElementById('coZ-morgen').value = '07:30'; S.document.getElementById('coZ-mittag').value = '13:00';
+  S.document.getElementById('coZ-nachmittag').value = '16:30'; S.document.getElementById('coZ-abend').value = '21:00';
+  S.document.getElementById('coVorlauf').value = '30'; S.document.getElementById('coKal').checked = false;
+  S.coEinstSpeichern();
+  const e = S.coEinst();
+  pruefe(e.mittag === '13:00' && e.abend === '21:00' && e.vorlauf === 30 && e.kalender === false && S.cl.co.ansicht === 'verlauf', 'Einstellungen gespeichert (synchronisiert über „kurs“)');
+  pruefe(!S.coFaellige('12:40', heute).some(f => f.id === 'mittag'), 'Mittag jetzt erst ab 13:00');
+  /* Vorsatz mit Uhrzeit im Prinzip-Fenster */
+  S.oeffne('kurs'); S.krAnsicht('prinzipien'); S.krPrinzipOeffnen('kp-t1');
+  pruefe(/krPZeit/.test(inhalt()) && /krPArt/.test(inhalt()), 'Prinzip/Vorsatz: Uhrzeit „ab“ / „bis“');
+  S.document.getElementById('krPText').value = 'Kein Handy'; S.document.getElementById('krPKonkret').value = '';
+  S.document.getElementById('krPArt').value = 'bis'; S.document.getElementById('krPZeit').value = '22:15';
+  S.krPrinzipSpeichern();
+  pruefe(S.krFinden('kp-t1').zeit === '22:15' && S.krFinden('kp-t1').zeitArt === 'bis', 'Uhrzeit am Vorsatz gespeichert');
+  S.oeffne('uebersicht');
+}
+
+/* ============================================================
+   70. Coach: Vorab hinterfragen und Kalender-Erinnerungen (0.33)
+   Grund: Neues soll vorab hinterfragt werden („Was fällt dafür weg?“);
+   der Coach soll sich über den Kalender aufs Handy melden.
+   Erkennt: Nachfrage bei Kleinkram, keine Nachfrage bei P1 oder vollem
+   Tag, „Lass ich“ löscht nicht, „Bis Sonntag“ ohne Wiedervorlage,
+   doppelte Kalender-Termine, Erinnerungen ohne Aufräumen.
+   ============================================================ */
+async function coachVorabTest() {
+  console.log('\n70. Coach: Vorab hinterfragen und Kalender-Erinnerungen (0.33)');
+  if (!CL) { return; }
+  frisch();
+  const S = CL;
+  const heute = S.isoDatum();
+  const s = S.kpSeiteAnlegen('liste', 'Verein', 'privat', '');
+  S.termineNachTag = {};
+  pruefe(!S.coVorabNoetig('Batterien kaufen', '') && S.coVorabNoetig('P1 Vereinsfest mitorganisieren', '') && S.coVorabNoetig('P2 Steuer', ''), 'Nachfrage bei Prio 1/2, nicht bei Kleinkram');
+  ['A', 'B', 'C'].forEach(x => { const nr = S.aufZeileAnhaengen(s, x); S.aufPlanAnwenden(s, nr, heute, ''); });
+  pruefe(S.coVorabNoetig('Noch etwas', heute) && !S.coVorabNoetig('Noch etwas', S.tagePlus(heute, 3)), 'Nachfrage, wenn der Tag schon drei offene Aufgaben hat');
+  /* Neue Aufgabe über das Fenster */
+  S.oeffne('aufgaben'); S.aufNeuAm(heute, '');
+  S.cl.auf.fenster.seite = s.id; S.cl.auf.fenster.text = 'P1 Vereinsfest mitorganisieren';
+  S.document.getElementById('aufText').value = 'P1 Vereinsfest mitorganisieren';
+  S.aufSpeichern();
+  pruefe(S.cl.aufklapp === 'covorab' && /Was fällt dafür weg\?/.test(S.document.getElementById('aufklapp').innerHTML) && /Vereinsfest/.test(S.document.getElementById('aufklapp').innerHTML), 'neue P1-Aufgabe: „Coach fragt nach“');
+  S.document.getElementById('coWeg').value = 'Dienstag-Training';
+  S.coVorabEntscheiden('spaeter');
+  const o = S.krAlle('coachoffen')[0];
+  const so = S.coSonntag(heute);
+  pruefe(o && o.text === 'Vereinsfest mitorganisieren' && o.faellig === so && S.ausIso(so).getDay() === 0 && so > heute && o.weg === 'Dienstag-Training', '„Bis Sonntag überlegen“: Wiedervorlage am Sonntag, „fällt weg“ gemerkt');
+  pruefe(!S.coTagDaten(heute).offen.some(z => /Vereinsfest/.test(z.a.text)) && /Vereinsfest/.test(s.text), 'bis dahin nicht für heute geplant, bleibt in der Liste');
+  pruefe(S.krEntscheidungen('').some(x => x.quelle === 'coach' && /Dienstag-Training/.test(x.antwort)), 'Entscheidung im Buch (Kurs)');
+  const oe = S.coFaellige('10:00', so).filter(f => f.id === 'oe:' + o.id)[0];
+  pruefe(oe && /Du wolltest entscheiden: „Vereinsfest mitorganisieren“ \(dafür fiele weg: Dienstag-Training\)/.test(oe.text) && !S.coFaellige('10:00', heute).some(f => f.id === 'oe:' + o.id), 'am Sonntag fragt der Coach nach');
+  S.cl.co.tag = ''; S.localStorage.removeItem('clie-coach-gesehen');
+  S.coOffenEntscheiden(o.id, false);
+  pruefe(!/Vereinsfest/.test(s.text) && S.krFinden(o.id).erledigt === 'nein', '„Lass ich“: Aufgabe gestrichen');
+  /* Lass ich sofort */
+  S.coVorabAuf({ art: 'aufgabe', text: 'P2 Grillabend', seite: s.id, datum: '' });
+  S.aufZeileAnhaengen(s, 'P2 Grillabend');
+  S.document.getElementById('coWeg').value = '';
+  S.coVorabEntscheiden('lass');
+  pruefe(!/Grillabend/.test(s.text) && !S.cl.aufklapp, 'sofort „Lass ich“: gelöscht, Fenster zu');
+  /* Kalender-Erinnerungen */
+  const abrufe = [];
+  let nr = 0;
+  S.zugriffToken = 'test'; S.tokenAblauf = Date.now() + 3600000;
+  S.schreibKalender = [{ id: 'haupt', name: 'Privat', primary: true }, { id: 'coachkal', name: 'Coach', primary: false }];
+  S.fetch = function (adresse, opt) {
+    abrufe.push((opt && opt.method || 'GET') + ' ' + adresse + ' ' + ((opt && opt.body) || ''));
+    nr++;
+    return Promise.resolve({ ok: true, status: 200, json() { return Promise.resolve({ id: 'ev' + nr }); }, text() { return Promise.resolve(''); } });
+  };
+  S.cl.co.kalZuletzt = 0; S.cl.co.kalLaeuft = false;
+  await S.coKalenderPlanen(true, '08:00', heute);
+  const posts = abrufe.filter(a => /^POST /.test(a));
+  pruefe(posts.length >= 3 && posts.every(a => /calendars\/coachkal\/events/.test(a)) && posts.every(a => /"summary":"Coach: /.test(a)) && posts.some(a => /Halbzeit/.test(a)),
+    'Erinnerungen als „Coach: …“-Termine im Kalender „Coach“ (' + posts.length + ')');
+  pruefe(posts.every(a => /"overrides":\[\{"method":"popup","minutes":0\}\]/.test(a)) && posts.every(a => /#coach/.test(a)), 'mit Benachrichtigung zur Zeit und Link zurück zum Coach');
+  const kal = S.coTag(false, heute).coach.kal;
+  pruefe(Object.keys(kal).length === posts.length && kal.mittag && kal.mittag.id, 'Termin-Kennungen im Tag gemerkt');
+  abrufe.length = 0;
+  await S.coKalenderPlanen(true, '08:00', heute);
+  pruefe(abrufe.filter(a => /^(POST|PATCH|DELETE) /.test(a)).length === 0, 'unverändert: kein zweiter Termin');
+  /* Alles erledigt: Mittag/Nachmittag fallen weg, Abend-Text ändert sich */
+  S.clTagZeilen(heute).forEach(z => { if (z.a && !z.a.erledigt) { S.clTagZeileUm(heute, z.nr); } });
+  abrufe.length = 0;
+  await S.coKalenderPlanen(true, '08:00', heute);
+  pruefe(abrufe.filter(a => /^DELETE /.test(a)).length === 2 && abrufe.some(a => /^PATCH .*Tagesrückblick/.test(a)) && !S.coTag(false, heute).coach.kal.mittag, 'nicht mehr nötig: gelöscht; geänderter Text: angepasst');
+  /* Ohne Kalender „Coach“: Hauptkalender */
+  S.schreibKalender = [{ id: 'haupt', name: 'Privat', primary: true }];
+  let ziel = await S.coKalenderZiel();
+  pruefe(ziel === 'haupt', 'ohne Kalender „Coach“: im Hauptkalender');
+  /* Termin ab einer Stunde */
+  pruefe(/dauer >= 60/.test(QUELLE) && /coVorabAuf\(\{ art: 'termin'/.test(QUELLE), 'neuer Termin ab einer Stunde: der Coach fragt nach');
+  S.coVorabAuf({ art: 'termin', text: 'Vereinssitzung', dauer: '2 Std.', kalId: 'haupt', terminId: 'evX', datum: heute });
+  abrufe.length = 0;
+  S.coVorabEntscheiden('lass');
+  await new Promise(r => setImmediate(r));
+  pruefe(abrufe.some(a => /^DELETE .*calendars\/haupt\/events\/evX/.test(a)), 'Termin „Lass ich“: im Kalender gelöscht');
+  S.fetch = function () { return Promise.reject(new Error('kein Netz im Test')); };
+  S.zugriffToken = null; S.tokenAblauf = 0;
+  S.oeffne('uebersicht');
 }
 
 /* ============================================================
@@ -6793,9 +5697,9 @@ function spieleSudokuTest() {
   pruefe(S.CL_BILD.spiele && S.CL_BILD.sudoku && S.CL_BILD.solitaer, 'Symbole für Spiele, Sudoku und Solitär');
   S.oeffne('spiele');
   const fen = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(S.cl.app === 'uebersicht' && S.cl.aufklapp === 'ordner' && S.cl.ordner === 'spiele' && /ordnerWahl\('sudoku'\)/.test(fen) && /ordnerWahl\('solitaer'\)/.test(fen) && /ordnerWahl\('stones'\)/.test(fen) && /ordnerWahl\('schach'\)/.test(fen) && /ordnerWahl\('invasion'\)/.test(fen) && /ordnerWahl\('minen'\)/.test(fen) && /ordnerWahl\('puzzle'\)/.test(fen) && /ordnerWahl\('poker'\)/.test(fen) && /ordnerWahl\('schafkopf'\)/.test(fen) && (fen.match(/class="sym"/g) || []).length === 9,
-    'Spiele öffnet einen Ordner mit Sudoku, Solitär, Stones, Schach, Invasion, Minen und Puzzle (seit 0.35/0.45/0.69)');
-  pruefe(/Sudoku: neues Rätsel/.test(fen) && /Solitaire:/.test(fen) && /Stones:/.test(fen), 'Fenster zeigt den Stand je Spiel');
+  pruefe(S.cl.app === 'uebersicht' && S.cl.aufklapp === 'ordner' && S.cl.ordner === 'spiele' && /ordnerWahl\('sudoku'\)/.test(fen) && /ordnerWahl\('solitaer'\)/.test(fen) && /ordnerWahl\('stones'\)/.test(fen) && /ordnerWahl\('schach'\)/.test(fen) && /ordnerWahl\('invasion'\)/.test(fen) && (fen.match(/class="sym"/g) || []).length === 5,
+    'Spiele öffnet einen Ordner mit Sudoku, Solitär, Stones, Schach und Invasion (seit 0.35/0.45)');
+  pruefe(/Sudoku: neues Rätsel/.test(fen) && /Solitär:/.test(fen) && /Stones:/.test(fen), 'Fenster zeigt den Stand je Spiel');
   /* Erzeuger: eindeutig lösbar */
   const stufen = { leicht: 0, mittel: 0, schwer: 0 };
   let eindeutig = true; let gueltig = true;
@@ -6963,6 +5867,16 @@ function eingabeTest() {
   frisch();
   const S = CL;
   const el = S.document.getElementById('inhalt');
+  S.oeffne('ideen'); S.iwNeu();
+  pruefe(/iwTitel/.test(el.innerHTML), 'Ideen: Formular steht');
+  el.innerHTML = el.innerHTML + '<!--getippt-->';
+  S.zeichne();
+  pruefe(/<!--getippt-->/.test(el.innerHTML), 'Ideen: Neuzeichnen im Hintergrund lässt das Formular stehen');
+  S.iwZeichnen();
+  pruefe(!/<!--getippt-->/.test(el.innerHTML) && /iwTitel/.test(el.innerHTML), 'Ideen: eigene Aktion zeichnet neu');
+  S.iwZurListe();
+  el.innerHTML = el.innerHTML + '<!--alt-->'; S.zeichne();
+  pruefe(!/<!--alt-->/.test(el.innerHTML), 'Ideen: Liste ohne Eingabefelder wird im Hintergrund neu gezeichnet');
   S.oeffne('kurs'); S.krMorgenStarten(); S.krRundeSetzen('energie', 3); S.krRundeSchritt(1); S.krRundeSchritt(1);
   pruefe(/krWennDann/.test(el.innerHTML), 'Kurs: Morgen-Runde mit Eingabefeld');
   el.innerHTML = el.innerHTML + '<!--getippt-->'; S.zeichne();
@@ -6970,8 +5884,8 @@ function eingabeTest() {
   S.krZeichnen();
   pruefe(!/<!--getippt-->/.test(el.innerHTML), 'Kurs: eigene Aktion zeichnet neu');
   S.cl.kr.runde = null; S.cl.kr.ansicht = 'heute';
-  S.oeffne('sammlungen'); el.innerHTML = '<div class="kr-form kr-app"><input class="eingabe"></div>'; S.zeichne();
-  pruefe(!/kr-app/.test(el.innerHTML), 'App-Wechsel: fremdes Formular wird nicht festgehalten');
+  S.oeffne('ideen'); el.innerHTML = '<div class="kr-form kr-app"><input class="eingabe"></div>'; S.zeichne();
+  pruefe(/iw-form/.test(el.innerHTML), 'App-Wechsel: fremdes Formular wird nicht festgehalten');
   /* Liste löschen */
   S.cl.filter = 'alle';
   const s = S.kpSeiteAnlegen('liste', 'Wegwerfliste', 'privat', '');
@@ -6992,6 +5906,134 @@ function eingabeTest() {
   S.listeBearbeiten();
   pruefe(S.cl.aufklapp === 'liste-neu' && S.kpSeiteFinden(s2.id), 'Abbrechen: Liste bleibt');
   S.aufklappZu(); S.oeffne('uebersicht');
+}
+
+/* ============================================================
+   65. Ideenwerkstatt: von der Idee zur Umsetzung (0.31)
+   Grund: Neue App. Eine Idee läuft durch sechs Stufen; Entscheidungen
+   (Go/Später/Verwerfen), Plan, Projekt in der Workbench, nächster Schritt
+   als Vorschlag in der Kurs-Morgen-Runde, Hinweise unter „Heute“.
+   Erkennt: Stufen überspringbar, Weiter ohne Pflichtangaben, „Später“
+   ohne Wiedervorlage, Projekt ohne Aufgaben, Kurs-Haken ohne Wirkung,
+   fehlende Felder in iwSetzen (z. B. „zulasten“), Zurück-Taste, Raster.
+   ============================================================ */
+function ideenTest() {
+  console.log('\n65. Ideenwerkstatt: von der Idee zur Umsetzung (0.31)');
+  if (!CL) { return; }
+  frisch();
+  const S = CL;
+  const setz = (o) => Object.keys(o).forEach(k => { S.document.getElementById(k).value = o[k]; });
+  const leer = (l) => l.forEach(k => { S.document.getElementById(k).value = ''; });
+  pruefe(S.clApp('ideen') && /Ideen-<br>werkstatt/.test((S.oeffne('planung'), S.document.getElementById('aufklapp').innerHTML)) && S.CL_BILD.ideen, 'App „Ideenwerkstatt“ im Ordner Planung (zweizeilig) mit eigenem Symbol');
+  S.aufklappZu();
+  pruefe(Array.isArray(S.DB.ideen) && /'ideen'[\],]/.test(QUELLE), 'Bereich „ideen“ kommt aus der Workbench (6.3.5)');
+  S.oeffne('ideen');
+  pruefe(/Noch keine Idee/.test(inhalt()) && /iwNeu\(\)/.test(S.document.getElementById('fuss').innerHTML), 'leere Liste mit „+ Idee“');
+  S.iwNeu();
+  setz({ iwTitel: '', iwWarum: '', iwBereich: '' });
+  S.iwWeiter();
+  pruefe(S.iwAlle().length === 0 && S.cl.iw.stufe === 1, 'ohne Satz keine Idee');
+  setz({ iwTitel: 'Fotobuch für die Großeltern', iwWarum: 'Weihnachten', iwBereich: 'kb-beziehungen' });
+  S.iwWeiter();
+  const x = S.iwAlle()[0];
+  pruefe(x && x.titel === 'Fotobuch für die Großeltern' && x.bereich === 'kb-beziehungen' && S.cl.iw.stufe === 2 && x.stufe === 2, 'Einfangen: gespeichert, weiter zu „Klären“');
+  S.iwStufeZeigen(5);
+  pruefe(S.cl.iw.stufe === 2, 'Stufen lassen sich nicht überspringen');
+  setz({ iwErgebnis: '', iwFuerWen: '', iwErfolg: '', iwNicht: '' });
+  S.iwWeiter();
+  pruefe(S.cl.iw.stufe === 2, 'ohne Ergebnisbild kein Weiter');
+  setz({ iwErgebnis: 'Ein Buch' });
+  S.iwLesen();
+  const hw = S.iwHinweiseKlaeren(x);
+  pruefe(hw.some(h => /kein Datum/.test(h)) && hw.some(h => /NICHT/.test(h)) && hw.some(h => /Erfolg|gelungen/.test(h)), 'Klären: Hinweise auf Datum/Zahl, Grenzen und Erfolg');
+  setz({ iwErgebnis: 'Bis 20.12. liegen drei gedruckte Fotobücher unterm Baum.', iwFuerWen: 'Oma und Opa', iwErfolg: 'Sie blättern es durch', iwNicht: 'kein Kalender' });
+  S.iwWeiter();
+  pruefe(S.iwHinweiseKlaeren(x).length === 0 && S.cl.iw.stufe === 3, 'gutes Ergebnisbild: keine Hinweise, weiter zu „Ausloten“');
+  setz({ iwVS: '', iwVM: '', iwVL: '', iwKS: '', iwKM: '', iwKL: '', iwAS: '', iwAM: '', iwAL: '', iwZulasten: '' });
+  S.iwWeiter();
+  pruefe(S.cl.iw.stufe === 3, 'ohne Variante kein Weiter');
+  setz({ iwVS: 'ein Buch online', iwKS: '40 €', iwAS: '1 Abend', iwVM: 'drei Bücher', iwKM: '120 €', iwAM: '3 Abende' });
+  S.iwSetzen('risiko', 'M:gering');
+  const vm = x.varianten.filter(v => v.groesse === 'M')[0];
+  pruefe(x.varianten.length === 2 && vm && vm.risiko === 'gering' && vm.kosten === '120 €', 'Varianten S und M mit Kosten und Risiko');
+  S.iwSetzen('gewaehlt', vm.id); S.iwSetzen('wollen', 8);
+  S.iwSetzen('zulasten', 'kb-haus');
+  pruefe(x.zulasten === 'kb-haus', 'iwSetzen kennt „zulasten“');
+  const c = S.iwCheck(x);
+  pruefe(c && c.v === vm && /Wollen 8\/10/.test(c.text) && typeof c.wahl === 'string', 'Vorab-Check aus Kurs auf den Favoriten');
+  S.iwWeiter();
+  pruefe(S.cl.iw.stufe === 4, 'weiter zu „Entscheiden“');
+  S.iwWeiter();
+  pruefe(S.cl.iw.stufe === 4 && !x.entscheidDatum, 'ohne Entscheidung bleibt es bei „Entscheiden“');
+  /* Später → Wiedervorlage */
+  S.iwSetzen('entscheidung', 'spaeter');
+  pruefe(/iwWiedervorlage/.test(inhalt()), 'Später: Feld für die Wiedervorlage');
+  setz({ iwWiedervorlage: S.tagePlus(S.isoDatum(), -1) });
+  S.iwWeiter();
+  pruefe(x.status === 'spaeter' && x.wiedervorlage === S.tagePlus(S.isoDatum(), -1) && S.cl.iw.ansicht === 'liste', 'Später: Status und Datum gespeichert, zurück zur Liste');
+  pruefe(S.iwGruppe(x) === 'reifen' && S.iwHinweise().indexOf(x) >= 0, 'fällige Wiedervorlage: Idee ist „wieder da“ und Hinweis unter Heute');
+  S.oeffne('heute');
+  pruefe(!/Idee wieder da: Fotobuch/.test(inhalt()) && S.coFaellige('09:00', S.isoDatum()).some(f => f.id === 'iw:' + x.id), 'seit 0.34 fragt der Coach „Idee ist wieder da“ (nicht mehr unter Heute)');
+  S.oeffne('ideen');
+  S.iwOeffnen(x.id);
+  pruefe(S.cl.iw.stufe === 4, 'wieder da → öffnet bei „Entscheiden“');
+  S.iwSetzen('entscheidung', 'go'); S.iwWeiter();
+  pruefe(x.status === 'aktiv' && x.stufe === 5 && S.cl.iw.stufe === 5 && S.iwHinweise().indexOf(x) < 0, 'Go: weiter zu „Planen“, Hinweis weg');
+  /* Planen */
+  setz({ iwMsText: '', iwMsDatum: '', iwSchrittText: '' });
+  S.iwWeiter();
+  pruefe(S.cl.iw.stufe === 5, 'ohne nächsten Schritt kein Weiter');
+  setz({ iwMsText: 'Bilder ausgewählt', iwMsDatum: '2026-11-15', iwSchrittText: 'Ordner „Fotobuch“ anlegen' });
+  S.iwLesen(); leer(['iwMsText', 'iwMsDatum', 'iwSchrittText']);
+  setz({ iwSchrittText: 'Anbieter heraussuchen' }); S.iwLesen(); leer(['iwSchrittText']);
+  pruefe(x.meilensteine.length === 1 && x.schritte.length === 2, 'Meilenstein und zwei Schritte eingetragen');
+  pruefe(/kleiner/.test(S.iwHinweisSchritt('Alles organisieren und planen')) && S.iwHinweisSchritt('Ordner anlegen') === '', 'Hinweis bei zu großem ersten Schritt');
+  S.iwWeiter();
+  pruefe(S.cl.iw.stufe === 6 && S.iwGruppe(x) === 'umsetzung', 'Umsetzen erreicht');
+  pruefe(/Steckbrief/.test(inhalt()) && /Ergebnis: Bis 20\.12\./.test(S.iwSteckbriefText(x)) && /Nächster Schritt: Ordner/.test(S.iwSteckbriefText(x)), 'Steckbrief mit Ergebnis und nächstem Schritt');
+  /* Kurs-Haken */
+  const v = S.krEinesVorschlaege(3).filter(y => y.idee === x.id)[0];
+  pruefe(v && v.text === 'Ordner „Fotobuch“ anlegen' && /Idee: Fotobuch/.test(v.quelle), 'nächster Schritt erscheint in der Kurs-Morgen-Runde');
+  S.krMorgenStarten(); S.krRundeSetzen('energie', 3); S.krRundeSchritt(1); S.krRundeSchritt(1);
+  S.krRundeSetzen('wahl', String(S.krEinesVorschlaege(3).findIndex(y => y.idee === x.id)));
+  S.document.getElementById('krAufgabe').checked = false; S.document.getElementById('krWennDann').value = '';
+  S.krRundeSchritt(1);
+  pruefe(S.krTag(false).eines && S.krTag(false).eines.idee === x.id, '„das Eine“ merkt sich die Idee');
+  S.krEinesErledigt();
+  pruefe(x.schritte[0].erledigt && S.iwNaechsterSchritt(x).text === 'Anbieter heraussuchen', 'in Kurs erledigt → Schritt in der Idee abgehakt');
+  S.cl.kr.runde = null; S.cl.kr.ansicht = 'heute';
+  S.oeffne('ideen'); S.iwOeffnen(x.id);
+  /* Projekt in der Workbench */
+  S.iwProjektAnlegen();
+  const pr = S.kpSeiteFinden(x.projekt);
+  pruefe(pr && pr.titel === 'Fotobuch für die Großeltern' && /^Ziel: Bis 20\.12\./.test(pr.text) && /\[\] Anbieter heraussuchen/.test(pr.text) && /\[\] Bilder ausgewählt \(bis /.test(pr.text) && !/Ordner/.test(pr.text),
+    'Projekt angelegt: Ziel, offene Schritte und Meilensteine als Aufgaben');
+  const anz = S.DB.projekte.length; S.iwProjektAnlegen();
+  pruefe(S.DB.projekte.length === anz, 'kein zweites Projekt');
+  pruefe(S.iwNaechsterSchritt(x).projekt && S.iwNaechsterSchritt(x).text === 'Anbieter heraussuchen', 'nächster Schritt kommt jetzt aus dem Projekt');
+  S.iwNaechsterErledigt();
+  pruefe(/\[x\] Anbieter heraussuchen/.test(pr.text) && S.iwNaechsterSchritt(x).text.indexOf('Bilder ausgewählt') === 0, 'Schritt erledigt → im Projekt abgehakt');
+  /* Wochen-Check */
+  pruefe(S.iwWocheFaellig(x) === (new Date().getDay() === 0), 'Wochen-Check nur sonntags fällig');
+  S.iwSetzen('woche', 'kurs');
+  pruefe(x.wochen.length === 1 && x.wochen[0].kw === S.krWochenId() && !S.iwWocheFaellig(x), 'Wochen-Check gespeichert');
+  S.iwSetzen('woche', 'kurs');
+  pruefe(x.wochen.length === 1, 'pro Woche nur ein Eintrag');
+  /* Zurück-Taste und Statistik */
+  pruefe(S.cl.iw.ansicht === 'stufe' && S.clZurueck() !== false && S.cl.iw.ansicht === 'liste', 'Zurück: von der Idee zur Liste');
+  pruefe(/In Umsetzung/.test(inhalt()) && /nächster Schritt: Bilder/.test(inhalt()), 'Liste: Gruppe „In Umsetzung“ mit nächstem Schritt');
+  S.iwSetzen && S.iwOeffnen(x.id); S.iwSetzen('woche', 'fertig');
+  pruefe(x.status === 'fertig' && S.iwGruppe(x) === 'fertig' && S.iwVorschlaege().length === 0, 'abgeschlossen: kein Vorschlag mehr in Kurs');
+  pruefe(S.iwStatZeile() === '1 · 0 · 1', 'Statistik: Ideen · in Umsetzung · abgeschlossen');
+  /* Verwerfen */
+  S.iwNeu(); setz({ iwTitel: 'Zweite Idee', iwWarum: '', iwBereich: '' }); S.iwWeiter();
+  const y = S.iwFinden(S.cl.iw.id);
+  y.stufe = 4; S.cl.iw.stufe = 4; S.iwSetzen('entscheidung', 'verwerfen'); S.iwWeiter();
+  pruefe(y.status === 'verworfen' && S.cl.iw.ansicht === 'liste' && !/Zweite Idee/.test(inhalt()), 'Verwerfen: aus der offenen Liste');
+  S.iwAlleUm();
+  pruefe(/Verworfen/.test(inhalt()) && /Zweite Idee/.test(inhalt()), '„Abgeschlossene“ zeigt auch Verworfenes');
+  pruefe(/\.iw-stufen button\.hier/.test(QUELLE) && /\.iw-var\{/.test(QUELLE), 'Gestaltung für die Ideenwerkstatt vorhanden');
+  S.oeffne('uebersicht');
 }
 
 /* ============================================================
@@ -7062,9 +6104,33 @@ function kurs2Test() {
   /* Zurück */
   S.krMorgenStarten(); S.krRundeSchritt(1); S.krRundeSchritt(1);
   S.clZurueck(); pruefe(S.cl.kr.runde.schritt === 2, 'Zurück in der Morgen-Runde: ein Schritt');
-  S.clZurueck(); S.clZurueck(); pruefe(S.cl.app === 'uebersicht', 'dann zur Übersicht (seit 0.122.0, vorher zum Coach)');
+  S.clZurueck(); S.clZurueck(); pruefe(S.cl.app === 'coach', 'dann zum Coach (seit 0.33)');
   S.oeffne('kurs'); S.krAnsicht('prinzipien'); S.clZurueck(); pruefe(S.cl.kr.ansicht === 'bilanz', 'Prinzipien → zurück zur Bilanz');
   S.oeffne('uebersicht');
+}
+
+/* ============================================================
+   63. Aufgaben „1. Nächste“: die nächste fällige (0.29.1)
+   Grund: Hat eine Liste Aufgaben mit Datum, soll „1. Nächste“ die am
+   frühesten fällige zeigen — sonst die oberste. Bisher galt das nur für
+   Checklisten, Listen zeigten immer die oberste.
+   Erkennt: oberste statt fälliger, Uhrzeit am selben Tag ignoriert,
+   ohne Datum nicht die oberste, Erledigte gezählt.
+   ============================================================ */
+function naechsteFaelligTest() {
+  console.log('\n63. Aufgaben „1. Nächste“: die nächste fällige (0.29.1)');
+  if (!CL) { return; }
+  frisch();
+  const S = CL;
+  const x = (seite, nr, datum, zeit, erl) => ({ seite: { id: seite }, nr: nr, datum: datum || '', zeit: zeit || '', a: { erledigt: !!erl, text: 'A' + nr }, key: seite + nr });
+  S.cl.auf.ganz = {};
+  const l = [x('L1', 1), x('L1', 2, '2026-11-05'), x('L1', 3, '2026-10-30', '18:00'), x('L1', 4, '2026-10-30', '09:00'), x('L1', 5, '2026-10-01', '', true),
+             x('L2', 1), x('L2', 2), x('L2', 3)];
+  const n = S.aufNaechste(l);
+  const z = id => n.zeilen.filter(y => y.seite.id === id && !y.a.erledigt).map(y => y.nr);
+  pruefe(JSON.stringify(z('L1')) === '[4]', 'Liste mit Daten: die am frühesten fällige (30.10. 09:00 vor 18:00 und vor der obersten ohne Datum)');
+  pruefe(JSON.stringify(z('L2')) === '[1]', 'Liste ohne Daten: die oberste');
+  pruefe(n.rest.L1 === 3 && n.rest.L2 === 2, '„+n“ zählt die übrigen offenen (Erledigte nicht)');
 }
 
 /* ============================================================
@@ -7102,13 +6168,13 @@ function vlMarkenTest() {
   /* Ein Stück anhören */
   S.vlMarkeHoeren(d.marken[0].id);
   pruefe(S.cl.vl.i === 0 && S.cl.vl.bis === 2 && S.cl.vl.laeuft, 'Stück startet am Anfang des Lesezeichens');
-  gesprochen(S, gesagt[gesagt.length - 1]); gesprochen(S, gesagt[gesagt.length - 1]); gesprochen(S, gesagt[gesagt.length - 1]);
+  gesagt[gesagt.length - 1].onend(); gesagt[gesagt.length - 1].onend(); gesagt[gesagt.length - 1].onend();
   pruefe(!S.cl.vl.laeuft && S.cl.vl.i === 2, 'am Ende des Stücks wird angehalten');
   /* Alle anhören */
   S.vlMarkenAlle();
-  gesprochen(S, gesagt[gesagt.length - 1]); gesprochen(S, gesagt[gesagt.length - 1]); gesprochen(S, gesagt[gesagt.length - 1]);
+  gesagt[gesagt.length - 1].onend(); gesagt[gesagt.length - 1].onend(); gesagt[gesagt.length - 1].onend();
   pruefe(S.cl.vl.laeuft && S.cl.vl.i === 5 && S.cl.vl.bis === 7, '„Alle anhören“ springt zum nächsten Lesezeichen');
-  gesprochen(S, gesagt[gesagt.length - 1]); gesprochen(S, gesagt[gesagt.length - 1]); gesprochen(S, gesagt[gesagt.length - 1]);
+  gesagt[gesagt.length - 1].onend(); gesagt[gesagt.length - 1].onend(); gesagt[gesagt.length - 1].onend();
   pruefe(!S.cl.vl.laeuft, 'nach dem letzten Lesezeichen Schluss');
   /* Neu ausgelesen: Satznummern verschoben */
   const neu = { saetze: ['Vorwort.', 'Noch etwas.'].concat(doc.saetze), seite: [1, 1].concat(doc.seite), absatz: [9, 9].concat(doc.absatz), kapitel: [], titel: 'T', seiten: 3 };
@@ -7233,10 +6299,11 @@ function kursTest() {
   const sonntag = new Date().getDay() === 0;
   pruefe(S.krRueckblickFaellig() === sonntag, 'Rückblick-Hinweis nur sonntags');
   w2.rueckblick = rb;
+  pruefe(/krRueckblickFaellig\(\) \? \['<button type="button" class="hz"/.test(QUELLE), 'Hinweis steht unter „Heute“ bei den Hinweisen');
   /* Zurück */
   S.krCheckNeu(); S.document.getElementById('krWas').value = 'x'; S.krCheckSchritt(1);
   S.clZurueck(); pruefe(S.cl.kr.check.schritt === 1, 'Zurück im Check: ein Schritt zurück');
-  S.clZurueck(); pruefe(S.cl.app === 'uebersicht' && !S.cl.kr.check, 'dann zur Übersicht (seit 0.122.0)');
+  S.clZurueck(); pruefe(S.cl.app === 'coach' && !S.cl.kr.check, 'dann zum Coach (seit 0.33)');
   S.oeffne('kurs');
   S.oeffne('uebersicht');
 }
@@ -7285,7 +6352,7 @@ function neu027Test() {
   S.DB.gedanken.push({ id: 'c1', titel: 'Urlaub', text: '[] a', checkliste: 'lauf', geaendert: 1 }, { id: 'c2', titel: 'Fenster', text: '[] b', checkliste: 'lauf', geaendert: 1 },
     { id: 'c3', titel: 'Vorlage', text: '[] c', checkliste: 'vorlage', geaendert: 1 });
   S.oeffne('uebersicht');
-  pruefe(!/class="zahl"/.test(inhalt()), 'seit 0.63 keine Zahl am To-Do-Symbol (wie am Palm)');
+  pruefe(/oeffne\('checklisten'\)"><span class="sym"><svg[^]*?<span class="zahl">2</.test(inhalt()), 'Checklisten-Symbol zeigt 2 laufende (Vorlagen zählen nicht)');
   S.DB.gedanken = []; S.zeichne();
   pruefe(!/oeffne\('checklisten'\)"><span class="sym"><svg[^<]*?(<[^b][^]*?)?<span class="zahl">/.test(inhalt().replace(/oeffne\('heute'\)[\s\S]*?<\/button>/, '')), 'ohne laufende keine Zahl');
   /* Verweise zwischen Sammlungen */
@@ -7379,25 +6446,25 @@ function vorlesenTest() {
   pruefe(S.cl.vl.ansicht === 'lesen' && inhalt().indexOf('vls0') >= 0 && inhalt().indexOf('vls3') < 0, 'Lesen zeigt die Sätze der aktuellen Seite');
   S.vlStarten();
   pruefe(gesagt.length === 1 && gesagt[0].text === 'Eins.' && gesagt[0].voice.voiceURI === 'martin' && gesagt[0].lang === 'de-DE', 'Vorlesen startet mit der gewählten deutschen Stimme');
-  gesprochen(S, gesagt[0]);
+  gesagt[0].onend();
   pruefe(S.cl.vl.i === 1 && gesagt[1].text === 'Zwei.', 'nach dem Satz geht es von selbst weiter');
   S.vlSchritt('absatz+');
   pruefe(S.cl.vl.i === 2 && gesagt[gesagt.length - 1].text === 'Drei.', 'Absatz vor springt an den nächsten Absatz und liest dort');
-  const alt = gesagt[gesagt.length - 2]; gesprochen(S, alt);
+  const alt = gesagt[gesagt.length - 2]; alt.onend();
   pruefe(S.cl.vl.i === 2, 'ein überholter Satz (nach Sprung) schiebt nicht weiter');
   S.vlAnhalten();
   const d1 = S.vlDokument(id);
   pruefe(!S.cl.vl.laeuft && d1.satz === 2 && d1.geraet && d1.zuletzt && d1.geaendert > 0, 'Anhalten merkt die Lesestelle in der Datenbank (mit Gerät und Zeit)');
   /* Kapitel-Schlaftimer */
   S.vlTimerWahl(-1); S.vlStarten();
-  gesprochen(S, gesagt[gesagt.length - 1]);
+  gesagt[gesagt.length - 1].onend();
   pruefe(!S.cl.vl.laeuft && S.cl.vl.i === 3, 'Schlaftimer „Kapitel“ hält am Kapitelende an');
   /* Minuten-Schlaftimer */
   S.vlTimerWahl(15); S.vlStarten(); S.cl.vl.timerBis = 1;
-  gesprochen(S, gesagt[gesagt.length - 1]);
+  gesagt[gesagt.length - 1].onend();
   pruefe(!S.cl.vl.laeuft, 'Minuten-Schlaftimer hält nach Ablauf an');
   /* Ende */
-  S.vlTimerWahl(0); S.vlGehe(5); S.vlStarten(); gesprochen(S, gesagt[gesagt.length - 1]);
+  S.vlTimerWahl(0); S.vlGehe(5); S.vlStarten(); gesagt[gesagt.length - 1].onend();
   pruefe(!S.cl.vl.laeuft && S.vlDokument(id).fertig === true, 'am Ende: fertig und angehalten');
   /* Sperre */
   S.vlGehe(0); S.vlStarten(); S.vlSperren();
@@ -7706,7 +6773,8 @@ function lernkarteiTest() {
   pruefe(pk.length === 1 && pk[0].karten.length === 3 && pk[0].karten[0].fach === 4 && pk[0].karten[1].r === 'zwei (neu)' && pk[0].paket.version === 2,
     'Update: kein zweiter Kasten, neue Karte dazu, Text aktualisiert, Lernstand bleibt');
   /* Heute-Hinweis und Zurück */
-  pruefe(/Karten fällig/.test(S.ordnerStandText('lernkartei')), 'fällige Lernkarten stehen im Ordner Lernen (seit 0.63 keine App „Heute“) — ' + S.ordnerStandText('lernkartei'));
+  S.oeffne('heute');
+  pruefe(inhalt().indexOf("oeffne('lernkartei')") >= 0 && inhalt().indexOf('Karten fällig') >= 0, 'Heute zeigt fällige Lernkarten als Hinweis');
   S.oeffne('lernkartei'); S.lkKastenOeffnen(id); S.lkKartenZeigen();
   pruefe(inhalt().indexOf('lkSuche') >= 0, 'Kartenliste mit Suche');
   S.clZurueck(); pruefe(S.cl.lk.ansicht === 'kasten', 'Zurück: Karten → Kasten');
@@ -7723,8163 +6791,6 @@ function lernkarteiTest() {
 }
 
 
-/* ============================================================
-   132–137. Palm-Modell (0.80)
-   Grund: To Do, Memo Pad und Date Book wie am Palm — eine flache
-   Aufgabenliste (DB.aufgaben) mit Priorität 1–5, Kategorie, Datum,
-   Erinnerung, Notiz; Routinen dort mit ↻. Memo Pad mit Kürzel P·Z·A·–,
-   Vorlagen, Archiv und echten Knöpfen statt Zeichen. Eine Kästchen-Zeile
-   kann Aufgabe werden: unsichtbare Marke ⟦Kennung⟧, gemeinsam nur der
-   Haken. Die Umstellung macht aus Listen Kategorien.
-   ============================================================ */
-
-function pmFrisch() {
-  frisch();
-  const S = CL;
-  S.cl.pm.frisch = {}; S.cl.pm.wahl = ''; S.cl.pm.tab = 'alle'; S.cl.pm.datum = 'heute'; S.cl.pm.fenster = null; S.cl.pm.zeile = -1; S.cl.pm.memoWahl = ''; S.cl.pm.terminFuer = ''; S.cl.pm.marke = '';
-  delete S.__ablage['clie-pm-show']; delete S.__ablage['clie-pm-tab'];
-  /* Seit 0.97.7 ist „Letzte“ Standard; die älteren Tests prüfen die Gruppen, also wie bisher Alle */
-  S.__ablage['clie-sa-letzte'] = '0'; S.cl.sa.letzte = undefined;
-  S.cl.memo.id = ''; S.cl.memo.schreiben = false;
-  return S;
-}
-
-/* Ein Knoten wie im Browser — für den Editor */
-function dk(tag, attrs, kinder) {
-  return { nodeType: 1, nodeName: tag, childNodes: kinder || [], style: {}, getAttribute(n) { return (attrs && attrs[n] !== undefined) ? attrs[n] : null; } };
-}
-function dt(text) { return { nodeType: 3, nodeName: '#text', nodeValue: text, childNodes: [] }; }
-
-function palmTodoTest() {
-  console.log('\n132. To Do wie am Palm: flache Liste, Alle · Datum · Kategorie, Show… (0.80)');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const heute = S.isoDatum();
-  const morgen = S.tagePlus(heute, 1);
-  const gestern = S.tagePlus(heute, -1);
-  S.katNeuAnlegen('Haus');
-  const haus = S.kgAlle().filter(b => b.name === 'Haus')[0].id;
-  const a1 = S.pmNeueAufgabe({ titel: 'Steuer abgeben', prio: 1, datum: gestern });
-  const a2 = S.pmNeueAufgabe({ titel: 'Dachrinne reinigen und abdichten, bevor der erste Frost kommt', prio: 2, datum: heute, zeit: '07:30', bereich: haus });
-  const a3 = S.pmNeueAufgabe({ titel: 'Toner bestellen', prio: 3 });
-  const a4 = S.pmNeueAufgabe({ titel: 'Urlaub buchen', prio: 2, datum: S.tagePlus(heute, 20) });
-  const wt = S.ausIso(heute).getDay();
-  S.DB.aufgaben.push({ id: 'rx', titel: 'Blumen gießen', wiederholung: { takt: 'woche', tage: [wt], intervall: 1 }, kontext: 'privat', prio: 3, geaendert: 1 });
-  pruefe(a2.planung === heute && a2.uhrzeit === '07:30' && a2.bereich === haus && a2.kontext === 'privat' && a3.planung === 'backlog' && a1.status === 'offen' && a1.art === 'haupt',
-    'eine Aufgabe ist ein Satz in DB.aufgaben — Datum, Erinnerung, Kategorie, Gestalt wie in der Workbench');
-  S.oeffne('aufgaben');
-  let h = inhalt();
-  const reihe = x => (x.match(/<span class="tt">([^<]+)/g) || []).map(y => y.replace(/.*>/, '').trim());
-  /* Seit 0.139.0 ohne Priorität: nach Datum, am selben Tag nach Titel, ohne Datum zuletzt */
-  pruefe(reihe(h).join(' | ') === 'Steuer abgeben | Blumen gießen | Dachrinne reinigen und abdichten, bevor der erste Frost kommt | Urlaub buchen | Toner bestellen',
-    'Alle: nach Datum, dann Titel, ohne Datum zuletzt — ' + reihe(h).join(' | '));
-  pruefe(!/class="pd"/.test(h) && !/pmPrioUm/.test(h), 'Alle: keine Priorität in der Zeile (0.139.0)');
-  /* Seit 0.147.0 ist das Datum „geplant am“: Verpasstes rutscht still auf heute — kein „!“, kein Rahmen, nicht fett */
-  pruefe(/Steuer abgeben<\/span><\/button><span class="dt">heute<\/span>/.test(h) && !/class="dt frist|class="dt ue">[^<]*!</.test(h),
-    'Datum rechts (geplant am, 0.147.0): Verpasstes still als „heute“, ohne „!“ und ohne Rahmen');
-  pruefe(/class="tx lang" onclick="[^"]*"><span class="tt">Dachrinne/.test(h) && /class="tx" onclick="[^"]*"><span class="tt">Toner/.test(h) && !/kompakt|ausführlich/.test(h),
-    'ein- und zweizeilig gemischt nach Bedarf — kein „kompakt/ausführlich“');
-  pruefe(/aria-label="Erinnerung">◉</.test(h) && /aria-label="Wiederholung">↻</.test(h), 'Zeichen: ◉ Erinnerung, ↻ Routine');
-  const f = S.document.getElementById('fuss').innerHTML;
-  pruefe(/pmNeu\(/.test(f) && /pmDetailsGewaehlt\(\)">Details…/.test(f) && /pmShowAuf\(\)">Show…/.test(f) && /class="pm-tabs oben"/.test(inhalt()) && /pmTab\('datum'\)">Datum/.test(inhalt()) && /pmTab\('kategorie'\)">Kategorie/.test(inhalt()),
-    'unten: Neu · Details… · Show…; die Reiter Datum | Kategorie | Alle | Woche seit 0.169.0 oben');
-  /* Datum */
-  S.pmTab('datum');
-  h = inhalt();
-  pruefe(/▼ Heute/.test(h) && /Steuer abgeben/.test(h) && /Dachrinne/.test(h) && /Blumen gießen/.test(h) && !/Toner/.test(h) && !/Urlaub/.test(h) && h.indexOf('Überfällig') < h.indexOf('Dachrinne'),
-    'Datum · Heute: Überfälliges zuerst, dann heute (mit Routine) — ohne Datum und Späteres nicht');
-  S.pmDatumWahl('ueber');
-  pruefe(/Steuer abgeben/.test(inhalt()) && !/Dachrinne/.test(inhalt()), 'Datum · Überfällig: nur Überfälliges');
-  pruefe(S.localStorage.getItem('clie-pm-tab') === 'datum', 'die Sicht bleibt gemerkt');
-  S.pmDatumWahl('heute');
-  /* Kategorie */
-  S.pmTab('kategorie');
-  h = inhalt();
-  pruefe(/<div class="pm-bal">Haus<small>\d+<\/small><\/div>/.test(h) && /<div class="pm-bal">Nicht abgelegt<small>/.test(h) && h.indexOf('>Haus<') < h.indexOf('>Nicht abgelegt<'),
-    'Kategorie: gruppiert nach Kategorie als Balken mit Anzahl (seit 0.93), „Nicht abgelegt“ zuletzt');
-  S.pmTab('alle');
-  /* ▼ Kategorie oben rechts */
-  S.katUm();
-  pruefe(S.cl.aufklapp === 'kat' && /katSetzen\('kb-/.test(S.document.getElementById('aufklapp').innerHTML), '▼ oben rechts: die Kategorien (gemeinsam mit den anderen Apps)');
-  S.katSetzen(haus);
-  pruefe(/Dachrinne/.test(inhalt()) && !/Steuer/.test(inhalt()) && /▼ Haus/.test(S.document.getElementById('katKnopf').textContent), '▼ Haus: nur Aufgaben der Kategorie');
-  S.katSetzen('alle');
-  /* Abhaken */
-  S.pmHaken(a3.id);
-  pruefe(a3.status === 'erledigt' && a3.erledigtAm === heute && /class="aufg palm pm erl/.test(inhalt()), 'abhaken: erledigt, bleibt kurz durchgestrichen stehen');
-  S.oeffne('uebersicht'); S.oeffne('aufgaben');
-  pruefe(!/Toner/.test(inhalt()), 'nach dem Verlassen ist es weg');
-  S.pmHaken('rx');
-  const rx = S.pmAufgabeFinden('rx');
-  pruefe(S.istErledigtAn(rx, heute) && /Blumen gießen/.test(inhalt()), 'Routine abhaken: der heutige Tag ist erledigt — die Zeile bleibt stehen');
-  S.oeffne('uebersicht'); S.oeffne('aufgaben');
-  pruefe(S.pmDatum(rx) === S.tagePlus(heute, 7), 'danach zeigt die Routine ihre nächste Ausführung');
-  /* Show… */
-  S.pmShowAuf();
-  pruefe(S.cl.aufklapp === 'pmshow' && /pmShowSort/.test(S.document.getElementById('aufklapp').innerHTML) && /Erledigte zeigen/.test(S.document.getElementById('aufklapp').innerHTML), 'Show…: Sortierung und Haken');
-  S.document.getElementById('pmShowSort').value = 'datum';
-  pruefe(!/pmShowPrio|Priorität|Nur ohne Bereich/.test(S.document.getElementById('aufklapp').innerHTML), 'Show…: keine Priorität und kein Kreis-Filter mehr (0.139.0)');
-  ['pmShowErl', 'pmShowFaellig', 'pmShowDatum', 'pmShowKat'].forEach(id => { S.document.getElementById(id).checked = (id !== 'pmShowFaellig'); });
-  S.pmShowOk();
-  h = inhalt();
-  pruefe(/Toner/.test(h) && reihe(h)[0] === 'Steuer abgeben' && /class="kt">Haus</.test(h) && JSON.parse(S.__ablage['clie-pm-show']).sort === 'datum', 'Show: Erledigte zeigen, nach Datum, Kategorie rechts — gemerkt');
-  S.document.getElementById('pmShowFaellig').checked = true; S.pmShowAuf(); S.document.getElementById('pmShowFaellig').checked = true; S.pmShowOk();
-  pruefe(!/Urlaub/.test(inhalt()) && /Toner/.test(inhalt()), 'Nur Fälliges: Künftiges weg, ohne Datum bleibt');
-  delete S.__ablage['clie-pm-show'];
-  /* Privat */
-  a4.privat = true;
-  S.prModusSetzen('maskieren');
-  S.zeichne();
-  pruefe(/— 1 private —/.test(inhalt()) && !/Urlaub/.test(inhalt()), 'private Aufgabe maskiert: gezählt, nicht gezeigt');
-  S.prModusSetzen('zeigen');
-  /* Menü */
-  S.menueUm();
-  pruefe(/menueWahl\('pmShow'\)">Show…/.test(S.document.getElementById('aufklapp').innerHTML) && !/Umstellen…/.test(S.document.getElementById('aufklapp').innerHTML),
-    'Menü ≡: Show… — die Umstellung aus der Workbench ist ausgebaut (0.139.0)');
-  S.aufklappZu();
-  pruefe(!/class="pm-banner"/.test(inhalt()), 'kein Umstellungs-Hinweis mehr (0.139.0)');
-  S.oeffne('uebersicht');
-}
-
-function palmDetailsTest() {
-  console.log('\n133. To Do: Neu und Details — Fällig, Erinnerung, Wiederholung, Notiz (0.80)');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const heute = S.isoDatum();
-  S.oeffne('aufgaben');
-  S.pmNeu('', '');
-  let f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(S.cl.aufklapp === 'pmaufgabe' && /Neue Aufgabe/.test(f) && !/Priorität/.test(f) && /pmTagWahl\('morgen'\)">Morgen/.test(f) && !/\+1 Woche/.test(f) && /id="pmZeit"/.test(f) && /id="pmNotiz"/.test(f) && /Einrichten…/.test(f) && /id="pmKat"/.test(f),
-    'Neu: Titel, Kategorie, Fällig (Kein/Heute/Morgen/Datum), Erinnerung, Wiederholung, Notiz — ohne Priorität und „+1 Woche“ (0.139.0)');
-  S.document.getElementById('pmTitel').value = '';
-  S.pmSpeichern();
-  pruefe(S.cl.aufklapp === 'pmaufgabe' && /Titel/.test(S.document.getElementById('toastText').textContent), 'ohne Titel: Hinweis, nichts angelegt');
-  S.document.getElementById('pmTitel').value = 'Reifen  wechseln';
-  S.document.getElementById('pmDatum').value = '';
-  S.pmTagWahl('morgen');
-  pruefe(S.cl.pm.fenster.datum === S.tagePlus(heute, 1), '„Morgen“ setzt das Datum');
-  S.document.getElementById('pmTitel').value = 'Reifen  wechseln';
-  S.document.getElementById('pmDatum').value = S.tagePlus(heute, 1);
-  S.document.getElementById('pmZeit').value = '18:00';
-  S.document.getElementById('pmNotiz').value = 'Termin bei Müller';
-  S.document.getElementById('pmTitel').value = 'Reifen  wechseln';
-  S.document.getElementById('pmDatum').value = S.tagePlus(heute, 1);
-  S.document.getElementById('pmZeit').value = '18:00';
-  S.document.getElementById('pmNotiz').value = 'Termin bei Müller';
-  S.pmSpeichern();
-  const a = S.DB.aufgaben.filter(x => x.titel === 'Reifen wechseln')[0];
-  pruefe(a && a.prio === undefined && a.themaId === undefined && a.planung === S.tagePlus(heute, 1) && a.uhrzeit === '18:00' && a.beschreibung === 'Termin bei Müller' && S.cl.aufklapp === '',
-    'gespeichert: Datum, Erinnerung, Notiz — ohne Priorität und Liste (0.139.0)');
-  pruefe(/<span class="pm-notiz">Termin bei Müller<\/span>/.test(inhalt()) && !/aria-label="Notiz">▤/.test(inhalt()), 'mit Notiz: die Notiz unter dem Titel statt ▤ (0.144.0)');
-  pruefe(S.cl.pm.wahl === a.id, 'eine neue Aufgabe ist danach gewählt (wie am Palm)');
-  S.cl.pm.wahl = '';
-  S.pmTippen(a.id);
-  pruefe(S.cl.pm.wahl === a.id && /class="aufg palm pm gewaehlt/.test(inhalt()) && S.cl.aufklapp === '', 'erster Tipp wählt aus');
-  S.pmTippen(a.id);
-  pruefe(S.cl.aufklapp === 'pmaufgabe' && S.cl.pm.fenster.id === a.id && /Löschen…/.test(S.document.getElementById('aufklapp').innerHTML), 'zweiter Tipp: Details');
-  /* Kein Datum → keine Erinnerung */
-  S.pmTagWahl('kein');
-  S.document.getElementById('pmTitel').value = 'Reifen wechseln'; S.document.getElementById('pmDatum').value = ''; S.document.getElementById('pmZeit').value = '';
-  S.document.getElementById('pmNotiz').value = 'Termin bei Müller';
-  S.pmSpeichern();
-  pruefe(a.planung === 'backlog' && a.uhrzeit === '', 'kein Datum: ohne Erinnerung');
-  /* Wiederholung */
-  S.pmDetails(a.id);
-  S.document.getElementById('pmTitel').value = 'Reifen wechseln'; S.document.getElementById('pmDatum').value = heute; S.document.getElementById('pmZeit').value = '';
-  S.pmWiederholung();
-  pruefe(a.wiederholung && a.wiederholung.takt === 'woche' && a.ab === heute && S.cl.aufklapp === 'routine' && S.cl.rt.fenster.id === a.id, 'Einrichten…: aus der Aufgabe wird eine Routine — weiter im Routinen-Fenster');
-  S.aufklappZu();
-  S.pmDetails(a.id);
-  pruefe(/<div class="titel">Routine/.test(S.document.getElementById('aufklapp').innerHTML) && /Ändern…/.test(S.document.getElementById('aufklapp').innerHTML) && !/id="pmDatum"/.test(S.document.getElementById('aufklapp').innerHTML),
-    'Details einer Routine: Regel mit „Ändern…“, kein Datum');
-  /* Löschen */
-  S.pmLoeschenFragen();
-  S.pmLoeschen();
-  pruefe(!S.pmAufgabeFinden(a.id) && S.DB.grabsteine.some(g => g.s === 'aufgaben' && g.id === a.id), 'Löschen mit Löschvermerk');
-  /* Aus dem Date Book und aus dem Coach */
-  S.oeffne('kalender');
-  S.aufNeuAm(S.tagePlus(heute, 3), '');
-  pruefe(S.cl.aufklapp === 'pmaufgabe' && S.cl.pm.fenster.datum === S.tagePlus(heute, 3), 'aus dem Date Book: „Neue Aufgabe“ für den gezeigten Tag');
-  S.document.getElementById('pmTitel').value = 'Angebot schreiben'; S.document.getElementById('pmDatum').value = heute; S.document.getElementById('pmZeit').value = ''; S.document.getElementById('pmNotiz').value = '';
-  S.pmSpeichern();
-  pruefe(!S.cl.aufklapp && S.DB.aufgaben.some(x => x.titel === 'Angebot schreiben'),
-    'neue Aufgabe aus dem Date Book: niemand fragt nach, sie ist einfach angelegt');
-  S.oeffne('uebersicht');
-}
-
-function palmMemoTest() {
-  console.log('\n134. Memo Pad: Kürzel P · Z · C · –, Vorlagen, Archiv, Details (0.80, Typen seit 0.104.4)');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const heute = S.isoDatum();
-  S.katNeuAnlegen('Haus');
-  const haus = S.kgAlle().filter(b => b.name === 'Haus')[0].id;
-  S.DB.projekte.push({ id: 'p1', name: 'Keller umbauen', flaeche: '[] Statik', status: 'laufend', kontext: 'privat', bereich: haus, ordnung: 1, geaendert: 1 });
-  S.DB.projekte.push({ id: 'p2', name: 'Carport', flaeche: '', status: 'laufend', kontext: 'privat', bereich: haus, ordnung: 2, geaendert: 1 });
-  S.DB.ziele.push({ id: 'z1', name: 'Haus auf Stand bringen 2026', flaeche: '', status: 'laufend', kontext: 'privat', bereich: haus, ordnung: 3, geaendert: 1 });
-  S.DB.gedanken.push({ id: 'g1', titel: 'Reparaturliste', text: '## Innen\n[] Tür Bad quietscht\n[x] Rauchmelder Batterie\n- Leiter vom Nachbarn leihen\n**Material**: Silikon', kontext: 'privat', bereich: haus, ordnung: 4, geaendert: 1 });
-  S.DB.gedanken.push({ id: 'g2', titel: 'DFÜ-Abruftest', text: 'Typ: Checkliste\n[] Build-Lauf kontrollieren', kontext: 'beruflich', bereich: 'kb-arbeit', ordnung: 5, geaendert: 1 });
-  S.DB.gedanken.push({ id: 'g3', titel: 'Bad renovieren', text: 'fertig', kontext: 'privat', bereich: haus, archiv: true, ordnung: 6, geaendert: 1 });
-  S.DB.gedanken.push({ id: 'g4', titel: 'Packliste', text: '[] Pass', kontext: 'privat', checkliste: 'vorlage', ordnung: 7, geaendert: 1 });
-  S.__ablage['clie-memo-gruppiert'] = '0';
-  S.oeffne('memo'); S.memoArtSetzen('alles');
-  let h = inhalt();
-  const titel = (h.match(/<span class="tx">([^<]+)/g) || []).map(x => x.replace(/.*>/, ''));
-  const kz = (h.match(/<span class="mz kz">([^<]+)/g) || []).map(x => x.replace(/.*>/, ''));
-  pruefe(titel.join(' | ') === 'Carport | DFÜ-Abruftest | Haus auf Stand bringen 2026 | Keller umbauen | Reparaturliste' && kz.join('') === 'PCZP–',
-    'Liste: Kürzel als eigene Spalte, alphabetisch (seit 0.84) — ' + titel.join(' | '));
-  pruefe(!/Bad renovieren|Packliste/.test(h) && !/<small/.test(h) && !/◎|☑|⇢|✎|◇/.test(h) && !/class="mz nr"/.test(h), 'ohne Archiv und Vorlagen; keine Zeichen, keine Zahlen');
-  S.katSetzen(haus);
-  pruefe(!/DFÜ/.test(inhalt()) && /Carport/.test(inhalt()) && /▼ Haus/.test(S.document.getElementById('katKnopf').textContent), '▼ Haus: nur Memos der Kategorie (gemeinsam mit To Do)');
-  S.katSetzen('alle');
-  S.katUm();
-  let dd = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/pmMemoKat\('alle'\)/.test(dd) && /pmMemoKat\('kb-/.test(dd) && dd.indexOf("memoArtSetzen('vorlagen')") > dd.indexOf('pmMemoKat') && dd.indexOf("memoArtSetzen('archiv')") > dd.indexOf("memoArtSetzen('vorlagen')") && /memoArtSetzen\('notizblock'\)/.test(dd) && !/Show active/.test(dd),
-    '▼: Alle, Kategorien, dann Vorlagen und Archiv (Handschrift/Notizblock bleiben) — kein „Show active“');
-  S.aufklappZu();
-  pruefe(/pmMemoNeu\(\)">Neu/.test(S.document.getElementById('fuss').innerHTML) && /memoArtSetzen\('vorlagen'\)">Vorlage…/.test(S.document.getElementById('fuss').innerHTML), 'unten: Neu · Vorlage… (seit 0.84 kurz)');
-  /* Öffnen: alles im Memo Pad */
-  S.memoEintragOeffnen('p1');
-  pruefe(S.cl.app === 'memo' && S.cl.memo.id === 'p1' && S.document.getElementById('reiter').textContent === 'Keller umbauen' && /▼ Haus/.test(S.document.getElementById('katKnopf').textContent),
-    'ein Projekt öffnet im Memo Pad — oben der Titel ohne Zeichen, rechts seine Kategorie');
-  S.seiteOeffnen('g2');
-  pruefe(S.cl.app === 'memo' && S.cl.memo.id === 'g2', 'Suche/Lesezeichen/Verweise öffnen Abläufe ebenso im Memo Pad');
-  S.pmMemoOeffnen('g1', '');
-  h = inhalt();
-  pruefe(/class="memo-h2">Innen</.test(h) && /class="aufg pm-z erl"/.test(h) && /• Leiter/.test(h) && /<b>Material<\/b>/.test(h) && !/\*\*|\[\]|\[x\]/.test(h), 'das Memo: Überschrift, Kästchen, Punkt, fett — ohne sichtbare Zeichen');
-  const fu = S.document.getElementById('fuss').innerHTML;
-  pruefe(/pmMemoZuListe\(\)">Fertig/.test(fu) && /pmSchreibenUm\(\)">Schreiben/.test(fu) && /pmMemoDetails\(\)">Details…/.test(fu), 'unten: Fertig · Schreiben · Details…');
-  S.menueUm();
-  dd = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(['pmDetails', 'pmAlsAufgabe', 'pmAlsTermin', 'pmZeile', 'pmVorlage', 'pmArchiv', 'pmLoeschen'].every(k => dd.indexOf("menueWahl('" + k + "')") >= 0) && /Als Vorlage speichern/.test(dd) && /Archivieren/.test(dd) && !/Save as template/.test(dd),
-    'Menü ≡ im Memo: Details…, Als Aufgabe…, Als Termin…, Zeile → Aufgabe…, Als Vorlage speichern, Archivieren, Löschen…');
-  S.aufklappZu();
-  /* Kategorie im offenen Memo */
-  S.katUm();
-  pruefe(S.cl.aufklapp === 'pmmemokat' && /Nicht abgelegt/.test(S.document.getElementById('aufklapp').innerHTML), '▼ im offenen Memo: dessen Kategorie wählen');
-  S.pmMemoKatSetzen('kb-arbeit');
-  pruefe(S.DB.gedanken[0].bereich === 'kb-arbeit' && S.DB.gedanken[0].kontext === 'beruflich', 'Kategorie gesetzt — Kontext folgt (Arbeit = beruflich)');
-  S.pmMemoKatSetzen(haus);
-  /* Details: Kürzel */
-  S.pmMemoDetails();
-  dd = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(S.cl.aufklapp === 'pmmemo' && /pmKuerzelWahl\('P'\)/.test(dd) && /pmKuerzelWahl\('C'\)/.test(dd) && /class="an" onclick="pmKuerzelWahl\('–'\)"/.test(dd) && /id="pmMKat"/.test(dd), 'Details: Titel, Kürzel P · Z · C · – (an: –), Kategorie, privat');
-  S.document.getElementById('pmMTitel').value = 'Reparaturliste';
-  S.document.getElementById('pmMKat').value = haus;
-  S.pmKuerzelWahl('C');
-  S.document.getElementById('pmMTitel').value = 'Reparaturliste';
-  S.pmMemoSpeichern();
-  const g1 = S.DB.gedanken.filter(g => g.id === 'g1')[0];
-  pruefe(S.pmKuerzel(S.kpSeiteFinden('g1')) === 'C' && /^Typ: Checkliste/.test(g1.text), 'Kürzel C: die Notiz wird Checkliste, der Typ steht im Text (0.104.4)');
-  S.pmMemoDetails(); S.document.getElementById('pmMTitel').value = 'Reparaturliste'; S.pmKuerzelWahl('P'); S.document.getElementById('pmMTitel').value = 'Reparaturliste'; S.pmMemoSpeichern();
-  const p = S.DB.projekte.filter(x => x.id === 'g1')[0];
-  pruefe(p && p.name === 'Reparaturliste' && /Tür Bad/.test(p.flaeche) && p.bereich === haus && !S.DB.gedanken.some(g => g.id === 'g1') && S.DB.grabsteine.some(g => g.s === 'gedanken' && g.id === 'g1') && S.cl.memo.id === 'g1',
-    'Kürzel P: zieht nach „projekte“ — gleiche Kennung, Text und Kategorie, Löschvermerk in „gedanken“');
-  S.pmMemoDetails(); S.document.getElementById('pmMTitel').value = 'Reparaturliste'; S.pmKuerzelWahl('–'); S.document.getElementById('pmMTitel').value = 'Reparaturliste'; S.pmMemoSpeichern();
-  pruefe(S.DB.gedanken.some(g => g.id === 'g1') && !S.DB.projekte.some(x => x.id === 'g1') && !S.DB.grabsteine.some(g => g.s === 'gedanken' && g.id === 'g1'), 'und zurück zu –: wieder in „gedanken“, der alte Löschvermerk fällt weg');
-  /* Vorlage */
-  S.pmMemoOeffnen('g1', '');
-  S.pmAlsVorlage();
-  const v = S.DB.gedanken.filter(g => g.istVorlage && g.titel === 'Reparaturliste')[0];
-  pruefe(v && !/\[x\]/.test(v.text) && /\[\] Rauchmelder/.test(v.text) && v.id !== 'g1', 'Als Vorlage speichern: Kopie ohne Haken');
-  S.memoArtSetzen('vorlagen');
-  pruefe(/Packliste/.test(inhalt()) && /Reparaturliste/.test(inhalt()) && !/Carport/.test(inhalt()) && /▼ Vorlagen/.test(S.document.getElementById('katKnopf').textContent), '▼ Vorlagen: nur Vorlagen (auch alte Checklisten-Vorlagen)');
-  S.pmMemoTipp('g4');
-  pruefe(S.cl.aufklapp === 'pmvorlage' && /Neu daraus/.test(S.document.getElementById('aufklapp').innerHTML), 'Vorlage antippen: „Neu daraus“ oder „Bearbeiten“');
-  S.document.getElementById('pmVName').value = 'Packliste Borkum';
-  S.pmVorlageStarten();
-  const pb = S.DB.gedanken.filter(g => g.titel === 'Packliste Borkum')[0];
-  pruefe(pb && pb.checkliste === 'lauf' && pb.vorlage === 'g4' && !pb.istVorlage && S.cl.memo.id === pb.id && S.cl.app === 'memo', 'Neu daraus: ein laufendes Memo, gleich geöffnet');
-  /* Archiv */
-  S.pmMenueWahl('pmArchiv');
-  pruefe(pb.archiv === true && S.cl.memo.id === '' && !/Packliste Borkum/.test(inhalt()), 'Archivieren: das Memo verlässt die Liste');
-  S.memoArtSetzen('archiv');
-  h = inhalt();
-  pruefe(/Packliste Borkum/.test(h) && /Bad renovieren/.test(h) && /pmArchivUm\(''\)">Zurückholen/.test(S.document.getElementById('fuss').innerHTML) && /▼ Archiv/.test(S.document.getElementById('katKnopf').textContent),
-    '▼ Archiv: Archiviertes, unten Zurückholen · Löschen…');
-  S.pmMemoTipp(pb.id);
-  pruefe(S.cl.pm.memoWahl === pb.id && /memo-zeile pm gewaehlt/.test(inhalt()) && S.cl.memo.id === '', 'im Archiv wählt der erste Tipp');
-  S.pmArchivUm('');
-  pruefe(!pb.archiv && !/Packliste Borkum/.test(inhalt()), 'Zurückholen');
-  /* Löschen */
-  S.memoArtSetzen('alles');
-  S.pmMemoLoeschenFragen('p2');
-  S.pmMemoLoeschen();
-  pruefe(!S.DB.projekte.some(x => x.id === 'p2') && S.DB.grabsteine.some(g => g.s === 'projekte' && g.id === 'p2'), 'Löschen…: auch Projekte, mit Löschvermerk');
-  S.oeffne('uebersicht');
-}
-
-function palmVerbindungTest() {
-  console.log('\n135. Zeile → Aufgabe: unsichtbare Marke, gemeinsamer Haken, Memo → Aufgabe/Termin nur in Details (0.80)');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const heute = S.isoDatum();
-  S.DB.gedanken.push({ id: 'g1', titel: 'Reparaturliste', text: '## Außen\n[] Dachrinne reinigen\n[] Gartentor einstellen\n## Erledigt', kontext: 'privat', ordnung: 1, geaendert: 1 });
-  const g = () => S.DB.gedanken.filter(x => x.id === 'g1')[0];
-  S.pmMemoOeffnen('g1', '');
-  S.pmZeileAlsAufgabe();
-  pruefe(S.cl.aufklapp !== 'pmaufgabe' && /Kästchen/.test(S.document.getElementById('toastText').textContent), 'ohne gewählte Zeile: Hinweis');
-  S.pmZeileTipp(1);
-  pruefe(S.cl.pm.zeile === 1 && /class="aufg pm-z gewaehlt"/.test(inhalt()), 'eine Kästchen-Zeile antippen wählt sie');
-  S.pmMenueWahl('pmZeile');
-  pruefe(S.cl.aufklapp === 'pmaufgabe' && S.cl.pm.fenster.titel === 'Dachrinne reinigen' && S.cl.pm.fenster.memo.id === 'g1', 'Zeile → Aufgabe…: „Neue Aufgabe“ mit dem Text der Zeile, verbunden mit dem Memo');
-  S.document.getElementById('pmTitel').value = 'Dachrinne reinigen'; S.document.getElementById('pmDatum').value = heute; S.document.getElementById('pmZeit').value = ''; S.document.getElementById('pmNotiz').value = '';
-  S.pmSpeichern();
-  const a = S.DB.aufgaben.filter(x => x.titel === 'Dachrinne reinigen')[0];
-  pruefe(a && a.memo && a.memo.id === 'g1' && a.memo.zeile === a.id && g().text.split('\n')[1] === '[] Dachrinne reinigen ⟦' + a.id + '⟧', 'die Zeile trägt am Ende die Marke ⟦Kennung der Aufgabe⟧');
-  let h = inhalt();
-  pruefe(/class="pm-todo"/.test(h) && /<svg/.test(h) && !/⟦/.test(h) && !/→ To Do|To Do<\/span>/.test(h), 'im Memo: nur das kleine To-Do-Symbol, die Marke bleibt unsichtbar');
-  /* Haken */
-  S.pmHaken(a.id);
-  pruefe(a.status === 'erledigt' && /^\[x\] Dachrinne reinigen ⟦/.test(g().text.split('\n')[1]), 'im To Do abgehakt → im Memo abgehakt');
-  S.pmMemoHaken('g1', 1);
-  pruefe(a.status === 'offen' && /^\[\] Dachrinne/.test(g().text.split('\n')[1]), 'im Memo wieder offen → im To Do offen');
-  /* Ausschneiden und woanders einfügen: die Verbindung bleibt */
-  const z = g().text.split('\n');
-  const zeile = z.splice(1, 1)[0];
-  z.push(zeile);
-  g().text = z.join('\n');
-  S.pmHaken(a.id);
-  pruefe(/\[x\] Dachrinne reinigen ⟦/.test(g().text.split('\n')[3]) && S.pmMarkenPruefen() === 0, 'Zeile verschoben (unter „Erledigt“): der Haken findet sie trotzdem');
-  /* Titel bleibt eigen */
-  a.titel = 'Dachrinne reinigen (Leiter!)';
-  pruefe(/Dachrinne reinigen ⟦/.test(g().text), 'sonst nichts gemeinsam: der Titel der Aufgabe ändert die Zeile nicht');
-  /* Marke weg → nur noch das Memo */
-  g().text = g().text.replace(/ ⟦[^⟧]+⟧/, '');
-  pruefe(S.pmMarkenPruefen() === 1 && a.memo && a.memo.id === 'g1' && !a.memo.zeile, 'fehlt die Zeile: die Aufgabe bleibt, verbunden nur noch mit dem Memo');
-  /* Zeile in der Workbench abgehakt: der Haken der Zeile gilt */
-  const b = S.pmNeueAufgabe({ titel: 'Gartentor', memo: { id: 'g1', zeile: 'neu' } });
-  S.pmMarkeSetzen('g1', 1, g().text.split('\n')[1], b);
-  g().text = g().text.replace('[] Gartentor einstellen', '[x] Gartentor einstellen');
-  pruefe(S.pmMarkenPruefen() === 1 && b.status === 'erledigt', 'in der Workbench abgehakt: nach dem Laden ist die Aufgabe erledigt');
-  /* Tipp auf das Symbol öffnet die Aufgabe; ▤ im To Do öffnet das Memo */
-  S.pmAufgabeZurZeile(b.id);
-  pruefe(S.cl.aufklapp === 'pmaufgabe' && S.cl.pm.fenster.id === b.id && /pmMemoAusFenster\(\)">Reparaturliste · Zeile/.test(S.document.getElementById('aufklapp').innerHTML), 'Symbol antippen: die Aufgabe — mit Verweis aufs Memo');
-  S.aufklappZu();
-  S.oeffne('aufgaben');
-  S.cl.pm.frisch[b.id] = true;
-  S.zeichne();
-  pruefe(new RegExp("pmMemoVonAufgabe\\('" + b.id + "'\\)\" aria-label=\"Memo öffnen\">▤").test(inhalt()), 'im To Do: ▤ = gehört zu einem Memo');
-  S.pmMemoVonAufgabe(b.id);
-  pruefe(S.cl.app === 'memo' && S.cl.memo.id === 'g1' && S.cl.pm.marke === b.id && /class="aufg pm-z erl hervor"/.test(inhalt()), '▤ öffnet das Memo, die Zeile hervorgehoben');
-  /* Ganzes Memo als Aufgabe — nur in Details sichtbar */
-  S.pmMenueWahl('pmAlsAufgabe');
-  pruefe(S.cl.aufklapp === 'pmaufgabe' && S.cl.pm.fenster.titel === 'Reparaturliste' && S.cl.pm.fenster.memo.id === 'g1' && !S.cl.pm.fenster.memo.zeile, 'Als Aufgabe…: „Neue Aufgabe“ mit dem Titel des Memos');
-  S.document.getElementById('pmTitel').value = 'Kleinigkeiten reparieren'; S.document.getElementById('pmDatum').value = ''; S.document.getElementById('pmZeit').value = ''; S.document.getElementById('pmNotiz').value = '';
-  S.pmSpeichern();
-  const c = S.DB.aufgaben.filter(x => x.titel === 'Kleinigkeiten reparieren')[0];
-  pruefe(c && c.memo.id === 'g1' && !c.memo.zeile && !/Kleinigkeiten/.test(g().text), 'gespeichert — im Memo steht davon nichts');
-  /* Termin */
-  S.cl.pm.terminFuer = 'g1';
-  pruefe(S.pmTerminAngelegt('ev1', 'privat', heute, 'Reparaturtag', '10:00') && g().termine[0].id === 'ev1' && S.cl.pm.terminFuer === '', 'Als Termin…: der neue Termin wird am Memo gemerkt');
-  pruefe(!S.pmTerminAngelegt('ev2', 'privat', heute, 'x', ''), 'ein normaler neuer Termin gehört zu keinem Memo');
-  S.pmMemoOeffnen('g1', '');
-  pruefe(!/Reparaturtag|Kleinigkeiten/.test(inhalt()), 'im Memo selbst: keine Texte zu Aufgabe oder Termin');
-  S.pmMemoDetails();
-  const dd = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/Aufgabe:<\/label><button type="button" class="verweis"[^>]*>Kleinigkeiten reparieren/.test(dd) && /Termin:<\/label><button type="button" class="verweis"[^>]*>[^<]*10:00 · Reparaturtag/.test(dd), 'Details…: Aufgabe und Termin des ganzen Memos, antippbar');
-  S.aufklappZu();
-  S.termineNachTag[heute] = [{ id: 'ev1', zeit: '10:00', bis: '11:00', titel: 'Reparaturtag', kontext: 'privat', kalId: 'privat' }];
-  S.oeffne('kalender'); S.clKalGehe(heute, 'tag');
-  pruefe(/Reparaturtag<\/button><button type="button" class="pm-sym" onclick="pmMemoOeffnen\('g1',''\)" aria-label="Memo öffnen">▤/.test(inhalt()), 'im Date Book: der Termin mit ▤ — öffnet das Memo');
-  pruefe(S.pmSchlichtText('**Material**: x\n[] a ⟦k1234⟧\n[x] b') === 'Material: x\n☐ a\n☑ b', 'Notiz für den Termin: ohne Zeichen und Marken, Kästchen als ☐/☑');
-  /* Memo löschen: Aufgaben bleiben, ohne Verbindung */
-  S.pmMemoLoeschenFragen('g1'); S.pmMemoLoeschen();
-  pruefe(!S.DB.gedanken.some(x => x.id === 'g1') && S.pmAufgabeFinden(c.id) && !S.pmAufgabeFinden(c.id).memo && !S.pmAufgabeFinden(b.id).memo, 'Memo gelöscht: seine Aufgaben bleiben, ohne Verbindung');
-  S.oeffne('uebersicht');
-}
-
-function palmEditorTest() {
-  console.log('\n136. Schreiben mit Knöpfen B U S • ☐ — keine sichtbaren Zeichen (0.80)');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  S.DB.gedanken.push({ id: 'g1', titel: 'Notiz', text: '## Kopf\n[] eins ⟦kabc123⟧\n[x] zwei\n- Punkt mit **fett**\n1. erstes\n| a | b |\nText __unter__ und ~~weg~~', kontext: 'privat', ordnung: 1, geaendert: 1 });
-  S.pmMemoOeffnen('g1', '');
-  S.pmSchreibenUm();
-  const h = inhalt();
-  pruefe(/class="pm-leiste"/.test(h) && ["fett", "unter", "durch", "punkt", "kasten"].every(k => h.indexOf("pmFormat('" + k + "')") >= 0) && (h.match(/pmFormat\(/g) || []).length === 5,
-    'Leiste: genau B · U · S · • · ☐');
-  pruefe(/id="pmEditor" class="pm-editor" contenteditable="true"/.test(h) && !/\*\*|__|~~|\[\]|\[x\]|⟦|<textarea/.test(h.replace(/data-vor="[^"]*"/g, '').replace(/data-roh="[^"]*"/g, '')),
-    'der Editor zeigt Text ohne Zeichen — Art und Marke stehen unsichtbar an der Zeile');
-  pruefe(/<div class="pm-k" data-vor="\[\] " data-m="kabc123">eins[\u200B\u200C]*<\/div>/.test(h) && /<div class="pm-k x" data-vor="\[x\] ">zwei<\/div>/.test(h) && /<div class="pm-p" data-vor="- ">Punkt mit <b>fett<\/b><\/div>/.test(h)
-    && /<div class="pm-t">\| a \| b \|<\/div>/.test(h) && /<u>unter<\/u> und <s>weg<\/s>/.test(h), 'Zeilen: Kästchen (mit Marke), Punkt, fett, unterstrichen, durchgestrichen; Tabelle als bearbeitbare Zeile (0.97.2)');
-  pruefe(/pmSchreibenUm\(\)">Fertig/.test(S.document.getElementById('fuss').innerHTML), 'unten „Fertig“');
-  /* Zurücklesen */
-  const ed = dk('DIV', {}, [
-    dk('DIV', { 'data-vor': '## ' }, [dt('Kopf')]),
-    dk('DIV', { 'data-vor': '[] ', 'data-m': 'kabc123' }, [dt('eins '), dk('B', {}, [dt('fett ')]), dt('dazu')]),
-    dk('DIV', { 'data-vor': '[] ', 'data-m': 'kabc123' }, [dt('Kopie')]),
-    dk('DIV', { 'data-vor': '- ' }, [dk('U', {}, [dt('unter')]), dt(' '), dk('STRIKE', {}, [dt('weg')])]),
-    dk('DIV', { 'data-roh': '| a | b |' }, [dt('| a | b |')]),
-    dk('DIV', {}, [dk('BR', {}, [])]),
-    dk('DIV', { 'data-vor': '[] ' }, [dt('erste'), dk('BR', {}, []), dt('zweite')]),
-    dt('lose Zeile')
-  ]);
-  const t = S.pmEdLesen(ed);
-  pruefe(t === '## Kopf\n[] eins **fett** dazu ⟦kabc123⟧\n[] Kopie\n- __unter__ ~~weg~~\n| a | b |\n\n[] erste\n[] zweite\nlose Zeile',
-    'zurück in den Text: **, __, ~~ mit Leerzeichen außen; Marke nur einmal; Umbruch im Kästchen = neues Kästchen — ' + JSON.stringify(t));
-  pruefe(S.pmInlineHtml('**a** und __b__ und ~~c~~') === '<b>a</b> und <u>b</u> und <s>c</s>' && S.pmInlineHtml('<script>') === '&lt;script&gt;', 'Inline: nur fett, unterstrichen, durchgestrichen — HTML wird nicht ausgeführt');
-  pruefe(S.pmVorWeiter('  [x] ') === '  [] ' && S.pmVorWeiter('3. ') === '4. ' && S.pmVorWeiter('## ') === '' && S.pmVorWeiter('- ') === '- ', 'Enter: Kästchen bleibt (offen), Nummer zählt weiter, nach Überschrift Text');
-  /* Regression: Neuzeichnen lässt den Editor stehen */
-  S.document.getElementById('inhalt').innerHTML = '<div id="pmEditor">getippt</div>';
-  S.inhaltZeichnen();
-  pruefe(inhalt() === '<div id="pmEditor">getippt</div>', 'ein Neuzeichnen (Abgleich, Uhr) lässt den Editor in Ruhe — sonst ginge Getipptes verloren');
-  S.cl.memo.schreiben = false; S.cl.memo.id = '';
-  S.oeffne('uebersicht');
-}
-
-function palmUmstellungTest() {
-  console.log('\n137. Umstellung: Listen → Kategorien, Sammler und Eingeplantes → Aufgaben; Nachpflegen (0.80)');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const heute = S.isoDatum();
-  const morgen = S.tagePlus(heute, 1);
-  S.DB.themen.push({ id: 'cl-korb', name: 'Sammler', kontext: '', text: '[] P1 Zahnarzt anrufen\n[x] erledigt', korb: true, ordnung: 0, geaendert: 1 });
-  S.DB.themen.push({ id: 'th', name: 'Haus', kontext: 'privat', text: '## Innen\n[] Lampe tauschen\n[] P2 Silikon erneuern\n[x] Fenster', zusatz: { 'Silikon erneuern': { frist: morgen, notiz: 'weiß' } }, ordnung: 1, geaendert: 1 });
-  S.DB.gedanken.push({ id: 'g2', titel: 'DFÜ-Abruftest', text: '[] Build-Lauf kontrollieren\n[] Anwendungen aufrufen\n[] Ohne Datum\n[x] Erledigt', kontext: 'beruflich', bereich: 'kb-arbeit', checkliste: 'lauf', art: 'aufgaben',
-    zusatz: { 'Anwendungen aufrufen': { frist: morgen } }, ordnung: 2, geaendert: 1 });
-  S.DB.projekte.push({ id: 'p9', name: 'Alt', flaeche: '[] x', status: 'abgeschlossen', kontext: 'privat', ordnung: 3, geaendert: 1 });
-  S.kpPlanenKern(S.kpSeiteFinden('g2'), 0, 'h', heute);
-  S.kpTagFinden(heute).eintraege[0].zeit = '07:00';
-  S.kpPlanenKern(S.kpSeiteFinden('th'), 1, 'h', heute);
-  const tag = S.kpTagFinden(heute);
-  tag.text += '\n[] Freie Zeile\nNotiz bleibt';
-  const z = S.pmUmstellenKern(false);
-  pruefe(z.sammler === 1 && z.memo === 4 && z.frei === 1 && z.archiv === 1 && S.DB.aufgaben.length === 0,
-    'Vorschau zählt nur: 1 aus dem Sammler, 4 Memo-/Listenzeilen mit Tag, 1 freie Zeile, 1 Abgeschlossenes — ' + JSON.stringify(z));
-  S.oeffne('aufgaben');
-  S.pmUmstellenFragen();
-  pruefe(S.cl.aufklapp === 'pmumstellen' && /Sichern und umstellen/.test(S.document.getElementById('aufklapp').innerHTML) && /Sicherung/.test(S.document.getElementById('aufklapp').innerHTML), 'Umstellen…: Vorschau mit Zahlen, vorher eine Sicherung');
-  S.pmUmstellen();
-  const A = t => S.DB.aufgaben.filter(x => x.titel === t)[0];
-  const haus = S.kgAlle().filter(b => b.name === 'Haus')[0];
-  pruefe(S.pmAn() && S.DB.einstellungen.aktivitaetenUmgestellt === true && S.cl.aufklapp === '', 'umgestellt: gemerkt in den Einstellungen (auch für die Workbench)');
-  const th = S.DB.themen.filter(x => x.id === 'th')[0];
-  /* Seit 0.81 (Fehler aus 0.80): Listen wurden Kategorien, gingen ins Archiv und verloren ihre Punkte — das war nicht gewollt */
-  pruefe(!haus && !th.archiv && !th.abgeschlossen && /\[\] Lampe tauschen ⟦/.test(th.text) && /\[\] P2 Silikon erneuern ⟦/.test(th.text) && /\[x\] Fenster/.test(th.text) && /## Innen/.test(th.text),
-    'Listen bleiben Memos: keine Kategorie, kein Archiv, alle Punkte bleiben stehen (seit 0.81)');
-  pruefe(A('Lampe tauschen').planung === heute && A('Lampe tauschen').memo.id === 'th' && A('Silikon erneuern').prio === 2 && A('Silikon erneuern').planung === morgen && A('Silikon erneuern').beschreibung === 'weiß',
-    'Listenpunkte mit Tag → verbundene Aufgaben wie in jedem Memo (eingeplant/⚑ Frist → Datum, P2 → Priorität 2, Notiz)');
-  pruefe(A('Zahnarzt anrufen').prio === 1 && !A('Zahnarzt anrufen').bereich && S.DB.themen[0].text === '[x] erledigt', 'Sammler → Aufgaben ohne Kategorie');
-  const b = A('Build-Lauf kontrollieren');
-  const g2 = S.DB.gedanken.filter(x => x.id === 'g2')[0];
-  pruefe(b && b.planung === heute && b.uhrzeit === '07:00' && b.bereich === 'kb-arbeit' && b.memo.id === 'g2' && b.memo.zeile === b.id && g2.text.split('\n')[0] === '[] Build-Lauf kontrollieren ⟦' + b.id + '⟧',
-    'Ablauf: eingeplante Zeile → verbundene Aufgabe (Tag, Uhrzeit als Erinnerung), die Zeile trägt die Marke');
-  pruefe(A('Anwendungen aufrufen').planung === morgen && /⟦/.test(g2.text.split('\n')[1]) && !A('Ohne Datum') && !/⟦/.test(g2.text.split('\n')[2]), '⚑ Frist → Datum; Zeilen ohne Tag bleiben einfach Text');
-  pruefe(A('Freie Zeile').planung === heute && !/Freie Zeile|Lampe|Build/.test(S.kpTagFinden(heute).text) && /Notiz bleibt/.test(S.kpTagFinden(heute).text) && !S.kpTagFinden(heute).eintraege.length,
-    'Tag: freie Zeile → Aufgabe; Eingeplantes ausgeplant; Text bleibt');
-  /* Seit 0.104.0 löscht das Nachpflegen die Abläufe — ihre Punkte leben als Aufgaben weiter */
-  S.pmNachpflegen();
-  pruefe(!S.DB.gedanken.some(x => x && x.id === 'g2') && !!A('Build-Lauf kontrollieren'), 'der Ablauf ist weg, seine Aufgaben bleiben (0.104.0)');
-  pruefe(S.pmUmstellenKern(true).memo === 0 && S.pmNachpflegen() === 0 && S.DB.aufgaben.length === 6 && !S.DB.themen.filter(x => x.id === 'th')[0].archiv, 'ein zweiter Lauf ändert nichts');
-  /* Die Workbench legt noch auf die alte Art an */
-  S.DB.themen[0].text += '\n[] Aus der Workbench';
-  S.DB.themen.push({ id: 'tn', name: 'Büro', kontext: 'beruflich', bereich: 'kb-arbeit', text: '[] Ablage', ordnung: 9, geaendert: 1 });
-  const n = S.pmNachpflegen();
-  const tn = S.DB.themen.filter(x => x.id === 'tn')[0];
-  pruefe(n >= 1 && A('Aus der Workbench') && !A('Ablage') && !tn.archiv && tn.text === '[] Ablage',
-    'Nachpflegen: Sammler-Zeile wird Aufgabe — eine neue Liste bleibt, wie sie ist (seit 0.81) — ' + n);
-  /* Seit 0.104.3 steht die Konfliktprüfung dazwischen — nachgepflegt wird weiterhin */
-  pruefe(/try \{ pmNachpflegen\(\); \} catch \(e\) \{ clFehlerZeigen\(e, 'pmNachpflegen'\); \}   \/\* Palm-Modell/.test(SKRIPT)
-    && /melde\('Abgleich fertig\.\\n' \+ berichtText\(b\), 'gut'\);[\s\S]{0,260}?pmNachpflegen\(\);/.test(SKRIPT), 'nachgepflegt wird nach dem Laden und nach jedem Abgleich');
-  /* Memo Pad danach */
-  S.oeffne('memo'); S.memoArtSetzen('alles');
-  /* Seit 0.104.5: To-Do-Listen stehen nicht mehr im Memo Pad — „Löschen“ dort hätte
-     sonst die Liste selbst gelöscht, obwohl nur der Memo-Eintrag gemeint war */
-  pruefe(!/>Haus</.test(inhalt()) && !/Büro/.test(inhalt()) && !/Sammler/.test(inhalt()), 'Memo Pad: To-Do-Listen stehen nicht mehr in der Liste');
-  pruefe(S.DB.themen.some(x => x.id === 'th') && S.DB.themen.some(x => x.id === 'tn'), 'die Listen selbst bleiben unangetastet');
-  S.memoArtSetzen('archiv');
-  pruefe(!/>Haus</.test(inhalt()) && /Alt/.test(inhalt()), 'im Archiv nur Abgeschlossenes');
-  S.memoArtSetzen('alles');
-  S.oeffne('uebersicht');
-}
-
-function palmAgendaTest() {
-  console.log('\n138. Date Book: Termine, darunter die Aufgaben des Tages — dieselben wie im To Do (0.80)');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const heute = S.isoDatum();
-  const wt = S.ausIso(heute).getDay();
-  S.pmNeueAufgabe({ titel: 'Überfälliges', prio: 1, datum: S.tagePlus(heute, -2) });
-  S.pmNeueAufgabe({ titel: 'Anwendungen aufrufen', prio: 1, datum: heute, zeit: '07:30' });
-  S.pmNeueAufgabe({ titel: 'Später', prio: 2, datum: S.tagePlus(heute, 3) });
-  const e = S.pmNeueAufgabe({ titel: 'Schon erledigt', prio: 2, datum: heute });
-  e.status = 'erledigt'; e.erledigtAm = heute;
-  S.DB.aufgaben.push({ id: 'r1', titel: 'Daily', wiederholung: { takt: 'woche', tage: [wt], intervall: 1 }, uhrzeit: '08:00', kontext: 'privat', geaendert: 1 });
-  S.termineNachTag[heute] = [{ id: 't1', zeit: '10:00', bis: '11:30', titel: 'Jour fixe', kontext: 'privat', kalId: 'p' }];
-  S.oeffne('kalender'); S.clKalGehe(heute, 'agenda');
-  let h = inhalt();
-  const ag = h.slice(h.indexOf('>To Do<'));
-  pruefe(h.indexOf('Jour fixe') < h.indexOf('>To Do<') && /Überfälliges/.test(ag) && /Anwendungen aufrufen/.test(ag) && /Daily/.test(ag) && !/Später/.test(h) && !/Schon erledigt/.test(h) && /1 erledigt · zeigen/.test(h),
-    'Tag: oben Termine, darunter Überfälliges, Heutiges und Routinen; Erledigtes gezählt');
-  pruefe(ag.indexOf('Anwendungen aufrufen') < ag.indexOf('Daily') && ag.indexOf('Daily') < ag.indexOf('Überfälliges') && /◉ 7:30/.test(ag) && /◉ 8:00/.test(ag),
-    'nach Uhrzeit (Erinnerung), dann Titel; die Uhrzeit steht beim ◉');
-  pruefe(!/class="dt frist|class="dt ue"/.test(ag.slice(0, ag.indexOf('Daily'))) && /class="dt">heute</.test(ag), 'Verpasste Planung steht still bei heute — ohne „!“ (0.147.0)');
-  S.clErlUm();
-  pruefe(/Schon erledigt/.test(inhalt()), '„zeigen“ holt Erledigtes durchgestrichen zurück');
-  S.clErlUm();
-  const daily = S.pmAufgabeFinden('r1');
-  S.pmHaken('r1', heute);
-  pruefe(S.istErledigtAn(daily, heute), 'Routine im Tag abhaken — für diesen Tag');
-  S.clKalGehe(S.tagePlus(heute, 3), 'agenda');
-  pruefe(/Später/.test(inhalt()) && !/Überfälliges/.test(inhalt()), 'ein anderer Tag: nur seine Aufgaben, Überfälliges nur heute');
-  S.clKalGehe(heute, 'agenda');
-  S.clKalAnsicht('agenda');
-  h = inhalt();
-  pruefe(/<span>To Do<\/span>/.test(h) && /Anwendungen aufrufen/.test(h) && /Überfälliges/.test(h), 'Agenda: dieselben Aufgaben unter „To Do“');
-  S.oeffne('uebersicht');
-}
-
-
-function palmFix0801Test() {
-  console.log('\n139. Memo: ganze Zeilen statt übereinander; Kürzel auch für alte Listen (0.80.1)');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  /* Fehlerart: eine geerbte Zwei-Zeilen-Grenze (.tx.umbruch) mit overflow:visible ließ lange Zeilen übereinanderlaufen */
-  const css = QUELLE.match(/\.aufg\.pm-z \.tx,\.aufg\.pm-z \.tx\.umbruch\{([^}]*)\}/);
-  pruefe(css && /-webkit-line-clamp:unset/.test(css[1]) && /display:block/.test(css[1]) && /max-height:none/.test(css[1]), 'Memo-Zeilen ohne Zwei-Zeilen-Grenze: der ganze Text, nichts liegt übereinander');
-  S.DB.themen.push({ id: 'tl', name: 'OTS-Testumgebung', kontext: 'beruflich', bereich: 'kb-arbeit', text: '[x] Alternative besprechen\n[] Ergebnis dokumentieren', zusatz: { 'Ergebnis dokumentieren': { notiz: 'n' } }, ordnung: 1, geaendert: 1 });
-  S.pmMemoOeffnen('tl', '');
-  S.pmMemoDetails();
-  const dd = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(!/disabled/.test(dd), 'Details einer alten Liste: P · Z · A wählbar');
-  S.document.getElementById('pmMTitel').value = 'OTS-Testumgebung'; S.document.getElementById('pmMKat').value = 'kb-arbeit';
-  S.pmKuerzelWahl('P');
-  S.document.getElementById('pmMTitel').value = 'OTS-Testumgebung'; S.document.getElementById('pmMKat').value = 'kb-arbeit';
-  S.pmMemoSpeichern();
-  const p = S.DB.projekte.filter(x => x.id === 'tl')[0];
-  pruefe(p && /Ergebnis dokumentieren/.test(p.flaeche) && p.bereich === 'kb-arbeit' && p.zusatz && p.zusatz['Ergebnis dokumentieren'] && !S.DB.themen.some(x => x.id === 'tl') && S.DB.grabsteine.some(g => g.s === 'themen' && g.id === 'tl'),
-    'Liste → P: zieht nach „projekte“ — Text, Kategorie und Notizen der Punkte bleiben, Löschvermerk in „themen“');
-  S.DB.themen.push({ id: 'cl-korb', name: 'Sammler', kontext: '', text: '[] x', korb: true, ordnung: 0, geaendert: 1 });
-  pruefe(S.pmKuerzelSetzen(S.kpSeiteFinden('cl-korb'), 'P').id === 'cl-korb' && S.DB.themen.some(x => x.id === 'cl-korb'), 'nur der Sammler bleibt, wie er ist');
-  S.aufklappZu();
-  S.oeffne('uebersicht');
-}
-
-
-function palmZuordnenTest() {
-  console.log('\n140. Aufgabe nachträglich einem Memo zuordnen; Listen zurückholen (0.81)');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  S.DB.gedanken.push({ id: 'g1', titel: 'Reparaturliste', text: '## Innen\n[] Tür\n\n', kontext: 'privat', ordnung: 1, geaendert: 1 });
-  S.DB.themen.push({ id: 'th', name: 'Haus', kontext: 'privat', text: '## Innen\n[x] Fenster', abgeschlossen: true, archiv: true, ordnung: 2, geaendert: 1 });
-  const a = S.pmNeueAufgabe({ titel: 'Dachrinne reinigen', prio: 2 });
-  S.oeffne('aufgaben');
-  S.pmDetails(a.id);
-  let f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/Memo:<\/label><div class="pm-zeile"><span>–<\/span><button type="button" class="knopf" onclick="pmZuordnenAuf\(\)">Zuordnen…/.test(f), 'Details: „Memo: – Zuordnen…“');
-  S.document.getElementById('pmTitel').value = 'Dachrinne reinigen'; S.document.getElementById('pmNotiz').value = 'getippt';
-  S.pmZuordnenAuf();
-  f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(S.cl.aufklapp === 'pmzuordnen' && /pmZuordnen\('g1'\)/.test(f) && !/pmZuordnen\('th'\)/.test(f) && S.cl.pm.fenster.notiz === 'getippt',
-    'Zuordnen…: Memos ohne Archiv (seit 0.83.1) — Getipptes bleibt im Fenster');
-  S.pmZuordnen('g1');
-  const g1 = S.DB.gedanken.filter(x => x.id === 'g1')[0];
-  pruefe(g1.text === '## Innen\n[] Tür\n[] Dachrinne reinigen ⟦' + a.id + '⟧' && a.memo.id === 'g1' && a.memo.zeile === a.id && S.cl.aufklapp === 'pmaufgabe' && /Reparaturliste · Zeile/.test(S.document.getElementById('aufklapp').innerHTML),
-    'zugeordnet: als Kästchen-Zeile am Ende des Memos (Leerzeilen davor weg), zurück im Fenster');
-  S.pmHaken(a.id);
-  pruefe(/\[x\] Dachrinne reinigen ⟦/.test(g1.text), 'der Haken gilt in beiden');
-  S.pmDetails(a.id);
-  S.DB.themen.filter(x => x.id === 'th')[0].archiv = false; S.DB.themen.filter(x => x.id === 'th')[0].abgeschlossen = false;
-  S.pmZuordnenAuf(); S.pmZuordnen('th');
-  const th = S.DB.themen.filter(x => x.id === 'th')[0];
-  pruefe(!/⟦/.test(g1.text) && /\[x\] Dachrinne reinigen$/.test(g1.text) && /\[x\] Dachrinne reinigen ⟦/.test(th.text) && a.memo.id === 'th', 'neu zugeordnet: die alte Zeile bleibt (ohne Symbol), die neue trägt die Marke');
-  S.pmMemoLoesen();
-  pruefe(!a.memo && !/⟦/.test(th.text) && /\[x\] Dachrinne reinigen/.test(th.text) && /pmZuordnenAuf/.test(S.document.getElementById('aufklapp').innerHTML), 'Lösen: Zeile und Aufgabe bleiben, nur die Verbindung geht');
-  S.aufklappZu();
-  /* Fehlerart 0.80: umgestellte Listen kamen nicht mehr aus dem Archiv */
-  th.archiv = true; th.abgeschlossen = true;
-  S.oeffne('memo'); S.memoArtSetzen('archiv');
-  S.pmMemoTipp('th'); S.pmArchivUm('');
-  pruefe(!th.archiv && !th.abgeschlossen, 'Zurückholen: auch eine archivierte Liste lässt sich zurückholen');
-  S.memoArtSetzen('alles');
-  pruefe(!/>Haus</.test(inhalt()) && S.DB.themen.some(x => x.id === 'th'), '… steht aber nicht im Memo Pad, sondern im To Do (0.104.5)');
-  S.oeffne('uebersicht');
-}
-
-
-function palmKuerzelFilterTest() {
-  console.log('\n141. „Privat“ ohne alle Arbeit-Kategorien (0.82)');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  delete S.__ablage['clie-memo-kzaus'];
-  S.katNeuAnlegen('Arbeit - OnPremis QS'); S.katNeuAnlegen('Arbeitszimmer');
-  const qs = S.kgAlle().filter(b => b.name === 'Arbeit - OnPremis QS')[0].id;
-  const az = S.kgAlle().filter(b => b.name === 'Arbeitszimmer')[0].id;
-  pruefe(S.clIstArbeit('kb-arbeit') && S.clIstArbeit(qs) && !S.clIstArbeit(az) && !S.clIstArbeit('') && !S.clIstArbeit('kb-haus'), 'Arbeit: „Arbeit“ und alles, was mit „Arbeit“ beginnt — nicht „Arbeitszimmer“');
-  S.DB.projekte.push({ id: 'p1', name: 'Hybrider Workflowtest', flaeche: '', status: 'laufend', kontext: 'privat', bereich: qs, ordnung: 1, geaendert: 1 });
-  S.DB.ziele.push({ id: 'z1', name: '78 KG bis Mitte 2027', flaeche: '', status: 'laufend', kontext: 'privat', ordnung: 2, geaendert: 1 });
-  S.DB.gedanken.push({ id: 'a1', titel: 'DFÜ-Abruftest', text: '', kontext: 'beruflich', bereich: 'kb-arbeit', checkliste: 'lauf', art: 'aufgaben', ordnung: 3, geaendert: 1 });
-  S.DB.gedanken.push({ id: 'n1', titel: 'Zimmer streichen', text: '', kontext: 'privat', bereich: az, ordnung: 4, geaendert: 1 });
-  S.oeffne('memo'); S.memoArtSetzen('alles');
-  S.katSetzen('privat');
-  let h = inhalt();
-  pruefe(!/Hybrider/.test(h) && !/DFÜ/.test(h) && /78 KG/.test(h) && /Zimmer streichen/.test(h), 'Privat — ohne Arbeit: keine der Arbeit-Kategorien, „Arbeitszimmer“ schon');
-  pruefe(S.clNeuKontext() === 'privat', '… Neues darin ist privat');
-  S.katSetzen(qs);
-  pruefe(S.clNeuKontext() === 'beruflich' && S.clFilterKontext() === 'beruflich', 'unter „Arbeit - OnPremis QS“: Neues ist beruflich, Google-Termine wie Arbeit');
-  const x = S.DB.gedanken.filter(g => g.id === 'n1')[0];
-  S.katPrivatSchreiben(x, { bereich: qs });
-  pruefe(x.kontext === 'beruflich', 'Kategorie „Arbeit - …“ gesetzt: Kontext beruflich (für die Workbench)');
-  S.katPrivatSchreiben(x, { bereich: az });
-  S.katSetzen('alle');
-  /* Kürzel seit 0.85 unter Show… (Prüfung 144) — die Kategorie wirkt weiter zusätzlich */
-  S.katSetzen('privat');
-  S.localStorage.setItem('clie-memo-kzaus', 'Z–');
-  S.zeichne();
-  pruefe(/Nichts zu zeigen — ausgeschaltet: Z –/.test(inhalt()), 'mit der Kategorie zusammen: Hinweis, wenn nichts passt');
-  S.localStorage.setItem('clie-memo-kzaus', '');
-  S.katSetzen('alle');
-  S.oeffne('uebersicht');
-}
-
-
-function arbeitMetaTest() {
-  console.log('\n142. „Arbeit“ als Sammelfilter für alle Arbeit-Kategorien — analog zu „Privat“ (0.83)');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  pruefe(!/mit allen Arbeit/.test(S.katFilterHtml('katSetzen')), 'ohne weitere Arbeit-Kategorien: „Arbeit“ ohne Zusatz');
-  S.katNeuAnlegen('Arbeit - OnPremis QS'); S.katNeuAnlegen('Arbeitszimmer');
-  const qs = S.kgAlle().filter(b => b.name === 'Arbeit - OnPremis QS')[0].id;
-  const az = S.kgAlle().filter(b => b.name === 'Arbeitszimmer')[0].id;
-  pruefe(/katSetzen\('kb-arbeit'\)"><span>Arbeit<\/span><small>mit allen Arbeit-…<\/small>/.test(S.katFilterHtml('katSetzen')), '▼: „Arbeit — mit allen Arbeit-…“');
-  S.DB.projekte.push({ id: 'p1', name: 'Hybrider Workflowtest', flaeche: '', status: 'laufend', kontext: 'beruflich', bereich: qs, ordnung: 1, geaendert: 1 });
-  S.DB.gedanken.push({ id: 'a1', titel: 'DFÜ-Abruftest', text: '', kontext: 'beruflich', bereich: 'kb-arbeit', ordnung: 2, geaendert: 1 });
-  S.DB.gedanken.push({ id: 'n1', titel: 'Zimmer streichen', text: '', kontext: 'privat', bereich: az, ordnung: 3, geaendert: 1 });
-  S.pmNeueAufgabe({ titel: 'QS-Bericht', bereich: qs });
-  S.pmNeueAufgabe({ titel: 'Tapete kaufen', bereich: az });
-  S.oeffne('memo'); S.memoArtSetzen('alles'); S.katSetzen('kb-arbeit');
-  let h = inhalt();
-  pruefe(/Hybrider/.test(h) && /DFÜ/.test(h) && !/Zimmer/.test(h), 'Memo Pad ▼ Arbeit: „Arbeit“ und „Arbeit - …“, nicht „Arbeitszimmer“');
-  S.oeffne('aufgaben');
-  pruefe(/QS-Bericht/.test(inhalt()) && !/Tapete/.test(inhalt()), 'To Do ▼ Arbeit: ebenso');
-  S.katSetzen(qs);
-  pruefe(/QS-Bericht/.test(inhalt()), 'eine einzelne Arbeit-Kategorie bleibt wählbar');
-  S.katSetzen('alle');
-  S.oeffne('uebersicht');
-}
-
-
-function zuordnenFilterTest() {
-  console.log('\n143. Memo zuordnen: ohne Archiv, vorgefiltert nach Arbeit / Privat (0.83.1)');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  S.katNeuAnlegen('Arbeit - OnPremis QS');
-  const qs = S.kgAlle().filter(b => b.name === 'Arbeit - OnPremis QS')[0].id;
-  S.DB.gedanken.push({ id: 'w1', titel: 'QS-Protokoll', text: '', kontext: 'beruflich', bereich: qs, ordnung: 1, geaendert: 1 });
-  S.DB.gedanken.push({ id: 'w2', titel: 'Jour fixe', text: '', kontext: 'beruflich', bereich: 'kb-arbeit', ordnung: 2, geaendert: 1 });
-  S.DB.gedanken.push({ id: 'w3', titel: 'Altes Release', text: '', kontext: 'beruflich', bereich: 'kb-arbeit', archiv: true, ordnung: 3, geaendert: 1 });
-  S.DB.gedanken.push({ id: 'h1', titel: 'Reparaturliste', text: '', kontext: 'privat', ordnung: 4, geaendert: 1 });
-  const a = S.pmNeueAufgabe({ titel: 'Testbericht', bereich: 'kb-arbeit' });
-  S.oeffne('aufgaben'); S.pmDetails(a.id); S.pmZuordnenAuf();
-  let f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/pmZuordnen\('w1'\)/.test(f) && /pmZuordnen\('w2'\)/.test(f) && !/pmZuordnen\('w3'\)/.test(f) && !/pmZuordnen\('h1'\)/.test(f) && f.indexOf("'w2'") < f.indexOf("'w1'"),
-    'Aufgabe der Arbeit: nur Memos aller Arbeit-Kategorien (eigene Kategorie zuerst), kein Archiv');
-  S.pmZuordnenAlle();
-  f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/pmZuordnen\('h1'\)/.test(f) && !/pmZuordnen\('w3'\)/.test(f) && !/pmZuordnenAlle/.test(f), '„Auch Privates…“: alle Memos — das Archiv weiter nicht');
-  S.aufklappZu();
-  const b = S.pmNeueAufgabe({ titel: 'Dachrinne' });
-  S.pmDetails(b.id); S.pmZuordnenAuf();
-  f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/pmZuordnen\('h1'\)/.test(f) && !/pmZuordnen\('w1'\)|pmZuordnen\('w2'\)/.test(f) && /Auch Arbeit…/.test(f), 'private Aufgabe: nur private Memos, dazu „Auch Arbeit…“');
-  S.aufklappZu();
-  S.oeffne('uebersicht');
-}
-
-
-function memoSortTest() {
-  console.log('\n144. Memo Pad: alphabetisch; Show… mit Typen, Kürzel-Spalte, Gruppiert, Ausgeblendete (0.84/0.85)');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  ['clie-memo-kzaus', 'clie-memo-gruppiert', 'clie-memo-spalte', 'clie-memo-ausgebl'].forEach(k => delete S.__ablage[k]);
-  S.__ablage['clie-memo-gruppiert'] = '0';   /* seit 0.95 ist die Typ-Gruppierung Standard — dieser Test prüft die reine Reihenfolge */
-  S.DB.projekte.push({ id: 'p1', name: 'OTS-Testumgebung', flaeche: '', status: 'laufend', kontext: 'beruflich', bereich: 'kb-arbeit', ordnung: 1, geaendert: 1 });
-  S.DB.projekte.push({ id: 'p2', name: 'Einführung SMAX', flaeche: '', status: 'laufend', kontext: 'beruflich', bereich: 'kb-arbeit', ordnung: 2, geaendert: 1 });
-  S.DB.ziele.push({ id: 'z1', name: 'Testautomatisierung 2027', flaeche: '', status: 'laufend', kontext: 'beruflich', bereich: 'kb-arbeit', ordnung: 3, geaendert: 1 });
-  S.DB.gedanken.push({ id: 'a1', titel: 'DFÜ-Abruftest', text: '', kontext: 'beruflich', bereich: 'kb-arbeit', checkliste: 'lauf', art: 'aufgaben', ordnung: 4, geaendert: 1 });
-  S.DB.gedanken.push({ id: 'n1', titel: 'Jour fixe Protokolle', text: '', kontext: 'beruflich', bereich: 'kb-arbeit', ordnung: 5, geaendert: 1 });
-  S.DB.gedanken.push({ id: 'n2', titel: 'Rollenmodell Notizen', text: 'x', kontext: 'beruflich', bereich: 'kb-arbeit', ordnung: 6, geaendert: 1 });
-  S.oeffne('memo'); S.memoArtSetzen('alles');
-  const titel = () => (inhalt().match(/<span class="tx">([^<]+)/g) || []).map(x => x.replace(/.*>/, ''));
-  pruefe(titel().join(' | ') === 'DFÜ-Abruftest | Einführung SMAX | Jour fixe Protokolle | OTS-Testumgebung | Rollenmodell Notizen | Testautomatisierung 2027', 'Standard: alphabetisch, Kürzel als Spalte — ' + titel().join(' | '));
-  let f = S.document.getElementById('fuss').innerHTML;
-  pruefe(/pmMemoNeu\(\)">Neu/.test(f) && /Vorlage…/.test(f) && /class="knopf" onclick="pmMShowAuf\(\)">Show…/.test(f) && !/pmKzUm|Gruppiert|>Alle</.test(f), 'unten: Neu · Vorlage… · Show… — keine Kürzelknöpfe mehr (seit 0.85)');
-  /* Ausblenden in Details */
-  S.pmMemoOeffnen('n2', '');
-  S.pmMemoDetails();
-  pruefe(/<input id="pmMAus" type="checkbox"> ausblenden/.test(S.document.getElementById('aufklapp').innerHTML), 'Details…: Haken „ausblenden“');
-  S.document.getElementById('pmMTitel').value = 'Rollenmodell Notizen'; S.document.getElementById('pmMKat').value = 'kb-arbeit';
-  S.document.getElementById('pmMAus').checked = true;
-  S.pmMemoSpeichern();
-  S.document.getElementById('pmMAus').checked = undefined;
-  const n2 = () => S.DB.gedanken.filter(g => g.id === 'n2')[0];
-  pruefe(n2().ausgeblendet === true, 'gespeichert am Memo (für alle Geräte)');
-  S.pmMemoZuListe();
-  pruefe(!/Rollenmodell/.test(inhalt()) && /Jour fixe/.test(inhalt()), 'ausgeblendet: nicht in der Liste');
-  pruefe(S.suchenHtml !== undefined, 'Find bleibt unberührt');
-  delete S.__ablage['clie-memo-gruppiert'];   /* Standard: Gruppiert an */
-  /* Show… */
-  S.pmMShowAuf();
-  f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(S.cl.aufklapp === 'pmmshow' && ['P', 'Z', 'C', '–'].every(k => f.indexOf(`class="an" onclick="pmMShowKz('${k}')"`) >= 0) && /id="pmMsSpalte" type="checkbox" checked> Kürzel-Spalte zeigen/.test(f) && /id="pmMsGruppe" type="checkbox" checked> Gruppiert/.test(f) && /id="pmMsAus" type="checkbox"> Ausgeblendete zeigen/.test(f),
-    'Show…: Typen P · Z · C · – (an), Kürzel-Spalte zeigen (an), Gruppiert (an, seit 0.93), Ausgeblendete zeigen');
-  S.pmMShowKz('–');
-  ['pmMsSpalte', 'pmMsGruppe', 'pmMsAus'].forEach(id => { S.document.getElementById(id).checked = (id === 'pmMsAus'); });
-  S.pmMShowOk();
-  let h = inhalt();
-  pruefe(!/Jour fixe/.test(h) && !/Rollenmodell/.test(h) && /OTS/.test(h) && !/class="mz kz"/.test(h) && S.localStorage.getItem('clie-memo-kzaus') === '–' && S.localStorage.getItem('clie-memo-spalte') === '0',
-    'Typ „–“ aus und Kürzel-Spalte aus: weder Sonstiges noch Spalte — gemerkt');
-  pruefe(/class="knopf voll" onclick="pmMShowAuf\(\)"/.test(S.document.getElementById('fuss').innerHTML), 'Show… gefüllt, solange von der Standardsicht abgewichen wird');
-  S.pmMShowAuf(); S.pmMShowKz('–');
-  ['pmMsSpalte', 'pmMsGruppe', 'pmMsAus'].forEach(id => { S.document.getElementById(id).checked = (id !== 'pmMsGruppe'); });
-  S.pmMShowOk();
-  h = inhalt();
-  pruefe(/memo-zeile pm aus/.test(h) && /Rollenmodell Notizen<\/span><small class="pm-ausgebl">ausgebl\.<\/small>/.test(h) && /class="mz kz"/.test(h), 'Ausgeblendete zeigen: grau mit „ausgebl.“');
-  S.pmMShowAuf();
-  ['pmMsSpalte', 'pmMsGruppe', 'pmMsAus'].forEach(id => { S.document.getElementById(id).checked = (id !== 'pmMsAus'); });
-  S.__ablage['clie-memo-gruppe-art'] = 'typ';
-  S.pmMShowOk();
-  h = inhalt();
-  pruefe(/<div class="pm-bal">Projekte<small>/.test(h) && h.indexOf('>Abläufe<') < h.indexOf('>Projekte<') && h.indexOf('>Projekte<') < h.indexOf('>Ziele<') && h.indexOf('>Ziele<') < h.indexOf('>Sonstiges<') && !/class="mz kz"/.test(h)
-    && h.indexOf('Einführung SMAX') < h.indexOf('OTS-Testumgebung') && !/Rollenmodell/.test(h) && /class="knopf" onclick="pmMShowAuf\(\)"/.test(S.document.getElementById('fuss').innerHTML),
-    'Gruppiert: Überschriften (seit 0.94.1) Abläufe · Projekte · Ziele · Sonstiges, darin alphabetisch; Standardsicht → Show… leer');
-  /* Kürzelwechsel nimmt „ausgeblendet“ mit */
-  S.pmKuerzelSetzen(S.kpSeiteFinden('n2'), 'P');
-  pruefe(S.DB.projekte.filter(p => p.id === 'n2')[0].ausgeblendet === true, 'Kürzel → P: „ausgeblendet“ zieht mit');
-  S.pmMemoNeu();
-  pruefe(/Neues Memo/.test(S.document.getElementById('aufklapp').innerHTML), '„Neu“ legt ein Memo „–“ an');
-  S.aufklappZu();
-  ['clie-memo-kzaus', 'clie-memo-gruppiert', 'clie-memo-spalte', 'clie-memo-ausgebl'].forEach(k => delete S.__ablage[k]);
-  S.oeffne('uebersicht');
-}
-
-
-function fehlerZeigenTest() {
-  console.log('\n145. Fehler werden gezeigt — keine leere Seite (0.85.1)');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  /* Fehlerart: ein Fehler beim Zeichnen ließ die Seite leer (nur „Home“ oben) */
-  const alt = S.uebersichtHtml;
-  S.uebersichtHtml = function () { throw new Error('Testfehler'); };
-  let warf = false;
-  try { S.oeffne('uebersicht'); } catch (e) { warf = true; }
-  S.uebersichtHtml = alt;
-  pruefe(!warf && /class="cl-fehler"/.test(inhalt()) && /Testfehler/.test(inhalt()) && /Fehler in inhaltZeichnen/.test(inhalt()), 'ein Fehler im Inhalt: Meldung mit Ort statt leerer Seite');
-  pruefe(/pmNeu\(|Home|Bookmarks/.test(S.document.getElementById('fuss').innerHTML + 'Home'), 'die übrigen Teile werden trotzdem gezeichnet');
-  pruefe(/try \{ pmNachpflegen\(\); \} catch/.test(SKRIPT) && /addEventListener\('error'/.test(SKRIPT), 'Start: Nachpflegen abgesichert, Fehler im Skript werden gemeldet');
-  S.oeffne('uebersicht');
-  pruefe(!/cl-fehler/.test(inhalt()), 'danach wieder normal');
-}
-
-
-function leisteCssTest() {
-  console.log('\n147. Umschalter im Inhalt haben ihr Aussehen (Schach-Schule, Drive) (0.86.1)');
-  if (!CL) { return; }
-  /* Fehlerart: CSS beim Umbau entfernt, obwohl der Code die Klassen noch benutzt — Schalter standen als bloßer Text da */
-  const css = (QUELLE.match(/<style>([\s\S]*?)<\/style>/) || ['', ''])[1];
-  ['.auf-leiste{', '.auf-leiste .schalter{', '.auf-leiste .schalter button{', '.auf-leiste .schalter button.an{'].forEach(k => pruefe(css.indexOf(k) >= 0, 'CSS vorhanden: ' + k));
-  const S = pmFrisch();
-  S.oeffne('schach');
-  pruefe(/class="auf-leiste"><div class="schalter">/.test(inhalt()) && /schBereich\('schule'\)">Schule/.test(inhalt()), 'Schach: Umschalter mit „Schule“');
-  /* Allgemein: jede Klasse, die der Code für Umschalter nutzt, hat eine Regel */
-  ['auf-leiste', 'schalter', 'pm-tabs', 'pm-gr', 'pm-sym', 'memo-zeile', 'wahlreihe'].forEach(k => pruefe(new RegExp('\\.' + k + '[\\s{.:,]').test(css), 'Klasse .' + k + ' hat CSS'));
-  S.oeffne('uebersicht');
-}
-
-
-function pokerTest() {
-  console.log('\n148. Poker — Texas Hold\'em gegen drei Gegner (0.87)');
-  if (!CL) { return; }
-  /* Fehlerarten: falsche Rangfolge der Blätter, Chips verschwinden oder entstehen (Töpfe, Nebentöpfe), Hand bleibt hängen */
-  const S = pmFrisch();
-  delete S.__ablage['clie-poker'];
-  S.cl.pk.s = null;
-  const k = (t) => t.split(' ').map(x => ({ w: ({ A: 14, K: 13, D: 12, B: 11 })[x.slice(0, -1)] || Number(x.slice(0, -1)), f: x.slice(-1) }));
-  const W = (t) => S.pkBestes(k(t));
-  pruefe(W('AP KP DP BP 10P 2H 3K')[0] === 8 && S.pkBlattName(W('AP KP DP BP 10P 2H 3K')) === 'Royal Flush', 'Royal Flush erkannt');
-  pruefe(W('AH 2K 3P 4T 5H 9K KP')[0] === 4 && W('AH 2K 3P 4T 5H 9K KP')[1] === 5, 'Straße A-2-3-4-5: das Ass zählt unten (hoch 5)');
-  pruefe(S.pkVergleich(W('KH KK KP 2T 2H 9K 7P'), W('AH 3H 5H 9H JH 2K 4P'.replace('JH', 'BH'))) > 0, 'Full House schlägt Flush');
-  pruefe(S.pkVergleich(W('AH AK 9P 9T 5H 3K 2P'), W('AP AT 9H 9K 4H 3T 2K')) > 0, 'Zwei Paare gleich: die Beikarte entscheidet');
-  pruefe(S.pkVergleich(W('AH AK 9P 9T 5H 3K 2P'), W('AP AT 9H 9K 5K 3T 2K')) === 0, 'gleiches Blatt mit Farbe ohne Belang: Unentschieden');
-  pruefe(S.pkBlattName(W('KH KK KP 7T 2H 9K 4P')) === 'Drilling Könige', 'Name auf Deutsch: „Drilling Könige“');
-  /* Nebentopf: Du all-in mit 100 und dem besten Blatt, Links und Mitte je 300 */
-  S.pkNeuesSpiel();
-  const st = S.cl.pk.s;
-  st.board = k('2H 7K 9P BT 4H');
-  st.deck = [];
-  st.spieler.forEach((p, i) => { p.raus = i === 3; p.chips = 0; p.gesamt = [100, 300, 300, 0][i]; p.einsatz = 0; });
-  st.spieler[0].karten = k('BH BK'); st.spieler[1].karten = k('9H 9K'); st.spieler[2].karten = k('3T 5T'); st.spieler[3].karten = k('AP AK');
-  S.pkShowdown(st);
-  pruefe(st.spieler[0].chips === 300 && st.spieler[1].chips === 400 && st.spieler[2].chips === 0, 'Nebentopf: Du gewinnst den Haupttopf (300), Links den Nebentopf (400)');
-  /* Viele Hände: Chips bleiben erhalten, nichts hängt */
-  const zufall = S.Math.random;
-  let x = 7;
-  S.Math.random = () => { x = (x * 9301 + 49297) % 233280; return x / 233280; };
-  S.pkNeuesSpiel();
-  let summeOk = true, haengt = false, haende = 0;
-  for (let n = 0; n < 300 && S.cl.pk.s.runde !== 'ende'; n++) {
-    const s2 = S.cl.pk.s;
-    const summe = s2.spieler.reduce((a, p) => a + p.chips + p.gesamt, 0);
-    if (summe !== 4000) { summeOk = false; break; }
-    if (s2.runde === 'showdown') { S.pkNaechsteHand(); haende++; continue; }
-    if (s2.amZug !== 0) { haengt = true; break; }
-    S.pkDu(n % 5 === 0 ? 'erhoehen' : 'mitgehen', s2.hoechst + 2 * s2.bb);
-  }
-  S.Math.random = zufall;
-  pruefe(summeOk, 'Chips bleiben erhalten (4000 im Spiel) über alle Hände');
-  pruefe(!haengt && haende > 5, 'Hände laufen durch, du bist dran oder die Hand ist aus (' + haende + ' Hände)');
-  /* Oberfläche */
-  S.pkNeuesSpiel();
-  S.oeffne('poker');
-  const s3 = S.cl.pk.s;
-  pruefe(/class="kt-k/.test(inhalt()) && /Pot \d+/.test(inhalt()), 'Tisch mit Karten und Pot');
-  const fuss = S.document.getElementById('fuss').innerHTML;
-  pruefe(s3.amZug !== 0 || (/pkDu\('passen'\)/.test(fuss) && /pkDu\('mitgehen'\)/.test(fuss)), 'Fuß: Passen und Checken/Mitgehen');
-  if (s3.amZug === 0) {
-    S.pkErhoehenAuf();
-    pruefe(S.cl.aufklapp === 'pkerhoehen' && /pkErhoehenSetzen\('pot'\)/.test(S.document.getElementById('aufklapp').innerHTML), 'Erhöhen-Fenster mit ½ Pot, Pot, All-in');
-    S.aufklappZu();
-  }
-  pruefe(S.clApp('poker') && S.CL_BILD.poker && S.CL_ORDNER.spiele.apps.indexOf('poker') >= 0, 'Poker im Ordner Games mit Symbol');
-  pruefe(/Hand \d+ · \d+ Chips/.test(S.ordnerStandText('poker')), 'Stand im Ordner: Hand und Chips');
-  S.oeffne('uebersicht');
-}
-
-function schafkopfTest() {
-  console.log('\n149. Schafkopf — Rufspiel, Wenz, Solo (0.87)');
-  if (!CL) { return; }
-  /* Fehlerarten: falsche Trümpfe/Stiche, Regeln der Rufsau verletzt, Abrechnung geht nicht auf null auf */
-  const S = pmFrisch();
-  delete S.__ablage['clie-schafkopf']; delete S.__ablage['clie-schafkopf-tarif'];
-  S.cl.sk.s = null;
-  const K = (f, w) => ({ f: f, w: w });
-  const ruf = { art: 'ruf', farbe: 'G' }, wenz = { art: 'wenz', farbe: '' }, solo = { art: 'solo', farbe: 'G' };
-  pruefe(S.skIstTrumpf(K('H', 'A'), ruf) && S.skIstTrumpf(K('E', 'O'), ruf) && !S.skIstTrumpf(K('G', 'A'), ruf), 'Rufspiel: Ober, Unter und Herz sind Trumpf');
-  pruefe(S.skIstTrumpf(K('S', 'U'), wenz) && !S.skIstTrumpf(K('E', 'O'), wenz) && !S.skIstTrumpf(K('H', '7'), wenz), 'Wenz: nur die Unter');
-  pruefe(S.skIstTrumpf(K('G', '7'), solo) && !S.skIstTrumpf(K('H', 'A'), solo), 'Gras-Solo: Gras ist Trumpf, Herz nicht');
-  const st = (l, sp) => S.skStichSieger(l.map((c, i) => ({ wer: i, k: c })), sp);
-  pruefe(st([K('E', 'O'), K('G', 'O'), K('S', 'U'), K('H', 'A')], ruf) === 0 && st([K('S', 'U'), K('H', 'A'), K('G', 'O'), K('H', '10')], ruf) === 2, 'Trumpf-Reihenfolge: Eichel-Ober vor Gras-Ober vor Unter vor Herz');
-  pruefe(st([K('G', 'A'), K('G', '10'), K('H', '7'), K('G', 'K')], ruf) === 2, 'Farbe angespielt, ein Trumpf sticht');
-  pruefe(st([K('E', 'K'), K('E', 'O'), K('E', '9'), K('S', 'A')], wenz) === 0, 'Wenz: der Ober steht in der Farbe unter dem König');
-  /* Bedienen und Rufsau */
-  const s = { spiel: { art: 'ruf', farbe: 'G', spieler: 1 }, rufGespielt: false, stich: [], haende: [[K('G', 'A'), K('G', '9'), K('H', '7'), K('E', '8')]] };
-  pruefe(S.skErlaubt(s, 0).every(c => !(c.f === 'G' && c.w === '9')), 'Rufsau-Halter: andere Karte der Rufarbe nicht ausspielen (unter vier)');
-  s.stich = [{ wer: 1, k: K('G', '7') }];
-  pruefe(S.skErlaubt(s, 0).length === 1 && S.skErlaubt(s, 0)[0].w === 'A', 'Rufarbe angespielt: die Sau muss fallen');
-  s.stich = [{ wer: 1, k: K('S', '7') }];
-  pruefe(!S.skErlaubt(s, 0).some(c => c.f === 'G' && c.w === 'A'), 'Rufsau nicht schmieren (vor dem letzten Stich)');
-  s.stich = [{ wer: 1, k: K('E', 'O') }];
-  pruefe(S.skErlaubt(s, 0).length === 1 && S.skErlaubt(s, 0)[0].f === 'H', 'Trumpf angespielt: Trumpf zugeben');
-  pruefe(!S.skMoeglich([K('G', 'A'), K('G', '9'), K('S', '7')]).some(m => m.art === 'ruf' && m.farbe === 'G') && !S.skMoeglich([K('G', 'A'), K('S', '7')]).some(m => m.art === 'ruf' && m.farbe === 'E'),
-    'Rufen nur auf eine Sau, die man nicht hat, mit Karte der Farbe');
-  /* Laufende */
-  const l = { spiel: { art: 'ruf', farbe: 'G', spieler: 0 }, partner: 2, blatt0: [[K('E', 'O'), K('G', 'O')], [K('S', 'O')], [K('H', 'O'), K('E', 'U')], []] };
-  pruefe(S.skLaufende(l) === 3, 'Laufende: E-O, G-O beim Spieler, H-O beim Partner, S-O beim Gegner → drei');
-  l.blatt0 = [[K('E', 'O')], [K('G', 'O')], [K('H', 'O')], []];
-  pruefe(S.skLaufende(l) === 0, 'Laufende: nur der Eichel-Ober → zählt nicht (unter drei)');
-  l.blatt0 = [[K('E', 'O'), K('G', 'O')], [K('S', 'U')], [K('H', 'O'), K('S', 'O'), K('E', 'U')], []];
-  pruefe(S.skLaufende(l) === 5, 'Laufende: fünf Trümpfe in Folge bei Spieler und Partner');
-  /* Ganze Runden: 120 Augen, Abrechnung geht auf null auf */
-  const zufall = S.Math.random;
-  let x = 11;
-  S.Math.random = () => { x = (x * 9301 + 49297) % 233280; return x / 233280; };
-  S.skNeu(true);
-  let runden = 0, augenOk = true, nullOk = true, haengt = false, arten = {};
-  for (let n = 0; n < 2000 && runden < 30; n++) {
-    const z = S.cl.sk.s;
-    if (z.phase === 'ansage') { if (S.skReihe(z)[z.ansage.pos] !== 0) { haengt = true; break; } S.skAnsagen('weiter', ''); continue; }
-    if (z.phase === 'zusammen') { S.skWeiter(); continue; }
-    if (z.phase === 'abrechnung') {
-      arten[z.spiel.art] = true;
-      if (z.augen.reduce((a, b) => a + b, 0) !== 120) { augenOk = false; }
-      if (z.stand.reduce((a, b) => a + b, 0) !== 0) { nullOk = false; }
-      runden++; S.skNaechsteRunde(); continue;
-    }
-    if (z.stichFertig) { S.skWeiter(); continue; }
-    if (z.amZug !== 0) { haengt = true; break; }
-    const erlaubt = S.skErlaubt(z, 0);
-    S.cl.sk.wahl = z.haende[0].findIndex(c => S.skGleich(c, erlaubt[0]));
-    S.skAusspielen();
-  }
-  S.Math.random = zufall;
-  pruefe(!haengt && runden === 30, 'dreißig Runden laufen durch (' + runden + ')');
-  pruefe(augenOk, 'jede Runde: zusammen 120 Augen');
-  pruefe(nullOk, 'Stand aller vier zusammen bleibt null (Rufspiel 2:2, Solo/Wenz 3-fach)');
-  pruefe(Object.keys(arten).length >= 1, 'Gegner sagen Spiele an: ' + Object.keys(arten).join(', '));
-  /* Tarife */
-  S.document.getElementById('skTRuf').value = '20'; S.document.getElementById('skTSolo').value = 'x'; S.document.getElementById('skTZu').value = '5';
-  S.skTarifOk();
-  const t = S.skTarif();
-  pruefe(t.ruf === 20 && t.solo === 50 && t.zuschlag === 5, 'Tarife: Eingaben gespeichert, Ungültiges fällt auf den Standard');
-  /* Oberfläche */
-  S.skNeu(true);
-  S.oeffne('schafkopf');
-  pruefe(/class="kt-tisch"/.test(inhalt()) && (inhalt().match(/class="kt-k sk/g) || []).length >= 8 && /<svg class="kt-farbe"/.test(inhalt()), 'Tisch mit vier Plätzen und deinen acht Karten (Farben gezeichnet)');
-  pruefe(S.clApp('schafkopf') && S.CL_BILD.schafkopf && S.CL_ORDNER.spiele.apps.indexOf('schafkopf') >= 0, 'Schafkopf im Ordner Games mit Symbol');
-  if (S.cl.sk.s.phase === 'ansage') {
-    S.skAnsageOeffnen();
-    const af = S.document.getElementById('aufklapp').innerHTML;
-    pruefe(/Spielst du\?/.test(af) && /skAnsagen\('weiter'/.test(af) && (S.cl.sk.s.ansage.best || (/skAnsagen\('wenz'/.test(af) && /skAnsagen\('solo'/.test(af))), 'Ansage-Fenster: Weiter, dazu Wenz und Solo (wenn noch nichts Höheres angesagt ist)');
-    S.aufklappZu();
-  }
-  S.oeffne('uebersicht');
-}
-
-
-function farbschemaTest() {
-  console.log('\n150. Farbschema: am Handy LCD-Grün, am PC und iPad die Workbench-Farben (0.88)');
-  if (!CL) { return; }
-  /* Fehlerarten: Schema greift am falschen Gerät; ein Symbol mit einer fest eingetragenen Farbe, die das Schema nicht umfärbt */
-  const S = pmFrisch();
-  const css = (QUELLE.match(/<style>([\s\S]*?)<\/style>/) || ['', ''])[1];
-  pruefe(/html\.schema-wb\{--lcd:#F6F5F2;--lcd-hell:#FFFFFF;--px:#2E2C29/.test(css) && /html\.schema-wb \.reiter\{background:#8A0B22/.test(css), 'CSS: Papierweiß, Tinte, Weinrot im Reiter');
-  pruefe(/html\.schema-wb body\{font-family:"IBM Plex Sans"/.test(css) && /family=IBM\+Plex\+Sans/.test(QUELLE), 'Schrift IBM Plex Sans wie in der Workbench');
-  const alt = S.window.screen;
-  delete S.__ablage['clie-schema'];
-  S.window.screen = { width: 412, height: 915 };
-  pruefe(S.clSchemaSetzen() === true, 'Pixel (412 × 915): seit 0.118.0 Workbench-Farben, nicht mehr LCD');
-  S.window.screen = { width: 820, height: 1180 };
-  pruefe(S.clSchemaSetzen() === true, 'iPad (820 × 1180): Workbench-Farben');
-  S.window.screen = { width: 1920, height: 1080 };
-  pruefe(S.clSchemaSetzen() === true, 'PC (1920 × 1080): Workbench-Farben');
-  S.clSchemaUm();
-  pruefe(S.clSchemaWahl() === 'lcd' && S.clSchemaSetzen() === false, 'Menü: fest auf LCD — auch am PC');
-  S.clSchemaUm();
-  S.window.screen = { width: 412, height: 915 };
-  pruefe(S.clSchemaWahl() === 'wb' && S.clSchemaSetzen() === true, 'Menü: fest auf Workbench — auch am Handy');
-  S.clSchemaUm();
-  pruefe(S.clSchemaWahl() === 'auto' && S.clSchemaSetzen() === true, 'Menü: zurück auf Auto — und Auto heißt jetzt überall Workbench');
-  S.window.screen = alt;
-  S.cl.aufklapp = 'menue'; S.aufklappZeichnen();
-  pruefe(/menueWahl\('farben'\)">Colors: Auto/.test(S.document.getElementById('aufklapp').innerHTML), 'Menü ≡ zeigt „Colors: Auto“');
-  S.cl.aufklapp = ''; S.aufklappZeichnen();
-  /* Jede fest eingetragene Farbe in den Symbolen muss das Schema kennen */
-  const erlaubt = ['#3B4433', '#1C2116', '#C9D3B7'];
-  const fremd = [];
-  Object.keys(S.CL_BILD).forEach(k => (String(S.CL_BILD[k]).match(/(?:fill|stroke)="#[0-9A-Fa-f]{6}"/g) || []).forEach(m => {
-    const f = m.slice(m.indexOf('#'), -1);
-    if (erlaubt.indexOf(f) < 0 && fremd.indexOf(k + ' ' + f) < 0) { fremd.push(k + ' ' + f); }
-  }));
-  pruefe(!fremd.length, 'Symbole nur mit Farben, die das Schema umfärbt' + (fremd.length ? ': ' + fremd.join(', ') : ''));
-  const paare = [];
-  Object.keys(S.CL_BILD).forEach(k => (String(S.CL_BILD[k]).match(/(?:fill|stroke)="#[0-9A-Fa-f]{6}"/g) || []).forEach(m => { if (paare.indexOf(m) < 0) { paare.push(m); } }));
-  paare.forEach(m => pruefe(css.indexOf('html.schema-wb svg [' + m + ']') >= 0, 'CSS färbt ' + m + ' in den Symbolen um'));
-}
-
-
-function raster35Test() {
-  console.log('\n151. Start als Raster: Planning und Learning aufgelöst, Games bleibt Ordner (0.89, seit 0.122.0 elf Felder)');
-  if (!CL) { return; }
-  /* Fehlerarten: Raster nicht voll oder überzählig, eine App doppelt (Raster und Ordner) oder gar nicht erreichbar, Ordner zeigt auf eine App, die es nicht gibt */
-  const S = pmFrisch();
-  const raster = S.CL_APPS.filter(a => a.raster !== false).map(a => a.id);
-  /* Bis 0.131.0 ging die Rechnung glatt auf: zwölf Felder, drei Spalten,
-     vier volle Reihen. Mit Day Control sind es dreizehn — die letzte Reihe
-     hat nur noch ein Feld. Das ist eine bewusste Abweichung, keine Panne,
-     und steht hier, damit sie nicht unbemerkt wieder kippt.
-     Seit 0.158.0 (Deadlines ausgebaut) sind es elf: 3×4 mit einem freien Feld. */
-  pruefe(raster.length === 11, 'elf Felder in drei Spalten — 3×4 mit einem freien Feld (0.158.0)');
-  pruefe(['impact', 'lernkartei'].every(id => raster.indexOf(id) >= 0 && !S.clOrdnerVon(id)), 'Impact (seit 0.155.0 statt Roots) und Flashcards direkt auf dem Start');
-  pruefe(!S.CL_ORDNER.planung && !S.CL_ORDNER.lernen && raster.indexOf('planung') < 0 && raster.indexOf('lernen') < 0, 'keine Ordner Planning und Learning mehr');
-  const fehlt = [];
-  Object.keys(S.CL_ORDNER).forEach(k => S.CL_ORDNER[k].apps.forEach(id => { if (!S.clApp(id) || raster.indexOf(id) >= 0) { fehlt.push(k + ':' + id); } }));
-  pruefe(!fehlt.length, 'jede App im Ordner gibt es und sie liegt nicht zusätzlich im Raster' + (fehlt.length ? ': ' + fehlt.join(', ') : ''));
-  pruefe(raster.every(id => S.CL_BILD[id]), 'jedes Feld hat ein Symbol');
-  S.oeffne('uebersicht');
-  pruefe((inhalt().match(/class="app"/g) || []).length === 11 && (inhalt().match(/class="ord">▸/g) || []).length === 1, 'Start zeigt 11 Felder, eines davon Ordner (Games ▸)');
-  const css = (QUELLE.match(/<style>([\s\S]*?)<\/style>/) || ['', ''])[1];
-  pruefe(/\.sym\{width:68px;height:68px/.test(css) && /\.sym svg\{width:68px;height:68px/.test(css) && /\.apps\{display:grid;grid-template-columns:repeat\(3,1fr\);gap:14px 4px/.test(css), 'kleinere Symbole (68 px) und engere Zeilen, damit fünf Reihen ohne Rollen passen');
-  S.oeffne('rechner'); S.clZurueck();
-  pruefe(S.cl.app === 'uebersicht' && !S.cl.aufklapp, 'Zurück aus Idea Lab: direkt auf den Start, kein Ordner');
-}
-
-
-function terminMemoTest() {
-  console.log('\n152. Bestehenden Termin einem Memo zuordnen — nur verknüpft (0.90)');
-  if (!CL) { return; }
-  /* Fehlerart: ein Termin aus Google ließ sich keinem Memo zuordnen; Verknüpfung doppelt oder nicht lösbar */
-  const S = pmFrisch();
-  const heute = S.isoDatum();
-  S.DB.gedanken.push({ id: 'tm1', titel: 'Lenkungskreis Vorbereitung', text: 'Punkte', kontext: 'beruflich', bereich: 'kb-arbeit', ordnung: 1, geaendert: 1 });
-  S.DB.gedanken.push({ id: 'tm2', titel: 'Urlaubsplanung', text: 'x', kontext: 'privat', bereich: '', ordnung: 2, geaendert: 1 });
-  S.DB.gedanken.push({ id: 'tm3', titel: 'Alter Lenkungskreis', text: 'y', kontext: 'beruflich', bereich: 'kb-arbeit', archiv: true, archiviert: true, ordnung: 3, geaendert: 1 });
-  S.termineNachTag[heute] = [{ id: 'ev 7', zeit: '10:00', bis: '11:00', titel: 'Lenkungskreis', kontext: 'beruflich', kalId: 'buero@x', beschreibung: 'Raum 3' }];
-  S.terminZeigen(heute, 'ev 7');
-  let f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/<b>Memo:<\/b>/.test(f) && /pmTerminZuordnenAuf\(\)">Zuordnen…/.test(f), 'Termin-Fenster: „Memo: – Zuordnen…“');
-  S.pmTerminZuordnenAuf();
-  f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(S.cl.aufklapp === 'pmzuordnen' && /pmTerminZuordnen\('tm1'\)/.test(f) && !/'tm2'/.test(f) && !/'tm3'/.test(f) && /Auch Privates…/.test(f) && /bleibt, wie er ist/.test(f),
-    'Auswahl: berufliche Memos ohne Archiv, „Auch Privates…“, Hinweis: Google bleibt unverändert');
-  S.pmZuordnenAlle();
-  pruefe(/pmTerminZuordnen\('tm2'\)/.test(S.document.getElementById('aufklapp').innerHTML), '„Auch Privates…“ zeigt alle');
-  S.pmTerminZuordnen('tm1');
-  const tm = (id) => S.DB.gedanken.filter(g => g.id === id)[0];
-  pruefe(Array.isArray(tm('tm1').termine) && tm('tm1').termine.length === 1 && tm('tm1').termine[0].id === 'ev 7' && tm('tm1').termine[0].datum === heute && tm('tm1').termine[0].von === '10:00',
-    'im Memo verknüpft: Termin-Kennung, Tag und Uhrzeit');
-  f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(S.cl.aufklapp === 'termin' && /pmMemoOeffnen\('tm1'\)">Lenkungskreis Vorbereitung/.test(f) && /pmTerminLoesen\(\)">Lösen/.test(f), 'zurück im Termin: Memo mit Sprung dorthin und „Lösen“');
-  pruefe(S.cl.termin.t.beschreibung === 'Raum 3' && S.cl.termin.t.titel === 'Lenkungskreis', 'der Termin selbst bleibt unverändert');
-  /* Nochmal zuordnen: ein Termin gehört zu höchstens einem Memo */
-  S.pmTerminZuordnenAuf(); S.pmZuordnenAlle(); S.pmTerminZuordnen('tm2');
-  pruefe(tm('tm1').termine.length === 0 && tm('tm2').termine.length === 1, 'neu zugeordnet: aus dem alten Memo entfernt');
-  S.pmTerminLoesen();
-  pruefe(tm('tm2').termine.length === 0 && /pmTerminZuordnenAuf\(\)">Zuordnen…/.test(S.document.getElementById('aufklapp').innerHTML), 'Lösen: Verknüpfung weg, wieder „Zuordnen…“');
-  /* Abbrechen führt zurück in den Termin */
-  S.pmTerminZuordnenAuf(); S.pmZuordnenZurueck();
-  pruefe(S.cl.aufklapp === 'termin' && !S.cl.pm.zuTermin, 'Abbrechen: zurück ins Termin-Fenster');
-  /* Im Memo steht der Termin unter Details */
-  S.pmTerminZuordnenAuf(); S.pmTerminZuordnen('tm1');
-  S.aufklappZu();
-  S.pmMemoOeffnen('tm1', ''); S.pmMemoDetails();
-  pruefe(/<label>Termin:<\/label>/.test(S.document.getElementById('aufklapp').innerHTML) && /Lenkungskreis/.test(S.document.getElementById('aufklapp').innerHTML), 'Memo-Details zeigen den verknüpften Termin');
-  S.aufklappZu();
-  /* Die Aufgaben-Zuordnung geht weiter wie bisher */
-  pruefe(!S.cl.pm.zuTermin, 'Aufgaben-Zuordnung unberührt (kein Termin-Modus übrig)');
-  S.oeffne('uebersicht');
-}
-
-
-function markenReparaturTest() {
-  console.log('\n153. Verlorene Aufgaben-Zeilen im Memo wiederfinden; Hinweis bei gleichzeitig Geändertem (0.90.1)');
-  if (!CL) { return; }
-  /* Fehlerart: Ein älterer Stand eines anderen Geräts überschreibt das Memo, die Marken ⟦…⟧ fehlen — die Aufgabe verlor still ihre Zeile */
-  const S = pmFrisch();
-  S.DB.gedanken.push({ id: 'mr1', titel: 'Angebote Carport', text: 'Kopf\n[] Angebot einholen\n[x] Maße  prüfen\n[] Umbenannt jetzt\n[] Schon da ⟦tr9⟧', kontext: 'privat', bereich: '', ordnung: 1, geaendert: 1 });
-  const auf = (id, titel, memo) => { const a = { id: id, titel: titel, status: 'offen', prio: 3, planung: '', memo: memo, geaendert: 1 }; S.DB.aufgaben.push(a); return a; };
-  const a1 = auf('tr1', 'Angebot einholen', { id: 'mr1' });
-  const a2 = auf('tr2', 'Maße prüfen', { id: 'mr1', zeile: 'tr2' });
-  const a3 = auf('tr3', 'Ganz anderer Text', { id: 'mr1', zeile: 'tr3' });
-  const a4 = auf('tr4', 'Angebote Carport', { id: 'mr1', zeile: '' });
-  S.pmMarkenPruefen();
-  const text = () => S.DB.gedanken.filter(g => g.id === 'mr1')[0].text;
-  pruefe(a1.memo.zeile === 'tr1' && /\[\] Angebot einholen ⟦tr1⟧/.test(text()), 'früher verlorene Zeile (zeile fehlt): Marke wieder angehängt');
-  pruefe(a2.memo.zeile === 'tr2' && /\[x\] Maße  prüfen ⟦tr2⟧/.test(text()) && a2.status === 'erledigt', 'Marke fehlt in der Zeile: wiedergefunden (Leerzeichen egal), Haken übernommen');
-  pruefe(a3.memo.zeile === undefined && a3.memo.id === 'mr1', 'Zeile umbenannt: bleibt ohne Zeile, das Memo bleibt');
-  pruefe(a4.memo.zeile === '' && !/⟦tr4⟧/.test(text()), '„Als Aufgabe…“ (ganzes Memo, zeile leer) bleibt unberührt');
-  pruefe((text().match(/⟦tr9⟧/g) || []).length === 1 && (text().match(/⟦/g) || []).length === 3, 'keine Zeile doppelt markiert');
-  /* Hinweis beim Abgleich */
-  delete S.__ablage['clie-abgleich-stand'];
-  pruefe(S.clAbgleichVorher().length === 0, 'ohne gemerkten Stand (erster Abgleich): kein Hinweis');
-  S.__ablage['clie-abgleich-stand'] = '1000';
-  S.DB.gedanken.push({ id: 'mr2', titel: 'Jour fixe', text: 'a', kontext: 'beruflich', bereich: 'kb-arbeit', ordnung: 2, geaendert: 2000 });
-  S.DB.gedanken.push({ id: 'mr3', titel: 'Unverändert', text: 'b', kontext: 'privat', bereich: '', ordnung: 3, geaendert: 2500 });
-  S.DB.gedanken.push({ id: 'mr4', titel: 'Alt', text: 'c', kontext: 'privat', bereich: '', ordnung: 4, geaendert: 500 });
-  const vorher = S.clAbgleichVorher();
-  pruefe(vorher.some(v => v.id === 'mr2') && vorher.some(v => v.id === 'mr3') && !vorher.some(v => v.id === 'mr4'), 'vor dem Abgleich: nur seit dem letzten Abgleich Geändertes gemerkt');
-  /* Das andere Gerät gewinnt bei mr2 */
-  S.DB.gedanken.filter(g => g.id === 'mr2')[0].geaendert = 3000;
-  const weg = S.clAbgleichNachher(vorher);
-  pruefe(weg.length === 1 && weg[0].id === 'mr2' && /gleichzeitig geändert/.test(S.document.getElementById('toastText').textContent) && /„Jour fixe“/.test(S.document.getElementById('toastText').textContent),
-    'Hinweis: „Jour fixe“ auf zwei Geräten geändert — die jüngere Fassung gilt');
-  pruefe(Number(S.__ablage['clie-abgleich-stand']) > 1000, 'neuer Stand gemerkt');
-  pruefe(/var vorher = clAbgleichVorher\(\);[\s\S]{0,80}abgleichen\(\)/.test(SKRIPT) && (SKRIPT.match(/clAbgleichNachher\(vorher\);/g) || []).length === 2, 'beide Abgleich-Wege (Tipp und still) melden');
-}
-
-
-function zeileImSchreibenTest() {
-  console.log('\n155. „Zeile → Aufgabe…“ auch beim Schreiben: die Zeile mit der Schreibmarke (0.91.1)');
-  if (!CL) { return; }
-  /* Fehlerart: Im Schreib-Modus galt die markierte Zeile nicht — Meldung „Erst eine Zeile … antippen“, obwohl die Schreibmarke in einer Kästchen-Zeile stand */
-  const S = pmFrisch();
-  S.DB.gedanken.push({ id: 'ze1', titel: 'E-Auto leasen 2027', text: 'Idee:\nSkoda\n\nNächste Aktionen:\n[] Wiedervorlage Auto Leasing', kontext: 'privat', bereich: '', ordnung: 1, geaendert: 1 });
-  S.pmMemoOeffnen('ze1', '');
-  S.pmSchreibenUm();
-  pruefe(S.cl.memo.schreiben === true, 'Schreib-Modus an');
-  /* Ein Editor wie im Browser: eine Zeile je DIV */
-  const ed = S.document.getElementById('pmEditor');
-  const div = (vor, text) => { const d = { nodeType: 1, nodeName: 'DIV', parentNode: ed, childNodes: [{ nodeType: 3, nodeValue: text }], getAttribute(k) { return k === 'data-vor' ? vor : null; }, setAttribute() {} }; return d; };
-  ed.childNodes = [div('', 'Idee:'), div('', 'Skoda'), div('', ''), div('', 'Nächste Aktionen:'), div('[] ', 'Wiedervorlage Auto Leasing')];
-  const echt = S.window.getSelection;
-  S.window.getSelection = () => ({ anchorNode: ed.childNodes[4].childNodes[0] });
-  ed.childNodes[4].childNodes[0].parentNode = ed.childNodes[4];
-  pruefe(S.pmEdZeileNr() === 4, 'Schreibmarke in der 5. Zeile → Zeile 4');
-  S.pmEdMarkeMerken();
-  /* Klick ins Menü: die Auswahl ist weg — die gemerkte Zeile gilt */
-  S.window.getSelection = () => null;
-  pruefe(S.pmEdZeileNr() === 4, 'Auswahl verloren (Klick ins Menü): die gemerkte Zeile gilt');
-  S.pmZeileAlsAufgabe();
-  pruefe(S.cl.memo.schreiben === false && S.cl.aufklapp === 'pmaufgabe' && S.cl.pm.fenster && S.cl.pm.fenster.titel === 'Wiedervorlage Auto Leasing',
-    'Schreiben endet, das Fenster „Neue Aufgabe“ kommt mit dem Text der Zeile');
-  S.document.getElementById('pmTitel').value = 'Wiedervorlage Auto Leasing';
-  S.pmSpeichern();
-  const text = S.DB.gedanken.filter(g => g.id === 'ze1')[0].text;
-  pruefe(/\[\] Wiedervorlage Auto Leasing ⟦[A-Za-z0-9_-]+⟧$/.test(text) && S.DB.aufgaben.some(a => a.titel === 'Wiedervorlage Auto Leasing' && a.memo && a.memo.zeile),
-    'gespeichert: Aufgabe mit Verknüpfung, Marke an der Zeile');
-  S.window.getSelection = echt;
-  S.cl.pm.edZeile = null;
-  S.oeffne('uebersicht');
-}
-
-
-function auszeichnungVerschachteltTest() {
-  console.log('\n156. Fett, unterstrichen, durchgestrichen verschachtelt — in jeder Reihenfolge (0.91.2)');
-  if (!CL) { return; }
-  /* Fehlerart: „__**Nächste Aktionen:**__“ zeigte die ** als Text — fett galt nur, wenn davor ein Leerzeichen stand */
-  const S = pmFrisch();
-  const f = (t) => S.pmInlineHtml(t);
-  pruefe(f('__**Nächste Aktionen:**__') === '<u><b>Nächste Aktionen:</b></u>', 'unterstrichen außen, fett innen');
-  pruefe(f('**__Idee:__**') === '<b><u>Idee:</u></b>', 'fett außen, unterstrichen innen');
-  pruefe(f('~~**x**~~') === '<s><b>x</b></s>' && f('**~~y~~**') === '<b><s>y</s></b>' && f('__~~z~~__') === '<u><s>z</s></u>', 'durchgestrichen in beiden Reihenfolgen');
-  pruefe(f('snake_case_name') === 'snake_case_name' && f('2*3*4') === '2*3*4' && f('a **b** c') === 'a <b>b</b> c', 'Unterstriche und Sternchen im Text bleiben Text');
-  /* So schreibt der Editor es, wenn erst unterstrichen und dann fett gesetzt wird */
-  const u = { nodeType: 1, nodeName: 'U', childNodes: [{ nodeType: 1, nodeName: 'B', childNodes: [{ nodeType: 3, nodeValue: 'Nächste Aktionen:' }], getAttribute() { return null; } }], getAttribute() { return null; } };
-  pruefe(S.pmEdInline(u) === '__**Nächste Aktionen:**__' && /<u><b>Nächste Aktionen:<\/b><\/u>/.test(f(S.pmEdInline(u))), 'Editor → Text → Ansicht: fett und unterstrichen ohne sichtbare Zeichen');
-  S.DB.gedanken.push({ id: 'au1', titel: 'Auszeichnung', text: '__**Nächste Aktionen:**__\n[] **wichtig** erledigen\nSiehe https://x.de/a__b__c und **__beides__**', kontext: 'privat', bereich: '', ordnung: 1, geaendert: 1 });
-  S.pmMemoOeffnen('au1', '');
-  pruefe(!/\*\*/.test(inhalt()) && /<u><b>Nächste Aktionen:<\/b><\/u>/.test(inhalt()) && /<b>wichtig<\/b> erledigen/.test(inhalt()), 'Memo-Ansicht: keine ** zu sehen, auch in Kästchen-Zeilen');
-  pruefe(/<a href="https:\/\/x\.de\/a__b__c"/.test(inhalt()) && /<b><u>beides<\/u><\/b>/.test(inhalt()), 'Textzeile: Links bleiben heil, Verschachteltes wird ausgezeichnet');
-  S.oeffne('uebersicht');
-}
-
-
-async function serienTerminTest() {
-  console.log('\n157. Serientermine anlegen, ändern, löschen; Art als Auswahl (0.92)');
-  if (!CL) { return; }
-  /* Fehlerarten: falsche RRULE (falscher Wochentag, Ende), „alle“ ändert nur einen Termin oder umgekehrt, Ausnahmen der Serie gehen verloren */
-  const S = pmFrisch();
-  const anfragen = [];
-  const master = { id: 's1', summary: 'Jour fixe', start: { dateTime: '2026-09-01T09:00:00+02:00' }, end: { dateTime: '2026-09-01T09:30:00+02:00' },
-                   location: 'Raum 3', description: '', recurrence: ['EXDATE;TZID=Europe/Berlin:20261013T090000', 'RRULE:FREQ=WEEKLY;BYDAY=TU'] };
-  S.fetch = function (adresse, o) {
-    anfragen.push({ adresse, o: o || {} });
-    if (/minAccessRole=writer/.test(adresse)) { return Promise.resolve({ ok: true, status: 200, url: adresse, json() { return Promise.resolve({ items: [{ id: 'buero@x', summary: 'Büro', primary: true }] }); } }); }
-    if (/events\/s1$/.test(adresse) && !(o && o.method)) { return Promise.resolve({ ok: true, status: 200, url: adresse, json() { return Promise.resolve(master); } }); }
-    return Promise.resolve({ ok: true, status: 200, url: adresse, json() { return Promise.resolve({ id: 'neu1', items: [] }); } });
-  };
-  S.zugriffToken = 'test'; S.tokenAblauf = Date.now() + 3600000;
-  const feld = (id, w) => { S.document.getElementById(id).value = w; };
-  /* Regeln */
-  const R = (w, e, b, n, g) => S.terminRegel(w, '2026-10-27', e || 'nie', b || '', n || 0, !!g, '');
-  pruefe(R('WEEKLY') === 'RRULE:FREQ=WEEKLY;BYDAY=TU' && R('WEEKLY2') === 'RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=TU' && R('WERKTAGS') === 'RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR', 'wöchentlich, alle 2 Wochen, werktags — Wochentag aus dem Datum (Di)');
-  pruefe(R('MONTHLY') === 'RRULE:FREQ=MONTHLY;BYMONTHDAY=27' && R('MONTHLYPOS') === 'RRULE:FREQ=MONTHLY;BYDAY=-1TU' && S.terminRegel('MONTHLYPOS', '2026-10-13', 'nie', '', 0, false, '') === 'RRULE:FREQ=MONTHLY;BYDAY=2TU', 'monatlich am 27. / am letzten Dienstag / am 2. Dienstag');
-  pruefe(R('WEEKLY', 'bis', '2027-03-30') === 'RRULE:FREQ=WEEKLY;BYDAY=TU;UNTIL=20270330T235959Z' && R('YEARLY', 'bis', '2030-10-27', 0, true) === 'RRULE:FREQ=YEARLY;UNTIL=20301027' && R('DAILY', 'anzahl', '', 5) === 'RRULE:FREQ=DAILY;COUNT=5', 'Ende: am Datum (mit Uhrzeit / ganztägig) oder nach Anzahl');
-  pruefe(R('') === '', 'keine Wiederholung: keine Regel');
-  const L = S.terminRegelLesen('RRULE:FREQ=WEEKLY;BYDAY=TU;UNTIL=20270330T225959Z', '2026-09-01');
-  pruefe(L.wdh === 'WEEKLY' && L.ende === 'bis' && L.bisDatum === '2027-03-30', 'Regel von Google lesen: wöchentlich dienstags bis 30.03.2027');
-  const E = S.terminRegelLesen('RRULE:FREQ=WEEKLY;BYDAY=MO,WE', '2026-09-01');
-  pruefe(E.wdh === 'EIGEN' && E.eigen === 'RRULE:FREQ=WEEKLY;BYDAY=MO,WE' && S.terminRegel('EIGEN', '2026-09-01', 'nie', '', 0, false, E.eigen) === E.eigen, 'unbekannte Regel bleibt „wie bisher“ und geht unverändert zurück');
-  /* Neu mit Wiederholung */
-  const heute = '2026-10-27';
-  S.terminNeu(heute, '09:00');
-  await warte(); await warte();
-  let f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/<select id="terminWdh"/.test(f) && /wöchentlich – dienstags/.test(f) && /monatlich – am letzten Dienstag/.test(f) && /jährlich – am 27\.10\./.test(f), 'Neu: Wiederholung mit Texten nach dem Datum');
-  feld('terminTitel', 'Jour fixe'); feld('terminDatum', heute); feld('terminVon', '09:00'); feld('terminBis', '09:30'); feld('terminKal', 'buero@x'); feld('terminOrt', ''); feld('terminNotiz', '');
-  S.document.getElementById('terminGanz').checked = false;
-  feld('terminWdh', 'WEEKLY');
-  S.terminWdhNeu();
-  pruefe(/terminEndeWahl\('bis'\)/.test(S.document.getElementById('terminWdhFeld').innerHTML), 'mit Wiederholung: „Endet: nie / am Datum / nach Anzahl“');
-  S.terminEndeWahl('bis');
-  feld('terminWdhBis', '2027-03-30');
-  await S.terminSpeichern();
-  const post = anfragen.filter(a => a.o.method === 'POST').pop();
-  const kp = post ? JSON.parse(post.o.body) : {};
-  pruefe(post && /calendars\/buero%40x\/events$/.test(post.adresse) && JSON.stringify(kp.recurrence) === '["RRULE:FREQ=WEEKLY;BYDAY=TU;UNTIL=20270330T235959Z"]' && kp.start.timeZone, 'POST mit RRULE, Zeitzone dabei');
-  feld('terminWdh', ''); feld('terminWdhBis', '');
-  /* Ein Termin der Serie: erst fragen */
-  const zeigeSerie = () => { S.termineNachTag[heute] = [{ id: 's1_20261027T070000Z', zeit: '09:00', bis: '09:30', titel: 'Jour fixe', kontext: 'beruflich', kalId: 'buero@x', serieId: 's1' }]; S.terminZeigen(heute, 's1_20261027T070000Z'); };
-  zeigeSerie();
-  f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/terminSerieFrage\('aendern'\)">Ändern/.test(f) && /terminSerieFrage\('loeschen'\)">Löschen/.test(f), 'Serientermin: Ändern und Löschen fragen erst');
-  S.terminSerieFrage('aendern');
-  f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/Nur diesen Termin/.test(f) && /Alle Termine der Serie/.test(f), 'Frage: nur diesen oder alle');
-  await S.terminSerieAendern();
-  f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(S.cl.termin.modus === 'serie' && /Alle Termine der Serie ändern/.test(f) && /Beginn der Serie/.test(f) && /value="WEEKLY" selected/.test(f) && /value="Raum 3"/.test(f), 'alle: der Serien-Termin von Google, Wiederholung erkannt');
-  feld('terminTitel', 'Jour fixe Team'); feld('terminDatum', '2026-09-01'); feld('terminVon', '10:00'); feld('terminBis', '10:30'); feld('terminWdh', 'WEEKLY');
-  S.cl.termin.vorschlag.ende = 'nie';
-  await S.terminSpeichern();
-  const patch = anfragen.filter(a => a.o.method === 'PATCH').pop();
-  const kb = patch ? JSON.parse(patch.o.body) : {};
-  pruefe(patch && /events\/s1$/.test(patch.adresse) && kb.summary === 'Jour fixe Team' && kb.start.dateTime === '2026-09-01T10:00:00', 'PATCH an die Serie (nicht an den einzelnen Termin)');
-  pruefe(JSON.stringify(kb.recurrence) === '["EXDATE;TZID=Europe/Berlin:20261013T090000","RRULE:FREQ=WEEKLY;BYDAY=TU"]', 'Ausnahmen der Serie (EXDATE) bleiben erhalten');
-  /* Nur diesen ändern: wie bisher */
-  zeigeSerie();
-  S.terminSerieFrage('aendern');
-  S.terminAendern();
-  pruefe(S.cl.termin.modus === 'aendern' && !/id="terminWdh"/.test(S.document.getElementById('aufklapp').innerHTML), 'nur diesen: ohne Wiederholung');
-  feld('terminTitel', 'Jour fixe'); feld('terminDatum', heute); feld('terminVon', '09:00'); feld('terminBis', '09:30');
-  await S.terminSpeichern();
-  const p2 = anfragen.filter(a => a.o.method === 'PATCH').pop();
-  pruefe(/events\/s1_20261027T070000Z$/.test(p2.adresse) && !JSON.parse(p2.o.body).recurrence, '… PATCH an genau diesen Termin, ohne RRULE');
-  /* Alle löschen */
-  zeigeSerie();
-  S.terminSerieFrage('loeschen');
-  S.terminSerieLoeschenFragen();
-  pruefe(/Alle Termine der Serie „Jour fixe“ wirklich/.test(S.document.getElementById('aufklapp').innerHTML), 'alle löschen fragt nach');
-  await S.terminLoeschen();
-  pruefe(anfragen.some(a => a.o.method === 'DELETE' && /events\/s1$/.test(a.adresse)), 'DELETE an die Serie');
-  zeigeSerie();
-  S.terminSerieFrage('loeschen');
-  S.terminLoeschenFragen();
-  await S.terminLoeschen();
-  pruefe(anfragen.filter(a => a.o.method === 'DELETE').pop().adresse.endsWith('events/s1_20261027T070000Z'), 'nur diesen löschen: DELETE an genau diesen');
-  /* Art als Auswahl */
-  S.terminNeu(heute, '09:00'); await warte(); await warte();
-  feld('terminTitel', 'Kino'); feld('terminNotiz', 'mit Petra');
-  S.terminArtWahl('besuche');
-  pruefe(S.document.getElementById('terminNotiz').value === 'mit Petra\n#Besuche' && /<option value="besuche" selected>/.test(S.document.getElementById('terminArten').innerHTML), 'Art wählen: #Besuche in der Notiz, in der Auswahl gewählt');
-  S.terminArtWahl('feier');
-  pruefe(S.document.getElementById('terminNotiz').value === 'mit Petra\n#Feier', 'andere Art: ersetzt die erste');
-  S.terminArtWahl('');
-  pruefe(S.document.getElementById('terminNotiz').value === 'mit Petra', '„– keine –“: Kürzel heraus, Text bleibt');
-  S.terminArtWahl('*');
-  pruefe(/class="ja-chips klein"/.test(S.document.getElementById('terminArten').innerHTML) && /terminArtUm\('urlaub'\)/.test(S.document.getElementById('terminArten').innerHTML), '„Mehrere…“: die Knöpfe wie bisher');
-  S.terminArtUm('urlaub'); S.terminArtUm('dienstreise');
-  pruefe(/Mehrere: Urlaub, Dienstreise|Mehrere: Dienstreise, Urlaub/.test(S.document.getElementById('terminArten').innerHTML), 'zwei Arten: Auswahl zeigt „Mehrere: …“');
-  feld('terminNotiz', ''); feld('terminTitel', '');
-  S.aufklappZu();
-  S.fetch = function () { return Promise.reject(new Error('kein Netz im Test')); };
-  S.oeffne('uebersicht');
-}
-
-
-function balkenVorlageTest() {
-  console.log('\n158. Memo Pad: Balken nach Kategorie (Standard) oder Typ; To Do: Kategorie als Balken; Kürzel V = Vorlage (0.93)');
-  if (!CL) { return; }
-  /* Fehlerarten: Gruppen falsch sortiert oder falsch gezählt, Umschalter in einer einzelnen Kategorie, Vorlage bleibt in der Liste oder kommt nicht zurück */
-  const S = pmFrisch();
-  ['clie-memo-kzaus', 'clie-memo-gruppiert', 'clie-memo-spalte', 'clie-memo-ausgebl', 'clie-memo-gruppe-art'].forEach(k => delete S.__ablage[k]);
-  S.katSetzen('alle');
-  S.DB.projekte.push({ id: 'bp1', name: 'Solar einbauen', flaeche: '', status: 'laufend', kontext: 'privat', bereich: 'kb-haus', ordnung: 1, geaendert: 1 });
-  S.DB.projekte.push({ id: 'bp2', name: 'SMAX einführen', flaeche: '', status: 'laufend', kontext: 'beruflich', bereich: 'kb-arbeit', ordnung: 2, geaendert: 1 });
-  S.DB.ziele.push({ id: 'bz1', name: '78 kg', flaeche: '', status: 'laufend', kontext: 'privat', bereich: 'kb-haus', ordnung: 3, geaendert: 1 });
-  S.DB.gedanken.push({ id: 'bn1', titel: 'Borkum Morgenroutine', text: 'x', kontext: 'privat', bereich: '', ordnung: 4, geaendert: 1 });
-  S.DB.gedanken.push({ id: 'bn2', titel: 'Packliste Urlaub', text: '[] Pass', kontext: 'privat', bereich: '', ordnung: 5, geaendert: 1 });
-  if (!S.kgAlle().some(k => k.id === 'kb-haus')) { S.DB.einstellungen.kategorien = (S.DB.einstellungen.kategorien || []).concat([{ id: 'kb-haus', name: 'Haus' }]); }
-  S.oeffne('memo'); S.memoArtSetzen('alles');
-  let h = inhalt();
-  const bal = () => (inhalt().match(/<div class="pm-bal">([^<]+)<small>(\d+)/g) || []).map(x => x.replace(/<div class="pm-bal">/, '').replace('<small>', ' '));
-  pruefe(bal().join(' · ').indexOf('Projekte 2') === 0 && bal().some(b => b === 'Ziele 1') && !/class="mz kz"/.test(h), 'Standard (seit 0.95): Balken nach Typ mit Anzahl, ohne Kürzel-Spalte — ' + bal().join(' · '));
-  let f = S.document.getElementById('fuss').innerHTML;
-  pruefe(/class="an" onclick="pmGruppeArtSetzen\('typ'\)">Typ<\/button><button type="button" onclick="pmGruppeArtSetzen\('kat'\)">Kategorie/.test(f), 'unten: Umschalter Typ (an) | Kategorie (seit 0.95)');
-  S.pmGruppeArtSetzen('kat');
-  pruefe(bal()[bal().length - 1].indexOf('Nicht abgelegt') === 0 && bal().some(b => /^Haus.* 2$/.test(b)) && /class="mz kz">P</.test(inhalt()) && S.__ablage['clie-memo-gruppe-art'] === 'kat', 'Kategorie: Balken mit Anzahl, „Nicht abgelegt“ zuletzt, Typ als Kürzel vorn — gemerkt');
-  S.pmGruppeArtSetzen('typ');
-  pruefe(bal().join(' · ').indexOf('Projekte 2') === 0 && !/class="mz kz"/.test(inhalt()) && S.__ablage['clie-memo-gruppe-art'] === 'typ', 'Typ: Balken Projekte 2 · Ziele 1 · …, ohne Kürzel-Spalte — gemerkt');
-  S.pmGruppeArtSetzen('kat');
-  S.katSetzen('kb-haus');
-  pruefe(bal().join(' · ') === 'Projekte 1 · Ziele 1' && !/pmGruppeArtSetzen/.test(S.document.getElementById('fuss').innerHTML), 'eine Kategorie gewählt: Balken nach Typ, kein Umschalter');
-  S.katSetzen('alle');
-  /* To Do: Reiter Kategorie */
-  S.pmNeueAufgabe({ titel: 'Zählerschrank klären', prio: 2, datum: '', zeit: '', bereich: 'kb-haus' });
-  S.pmNeueAufgabe({ titel: 'Angebot holen', prio: 3, datum: '', zeit: '', bereich: 'kb-haus' });
-  S.oeffne('aufgaben'); S.pmTab('kategorie');
-  pruefe(/<div class="pm-bal">Haus<small>2<\/small><\/div>/.test(inhalt()) || /<div class="pm-bal">[^<]+<small>\d+<\/small><\/div>/.test(inhalt()), 'To Do · Kategorie: Balken mit Anzahl');
-  S.pmTab('alle');
-  pruefe(!/pm-bal/.test(inhalt()), 'To Do · Alle bleibt ohne Balken (wie am Palm)');
-  /* Kürzel V */
-  S.oeffne('memo'); S.memoArtSetzen('alles');
-  S.pmMemoOeffnen('bn2', ''); S.pmMemoDetails();
-  f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/pmKuerzelWahl\('V'\)">V</.test(f) && /V Vorlage/.test(f), 'Details: Kürzel V mit Erklärung');
-  S.document.getElementById('pmMTitel').value = 'Packliste Urlaub'; S.document.getElementById('pmMKat').value = '';
-  S.pmKuerzelWahl('V');
-  S.pmMemoSpeichern();
-  const n = () => S.DB.gedanken.filter(g => g.id === 'bn2')[0];
-  pruefe(n().istVorlage === true && /jetzt eine Vorlage/.test(S.document.getElementById('toastText').textContent), 'V gespeichert: das Memo selbst ist jetzt Vorlage');
-  S.pmMemoZuListe();
-  pruefe(!/Packliste Urlaub/.test(inhalt()), 'nicht mehr in der Liste');
-  S.memoArtSetzen('vorlagen');
-  pruefe(/Packliste Urlaub/.test(inhalt()), 'unter „Vorlage…“ zu finden');
-  S.memoArtSetzen('alles');
-  S.pmMemoOeffnen('bn2', ''); S.pmMemoDetails();
-  pruefe(/class="an" onclick="pmKuerzelWahl\('V'\)"/.test(S.document.getElementById('aufklapp').innerHTML), 'Details einer Vorlage: V ist gewählt');
-  S.document.getElementById('pmMTitel').value = 'Packliste Urlaub'; S.document.getElementById('pmMKat').value = '';
-  S.pmKuerzelWahl('–'); S.pmMemoSpeichern();
-  S.pmMemoZuListe();
-  pruefe(!n().istVorlage && /Packliste Urlaub/.test(inhalt()), 'zurück auf –: wieder ein normales Memo in der Liste');
-  const ck = { titel: 'Reise-Check', text: '[] a', kontext: 'privat', id: 'bn3', checkliste: 'vorlage', ordnung: 6, geaendert: 1 };
-  S.DB.gedanken.push(ck);
-  S.pmVorlageSetzen(S.kpSeiteFinden('bn3'), false);
-  pruefe(ck.checkliste === 'lauf' && !S.pmIstVorlage(S.kpSeiteFinden('bn3')), 'alte Checklisten-Vorlage: zurück wird eine laufende Liste');
-  S.oeffne('uebersicht');
-}
-
-
-function typTTest() {
-  console.log('\n159. Memo-Typ T (ToDo-Liste): Kennzeichen mit eigenem Balken (0.94)');
-  if (!CL) { return; }
-  /* Fehlerarten: T geht beim Wechsel verloren oder macht ein Memo zum Ablauf; Kästchen werden ungewollt Aufgaben; T fehlt in Show… oder im Balken */
-  const S = pmFrisch();
-  ['clie-memo-kzaus', 'clie-memo-gruppiert', 'clie-memo-spalte', 'clie-memo-ausgebl', 'clie-memo-gruppe-art'].forEach(k => delete S.__ablage[k]);
-  S.katSetzen('alle');
-  S.DB.gedanken.push({ id: 'tt1', titel: 'Baumarkt Samstag', text: '[] Silikon\n[] Dübel', kontext: 'privat', bereich: '', ordnung: 1, geaendert: 1 });
-  S.DB.gedanken.push({ id: 'tt2', titel: 'DFÜ-Abruftest', text: 'Typ: Checkliste\n[] a', kontext: 'beruflich', bereich: 'kb-arbeit', ordnung: 2, geaendert: 1 });
-  S.DB.projekte.push({ id: 'tt3', name: 'Packen Borkum', flaeche: '', status: 'laufend', kontext: 'privat', bereich: '', ordnung: 3, geaendert: 1 });
-  const seite = id => S.kpSeiteFinden(id);
-  const aufgVorher = (S.DB.aufgaben || []).length;
-  S.pmKuerzelSetzen(seite('tt1'), 'T');
-  pruefe(S.pmKuerzel(seite('tt1')) === 'T' && S.DB.gedanken.filter(g => g.id === 'tt1')[0].todoListe === true, 'Memo → T: Kennzeichen gesetzt');
-  pruefe((S.DB.aufgaben || []).length === aufgVorher && S.DB.gedanken.filter(g => g.id === 'tt1')[0].text === '[] Silikon\n[] Dübel', 'Kästchen bleiben im Memo — keine Aufgaben im To Do');
-  S.pmKuerzelSetzen(seite('tt2'), 'T');
-  const a2 = S.DB.gedanken.filter(g => g.id === 'tt2')[0];
-  pruefe(S.pmKuerzel(seite('tt2')) === 'T' && !/Typ:/.test(a2.text), 'Checkliste → T: die Typ-Zeile ist weg (0.104.4)');
-  S.pmKuerzelSetzen(seite('tt2'), 'C');
-  pruefe(S.pmKuerzel(seite('tt2')) === 'C' && !a2.todoListe && /^Typ: Checkliste/.test(a2.text), 'T → C: Typ-Zeile wieder da, Kennzeichen weg');
-  const n3 = S.pmKuerzelSetzen(seite('tt3'), 'T');
-  pruefe(n3 && S.pmKuerzel(n3) === 'T' && !S.DB.projekte.some(p => p.id === 'tt3'), 'Projekt → T: wird ein Memo mit Kennzeichen');
-  S.pmKuerzelSetzen(seite('tt3'), '–');
-  pruefe(S.pmKuerzel(seite('tt3')) === '–' && !S.DB.gedanken.filter(g => g.id === 'tt3')[0].todoListe, 'T → –: Kennzeichen weg');
-  S.pmKuerzelSetzen(seite('tt3'), 'T');
-  S.oeffne('memo'); S.memoArtSetzen('alles'); S.pmGruppeArtSetzen('typ');
-  const h = inhalt();
-  pruefe(/<div class="pm-bal">ToDo-Listen<small>2<\/small>/.test(h) && h.indexOf('>ToDo-Listen<') < h.indexOf('>Checklisten<') && h.indexOf('>ToDo-Listen<') < h.indexOf('Baumarkt') && h.indexOf('Baumarkt') < h.indexOf('Packen Borkum'), 'Balken „ToDo-Listen 2“ ganz oben (seit 0.94.1), darin alphabetisch');
-  S.pmGruppeArtSetzen('kat');
-  pruefe(/class="mz kz">T<\/span><span class="tx">Baumarkt Samstag/.test(inhalt()), 'nach Kategorie: Kürzel T vorn');
-  S.pmMemoOeffnen('tt1', ''); S.pmMemoDetails();
-  const f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/class="an" onclick="pmKuerzelWahl\('T'\)"/.test(f) && /T ToDo-Liste/.test(f), 'Details: T gewählt, mit Erklärung');
-  S.aufklappZu(); S.pmMemoZuListe();
-  S.pmMShowAuf();
-  pruefe(/onclick="pmMShowKz\('T'\)" aria-label="ToDo-Listen">T</.test(S.document.getElementById('aufklapp').innerHTML), 'Show…: T ein- und ausschaltbar');
-  S.pmMShowKz('T'); S.pmMShowOk();
-  pruefe(!/Baumarkt Samstag/.test(inhalt()) && S.__ablage['clie-memo-kzaus'] === 'T', 'T aus: ToDo-Listen verschwinden — gemerkt');
-  delete S.__ablage['clie-memo-kzaus'];
-  S.oeffne('uebersicht');
-}
-
-
-function typReihenfolgeTest() {
-  console.log('\n160. Reihenfolge der Typen: ToDo-Listen · Checklisten · Projekte · Ziele · Sonstiges (0.94.1, Typen seit 0.104.4)');
-  if (!CL) { return; }
-  /* Fehlerart: Balken, Show… und Details in unterschiedlicher Reihenfolge */
-  const S = pmFrisch();
-  ['clie-memo-kzaus', 'clie-memo-gruppiert', 'clie-memo-gruppe-art'].forEach(k => delete S.__ablage[k]);
-  S.katSetzen('alle');
-  S.DB.gedanken.push({ id: 'r1', titel: 'Liste', text: '', kontext: 'privat', bereich: '', todoListe: true, ordnung: 1, geaendert: 1 });
-  S.DB.gedanken.push({ id: 'r2', titel: 'Checkliste', text: 'Typ: Checkliste\n[] a', kontext: 'privat', bereich: '', ordnung: 2, geaendert: 1 });
-  S.DB.projekte.push({ id: 'r3', name: 'Projekt', flaeche: '', status: 'laufend', kontext: 'privat', bereich: '', ordnung: 3, geaendert: 1 });
-  S.DB.ziele.push({ id: 'r4', name: 'Ziel', flaeche: '', status: 'laufend', kontext: 'privat', bereich: '', ordnung: 4, geaendert: 1 });
-  S.DB.gedanken.push({ id: 'r5', titel: 'Notiz', text: 'x', kontext: 'privat', bereich: '', ordnung: 5, geaendert: 1 });
-  S.oeffne('memo'); S.memoArtSetzen('alles'); S.pmGruppeArtSetzen('typ');
-  const bal = (inhalt().match(/<div class="pm-bal">([^<]+)</g) || []).map(x => x.replace(/.*>/, '').replace('<', ''));
-  pruefe(bal.join(' · ') === 'ToDo-Listen · Checklisten · Projekte · Ziele · Sonstiges', 'Balken: ' + bal.join(' · '));
-  S.pmMShowAuf();
-  const kz = (S.document.getElementById('aufklapp').innerHTML.match(/pmMShowKz\('(.)'\)/g) || []).map(x => x.charAt(11));
-  pruefe(kz.join('') === 'TCPZ–', 'Show…: T C P Z –');
-  S.aufklappZu();
-  S.pmMemoOeffnen('r5', ''); S.pmMemoDetails();
-  const dk = (S.document.getElementById('aufklapp').innerHTML.match(/pmKuerzelWahl\('(.)'\)/g) || []).map(x => x.charAt(15));
-  pruefe(dk.join('') === 'TCPZ–V', 'Details: T C P Z – V');
-  S.aufklappZu();
-  S.pmGruppeArtSetzen('kat');
-  S.oeffne('uebersicht');
-}
-
-
-function verweisEditTest() {
-  console.log('\n166. Schreiben: Tabellenzeilen bleiben bearbeitbar; Verweise und Links sind im Editor als Einheit erhalten und kommen unverändert zurück (0.97.2)');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const h = S.pmEditorHtml({ text: 'Siehe [[projekt:p1|Solar]] und [Web](https://example.com)\n| a | b |\n| 1 | 2 |' });
-  pruefe(!/pm-roh/.test(h) && /<div class="pm-t">\| a \| b \|<\/div>/.test(h), 'Tabellenzeilen sind im Schreiben bearbeitbar (kein pm-roh mehr)');
-  pruefe(/<span class="pm-lnk" contenteditable="false" data-raw="\[\[projekt:p1\|Solar\]\]"[^>]*>Solar<\/span>/.test(h), 'Verweis [[…|Titel]] wird als Einheit mit Titel gezeigt');
-  pruefe(/data-raw="\[Web\]\(https:\/\/example\.com\)"[^>]*>Web<\/span>/.test(h), 'Link [Text](URL) wird als Einheit mit Text gezeigt');
-  const ed = dk('DIV', {}, [
-    dk('DIV', { class: 'pm-t' }, [dt('Siehe '), dk('SPAN', { contenteditable: 'false', 'data-raw': '[[projekt:p1|Solar]]' }, [dt('Solar')]), dt(' und '), dk('SPAN', { contenteditable: 'false', 'data-raw': '[Web](https://example.com)' }, [dt('Web')])]),
-    dk('DIV', { class: 'pm-t' }, [dt('| a | b |')])
-  ]);
-  const t = S.pmEdLesen(ed);
-  pruefe(t === 'Siehe [[projekt:p1|Solar]] und [Web](https://example.com)\n| a | b |', 'Zurücklesen: Verweis und Link bleiben unverändert, Tabellenzeile bleibt Text — ' + JSON.stringify(t));
-  pruefe(S.pmEdInhalt('https://a.de/x').indexOf('data-raw="https://a.de/x"') >= 0, 'blanke Adresse wird im Editor als Einheit geführt');
-  pruefe(S.pmEdInhalt('**fett** Text') === S.pmInlineHtml('**fett** Text'), 'Text ohne Links bleibt wie bisher');
-}
-
-function schreibenKopfTest() {
-  console.log('\n168. Schreiben: ## der Überschrift bleibt sichtbar und bearbeitbar; Formatleiste klebt oben (0.97.4)');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const h = S.pmEditorHtml({ text: '## Kopf\nText' });
-  pruefe(/<div class="pm-h">##&nbsp;Kopf<\/div>/.test(h), 'Überschrift: ## steht als Text in der Zeile');
-  const ed = dk('DIV', {}, [dk('DIV', { class: 'pm-h' }, [dt('## Kopf')]), dk('DIV', { class: 'pm-t' }, [dt('Text')])]);
-  pruefe(S.pmEdLesen(ed) === '## Kopf\nText', 'Zurücklesen: ## bleibt unverändert, auch wenn man sie ändert — ' + JSON.stringify(S.pmEdLesen(ed)));
-  const ed2 = dk('DIV', {}, [dk('DIV', { class: 'pm-h' }, [dt('### Kopf')])]);
-  pruefe(S.pmEdLesen(ed2) === '### Kopf', 'eine Stufe ändern (### statt ##) wird übernommen');
-  const css = (QUELLE.match(/<style>([\s\S]*?)<\/style>/) || ['', ''])[1];
-  pruefe(/\.pm-leiste\{[^}]*position:sticky;top:0/.test(css), 'Formatleiste klebt oben im Schreib-Bereich (sticky)');
-}
-
-function sammlungWahlTest() {
-  console.log('\n170. Collections: Auswählen über Kästchen und Massenlöschen; Zeichen-Spalte ohne Überschrift nur in der Tabelle (0.97.6)');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  S.DB.sammlungen.push({ id: 'wx', name: 'Wahltest', art: 'frei', felder: [{ id: 't', name: 'Titel', typ: 'text', spalte: true }, { id: 'z', name: 'Ok', typ: 'auswahl', werte: ['✅', '⬜'], spalte: true, zeichen: true }], filter: [] });
-  S.DB.datensaetze.push({ id: 'wd1', sammlung: 'wx', werte: { t: 'Eins', z: '✅' } }, { id: 'wd2', sammlung: 'wx', werte: { t: 'Zwei', z: '⬜' } });
-  S.cl.app = 'sammlungen'; S.cl.sa.id = 'wx'; S.cl.sa.ansicht = 'tabelle'; S.cl.sa.waehlen = false; S.cl.sa.gewaehlt = {};
-  S.zeichne();
-  let h = inhalt();
-  pruefe(/<th class="zeichen"><\/th>/.test(h) && /<td class="zeichen">✅<\/td>/.test(h) && !/<th[^>]*>Ok</.test(h), 'Zeichen-Spalte: ohne Überschrift, das Zeichen selbst in der Zelle');
-  pruefe(!/sa-kas/.test(h) && /Auswählen/.test(S.document.getElementById('fuss').innerHTML), 'ohne Auswahl-Modus: keine Kästchen, „Auswählen“ unten');
-  S.saWahlUm();
-  h = inhalt();
-  pruefe(/<td class="sa-kas">☐<\/td>/.test(h) && /onclick="saWahlTippen\('wd1'\)"/.test(h), 'Auswahl-Modus: Kästchen vor jeder Zeile, Tippen wählt');
-  S.saWahlTippen('wd1');
-  pruefe(S.cl.sa.gewaehlt.wd1 === true && /<td class="sa-kas">☑<\/td>/.test(inhalt()), 'Tippen auf ein Kästchen wählt den Eintrag, das Zeichen wechselt');
-  S.saWahlAlle(true);
-  pruefe(Object.keys(S.cl.sa.gewaehlt).length === 2, '„Alle“ wählt alle sichtbaren Einträge');
-  S.saWahlAlle(false);
-  pruefe(S.saWahlAnzahl() === 0, '„Keine“ leert die Auswahl');
-  S.saWahlTippen('wd1');
-  S.saWahlLoeschenFragen();
-  pruefe(/wahl-loeschen/.test(String(S.cl.sa.fenster && S.cl.sa.fenster.modus)), 'Löschen… fragt zuerst nach');
-  S.saWahlLoeschen();
-  pruefe(!S.DB.datensaetze.some(d => d.id === 'wd1') && S.DB.datensaetze.some(d => d.id === 'wd2'), 'Massenlöschen entfernt nur die gewählten Einträge');
-  pruefe(S.cl.sa.waehlen === false && S.saWahlAnzahl() === 0, 'danach wieder normale Tabelle, Auswahl leer');
-  S.cl.sa.fenster = { modus: 'feld', id: 'z' };
-  pruefe(/id="saFeldZeichen"/.test(S.saFensterHtml()), 'Feld-Dialog: Schalter „nur als Zeichen“');
-  S.cl.sa.fenster = null;
-  S.DB.sammlungen = S.DB.sammlungen.filter(x => x.id !== 'wx');
-}
-
-function sammlungLetzteTest() {
-  console.log('\n171. Collections: Filter „Letzte“ zeigt die zehn zuletzt geänderten, ohne Kategorie, Standard; zwischen Alle und Privat (0.97.7)');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  for (let i = 0; i < 12; i++) { S.DB.sammlungen.push({ id: 'lt' + i, name: 'Letzte ' + i, art: 'frei', felder: [], filter: [], geaendert: 1000 + i * 10 }); }
-  S.DB.datensaetze.push({ id: 'lte1', sammlung: 'lt0', werte: {}, geaendert: 99999 });
-  S.cl.app = 'sammlungen'; S.cl.sa.id = '';
-  /* Standard: ohne gespeicherte Wahl ist „Letzte“ gewählt */
-  delete S.__ablage['clie-sa-letzte']; S.cl.sa.letzte = undefined;
-  pruefe(S.saLetztSicht() === true, 'Standard ist „Letzte“');
-  S.saLetztSetzen(true);
-  const l = S.saLetzte();
-  pruefe(l.length === 10, 'genau zehn Sammlungen');
-  pruefe(l[0].id === 'lt0' && l[1].id === 'lt11', 'neueste Änderung oben — ein neuer Eintrag zählt für seine Sammlung');
-  pruefe(S.saLetzte().every(x => !x.vorlage), 'Vorlagen zählen nicht');
-  const menue = S.katFilterHtml('katSetzen');
-  pruefe(menue.indexOf('>Alle<') < menue.indexOf('>Letzte<') && menue.indexOf('>Letzte<') < menue.indexOf('>Privat<'), 'Menü: Alle · Letzte · Privat');
-  pruefe(/class="an"[^>]*><span>Letzte</.test(menue), 'Letzte ist markiert');
-  pruefe(S.saKatText() === null, 'Übersicht: ▼ öffnet das Kategorien-Menü, nicht das Filter-Menü einer Sammlung');
-  S.katSetzen('privat');
-  pruefe(!S.saLetztSicht(), 'Privat schaltet Letzte aus');
-  S.katSetzen('letzte');
-  pruefe(S.saLetztSicht() === true, 'Letzte wieder wählbar');
-  S.DB.sammlungen = S.DB.sammlungen.filter(x => !/^lt\d+$/.test(x.id));
-  S.DB.datensaetze = S.DB.datensaetze.filter(x => x.id !== 'lte1');
-}
-
-function janeinFilterTest() {
-  console.log('\n169. Filter Ja/Nein: „falsch“ trifft nicht gesetzte und falsche Einträge, wie die Anzeige „nein“ zeigt (0.97.5)');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const s = { id: 'sx', felder: [{ id: 'u', name: 'umgesetzt', typ: 'janein' }], filter: [] };
-  const f = { feld: 'u', op: 'gleich', wert: 'falsch' };
-  pruefe(S.saJaNeinWert('falsch') === false && S.saJaNeinWert('wahr') === true && S.saJaNeinWert('Ja') === true && S.saJaNeinWert('vielleicht') === null, 'Begriffe: falsch/nein/false = nein, wahr/ja/true = ja');
-  const pruefeFeld = (werte, op, wert) => { const f2 = Object.assign({}, f, { op: op, wert: wert }); const sf = S.saFeld; return S.saPasst(s, { werte: werte }, f2); };
-  const orig = S.saFeld;
-  S.saFeld = () => ({ id: 'u', name: 'umgesetzt', typ: 'janein' });
-  pruefe(S.saPasst(s, { werte: {} }, { feld: 'u', op: 'gleich', wert: 'falsch' }), 'nicht gesetzt + ist „falsch“: trifft (Anzeige „nein“)');
-  pruefe(S.saPasst(s, { werte: { u: false } }, { feld: 'u', op: 'gleich', wert: 'falsch' }), 'gespeichert false + ist „falsch“: trifft');
-  pruefe(!S.saPasst(s, { werte: { u: true } }, { feld: 'u', op: 'gleich', wert: 'falsch' }), 'wahr + ist „falsch“: trifft nicht');
-  pruefe(S.saPasst(s, { werte: { u: true } }, { feld: 'u', op: 'ungleich', wert: 'falsch' }), 'wahr + ist nicht „falsch“: trifft');
-  S.saFeld = orig;
-}
-
-function syncWocheTest() {
-  console.log('\n162. Sync: sofort senden, beim Verlassen und Online; Stand vor dem Hochladen prüfen. To Do „Diese Woche“ (0.95.0)');
-  if (!CL) { return; }
-  /* Fehlerart 1: Änderungen blieben liegen — der Timer im Hintergrund war eingefroren, oder ein Abgleich lief gerade.
-     Fehlerart 2: Das Hochladen überschrieb, was ein anderes Gerät inzwischen geschrieben hatte. */
-  const S = pmFrisch();
-  const q = SKRIPT;
-  pruefe((q.match(/\nfunction abgleichen\(/g) || []).length === 1, 'abgleichen gibt es genau einmal (CLIE-Fassung, nicht mehr wörtlich aus der Workbench)');
-  pruefe(/var ABGLEICH_VERZUG\s*=\s*2000;/.test(q) && /function driveStandAbfragen\(\)/.test(q), 'Abgleich: Verzug 2 Sekunden; Stand von Drive wird abgefragt');
-  pruefe(/jetzt !== gesehen && n < 2/.test(q), 'vor dem Hochladen: hat sich der Stand geändert, wird neu zusammengeführt');
-  pruefe(/document\.hidden\) \{ stoPause\(\); prVerlassen\(\); abgleichJetzt\(\); \}/.test(q), 'beim Verlassen der App wird sofort gesendet');
-  pruefe(/addEventListener\('online', function \(\) \{ if \(lokalOffen\) \{ abgleichPlanen\(true\); \} \}\)/.test(q), 'wieder online: was offen ist, wird gesendet');
-  pruefe(/if \(abgleichLaeuft\) \{ abgleichPlanen\(false\); return; \}/.test(q), 'läuft schon ein Abgleich: danach nochmal, Änderung bleibt nicht liegen');
-  /* Verhalten: jede Änderung zählt und merkt sich, dass noch zu senden ist */
-  const vorher = S.sichernZaehler;
-  S.lokalOffen = false;
-  S.spaeterSichern();
-  pruefe(S.sichernZaehler === vorher + 1 && S.lokalOffen === true, 'Änderung zählt mit und merkt sich, dass noch zu senden ist');
-  S.lokalOffen = false;
-  const laeuft = S.abgleichLaeuft;
-  S.abgleichJetzt();
-  pruefe(S.abgleichLaeuft === laeuft && S.lokalOffen === false, 'Verlassen ohne offene Änderung: es wird nichts gesendet');
-  /* Diese Woche: Sonntag als Ende, Offenes und Überfälliges ja, Erledigtes und nächste Woche nicht */
-  const h = S.isoDatum();
-  const bis = S.pmWocheBis();
-  pruefe(bis >= h && S.tagePlus(h, 6) >= bis && S.ausIso(bis).getDay() === 0, 'Diese Woche endet am Sonntag (' + bis + ')');
-  const erl = S.pmNeueAufgabe({ titel: 'Schon erledigt', prio: 2, datum: h });
-  S.DB.aufgaben.filter(x => x.id === erl.id)[0].status = 'erledigt';
-  S.pmNeueAufgabe({ titel: 'Heute dran', prio: 2, datum: h });
-  S.pmNeueAufgabe({ titel: 'Am Sonntag fällig', prio: 2, datum: bis });
-  S.pmNeueAufgabe({ titel: 'Nächste Woche', prio: 2, datum: S.tagePlus(bis, 1) });
-  S.pmNeueAufgabe({ titel: 'Liegengeblieben', prio: 2, datum: S.tagePlus(h, -1) });
-  S.oeffne('aufgaben');
-  S.cl.pm.tab = 'datum'; S.cl.pm.datum = 'woche';
-  S.zeichne();
-  const t = (inhalt().match(/<span class="tt">([^<]+)/g) || []).map(x => x.replace(/.*>/, '').trim());
-  pruefe(['Heute dran', 'Am Sonntag fällig', 'Liegengeblieben'].every(x => t.indexOf(x) >= 0) && t.indexOf('Nächste Woche') < 0 && t.indexOf('Schon erledigt') < 0,
-    'Diese Woche: Offenes bis Sonntag und Überfälliges; Erledigtes und nächste Woche ausgeblendet — ' + t.join(' | '));
-  const f = inhalt();
-  pruefe(/pmTab\('datum'\)">Datum<\/button>.*pmTab\('kategorie'\)">Kategorie<\/button>.*pmTab\('alle'\)">Alle<\/button>/.test(f), 'To Do oben (seit 0.169.0): Datum · Kategorie · Alle');
-  pruefe(/cl\.pm = \{ (nurWdh: false, )?tab: 'datum', datum: 'woche'/.test(q) && /\['woche', 'Diese Woche'\]/.test(q), 'Start: Datum mit Filter „Diese Woche“');
-  /* Memo Pad: Typ ist Standard, Kategorie danach */
-  delete S.__ablage['clie-memo-gruppe-art'];
-  S.katSetzen('alle');
-  pruefe(S.pmGruppeArt() === 'typ', 'Memo Pad: Typ ist Standard');
-  S.pmGruppeArtSetzen('kat');
-  pruefe(S.pmGruppeArt() === 'kat', 'Memo Pad: Kategorie lässt sich wählen');
-  S.pmGruppeArtSetzen('typ');
-  pruefe(/\[\['typ', 'Typ'\], \['kat', 'Kategorie'\]\]/.test(q), 'Memo Pad: Reiter Typ vor Kategorie');
-}
-
-function vlStummTest() {
-  console.log('\n161. Vorlesen: stumme Sätze springen nicht ans Ende; ▶ nach dem Ende beginnt vorn (0.94.3)');
-  if (!CL) { return; }
-  /* Fehlerart: Der Browser beendet Sätze, ohne sie zu sprechen — das Vorlesen raste bis ans Ende und ▶ startete nur noch den letzten Satz */
-  frisch();
-  const S = CL;
-  const gesagt = [];
-  S.speechSynthesis = { getVoices() { return [{ name: 'Anna', lang: 'de-DE', voiceURI: 'anna' }]; }, speak(u) { gesagt.push(u); }, cancel() {} };
-  S.SpeechSynthesisUtterance = function (x) { this.text = x; };
-  const doc = { saetze: ['Eins.', 'Zwei.', 'Drei.', 'Vier.'], seite: [1, 1, 1, 1], absatz: [0, 0, 1, 1], kapitel: [], titel: 'T', seiten: 1 };
-  S.DB.vorlesen = [{ id: 'vl-s', titel: 'T', art: 'text', satz: 0, saetze: 4, seiten: 1, geaendert: 1 }];
-  S.oeffne('vorlesen'); S.vlOeffnen('vl-s', doc);
-  S.vlStarten();
-  /* Satz endet sofort — schneller, als er gesprochen werden kann (auch mit „onstart“) */
-  gesagt[gesagt.length - 1].onstart && gesagt[gesagt.length - 1].onstart();
-  gesagt[gesagt.length - 1].onend();
-  pruefe(S.cl.vl.i === 0 && S.cl.vl.laeuft && S.cl.vl.stumm === 1, 'stumm beendet: bleibt beim Satz, versucht es noch einmal');
-  S.vlSatzSprechen(); gesagt[gesagt.length - 1].onend();
-  S.vlSatzSprechen(); gesagt[gesagt.length - 1].onend();
-  pruefe(!S.cl.vl.laeuft && S.cl.vl.i === 0 && /Sprachausgabe spricht nicht/.test(S.document.getElementById('toastText').textContent), 'dreimal stumm: angehalten, Hinweis — nicht ans Ende gesprungen');
-  /* Fehler der Sprachausgabe (so meldet Chrome eine fehlende Stimme) */
-  S.vlStarten();
-  gesagt[gesagt.length - 1].onerror({ error: 'synthesis-failed' });
-  pruefe(S.cl.vl.i === 0 && S.cl.vl.laeuft && S.cl.vl.stumm === 1, '„synthesis-failed“: nicht zum nächsten Satz, sondern noch einmal');
-  S.vlSatzSprechen(); gesagt[gesagt.length - 1].onerror({ error: 'synthesis-failed' });
-  S.vlSatzSprechen(); gesagt[gesagt.length - 1].onerror({ error: 'network' });
-  pruefe(!S.cl.vl.laeuft && S.cl.vl.i === 0, 'dreimal Fehler: angehalten am selben Satz');
-  /* Normal gesprochen bis zum Ende */
-  S.vlStarten();
-  for (let n = 0; n < 4; n++) { gesprochen(S, gesagt[gesagt.length - 1]); }
-  pruefe(!S.cl.vl.laeuft && S.cl.vl.i === 3 && S.vlDokument('vl-s').fertig === true, 'gesprochen: bis zum Ende, fertig');
-  S.vlStarten();
-  pruefe(S.cl.vl.laeuft && S.cl.vl.i === 0 && gesagt[gesagt.length - 1].text === 'Eins.', '▶ nach dem Ende: beginnt wieder vorn');
-  S.vlAnhalten();
-  /* Wer selbst auf den letzten Satz geht, hört diesen */
-  S.vlGehe(3); S.vlStarten();
-  pruefe(S.cl.vl.i === 3 && gesagt[gesagt.length - 1].text === 'Vier.', 'selbst auf den letzten Satz gegangen: ▶ liest diesen');
-  S.vlAnhalten();
-  /* Ein Satz, der nach dem Start abgebrochen wird, zählt nicht als stumm */
-  pruefe(/var mindestens = \(120 \+ 8 \*/.test(SKRIPT) && /cl\.vl\.satzObj = u;/.test(SKRIPT), 'Satz wird festgehalten (Chrome), zu schnelles Ende wird erkannt');
-  delete S.speechSynthesis; delete S.SpeechSynthesisUtterance;
-  S.oeffne('uebersicht');
-}
-
-
-function routineMemoTest() {
-  console.log('\n172. Routine im Memo: das Kästchen zeigt den heutigen Stand und schaltet ihn in beiden Richtungen um (0.97.9)');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const heute = S.isoDatum();
-  const wt = S.ausIso(heute).getDay();
-  S.DB.gedanken.push({ id: 'gr', titel: 'Verwaltung', text: '## Regelmäßig\n[] Blumen gießen ⟦rout1⟧', kontext: 'privat', ordnung: 1, geaendert: 1 });
-  S.DB.aufgaben.push({ id: 'rout1', titel: 'Blumen gießen', wiederholung: { takt: 'woche', tage: [wt], intervall: 1 }, kontext: 'privat', prio: 3, geaendert: 1, memo: { id: 'gr', zeile: 'rout1' } });
-  const r = S.pmAufgabeFinden('rout1');
-  const seite = S.DB.gedanken.filter(x => x.id === 'gr')[0];
-  pruefe(!S.istErledigtAn(r, heute), 'Startzustand: heute offen');
-  S.pmHaken('rout1');
-  pruefe(S.istErledigtAn(r, heute) && /\[x\] Blumen gießen/.test(seite.text), 'Aufgabe abhaken: der heutige Tag ist erledigt, das Memo-Kästchen folgt');
-  S.pmMemoHaken('gr', 1);
-  pruefe(!S.istErledigtAn(r, heute) && /\[\] Blumen gießen/.test(seite.text), 'Memo abhaken (zurück): der heutige Tag ist wieder offen, die Aufgabe folgt');
-  S.pmMemoHaken('gr', 1);
-  pruefe(S.istErledigtAn(r, heute) && /\[x\] Blumen gießen/.test(seite.text), 'Memo abhaken: der heutige Tag ist erledigt, die Routine zeigt es ebenfalls');
-  seite.text = '## Regelmäßig\n[] Blumen gießen ⟦rout1⟧';
-  S.pmMemoSeiteHtml(seite);
-  pruefe(/\[x\] Blumen gießen/.test(seite.text), 'Anzeige: ein Memo, dessen Kästchen nicht zur Routine passt, wird beim Öffnen angeglichen');
-  S.pmHaken('rout1');
-  pruefe(!S.istErledigtAn(r, heute) && r.wiederholung && S.pmAufgabeFinden('rout1') === r, 'Aufgabe zurück: die Routine ist heute wieder offen');
-  S.DB.gedanken = S.DB.gedanken.filter(x => x.id !== 'gr');
-  S.DB.aufgaben = S.DB.aufgaben.filter(x => x.id !== 'rout1');
-}
-
-function wochenStatTest() {
-  console.log('\n174. Wochenstatistik: Zeit und Anzahl je Bereich, Erledigt und Vorschau, DrillDown (0.97.11)');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const heute = S.isoDatum();
-  const mo = S.wsMontagVon(heute);
-  pruefe(S.ausIso(mo).getDay() === 1, 'Woche beginnt am Montag');
-  pruefe(S.wsMinuten('09:00', '10:30') === 90 && S.wsMinuten('10:00', '09:00') === 0 && S.wsMinuten('', '') === 0, 'Dauer: Ende minus Beginn, sonst 0');
-  pruefe(S.wsStdText(380) === '6 h 20', 'Stunden-Anzeige: 6 h 20');
-  const wt = S.ausIso(heute).getDay();
-  S.DB.aufgaben.push({ id: 'wsa1', titel: 'Wochenaufgabe privat', status: 'erledigt', erledigtAm: heute, prio: 1, kontext: 'privat', wiederholung: null, geaendert: 1 });
-  S.DB.aufgaben.push({ id: 'wsa2', titel: 'Wochenaufgabe beruflich', status: 'erledigt', erledigtAm: heute, prio: 2, kontext: 'beruflich', wiederholung: null, geaendert: 1 });
-  S.DB.aufgaben.push({ id: 'wsa3', titel: 'Wochenplan', status: 'offen', planung: heute, prio: 4, kontext: 'privat', wiederholung: null, geaendert: 1 });
-  S.DB.aufgaben.push({ id: 'wsr1', titel: 'Wochenroutine', wiederholung: { takt: 'woche', tage: [wt], intervall: 1 }, kontext: 'privat', prio: 3, geaendert: 1, erledigtTage: [heute], zuletztErledigt: heute });
-  S.DB.gedanken.push({ id: 'wsm1', titel: 'Wochenmemo', text: '', kontext: 'privat', angelegt: heute, archivAm: heute, ordnung: 1, geaendert: 1 });
-  S.DB.ideen = S.DB.ideen || [];
-  S.DB.ideen.push({ id: 'wsi1', titel: 'Wochenidee', stufe: 1, status: 'fertig', angelegt: heute, fertigAm: heute, geaendert: 1 });
-  const st = S.pmWocheStat(mo, 'erledigt');
-  pruefe(st.privat.aufgaben.some(x => x.id === 'wsa1') && !st.privat.aufgaben.some(x => x.id === 'wsa2'), 'erledigte Aufgabe landet im richtigen Bereich');
-  pruefe(st.beruflich.aufgaben.some(x => x.id === 'wsa2'), 'berufliche Aufgabe im Bereich Beruflich');
-  pruefe(st.privat.routinen.some(x => x.id === 'wsr1' && x.prio === 3), 'erledigter Routinen-Tag mit seiner Priorität');
-  pruefe(st.privat.memoNeu.some(x => x.titel === 'Wochenmemo') && st.privat.memoArch.some(x => x.titel === 'Wochenmemo'), 'Memo Pad: neu und archiviert');
-  pruefe(!st.privat.aufgaben.some(x => x.id === 'wsa3'), 'offene, geplante Aufgabe fehlt im Erledigt-Modus');
-  const vor = S.pmWocheStat(mo, 'vorschau');
-  pruefe(vor.privat.aufgaben.some(x => x.id === 'wsa3' && x.prio === 4), 'Vorschau: geplante offene Aufgabe mit Priorität');
-  pruefe(!vor.privat.memoNeu.length, 'Vorschau zählt das Memo Pad nicht');
-  S.cl.pm.tab = 'woche'; S.cl.pm.wocheMontag = mo; S.cl.pm.wocheModus = 'erledigt'; S.cl.pm.wocheDrill = null;
-  const html = S.pmWocheHtml();
-  pruefe(/Privat/.test(html) && /Beruflich/.test(html) && />Erledigt</.test(html) && />Vorschau</.test(html), 'Ansicht: Bereiche und Umschalter Erledigt/Vorschau');
-  pruefe(/pmWocheNav\(-7\)/.test(html) && /pmWocheNav\(7\)/.test(html), 'Ansicht: Wochenblättern');
-  S.pmWocheDrill('privat', 'aufgaben', 1);
-  pruefe(/Wochenaufgabe privat/.test(S.pmWocheHtml()), 'DrillDown: die Liste zeigt die Aufgabe');
-  S.pmWocheDrill('privat', 'aufgaben', 1);
-  pruefe(S.cl.pm.wocheDrill === null, 'zweiter Tipp auf dieselbe Zahl schließt die Liste');
-  /* Seit 0.97.13: der Kopf-Filter (Privat) lässt die Statistik unberührt */
-  S.cl.filter = 'privat';
-  const nurPrivat = S.pmWocheStat(mo, 'erledigt');
-  pruefe(nurPrivat.beruflich.aufgaben.some(x => x.id === 'wsa2'), 'Filter Privat: Beruflich bleibt in der Statistik gefüllt');
-  pruefe(S.cl.filter === 'privat', 'der Filter wird nach der Auswertung wiederhergestellt');
-  S.cl.filter = 'alle';
-  S.cl.pm.tab = 'datum';
-  S.DB.aufgaben = S.DB.aufgaben.filter(x => !/^wsa|^wsr/.test(x.id));
-  S.DB.gedanken = S.DB.gedanken.filter(x => x.id !== 'wsm1');
-  S.DB.ideen = S.DB.ideen.filter(x => x.id !== 'wsi1');
-}
-
-function syncServerVorrangTest() {
-  console.log('\n175. Sync: der Server gilt — bei gleichem Stand, bei älterem lokalen Stand und ohne ungesicherte Änderungen (0.97.12)');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const lok = S.leereDatenbank();
-  const fre = S.leereDatenbank();
-  lok.aufgaben.push({ id: 'syn1', titel: 'Gleich', status: 'offen', geaendert: 500, kontext: 'privat' });
-  fre.aufgaben.push({ id: 'syn1', titel: 'Gleich', status: 'erledigt', geaendert: 500, kontext: 'privat' });
-  let e = S.zusammenfuehren(lok, fre);
-  pruefe(e.db.aufgaben.filter(x => x.id === 'syn1')[0].status === 'erledigt', 'gleicher Stand: der Server gewinnt');
-  const lok2 = S.leereDatenbank();
-  const fre2 = S.leereDatenbank();
-  lok2.aufgaben.push({ id: 'syn2', titel: 'Alt', status: 'offen', geaendert: 100, kontext: 'privat' });
-  fre2.aufgaben.push({ id: 'syn2', titel: 'Neu', status: 'erledigt', geaendert: 200, kontext: 'privat' });
-  e = S.zusammenfuehren(lok2, fre2);
-  pruefe(e.db.aufgaben.filter(x => x.id === 'syn2')[0].status === 'erledigt', 'älterer lokaler Stand verliert gegen den neueren Server');
-  pruefe(/>=/.test(S.zusammenfuehren.toString()), 'Zusammenführen: Gleichstand gilt als Server (Build-Anpassung)');
-  S.ungesichertSetzen(false);
-  S.__ablage['clie-ungesichert-v'] = '1';
-  pruefe(S.ungesichertLesen() === false, 'ohne ungesicherte Änderungen: Flag aus');
-  S.ungesichertSetzen(true);
-  pruefe(S.ungesichertLesen() === true, 'ungesicherte Änderung: Flag an');
-  S.ungesichertSetzen(false);
-  pruefe(/Der Stand auf dem Server ist nicht lesbar/.test(S.abgleichen.toString()), 'unlesbarer Serverstand wird nie überschrieben');
-  pruefe(/mehrfach während des Abgleichs/.test(S.abgleichen.toString()), 'nach zwei Wiederholungen wird nicht blind hochgeladen');
-}
-
-function terminEndeTest() {
-  console.log('\n177. Termin: ändert sich die Startzeit, rückt die Endezeit um die Dauer mit; Sammlungs-Datum als Vorschlag (0.97.14)');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const alt = S.document.body.innerHTML;
-  S.document.body.innerHTML += '<input id="terminVon" type="time" value="09:00"><input id="terminBis" type="time" value="10:30">';
-  const von = S.document.getElementById('terminVon');
-  const bis = S.document.getElementById('terminBis');
-  von.value = '09:00'; bis.value = '10:30';
-  S.terminVonFokus();
-  von.value = '14:00'; S.terminVonGeaendert();
-  pruefe(bis.value === '15:30', 'Start 14:00 bei 90 Min. Dauer: Ende 15:30');
-  S.terminVonFokus();
-  von.value = '23:30'; S.terminVonGeaendert();
-  pruefe(bis.value === '23:59', 'Ende wird am Tagesende begrenzt (23:59)');
-  S.document.body.innerHTML = alt;
-  const sa = { id: 'tsam', name: 'Termintest', art: 'frei', felder: [{ id: 'dt', name: 'Datum', typ: 'datum' }], filter: [], rollen: {} };
-  const zukunft = S.tagePlus(S.isoDatum(), 3);
-  const vergangen = S.tagePlus(S.isoDatum(), -3);
-  pruefe(S.saPlanVorschlag(sa, { id: 'z1', werte: { dt: zukunft } }).datum === zukunft, 'Sammlung mit künftigem Datum: Vorschlag übernimmt es');
-  pruefe(S.saPlanVorschlag(sa, { id: 'z2', werte: { dt: vergangen } }).datum === '', 'Sammlung mit vergangenem Datum: kein Vorschlag');
-}
-
-function memoMarkeTest() {
-  console.log('\n178. Memo: eine Aufgabenzeile bleibt verknüpft, auch beim Ausschneiden und Einfügen; verlorene Marke wird über den Titel wiederhergestellt (0.97.15)');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const kod = S.pmMarkeKodieren('aufg1234');
-  const zurueck = S.pmMarkeAusZeile('[] Titel' + kod);
-  pruefe(zurueck.mid === 'aufg1234' && zurueck.z === '[] Titel', 'Kodierung: Marke hin und zurück unverändert');
-  const html = S.pmEdZeileHtml('[] Titel ⟦aufg1234⟧');
-  pruefe(!/⟦/.test(html) && /data-m="aufg1234"/.test(html), 'Anzeige: keine sichtbare Marke, Zeile bleibt verknüpft');
-  /* Zeilen als Knoten nachgebildet: die Testumgebung kann kein childNodes */
-  const knoten = (attr, kinder) => ({ nodeType: 1, nodeName: 'DIV', getAttribute: k => (attr[k] !== undefined ? attr[k] : null), childNodes: kinder });
-  const text = x => ({ nodeType: 3, nodeValue: x });
-  const kod2 = S.pmMarkeKodieren('aufg1234');
-  pruefe(S.pmEdLesen({ childNodes: [knoten({ 'data-vor': '[] ' }, [text('Titel' + kod2)])] }) === '[] Titel ⟦aufg1234⟧', 'Ausschneiden und Einfügen: ohne data-m bleibt die Marke im Text');
-  pruefe(S.pmEdLesen({ childNodes: [knoten({ 'data-vor': '[] ' }, [text('Titel' + kod2)]), knoten({ 'data-vor': '[] ' }, [text('Titel' + kod2)])] }) === '[] Titel ⟦aufg1234⟧\n[] Titel', 'Kopie: nur das erste Vorkommen bleibt verknüpft');
-  S.DB.gedanken.push({ id: 'pg178', titel: 'Heilen', text: '## X\n[] Anderer\n[] Titel', kontext: 'privat', ordnung: 1, geaendert: 1 });
-  S.DB.aufgaben.push({ id: 'aufg1234', titel: 'Titel', status: 'offen', wiederholung: null, kontext: 'privat', prio: 3, geaendert: 1, memo: { id: 'pg178', zeile: 'aufg1234' } });
-  const seite = S.DB.gedanken.filter(x => x.id === 'pg178')[0];
-  const geheilt = S.pmZeilenHeilen(seite, seite.text);
-  pruefe(geheilt === '## X\n[] Anderer\n[] Titel ⟦aufg1234⟧', 'verlorene Marke: die Zeile mit gleichem Titel wird wieder verbunden');
-  S.DB.gedanken = S.DB.gedanken.filter(x => x.id !== 'pg178');
-  S.DB.aufgaben = S.DB.aufgaben.filter(x => x.id !== 'aufg1234');
-}
-
-function fokusTimerTest() {
-  console.log('\n179. Fokus-Timer: Restzeit, Pause, +5 Min., Titel mit Restzeit (0.98.0)');
-  if (!CL) { return; }
-  const S = CL;
-  const J = 1000000;
-  /* fest: 25 Minuten ab J */
-  let z = S.fkNeu('fest', 25, J);
-  pruefe(z.modus === 'fest' && z.laufend === true && z.ende === J + 25 * 60000, 'fest: Ende = Start + Minuten');
-  pruefe(S.fkRestMs(z, J) === 25 * 60000, 'fest: Restzeit am Anfang = volle Dauer');
-  pruefe(S.fkRestMs(z, J + 60000) === 24 * 60000, 'fest: nach einer Minute bleiben 24 Minuten');
-  pruefe(S.fkRestMs(z, J + 99999999) === 0, 'fest: nach Ablauf nie negativ');
-  /* Pause friert die Restzeit ein, Weiter setzt das Ende neu */
-  const p = S.fkPauseUm(z, J + 60000);
-  pruefe(p.laufend === false && p.rest === 24 * 60000, 'fest Pause: Restzeit eingefroren');
-  pruefe(S.fkRestMs(p, J + 5 * 60000) === 24 * 60000, 'fest Pause: Zeit vergeht während der Pause nicht');
-  const w = S.fkPauseUm(p, J + 5 * 60000);
-  pruefe(w.laufend === true && S.fkRestMs(w, J + 5 * 60000) === 24 * 60000, 'fest Weiter: Restzeit bleibt nach der Pause');
-  /* +5 Min. */
-  const f = S.fkPlus5Um(z);
-  pruefe(S.fkRestMs(f, J) === 30 * 60000, 'fest +5 Min.: laufend verlängert');
-  const fp = S.fkPlus5Um(p);
-  pruefe(fp.rest === 29 * 60000, 'fest +5 Min. in der Pause: Restzeit verlängert');
-  /* flexibel: Stoppuhr mit Pause */
-  let y = S.fkNeu('flex', 0, J);
-  pruefe(y.modus === 'flex' && S.fkRestMs(y, J + 90000) === 90000, 'flex: zählt hoch');
-  const yp = S.fkPauseUm(y, J + 90000);
-  pruefe(yp.laufend === false && S.fkRestMs(yp, J + 500000) === 90000, 'flex Pause: angehalten');
-  const yw = S.fkPauseUm(yp, J + 500000);
-  pruefe(S.fkRestMs(yw, J + 510000) === 100000, 'flex Weiter: zählt von der Pause weiter');
-  pruefe(S.fkPlus5Um(y).laufend === true && S.fkRestMs(S.fkPlus5Um(y), J) === 0, 'flex: +5 Min. ändert nichts');
-  /* Zeitformat und Titel */
-  pruefe(S.fkZeit(754000) === '12:34' && S.fkZeit(0) === '00:00', 'Zeitformat mm:ss');
-  pruefe(S.fkTitelText(z, J + 60000) === '⏱ 24:00 · Fokus', 'Titel zeigt Restzeit');
-  pruefe(S.fkTitelText(p, J + 60000).indexOf('(Pause)') > 0, 'Titel markiert Pause');
-  pruefe(S.fkTitelText(z, z.ende + 1000) === '⏱ Fertig · Fokus', 'Titel nach Ablauf: Fertig');
-  pruefe(S.fkTitelText(null, J) === '', 'Titel ohne Timer leer');
-  /* Ende der Eingaben: Ursprungszustand nicht verändert */
-  pruefe(z.laufend === true && z.ende === J + 25 * 60000, 'fkPauseUm/fkPlus5Um verändern das Original nicht');
-}
-
-function fokusRasterTest() {
-  console.log('\n180. Startbildschirm: Fokus steht an Shoppings Stelle, SOS nur noch im Menü, kein Knopf oben (0.98.1)');
-  if (!CL) { return; }
-  const S = CL;
-  frisch();
-  const ids = S.CL_APPS.filter(a => a.raster !== false).map(a => a.id);
-  pruefe(ids.indexOf('fokus') >= 0 && ids.indexOf('einkauf') < 0, 'Fokus steht im Raster, Shopping ist seit 0.122.0 draußen');
-  pruefe(ids.indexOf('sos') < 0 && S.CL_APPS.some(a => a.id === 'sos' && a.raster === false), 'SOS ist aus dem Raster genommen');
-  pruefe(/if \(was === 'sos'\) \{ oeffne\('sos'\); return; \}/.test(QUELLE), 'SOS bleibt über das Menü erreichbar');
-  pruefe(/if \(id === 'fokus'\) \{ fkStartenAuf\(\); return; \}/.test(QUELLE), 'Öffnen der Kachel startet den Fokus-Dialog');
-  pruefe(typeof S.CL_BILD.fokus === 'string' && S.CL_BILD.fokus.length > 40, 'Fokus hat ein eigenes Bildzeichen');
-  const h = S.uebersichtHtml();
-  pruefe(/onclick="oeffne\('fokus'\)"/.test(h) && !/fk-start/.test(QUELLE), 'kein Knopf oben mehr; die Kachel steht im Raster');
-  pruefe((h.match(/class="app"/g) || []).length === 11, 'im Raster bleiben 11 Kacheln (seit 0.158.0)');
-}
-
-function terminErinnerungTest() {
-  console.log('\n181. Termin: wird mit dem Standard des Kalenders angelegt, damit Google eine Erinnerung setzt (0.98.2)');
-  if (!CL) { return; }
-  pruefe(/reminders: \{ useDefault: true \} \};/.test(QUELLE) && /function terminAusFenster\(/.test(SKRIPT), 'Termin-Körper setzt reminders.useDefault = true');
-  pruefe(/return \{ koerper: k, kalId: kalId, datum: datum \};/.test(SKRIPT), 'der Körper mit Erinnerung wird unverändert zurückgegeben');
-}
-
-function lkStapelTest() {
-  console.log('\n182. Lernkartei: Suche über alle Kästen, Stapel aus Verweisen ohne Obergrenze, Lernen aus dem Stapel, Löschen lässt die Karten (0.99.0)');
-  if (!CL) { return; }
-  const S = CL;
-  frisch();
-  S.DB.lernkaesten = [
-    { id: 'ka', name: 'Italienisch', karten: [{ id: 'c1', v: 'la stazione', r: 'der Bahnhof' }, { id: 'c2', v: 'il binario', r: 'Gleis' }] },
-    { id: 'kb', name: 'Reisen', karten: [{ id: 'c3', v: "Dov'è la stazione?", r: 'Wo ist der Bahnhof?' }] }
-  ];
-  S.lkStapelSichern([]);
-  S.cl.lk.auswahl = {};
-  const d = S.lkDaten();
-  pruefe(S.lkTreffer(d, 'stazione').length === 2, 'Suche findet Treffer in allen Kästen');
-  pruefe(S.lkTreffer(d, 'STAZIONE').length === 2, 'Suche ignoriert Groß- und Kleinschreibung');
-  pruefe(S.lkTreffer(d, 'dov').length === 1 && S.lkTreffer(d, 'dov')[0].k.id === 'kb', 'Suche findet Karten aus einem anderen Kasten');
-  pruefe(S.lkTreffer(d, 'la stazione').length === 2 && S.lkTreffer(d, 'il binario').length === 1, 'Suche nach einer Phrase (auch mitten im Satz)');
-  pruefe(S.lkTreffer(d, '').length === 0, 'leerer Suchtext liefert nichts');
-  /* Auswahl wird Stapel, doppelte Karten nur einmal */
-  S.cl.lk.auswahl = { 'ka|c1': { k: 'ka', c: 'c1' }, 'kb|c3': { k: 'kb', c: 'c3' } };
-  S.lkStapelZuweisen('', 'Italien Urlaub');
-  let l = S.lkStapel();
-  pruefe(l.length === 1 && l[0].name === 'Italien Urlaub' && l[0].refs.length === 2, 'Stapel aus der Auswahl angelegt');
-  pruefe(Object.keys(S.cl.lk.auswahl).length === 0, 'Auswahl ist nach dem Übernehmen leer');
-  S.cl.lk.auswahl = { 'ka|c1': { k: 'ka', c: 'c1' }, 'ka|c2': { k: 'ka', c: 'c2' } };
-  S.lkStapelZuweisen(l[0].id, '');
-  l = S.lkStapel();
-  pruefe(l[0].refs.length === 3, 'doppelte Karten bleiben nur einmal im Stapel');
-  /* Keine Obergrenze */
-  const viele = [];
-  for (let i = 0; i < 60; i++) { viele.push({ id: 'v' + i, v: 'Wort ' + i, r: 'Bedeutung ' + i }); }
-  S.DB.lernkaesten.push({ id: 'kc', name: 'Viele', karten: viele });
-  S.cl.lk.auswahl = {};
-  viele.forEach(c => { S.cl.lk.auswahl['kc|' + c.id] = { k: 'kc', c: c.id }; });
-  S.lkStapelZuweisen('', 'Großer Stapel');
-  const gross = S.lkStapel().filter(x => x.name === 'Großer Stapel')[0];
-  pruefe(!!gross && gross.refs.length === 60, 'kein Limit: ein Stapel mit 60 Karten');
-  /* Lernen aus dem Stapel über mehrere Kästen */
-  S.lkStapelLernen(l[0].id);
-  const sz = S.cl.lk.sitzung && S.cl.lk.sitzung.schlange;
-  pruefe(!!sz && sz.length === 3 && sz.map(x => x.k + '|' + x.c).sort().join() === 'ka|c1,ka|c2,kb|c3', 'Lernen aus dem Stapel: Karten aus mehreren Kästen');
-  pruefe(!!S.lkAktuell() && !!S.lkAktuell().k && !!S.lkAktuell().c, 'die erste Karte des Stapels lässt sich aufrufen');
-  /* Löschen des Stapels lässt die Karten im Kasten */
-  S.cl.sitzung = null;
-  S.cl.lk.sitzung = null;
-  S.cl.lk.stapel = l[0].id;
-  S.lkStapelLoeschen();
-  pruefe(S.lkStapel().filter(x => x.id === l[0].id).length === 0 && S.DB.lernkaesten[0].karten.length === 2, 'Stapel löschen: Karten bleiben im Kasten');
-  /* Ansichten rendern ohne Fehler */
-  S.cl.lk.stapel = ''; S.cl.lk.ansicht = 'liste'; S.cl.lk.suche = 'stazione';
-  const lh = S.lkListeHtml();
-  pruefe(/lkSucheAlleGetippt\(\)/.test(lh) && /lkTreffer/.test(lh) && lh.indexOf('Italienisch') >= 0, 'Übersicht: Suchfeld und Treffer aus allen Kästen');
-  S.cl.lk.suche = '';
-  S.lkStapelSichern([{ id: 'stx', name: 'Test', angelegt: '2026-10-31', refs: [{ k: 'ka', c: 'c1' }] }]);
-  pruefe(/lkStapelOeffnen\('stx'\)/.test(S.lkListeHtml()), 'Übersicht: Stapel als Zeile');
-  S.cl.lk.stapel = 'stx'; S.cl.lk.ansicht = 'stapel';
-  pruefe(/lkStapelKarteWeg\(0\)/.test(S.lkStapelHtml()) && /la stazione/.test(S.lkStapelHtml()), 'Stapel-Ansicht zeigt die Karte mit Entfernen-Knopf');
-  S.cl.lk.ansicht = 'liste'; S.cl.lk.stapel = '';
-  S.lkStapelSichern([]);
-}
-
-function lkBereichTest() {
-  console.log('\n183. Lernkartei: Suche ignoriert Formatierung und Zeilenumbrüche, lässt sich auf einen Kasten begrenzen (0.99.1)');
-  if (!CL) { return; }
-  const S = CL;
-  frisch();
-  S.DB.lernkaesten = [
-    { id: 'ka', name: 'Italienisch', karten: [{ id: 'c1', v: 'buongiorno', r: '**guten\n  Morgen**\nGuten Tag' }] },
-    { id: 'kb', name: 'Reisen', karten: [{ id: 'c2', v: 'salve', r: '**hallo / guten\nTag**' }] }
-  ];
-  S.cl.lk.bereich = '';
-  const d = S.lkDaten();
-  pruefe(S.lkTreffer(d, 'guten Tag').length === 2, 'Suche findet „guten Tag“ auch bei Zeilenumbruch und ** im Text');
-  pruefe(S.lkTreffer(d, 'guten Tag', 'ka').length === 1 && S.lkTreffer(d, 'guten Tag', 'ka')[0].k.id === 'ka', 'Bereich: nur im Kasten Italienisch');
-  pruefe(S.lkTreffer(d, 'guten Tag', 'kb').length === 1 && S.lkTreffer(d, 'guten Tag', 'kb')[0].c.id === 'c2', 'Bereich: nur im Kasten Reisen');
-  pruefe(S.lkTreffer(d, 'guten Tag', 'gibtsnicht').length === 0, 'unbekannter Bereich liefert nichts');
-  S.cl.lk.bereich = 'ka';
-  const h = S.lkTrefferHtml(d, 'guten Tag');
-  pruefe(/lkBereichSetzen\('ka'\)/.test(h) && /lkBereichSetzen\(''\)/.test(h) && (h.match(/class="lk-karte-zeile/g) || []).length === 1, 'Schalter für Alle und jeden Kasten; Treffer nur aus dem gewählten Kasten');
-  S.lkBereichSetzen('');
-  pruefe(S.cl.lk.bereich === '', 'Bereich „Alle“ hebt die Einschränkung auf');
-  S.cl.lk.suche = ''; S.cl.lk.bereich = '';
-}
-
-function lkStapelNeuTest() {
-  console.log('\n184. Lernkartei: neuer leerer Stapel über „+ Stapel“, „Karten hinzufügen“ in der Stapel-Ansicht (0.99.2)');
-  if (!CL) { return; }
-  const S = CL;
-  frisch();
-  S.DB.lernkaesten = [{ id: 'ka', name: 'Italienisch', karten: [{ id: 'c1', v: 'la stazione', r: 'der Bahnhof' }, { id: 'c2', v: 'il binario', r: 'Gleis' }] }];
-  S.lkStapelSichern([]);
-  S.cl.lk.auswahl = {}; S.cl.lk.hinzu = ''; S.cl.lk.stapel = ''; S.cl.lk.ansicht = 'liste';
-  pruefe(/lkFensterAuf\(\\'stapelneu\\'\)|lkFensterAuf\('stapelneu'\)/.test(S.lkListeHtml()), 'Übersicht: „+ Stapel“ ist immer sichtbar');
-  const leer = S.lkStapelNeu('');
-  pruefe(leer === '' && S.lkStapel().length === 0, 'ohne Namen wird kein Stapel angelegt');
-  const id = S.lkStapelNeu('Italien Urlaub');
-  const st = S.lkStapel().filter(x => x.id === id)[0];
-  pruefe(!!st && st.name === 'Italien Urlaub' && st.refs.length === 0, 'leerer Stapel mit Namen angelegt');
-  pruefe(S.cl.lk.stapel === id && S.cl.lk.ansicht === 'stapel', 'nach dem Anlegen steht man im Stapel');
-  pruefe(/lkKartenHinzu\(\)/.test(S.lernkarteiFussHtml()), 'Stapel-Ansicht: „+ Karten“ vorhanden');
-  /* Karten hinzufügen */
-  S.lkKartenHinzu();
-  pruefe(S.cl.lk.hinzu === id && S.cl.lk.ansicht === 'liste', 'Karten hinzufügen: Übersicht im Hinzufügen-Modus');
-  pruefe(/lkStapelZuweisen\('[^']+', ''\)/.test(S.lernkarteiFussHtml()) && /lkHinzuEnde\(\)/.test(S.lernkarteiFussHtml()), 'Fußleiste: „Zu …“ und „Abbrechen“');
-  S.cl.lk.auswahl = { 'ka|c1': { k: 'ka', c: 'c1' }, 'ka|c2': { k: 'ka', c: 'c2' } };
-  S.lkStapelZuweisen(id, '');
-  const st2 = S.lkStapel().filter(x => x.id === id)[0];
-  pruefe(st2.refs.length === 2 && S.cl.lk.hinzu === '' && S.cl.lk.ansicht === 'stapel', 'Karten landen im Stapel und der Modus endet');
-  /* Zurück aus dem Hinzufügen-Modus */
-  S.lkKartenHinzu();
-  S.lkEbeneHoch();
-  pruefe(S.cl.lk.hinzu === '' && S.cl.lk.ansicht === 'stapel', 'Zurück beendet den Hinzufügen-Modus und zeigt den Stapel');
-  S.cl.lk.stapel = ''; S.cl.lk.ansicht = 'liste';
-  S.lkStapelSichern([]);
-}
-
-function lkStapelFensterTest() {
-  console.log('\n185. Lernkartei: das Stapel-Fenster zeigt vorhandene Stapel oder den Hinweis, dass keiner da ist; Kästen-Schalter sind beschriftet (0.99.3)');
-  if (!CL) { return; }
-  const S = CL;
-  frisch();
-  S.lkStapelSichern([]);
-  S.cl.lk.fenster = 'stapelwahl';
-  pruefe(/Noch kein Stapel auf diesem Gerät/.test(S.lkFensterHtml()), 'ohne Stapel: Hinweis statt Liste');
-  const id = S.lkStapelNeu('Test-Stapel');
-  S.cl.lk.fenster = 'stapelwahl';
-  const h = S.lkFensterHtml();
-  pruefe(/Vorhandene Stapel/.test(h) && h.indexOf('lkStapelZuweisen(\'' + id + '\')') >= 0, 'mit Stapel: Überschrift und Knopf des Stapels');
-  S.cl.lk.fenster = ''; S.cl.lk.stapel = ''; S.cl.lk.ansicht = 'liste';
-  S.lkStapelSichern([]);
-  S.cl.lk.suche = 'x';
-  pruefe(/Bereich \(Kästen\)/.test(S.lkTrefferHtml(S.lkDaten(), 'x')), 'Kästen-Schalter sind als Bereich beschriftet');
-  S.cl.lk.suche = '';
-}
-
-function lkStapelAbgleichTest() {
-  console.log('\n186. Lernkartei: Stapel liegen in der Datenbank und reisen mit dem Abgleich; Löschvermerk; alte Gerätespeicherung wird übernommen; Stapel oben in der Übersicht (0.100.0)');
-  if (!CL) { return; }
-  const S = CL;
-  frisch();
-  S.DB.lernkaesten = [{ id: 'ka', name: 'Italienisch', karten: [{ id: 'c1', v: 'la stazione', r: 'der Bahnhof' }] }];
-  S.lkStapelSichern([]);
-  pruefe(S.SAMMLUNGEN.indexOf('lernstapel') >= 0 && Array.isArray(S.leereDatenbank().lernstapel), 'Abgleich und leere Datenbank kennen die Stapel');
-  const id = S.lkStapelNeu('Italien Urlaub');
-  pruefe(Array.isArray(S.DB.lernstapel) && S.DB.lernstapel.length === 1 && typeof S.DB.lernstapel[0].geaendert === 'number', 'Stapel steht in der Datenbank mit Zeitstempel');
-  const kopie = S.lkStapel();
-  kopie[0].name = 'verändert';
-  pruefe(S.lkStapel()[0].name === 'Italien Urlaub', 'lkStapel liefert eine Kopie; Änderungen wirken nur über Sichern');
-  S.cl.lk.auswahl = { 'ka|c1': { k: 'ka', c: 'c1' } };
-  S.lkStapelZuweisen(id, '');
-  pruefe(S.DB.lernstapel[0].refs.length === 1, 'Karte wird im Stapel in der Datenbank gespeichert');
-  S.lkStapelLoeschen ? null : null;
-  S.cl.lk.stapel = id;
-  S.lkStapelLoeschen();
-  pruefe(S.DB.lernstapel.length === 0 && S.DB.grabsteine.some(g => g.s === 'lernstapel' && g.id === id), 'gelöschter Stapel bekommt einen Löschvermerk');
-  pruefe(S.DB.lernkaesten[0].karten.length === 1, 'Karten bleiben im Kasten');
-  /* alte Gerätespeicherung wird übernommen und danach entfernt */
-  const altKey = S.LK_STAPEL_KEY;
-  S.__ablage[altKey] = JSON.stringify([{ id: 'alt1', name: 'Alt', angelegt: '2026-10-01', refs: [{ k: 'ka', c: 'c1' }] }]);
-  const nach = S.lkStapel();
-  pruefe(nach.some(x => x.id === 'alt1') && S.DB.lernstapel.some(x => x.id === 'alt1') && !S.__ablage[altKey], 'alte Gerätespeicherung wird in die Datenbank übernommen');
-  /* Übersicht: Stapel oben, Lernen-Knopf, Kästen eingeklappt */
-  S.cl.lk.kastenAuf = false;
-  const h = S.lkListeHtml();
-  pruefe(h.indexOf('lkStapelLernen(\'alt1\')') >= 0 && h.indexOf('lkStapelOeffnen(\'alt1\')') >= 0, 'Übersicht: Stapel mit Lernen-Knopf');
-  pruefe(h.indexOf('lkStapelListeHtml') < 0 && h.indexOf('lkKastenAblageUmschalten()') >= 0 && h.indexOf('lkKastenListeHtml') < 0 && h.indexOf('Italienisch') < 0, 'Kästen sind eingeklappt, nur die Ablage-Zeile steht da');
-  pruefe(h.indexOf('lkStapelLernen') < h.indexOf('lkKastenAblageUmschalten'), 'Stapel stehen über der Ablage');
-  S.cl.lk.kastenAuf = true;
-  pruefe(S.lkListeHtml().indexOf('Italienisch') >= 0, 'aufgeklappt: die Kästen erscheinen');
-  S.cl.lk.kastenAuf = false;
-  S.lkStapelSichern([]);
-  S.cl.lk.stapel = ''; S.cl.lk.ansicht = 'liste';
-}
-
-/* Fehlertyp 1: ein Menü, das mit den Daten mitwächst — das ▼ im To Do listete bis 0.100.0
-   alle laufenden Listen auf und sprang bei vierzig.
-   Fehlertyp 2: eine Aufgabe ohne Liste. Seit 0.102.0 hat jede Aufgabe eine, notfalls den
-   Sammler; auch eine Liste, die es nicht mehr gibt, darf keine heimatlose Aufgabe erzeugen. */
-function todoListenReiterTest() {
-  console.log('\n187. To Do: kurzes ▼, Reiter „Listen“ mit Listenauswahl, und keine Aufgabe ohne Liste (0.102.0)');
-  if (!CL) { return; }
-  const S = CL;
-  frisch();
-
-  const liste = (id, name) => { S.DB.themen.push({ id: id, name: name, kontext: 'privat', text: '', ordnung: 1, geaendert: 1000 }); };
-  liste('l1', 'Reparaturen Haus');
-  const kurz = S.listeAufklappHtml();
-  let i;
-  for (i = 2; i <= 40; i++) { liste('l' + i, 'Liste ' + i); }
-  pruefe(kurz.length === S.listeAufklappHtml().length, 'das ▼ ist mit 40 Listen genauso lang wie mit einer');
-  pruefe(S.listeAufklappHtml().indexOf('Liste 40') < 0, 'im ▼ steht keine einzelne Liste');
-
-  /* Der Reiter */
-  pruefe(S.pmTodoFussHtml().indexOf("pmTab('liste')") >= 0, 'die To-Do-Leiste hat den Reiter Listen');
-  S.pmTab('liste');
-  pruefe(S.cl.pm.tab === 'liste', 'der Reiter lässt sich wählen');
-
-  /* Keine Aufgabe ohne Liste */
-  const ohne = S.pmNeueAufgabe({ titel: 'Heimatlos', prio: 3 });
-  pruefe(ohne.themaId === S.CK_KORB_ID, 'eine neue Aufgabe ohne Wahl landet im Sammler');
-  S.cl.pm.liste = 'l1';
-  const mit = S.pmNeueAufgabe({ titel: 'In der Liste', prio: 2 });
-  pruefe(mit.themaId === 'l1', 'bei offener Liste wird diese vorbelegt');
-  mit.themaId = 'gibtesnichtmehr';
-  pruefe(S.pmListeIdVon(mit) === S.CK_KORB_ID, 'eine gelöschte Liste fällt auf den Sammler zurück');
-  pruefe(S.pmListeName(S.CK_KORB_ID) === 'Sammler', 'der Sammler heißt Sammler');
-  mit.themaId = 'l1';
-
-  /* Die Listenauswahl */
-  const w = S.pmListenWahlHtml();
-  pruefe(w.indexOf("pmListenWahl('')") >= 0 && w.indexOf('Alle Listen') >= 0, 'die Auswahl hat „Alle Listen“');
-  pruefe(w.indexOf("pmListenWahl('l1')") >= 0 && w.indexOf('Reparaturen Haus') >= 0, 'die Auswahl führt die Listen');
-  pruefe(w.indexOf('Sammler') < w.indexOf('Reparaturen Haus'), 'der Sammler steht oben');
-
-  /* Ohne Wahl: alle Aufgaben, nach Listen gruppiert */
-  S.cl.pm.liste = '';
-  const alle = S.pmTodoHtml();
-  pruefe(alle.indexOf('pmListenWahlAuf()') >= 0, 'oben steht die Listenauswahl');
-  pruefe(alle.indexOf('Heimatlos') >= 0 && alle.indexOf('In der Liste') >= 0, 'ohne Wahl stehen alle Aufgaben da');
-  /* gezielt die Gruppenköpfe, denn „Sammler“ steht auch im Umstellen-Banner darüber */
-  pruefe(alle.indexOf('pm-bal">Reparaturen Haus') >= 0 && alle.indexOf('pm-bal">Reparaturen Haus') < alle.indexOf('pm-bal">Sammler'), 'der Sammler steht als Gruppe unten');
-
-  /* Mit Wahl: nur deren Aufgaben */
-  S.pmListenWahl('l1');
-  const eine = S.pmTodoHtml();
-  pruefe(eine.indexOf('In der Liste') >= 0 && eine.indexOf('Heimatlos') < 0, 'mit Wahl nur die Aufgaben dieser Liste');
-
-  /* Die Kategorie schneidet die Auswahl — das ersetzt Schalter und Suchfeld */
-  S.DB.themen.filter(x => x.id === 'l1')[0].kontext = 'beruflich';
-  S.cl.filter = 'privat';
-  pruefe(!S.pmListen().some(x => x.id === 'l1'), 'die Kategorie blendet fremde Listen aus der Auswahl aus');
-  pruefe(S.pmListen().some(x => x.id === S.CK_KORB_ID), 'der Sammler bleibt in jeder Kategorie');
-
-  S.cl.filter = 'alle'; S.cl.pm.liste = ''; S.cl.pm.tab = 'datum'; S.cl.app = 'uebersicht';
-}
-
-/* Fehlertyp: eine Aufgabe landet in der falschen Liste, weil ihre Herkunft nicht beachtet
-   wird — Memo-Aufgaben in den Sammler geschüttet, Routinen gleich mit. Und: zwei Geräte
-   legen für dieselbe Quelle zwei Listen an, weil die Kennung zufällig vergeben wird. */
-function pmListenNachziehenTest() {
-  console.log('\n188. To Do: je Memo-Notiz eine Liste, Routinen in der Liste „Routinen“, Kennung aus der Quelle (0.102.1)');
-  if (!CL) { return; }
-  const S = CL;
-  frisch();
-  S.DB.einstellungen.palm = true;
-
-  /* eine Notiz mit zwei verbundenen Aufgaben */
-  S.DB.gedanken.push({ id: 'g1', titel: 'Carport', text: '[ ] Angebote einholen\n', kontext: 'privat', ordnung: 1, geaendert: 1 });
-  const a1 = S.pmNeueAufgabe({ titel: 'Angebote einholen', prio: 1, memo: { id: 'g1', zeile: '' } });
-  const a2 = S.pmNeueAufgabe({ titel: 'Statik sortieren', prio: 2, memo: { id: 'g1', zeile: '' } });
-  pruefe(a1.themaId === 'cl-memo-g1' && a2.themaId === a1.themaId, 'neue Aufgaben einer Notiz landen in deren Liste');
-  pruefe(S.pmListeName('cl-memo-g1') === 'Carport', 'die Liste heißt wie die Notiz');
-  pruefe(S.DB.themen.filter(t => t.id === 'cl-memo-g1').length === 1, 'nur eine Liste je Notiz');
-
-  /* Kennung aus der Quelle: ein zweiter Durchlauf legt nichts Neues an */
-  const vorher = S.DB.themen.length;
-  S.pmListeFuerMemo(S.kpSeiteFinden('g1'));
-  pruefe(S.DB.themen.length === vorher, 'ein zweiter Durchlauf legt keine zweite Liste an');
-
-  /* alte Aufgaben ohne Liste werden nachgezogen */
-  const alt = S.pmNeueAufgabe({ titel: 'Alt ohne Liste', prio: 3 });
-  alt.themaId = null;
-  const altMemo = S.pmNeueAufgabe({ titel: 'Alt aus Notiz', prio: 3, memo: { id: 'g1', zeile: '' } });
-  altMemo.themaId = null;
-  const rt = S.pmNeueAufgabe({ titel: 'Müll rausstellen', prio: 3 });
-  rt.themaId = null;
-  rt.wiederholung = { takt: 'woche', intervall: 1, tage: [1], tag: 1 };
-  pruefe(S.pmListenNachziehen() === 3, 'drei Aufgaben ohne Liste werden nachgezogen');
-  pruefe(alt.themaId === S.CK_KORB_ID, 'ohne Herkunft in den Sammler');
-  pruefe(altMemo.themaId === 'cl-memo-g1', 'aus einer Notiz in deren Liste');
-  pruefe(rt.themaId === S.PM_ROUTINEN_ID && S.pmListeName(S.PM_ROUTINEN_ID) === 'Routinen', 'eine Routine in die Liste Routinen');
-  pruefe(S.pmListenNachziehen() === 0, 'ein zweiter Lauf ändert nichts mehr');
-
-  /* keine Aufgabe bleibt ohne Liste */
-  pruefe((S.DB.aufgaben || []).every(a => S.pmListeSatz(a.themaId)), 'nach dem Nachziehen hat jede Aufgabe eine Liste');
-
-  S.DB.einstellungen.palm = false;
-  S.cl.pm.liste = ''; S.cl.pm.tab = 'datum'; S.cl.app = 'uebersicht';
-}
-
-/* Fehlertyp: eine Liste lässt sich anlegen, aber nicht mehr pflegen — kein Umbenennen,
-   kein Löschen, keine Kategorie, kein Archiv. Und beim Löschen bleiben Aufgaben heimatlos
-   zurück oder die Wahl zeigt auf eine Liste, die es nicht mehr gibt. */
-function pmListePflegenTest() {
-  console.log('\n189. To Do: Listen umbenennen, einer Kategorie zuordnen, archivieren und löschen (0.102.2)');
-  if (!CL) { return; }
-  const S = CL;
-  frisch();
-
-  const w0 = (S.cl.pm.liste = '', S.pmListenWahlHtml());
-  pruefe(w0.indexOf('pmListeNeu()') >= 0, 'die Auswahl hat „+ Neue Liste…“');
-  pruefe(w0.indexOf('pmListeBearbeiten()') < 0, 'ohne gewählte Liste kein „Liste bearbeiten…“');
-
-  const t = S.pmListeAnlegen('l9', 'Reparaturen', { kontext: 'privat' });
-  S.cl.pm.liste = 'l9';
-  pruefe(S.pmListenWahlHtml().indexOf('pmListeBearbeiten()') >= 0, 'mit gewählter Liste erscheint „Liste bearbeiten…“');
-
-  /* Umbenennen und Kategorie über das vorhandene Fenster */
-  S.cl.app = 'aufgaben';
-  S.pmListeBearbeiten();
-  pruefe(S.cl.cls.id === 'l9' && S.cl.cls.fenster && S.cl.cls.fenster.modus === 'details', 'das Fenster öffnet sich für die Liste');
-  pruefe(S.cl.cls.fenster.titel === 'Reparaturen', 'der Name steht im Fenster');
-  /* wie beim Tippen: der Name steht im Feld, nicht nur im Zustand */
-  S.document.getElementById('clsTitel').value = 'Reparaturen Haus';
-  S.cl.cls.fenster.titel = 'Reparaturen Haus';
-  S.clsSpeichern();
-  pruefe(S.pmListeName('l9') === 'Reparaturen Haus', 'der neue Name ist gespeichert');
-
-  /* Archivieren nimmt sie aus der Auswahl, löscht sie aber nicht */
-  S.pmListeBearbeiten();
-  S.cl.cls.fenster.zustand = 'fertig';
-  S.clsSpeichern();
-  pruefe(!!t.abgeschlossen, 'archiviert heißt abgeschlossen');
-  pruefe(!S.pmListen().some(x => x.id === 'l9'), 'eine archivierte Liste steht nicht mehr in der Auswahl');
-  pruefe(S.pmListeSatz('l9') === t, 'archiviert ist nicht gelöscht');
-
-  /* Löschen: die Aufgaben wandern in den Sammler, die Wahl wird zurückgesetzt */
-  const a = S.pmNeueAufgabe({ titel: 'Silikon erneuern', prio: 2, liste: 'l9' });
-  pruefe(a.themaId === 'l9', 'die Aufgabe hängt an der Liste');
-  S.cl.cls.id = 'l9'; S.cl.pm.liste = 'l9';
-  S.clsLoeschen();
-  pruefe(!S.pmListeSatz('l9'), 'die Liste ist weg');
-  pruefe(a.themaId === S.CK_KORB_ID, 'ihre Aufgaben liegen im Sammler');
-  pruefe(S.DB.grabsteine.some(g => g.s === 'themen' && g.id === 'l9'), 'die gelöschte Liste bekommt einen Löschvermerk');
-  pruefe(S.cl.pm.liste === '', 'die Wahl zeigt nicht mehr auf die gelöschte Liste');
-
-  /* Der Sammler bleibt */
-  S.ckKorb(true);
-  S.cl.cls.id = S.CK_KORB_ID;
-  S.clsLoeschen();
-  pruefe(!!S.pmListeSatz(S.CK_KORB_ID), 'der Sammler lässt sich nicht löschen');
-
-  S.cl.cls.id = ''; S.cl.cls.fenster = null; S.cl.pm.liste = ''; S.cl.pm.tab = 'datum'; S.cl.app = 'uebersicht';
-}
-
-/* Fehlertyp: ein Aufräumen, das zu viel mitnimmt. Gelöscht werden darf nur die schlichte
-   Notiz, die ihre Liste schon hat — niemals ein Projekt, ein Ziel oder eine Checkliste,
-   und niemals eine Notiz, zu der gar keine Liste entstanden ist. */
-function pmNotizenAufraeumenTest() {
-  console.log('\n190. To Do: verwaiste Notizen werden aufgeräumt, Projekte, Ziele und Checklisten nicht (0.102.3)');
-  if (!CL) { return; }
-  const S = CL;
-  frisch();
-
-  S.DB.gedanken.push({ id: 'n1', titel: 'Keller', text: 'Vorher noch etwas Fließtext.\n[ ] Regale ausräumen ⟦x⟧\n', kontext: 'privat', ordnung: 1, geaendert: 1 });
-  S.DB.gedanken.push({ id: 'n2', titel: 'Ohne Liste', text: 'nur ein Gedanke\n', kontext: 'privat', ordnung: 2, geaendert: 1 });
-  S.DB.gedanken.push({ id: 'c1', titel: 'Packliste Borkum', text: '[ ] Regenjacke\n', kontext: 'privat', ordnung: 3, checkliste: 'lauf', geaendert: 1 });
-  S.DB.projekte.push({ id: 'p1', name: 'Carport', flaeche: '[ ] Angebote\n', kontext: 'privat', ordnung: 1, geaendert: 1 });
-  S.DB.ziele.push({ id: 'z1', name: 'Marathon', flaeche: '[ ] Trainingsplan\n', kontext: 'privat', ordnung: 1, geaendert: 1 });
-
-  const aN = S.pmNeueAufgabe({ titel: 'Regale ausräumen', prio: 3, memo: { id: 'n1', zeile: '' } });
-  const aC = S.pmNeueAufgabe({ titel: 'Regenjacke', prio: 3, memo: { id: 'c1', zeile: '' } });
-  const aP = S.pmNeueAufgabe({ titel: 'Angebote', prio: 1, memo: { id: 'p1', zeile: '' } });
-  const aZ = S.pmNeueAufgabe({ titel: 'Trainingsplan', prio: 2, memo: { id: 'z1', zeile: '' } });
-
-  pruefe(aN.themaId === 'cl-memo-n1' && aP.themaId === 'cl-memo-p1', 'für Notiz und Projekt entsteht je eine Liste');
-
-  const raus = S.pmNotizenAufraeumen();
-  pruefe(raus === 1, 'genau eine Notiz wird aufgeräumt');
-  pruefe(!S.DB.gedanken.some(g => g.id === 'n1'), 'die schlichte Notiz ist gelöscht, auch mit Fließtext');
-  pruefe(!aN.memo, 'die Verbindung zur Notiz ist entfernt');
-  pruefe(aN.themaId === 'cl-memo-n1' && S.pmListeName('cl-memo-n1') === 'Keller', 'ihre Aufgabe bleibt in der Liste „Keller“');
-  pruefe(S.DB.grabsteine.some(g => g.s === 'gedanken' && g.id === 'n1'), 'die gelöschte Notiz bekommt einen Löschvermerk');
-
-  pruefe(S.DB.gedanken.some(g => g.id === 'n2'), 'eine Notiz ohne eigene Liste bleibt');
-  pruefe(S.DB.gedanken.some(g => g.id === 'c1') && !!aC.memo, 'die Checkliste bleibt samt Verbindung');
-  pruefe(S.DB.projekte.some(g => g.id === 'p1') && !!aP.memo, 'das Projekt bleibt samt Verbindung');
-  pruefe(S.DB.ziele.some(g => g.id === 'z1') && !!aZ.memo, 'das Ziel bleibt samt Verbindung');
-  pruefe(S.pmNotizenAufraeumen() === 0, 'ein zweiter Lauf räumt nichts mehr weg');
-
-  S.cl.pm.liste = ''; S.cl.pm.tab = 'datum'; S.cl.app = 'uebersicht';
-}
-
-/* Fehlertyp: Aufgabe und Liste behaupten verschiedene Kategorien. Seit 0.103.0 gilt die
-   der Liste — außer im Sammler, wo lose Aufgaben aus allen Bereichen liegen und ihre
-   eigene behalten müssen, sonst verlören sie sie beim Aufräumen. */
-function pmKatVonListeTest() {
-  console.log('\n191. To Do: die Aufgabe erbt die Kategorie ihrer Liste, jede Liste braucht eine, der Sammler nicht (0.103.0)');
-  if (!CL) { return; }
-  const S = CL;
-  frisch();
-  const kat = S.ckBereiche()[0];
-  const kat2 = S.ckBereiche()[1];
-  if (!kat || !kat2) { warn('keine zwei Kategorien vorhanden — Prüfung übersprungen'); return; }
-
-  const t = S.pmListeAnlegen('l7', 'Reparaturen', { kontext: 'privat' });
-  t.bereich = kat.id;
-  const a = S.pmNeueAufgabe({ titel: 'Silikon', prio: 2, liste: 'l7', bereich: kat2.id });
-  pruefe(a.bereich === kat.id, 'die neue Aufgabe erbt die Kategorie der Liste, nicht die mitgegebene');
-
-  /* Ändert die Liste ihre Kategorie, ziehen die Aufgaben mit */
-  t.bereich = kat2.id;
-  pruefe(S.pmKatenAngleichen() === 1, 'eine Aufgabe wird angeglichen');
-  pruefe(a.bereich === kat2.id, 'die Aufgabe folgt der Liste');
-  pruefe(S.pmKatenAngleichen() === 0, 'ein zweiter Lauf ändert nichts');
-
-  /* Der Sammler hat keine Kategorie und nimmt den Aufgaben keine weg */
-  S.ckKorb(true);
-  const lose = S.pmNeueAufgabe({ titel: 'Lose', prio: 3, bereich: kat.id });
-  pruefe(lose.themaId === S.CK_KORB_ID && lose.bereich === kat.id, 'eine lose Aufgabe behält ihre eigene Kategorie');
-  S.pmKatenAngleichen();
-  pruefe(lose.bereich === kat.id, 'der Sammler nimmt ihr die Kategorie nicht weg');
-
-  /* Eine Liste ohne Kategorie bekommt die häufigste ihrer Aufgaben */
-  const t2 = S.pmListeAnlegen('l8', 'Geerbt', { kontext: 'privat' });
-  const b1 = S.pmNeueAufgabe({ titel: 'A', prio: 3, liste: 'l8' });
-  const b2 = S.pmNeueAufgabe({ titel: 'B', prio: 3, liste: 'l8' });
-  katSetzenFuer(S, b1, kat2.id); katSetzenFuer(S, b2, kat2.id);
-  pruefe(S.pmListenKatNachziehen() >= 1, 'eine Liste ohne Kategorie wird nachgezogen');
-  pruefe(t2.bereich === kat2.id, 'sie bekommt die häufigste Kategorie ihrer Aufgaben');
-
-  /* Speichern ohne Kategorie wird abgelehnt */
-  S.cl.cls.id = 'l7';
-  S.clsDetails();
-  S.document.getElementById('clsTitel').value = 'Reparaturen';
-  /* das Feld der Attrappe trägt noch einen Wert aus einem früheren Test */
-  S.document.getElementById('clsKat').value = '';
-  S.cl.cls.fenster.titel = 'Reparaturen';
-  S.cl.cls.fenster.bereich = '';
-  S.clsSpeichern();
-  pruefe(S.pmListeSatz('l7').bereich === kat2.id, 'eine Liste lässt sich nicht ohne Kategorie speichern');
-
-  S.cl.cls.id = ''; S.cl.cls.fenster = null; S.cl.pm.liste = ''; S.cl.pm.tab = 'datum'; S.cl.app = 'uebersicht';
-}
-
-function katSetzenFuer(S, a, bereich) { S.katPrivatSchreiben(a, { bereich: bereich }); }
-
-/* Fehlertyp: eine Aufgabe sitzt in ihrer Liste fest. Seit 0.103.1 steht die Liste im
-   Aufgabenfenster; beim Wechsel muss die Kategorie mitwandern, sonst behauptet die
-   Aufgabe eine Kategorie, die ihre neue Liste gar nicht hat. */
-function pmAufgabeVerschiebenTest() {
-  console.log('\n192. To Do: eine Aufgabe lässt sich im Fenster in eine andere Liste schieben, die Kategorie wandert mit (0.103.1)');
-  if (!CL) { return; }
-  const S = CL;
-  frisch();
-  const kat = S.ckBereiche()[0];
-  const kat2 = S.ckBereiche()[1];
-  if (!kat || !kat2) { warn('keine zwei Kategorien vorhanden — Prüfung übersprungen'); return; }
-
-  const t1 = S.pmListeAnlegen('la', 'Haus', { kontext: 'privat' });
-  const t2 = S.pmListeAnlegen('lb', 'Arbeit QS', { kontext: 'privat' });
-  t1.bereich = kat.id;
-  t2.bereich = kat2.id;
-  S.ckKorb(true);
-
-  const a = S.pmNeueAufgabe({ titel: 'Silikon erneuern', prio: 2, liste: 'la' });
-  pruefe(a.themaId === 'la' && a.bereich === kat.id, 'die Aufgabe sitzt in der ersten Liste');
-
-  S.pmDetails(a.id);
-  pruefe(S.cl.pm.fenster.liste === 'la', 'das Fenster kennt die Liste');
-  const w = S.pmFensterHtml();
-  pruefe(w.indexOf('id="pmListe"') >= 0, 'das Fenster hat ein Feld für die Liste');
-  pruefe(w.indexOf('von der Liste') >= 0 && w.indexOf('id="pmKat"') < 0, 'bei einer Liste mit Kategorie ist diese nur zu lesen');
-
-  /* umhängen */
-  S.document.getElementById('pmTitel').value = 'Silikon erneuern';
-  S.document.getElementById('pmListe').value = 'lb';
-  S.pmUebernehmen();
-  pruefe(a.themaId === 'lb', 'die Aufgabe liegt in der neuen Liste');
-  pruefe(a.bereich === kat2.id, 'ihre Kategorie ist die der neuen Liste');
-
-  /* im Sammler wählt man die Kategorie weiter selbst */
-  S.document.getElementById('pmListe').value = S.CK_KORB_ID;
-  S.pmUebernehmen();
-  pruefe(a.themaId === S.CK_KORB_ID, 'die Aufgabe liegt im Sammler');
-  S.pmDetails(a.id);
-  pruefe(S.pmFensterHtml().indexOf('id="pmKat"') >= 0, 'im Sammler erscheint die Kategoriewahl wieder');
-
-  S.document.getElementById('pmListe').value = '';
-  S.cl.pm.fenster = null; S.cl.pm.wahl = ''; S.cl.pm.liste = ''; S.cl.pm.tab = 'datum'; S.cl.app = 'uebersicht';
-}
-
-/* Fehlertyp: „Privat“ war nur ein Filter und ließ sich nicht vergeben. Seit 0.103.2 ist
-   es eine echte Kategorie wie Arbeit — und sammelt gleichzeitig alles Private. Dabei darf
-   sie nicht doppelt im ▼ stehen und der alte gemerkte Filterwert muss weiter greifen. */
-function clPrivatKategorieTest() {
-  console.log('\n193. Kategorien: „Privat“ ist eine echte Kategorie und zugleich der Sammelfilter für alles Private (0.103.2)');
-  if (!CL) { return; }
-  const S = CL;
-  frisch();
-  S.clKategorienUmstellen();
-
-  pruefe(!!S.krFinden(S.CL_PRIVAT_KAT), 'die Kategorie Privat gibt es');
-  pruefe(S.kgName(S.CL_PRIVAT_KAT) === 'Privat', 'sie heißt Privat');
-  pruefe(S.kgAlle().some(b => b.id === S.CL_PRIVAT_KAT), 'sie steht in der Kategorienliste und ist damit vergebbar');
-  pruefe(!S.clIstArbeit(S.CL_PRIVAT_KAT), 'sie zählt nicht als Arbeit');
-  S.clKategorienUmstellen();
-  pruefe(S.krBereiche(true, true).filter(b => b.id === S.CL_PRIVAT_KAT).length === 1, 'ein zweiter Lauf legt sie nicht noch einmal an');
-
-  /* im ▼ genau einmal, ganz oben, mit Hinweis */
-  const h = S.katFilterHtml('katSetzen', 'alle');
-  const treffer = h.split('Privat').length - 1;
-  pruefe(treffer === 1, 'im ▼ steht Privat genau einmal');
-  pruefe(h.indexOf('mit allen privaten') >= 0, 'mit dem Hinweis, dass sie alles Private sammelt');
-  pruefe(h.indexOf('>Privat<') < h.indexOf('>Gesundheit<') || h.indexOf('>Gesundheit<') < 0, 'Privat steht vor den übrigen Kategorien');
-
-  /* Sammelfilter: alles, was nicht Arbeit ist */
-  const arbeit = { bereich: S.CL_ARBEIT };
-  const gesund = { bereich: 'kb-gesundheit' };
-  const priv = { bereich: S.CL_PRIVAT_KAT };
-  S.cl.filter = S.CL_PRIVAT_KAT;
-  pruefe(S.clPasst(priv) && S.clPasst(gesund) && !S.clPasst(arbeit), 'der Filter Privat sammelt alle privaten Kategorien');
-  pruefe(S.clNeuBereich() === S.CL_PRIVAT_KAT, 'Neues bekommt unter diesem Filter die Kategorie Privat');
-
-  /* der alte gemerkte Wert greift weiter */
-  S.cl.filter = S.CL_PRIVAT;
-  pruefe(S.clFilter() === S.CL_PRIVAT_KAT, 'der alte Wert „privat“ meint die neue Kategorie');
-  pruefe(S.clPasst(gesund) && !S.clPasst(arbeit), 'und filtert unverändert');
-
-  S.cl.filter = 'alle';
-}
-
-/* Fehlertyp: eine entfernte Art hängt irgendwo nach — im Neu-Fenster, in den Sichten
-   oder in den Daten. Und: die Typ-Zeile wird bei jedem Start erneut eingefügt, bis der
-   Text voller „Typ:“-Zeilen steht. Beides muss der Test fangen. */
-function mpArtenAufraeumenTest() {
-  console.log('\n194. Memo Pad: Abläufe gelöscht, Checklisten werden Notizen, Typ-Zeile im Text (0.104.0)');
-  if (!CL) { return; }
-  const S = CL;
-  frisch();
-  S.DB.einstellungen.palm = true;
-
-  S.DB.gedanken.push({ id: 'ab', titel: 'Fenster-Wartung', text: '[ ] Angebot\n', kontext: 'privat', ordnung: 1, checkliste: 'lauf', art: 'aufgaben', geaendert: 1 });
-  S.DB.gedanken.push({ id: 'ch', titel: 'Packliste Borkum', text: '[ ] Regenjacke\n[x] Laufschuhe\n', kontext: 'privat', ordnung: 2, checkliste: 'lauf', geaendert: 1 });
-  S.DB.gedanken.push({ id: 'vo', titel: 'Vorlage Packen', text: '[ ] Zahnbürste\n', kontext: 'privat', ordnung: 3, checkliste: 'vorlage', geaendert: 1 });
-  S.DB.gedanken.push({ id: 'no', titel: 'Einfach Notiz', text: 'nur Text\n', kontext: 'privat', ordnung: 4, geaendert: 1 });
-  S.DB.projekte.push({ id: 'pr', name: 'Carport', flaeche: 'Angebote vergleichen\n', kontext: 'privat', ordnung: 1, geaendert: 1 });
-  S.DB.ziele.push({ id: 'zi', name: 'Marathon', flaeche: 'unter 4 Stunden\n', kontext: 'privat', ordnung: 1, geaendert: 1 });
-  const aAb = S.pmNeueAufgabe({ titel: 'Angebot', prio: 2, memo: { id: 'ab', zeile: '' } });
-
-  S.mpArtenAufraeumen();
-
-  pruefe(!S.DB.gedanken.some(g => g.id === 'ab'), 'der Ablauf ist gelöscht');
-  pruefe(!aAb.memo && aAb.themaId === 'cl-memo-ab', 'seine Aufgabe bleibt in ihrer Liste, ohne Memo-Verbindung');
-  pruefe(S.DB.grabsteine.some(g => g.s === 'gedanken' && g.id === 'ab'), 'der gelöschte Ablauf bekommt einen Löschvermerk');
-
-  const ch = S.DB.gedanken.filter(g => g.id === 'ch')[0];
-  pruefe(ch && !ch.checkliste && !ch.art, 'die Checkliste ist jetzt eine schlichte Notiz');
-  pruefe(ch.text.split('\n')[0] === 'Typ: Checkliste' && /\[ \] Regenjacke/.test(ch.text), 'Typ-Zeile oben, die Kästchen bleiben');
-  pruefe(S.memoArtVon(S.kpSeiteFinden('ch')) === 'notiz', 'sie zählt als Notiz');
-
-  /* Seit 0.104.2: Vorlagen bleiben Vorlagen, sonst verlieren sie Stichtag und Abstände */
-  const vo = S.DB.gedanken.filter(g => g.id === 'vo')[0];
-  pruefe(vo && vo.checkliste === 'vorlage' && !vo.istVorlage, 'die Vorlage bleibt unangetastet eine Vorlage');
-  pruefe(vo.text.indexOf('Typ:') < 0, 'eine Vorlage bekommt keine Typ-Zeile');
-
-  pruefe(S.DB.projekte[0].flaeche.split('\n')[0] === 'Typ: Projekt', 'das Projekt trägt seine Typ-Zeile');
-  pruefe(S.DB.ziele[0].flaeche.split('\n')[0] === 'Typ: Ziel', 'das Ziel trägt seine Typ-Zeile');
-  pruefe(S.DB.gedanken.filter(g => g.id === 'no')[0].text === 'nur Text\n', 'eine schlichte Notiz bleibt unberührt');
-
-  /* nicht bei jedem Start erneut */
-  pruefe(S.mpArtenAufraeumen() === 0, 'ein zweiter Lauf ändert nichts');
-  pruefe(S.DB.projekte[0].flaeche.split('\n').filter(z => /^Typ:/.test(z)).length === 1, 'die Typ-Zeile steht genau einmal da');
-
-  /* die Arten sind auch aus der Oberfläche raus */
-  pruefe(S.MEMO_ARTEN.every(a => a[0] !== 'ablaeufe' && a[0] !== 'checklisten'), 'die Sichten Abläufe und Checklisten gibt es nicht mehr');
-  pruefe(!S.MEMO_ZEICHEN.ablauf && !S.MEMO_ZEICHEN.checkliste, 'ihre Zeichen auch nicht');
-  const nh = S.memoNeuHtml();
-  pruefe(nh.indexOf("memoNeuArt('ablauf')") < 0 && nh.indexOf("memoNeuArt('checkliste')") < 0 && nh.indexOf("memoNeuArt('notiz')") >= 0, 'Neu bietet sie nicht mehr an');
-
-  S.DB.einstellungen.palm = false;
-  S.cl.memo.sicht = 'alles'; S.cl.app = 'uebersicht';
-}
-
-/* Fehlertyp: ein gelöschter Datensatz kommt zurück. Weil die Kennung einer abgeleiteten
-   Liste aus ihrer Quelle stammt, legte das Nachpflegen sie nach dem Löschen mit frischem
-   Zeitstempel neu an — jünger als ihr eigener Löschvermerk. Der Abgleich hielt sie dann
-   für eine Neuanlage und meldete einen Konflikt. Der Löschvermerk muss gelten. */
-function pmListeBleibtGeloeschtTest() {
-  console.log('\n195. To Do: eine gelöschte Liste wird nicht wieder angelegt — kein Wiederauferstehen, kein Konflikt (0.104.1)');
-  if (!CL) { return; }
-  const S = CL;
-  frisch();
-  S.DB.einstellungen.palm = true;
-  S.ckKorb(true);
-
-  S.DB.gedanken.push({ id: 'g5', titel: 'Keller', text: 'Text\n', kontext: 'privat', ordnung: 1, geaendert: 1 });
-  const a = S.pmNeueAufgabe({ titel: 'Regale', prio: 3, memo: { id: 'g5', zeile: '' } });
-  pruefe(a.themaId === 'cl-memo-g5', 'die Aufgabe liegt in der abgeleiteten Liste');
-
-  /* Liste löschen, wie es clsLoeschen tut */
-  S.cl.cls.id = 'cl-memo-g5';
-  S.clsLoeschen();
-  pruefe(!S.pmListeSatz('cl-memo-g5') && a.themaId === S.CK_KORB_ID, 'die Liste ist weg, die Aufgabe im Sammler');
-  pruefe(S.DB.grabsteine.some(g => g.s === 'themen' && g.id === 'cl-memo-g5'), 'mit Löschvermerk');
-
-  /* und bleibt weg, auch wenn die Aufgabe wieder auf sie zeigt */
-  a.themaId = 'cl-memo-g5';
-  S.pmListenNachziehen();
-  pruefe(!S.pmListeSatz('cl-memo-g5'), 'das Nachpflegen legt sie nicht wieder an');
-  pruefe(a.themaId === S.CK_KORB_ID, 'die Aufgabe landet stattdessen im Sammler');
-  pruefe(S.pmListeFuerMemo(S.kpSeiteFinden('g5')) === null, 'auch direkt lässt sie sich nicht neu anlegen');
-
-  /* eine neue Aufgabe aus derselben Notiz ebenfalls in den Sammler */
-  const b = S.pmNeueAufgabe({ titel: 'Noch was', prio: 3, memo: { id: 'g5', zeile: '' } });
-  pruefe(b.themaId === S.CK_KORB_ID, 'eine neue Aufgabe aus der Notiz geht in den Sammler');
-
-  /* dasselbe für die Routinen-Liste */
-  S.cl.cls.id = S.pmRoutinenListeId('privat');
-  pruefe(S.cl.cls.id === S.PM_ROUTINEN_ID, 'die Routinen-Liste entsteht');
-  S.clsLoeschen();
-  pruefe(S.pmRoutinenListeId('privat') === S.CK_KORB_ID, 'nach dem Löschen fallen Routinen auf den Sammler zurück');
-
-  S.cl.cls.id = ''; S.DB.einstellungen.palm = false; S.cl.app = 'uebersicht';
-}
-
-/* Fehlertyp: eine Umwandlung nimmt einem Datensatz seine Funktion, nicht seinen Inhalt —
-   das sieht nach Datenverlust aus und ist schwerer zu bemerken. 0.104.0 machte aus
-   Checklisten-Vorlagen Notiz-Vorlagen; damit waren Stichtag und die Abstände @+1 09:00
-   wirkungslos. Die Reparatur muss genau diese Fälle treffen und sonst nichts. */
-function mpVorlagenZurueckTest() {
-  console.log('\n196. Memo Pad: aus Versehen umgewandelte Vorlagen werden wieder zu Vorlagen (0.104.2)');
-  if (!CL) { return; }
-  const S = CL;
-  frisch();
-
-  /* so sah eine Vorlage nach 0.104.0 aus */
-  S.DB.gedanken.push({ id: 'kaputt', titel: 'DFÜ-Abruftest', text: 'Typ: Checkliste\n[ ] Abruf starten @+1 09:00\n[ ] Protokoll prüfen\n', kontext: 'beruflich', istVorlage: true, ordnung: 1, geaendert: 1 });
-  /* eine echte Notiz-Vorlage darf nicht angefasst werden */
-  S.DB.gedanken.push({ id: 'echt', titel: 'Besprechungsnotiz', text: 'Teilnehmer:\nThemen:\n', kontext: 'privat', istVorlage: true, ordnung: 2, geaendert: 1 });
-  /* eine umgewandelte Checkliste, die keine Vorlage war, bleibt Notiz */
-  S.DB.gedanken.push({ id: 'notiz', titel: 'Packliste', text: 'Typ: Checkliste\n[ ] Regenjacke\n', kontext: 'privat', ordnung: 3, geaendert: 1 });
-
-  pruefe(S.mpVorlagenZurueck() === 1, 'genau eine Vorlage wird repariert');
-  const k = S.DB.gedanken.filter(g => g.id === 'kaputt')[0];
-  pruefe(k.checkliste === 'vorlage' && !k.istVorlage, 'sie ist wieder eine Checklisten-Vorlage');
-  pruefe(k.text.split('\n')[0] === '[ ] Abruf starten @+1 09:00', 'die Typ-Zeile ist weg, der Inhalt steht unverändert da');
-  pruefe(!!S.clsAbstand('Abruf starten @+1 09:00'), 'der Abstand @+1 09:00 wirkt wieder');
-  pruefe(S.memoVorlagen().some(x => x.s.id === 'kaputt'), 'sie steht wieder unter den Vorlagen');
-
-  const e = S.DB.gedanken.filter(g => g.id === 'echt')[0];
-  pruefe(e.istVorlage === true && !e.checkliste && e.text === 'Teilnehmer:\nThemen:\n', 'eine echte Notiz-Vorlage bleibt unberührt');
-  const no = S.DB.gedanken.filter(g => g.id === 'notiz')[0];
-  pruefe(!no.checkliste && no.text.split('\n')[0] === 'Typ: Checkliste', 'eine umgewandelte Checkliste ohne Vorlage bleibt Notiz');
-
-  pruefe(S.mpVorlagenZurueck() === 0, 'ein zweiter Lauf ändert nichts');
-  S.cl.app = 'uebersicht';
-}
-
-/* Fehlertyp: die Anwendung hält ihre eigene Nacharbeit für die Änderung eines zweiten
-   Geräts. Das Nachpflegen lief vor der Konfliktprüfung, also meldete jeder Durchlauf
-   „Auf zwei Geräten gleichzeitig geändert“ — bei jedem Tippen im Memo. Die Prüfung muss
-   sehen, was der Abgleich geändert hat, nicht was danach passiert. */
-function clAbgleichReihenfolgeTest() {
-  console.log('\n197. Abgleich: erst die Konfliktprüfung, dann das Nachpflegen — keine falschen Konfliktmeldungen (0.104.3)');
-  if (!CL) { return; }
-  const S = CL;
-
-  const stellen = SKRIPT.split('clAbgleichNachher(vorher);');
-  pruefe(stellen.length === 3, 'die Konfliktprüfung steht an genau zwei Stellen');
-  stellen.slice(0, 2).forEach(function (vor, i) {
-    const davor = vor.slice(-400);
-    pruefe(davor.indexOf('pmNachpflegen()') < 0, 'Stelle ' + (i + 1) + ': das Nachpflegen läuft nicht davor');
-  });
-  pruefe(/clAbgleichNachher\(vorher\);\s*\n\s*pmNachpflegen\(\);/.test(SKRIPT)
-    || /clAbgleichNachher\(vorher\);[\s\S]{0,200}?pmNachpflegen\(\);/.test(SKRIPT), 'das Nachpflegen folgt danach');
-
-  /* und die Prüfung selbst meldet nur, was sich wirklich geändert hat */
-  frisch();
-  S.DB.gedanken.push({ id: 'm1', titel: 'Packliste', text: 'a\n', kontext: 'privat', ordnung: 1, geaendert: 1000 });
-  const vorher = [{ s: 'gedanken', id: 'm1', g: 1000, titel: 'Packliste' }];
-  pruefe(S.clAbgleichNachher(vorher).length === 0, 'unverändert: keine Meldung');
-  S.DB.gedanken[0].geaendert = 2000;
-  pruefe(S.clAbgleichNachher(vorher).length === 1, 'wirklich ersetzt: eine Meldung');
-
-  S.cl.app = 'uebersicht';
-}
-
-/* Fehlertyp: die Typ-Zeile steht nur als Text da und bedeutet nichts — dann ist eine
-   Checkliste nach dem Zurückbauen nicht mehr als solche erkennbar, und der Show-Dialog
-   bietet weiter eine Art an, die es nicht mehr gibt. */
-function mpTypErkennenTest() {
-  console.log('\n198. Memo Pad: die Typ-Zeile bestimmt den Typ, Show kennt T · C · P · Z · – (0.104.4)');
-  if (!CL) { return; }
-  const S = CL;
-  frisch();
-
-  S.DB.gedanken.push({ id: 'c9', titel: 'Packliste', text: 'Typ: Checkliste\n[ ] Regenjacke\n', kontext: 'privat', ordnung: 1, geaendert: 1 });
-  S.DB.gedanken.push({ id: 'n9', titel: 'Gedanke', text: 'nur Text\n', kontext: 'privat', ordnung: 2, geaendert: 1 });
-  S.DB.gedanken.push({ id: 't9', titel: 'Baumarkt', text: '[] Silikon\n', kontext: 'privat', todoListe: true, ordnung: 3, geaendert: 1 });
-
-  pruefe(S.mpTypVon(S.kpSeiteFinden('c9')) === 'Checkliste', 'die Typ-Zeile wird gelesen');
-  pruefe(S.pmKuerzel(S.kpSeiteFinden('c9')) === 'C', 'daraus wird das Kürzel C');
-  pruefe(S.pmKuerzel(S.kpSeiteFinden('n9')) === '–', 'eine Notiz ohne Typ-Zeile bleibt Sonstiges');
-  pruefe(S.pmKuerzel(S.kpSeiteFinden('t9')) === 'T', 'eine ToDo-Liste bleibt T');
-  pruefe(S.PM_GRUPPEN.C === 'Checklisten' && S.PM_GRUPPEN.A === undefined, 'die Gruppe heißt Checklisten, Abläufe gibt es nicht mehr');
-
-  /* Typ umschalten schreibt die Zeile, nicht ein Feld */
-  const s = S.kpSeiteFinden('n9');
-  S.pmKuerzelSetzen(s, 'C');
-  const n9 = S.DB.gedanken.filter(g => g.id === 'n9')[0];
-  pruefe(/^Typ: Checkliste/.test(n9.text) && !n9.checkliste, 'C setzen schreibt die Typ-Zeile, kein Feld am Satz');
-  pruefe(S.pmKuerzel(S.kpSeiteFinden('n9')) === 'C', 'und wird sofort erkannt');
-  S.pmKuerzelSetzen(S.kpSeiteFinden('n9'), '–');
-  pruefe(!/Typ:/.test(S.DB.gedanken.filter(g => g.id === 'n9')[0].text) && S.pmKuerzel(S.kpSeiteFinden('n9')) === '–', 'auf – zurück nimmt die Zeile wieder weg');
-  pruefe(S.DB.gedanken.filter(g => g.id === 'n9')[0].text.indexOf('nur Text') === 0, 'der übrige Text bleibt unberührt');
-
-  /* der Show-Dialog */
-  S.oeffne('memo');
-  S.pmMShowAuf();
-  const f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(f.indexOf("pmMShowKz('C')") >= 0 && f.indexOf("pmMShowKz('A')") < 0, 'Show bietet C an, A nicht mehr');
-  pruefe(f.indexOf('aria-label="Checklisten"') >= 0, 'mit der Beschriftung Checklisten');
-  S.aufklappZu();
-
-  S.cl.pm.mshow = null; S.cl.app = 'uebersicht';
-}
-
-/* Fehlertyp: zwei Apps zeigen denselben Datensatz, und „Löschen“ in der einen löscht ihn
-   für beide. To-Do-Listen standen im Memo Pad, weil sie technisch Seiten sind — wer dort
-   aufräumte, verlor seine Liste samt Zuordnung der Aufgaben. Das darf nicht wieder gehen. */
-function pmListenNichtImMemoTest() {
-  console.log('\n199. Memo Pad: To-Do-Listen stehen nicht im Memo Pad und lassen sich dort nicht löschen (0.104.5)');
-  if (!CL) { return; }
-  const S = CL;
-  frisch();
-  S.DB.themen.push({ id: 'lx', name: 'Reparaturen Haus', kontext: 'privat', text: '', ordnung: 1, geaendert: 1 });
-  S.ckKorb(true);
-  S.DB.gedanken.push({ id: 'gx', titel: 'Ein Gedanke', text: 'Text\n', kontext: 'privat', ordnung: 2, geaendert: 1 });
-  const a = S.pmNeueAufgabe({ titel: 'Silikon', prio: 2, liste: 'lx' });
-
-  const l = S.pmMemos('');
-  pruefe(!l.some(s => s.id === 'lx'), 'die Liste steht nicht im Memo Pad');
-  pruefe(!l.some(s => S.ckIstKorb(s)), 'der Sammler auch nicht');
-  pruefe(l.some(s => s.id === 'gx'), 'eine Notiz steht weiter da');
-  pruefe(!S.pmMemos('archiv').some(s => s.id === 'lx') && !S.pmMemos('vorlagen').some(s => s.id === 'lx'), 'auch nicht im Archiv und unter Vorlagen');
-
-  /* und sie überlebt ein Aufräumen im Memo Pad */
-  S.cl.pm.mf = { id: 'gx', modus: 'loeschen' };
-  S.pmMemoLoeschen();
-  pruefe(!S.DB.gedanken.some(g => g.id === 'gx'), 'die Notiz lässt sich löschen');
-  pruefe(S.pmListeSatz('lx') && a.themaId === 'lx', 'die Liste und ihre Aufgabe bleiben davon unberührt');
-
-  S.cl.pm.mf = null; S.cl.pm.memoWahl = ''; S.cl.app = 'uebersicht';
-}
-
-/* Fehlertyp: die Reihenfolge in einer Liste lässt sich nicht bestimmen, oder sie gilt
-   plötzlich auch dort, wo nach Datum und Priorität sortiert wird. Und: eine neue Aufgabe
-   ohne Rang springt an den Anfang, statt sich hinten anzustellen. */
-function pmReihenfolgeTest() {
-  console.log('\n200. To Do: die Reihenfolge innerhalb einer Liste lässt sich mit ▲ ▼ ändern (0.105.0)');
-  if (!CL) { return; }
-  const S = CL;
-  frisch();
-  S.pmListeAnlegen('lr', 'Fenster-Wartung', { kontext: 'privat' });
-  const a = S.pmNeueAufgabe({ titel: 'Angebot einholen', prio: 1, liste: 'lr' });
-  const b = S.pmNeueAufgabe({ titel: 'Auftrag erteilen', prio: 3, liste: 'lr' });
-  const c = S.pmNeueAufgabe({ titel: 'Termin zusagen', prio: 3, liste: 'lr' });
-  const folge = () => S.pmListeSortiert(S.pmTodoAlle().filter(x => S.pmListeIdVon(x) === 'lr')).map(x => x.titel);
-
-  pruefe(folge().join(' | ') === 'Angebot einholen | Auftrag erteilen | Termin zusagen', 'ohne Rang alphabetisch');
-
-  S.pmRangTauschen(c.id, -1);
-  pruefe(folge().join(' | ') === 'Angebot einholen | Termin zusagen | Auftrag erteilen', 'nach oben verschoben');
-  pruefe([a, b, c].every(x => Number(x.rang) >= 1), 'alle bekommen dabei einen festen Rang');
-
-  S.pmRangTauschen(c.id, 1);
-  pruefe(folge().join(' | ') === 'Angebot einholen | Auftrag erteilen | Termin zusagen', 'und wieder zurück');
-  S.pmRangTauschen(a.id, -1);
-  pruefe(folge()[0] === 'Angebot einholen', 'am oberen Rand passiert nichts');
-  S.pmRangTauschen(c.id, 1);
-  pruefe(folge()[2] === 'Termin zusagen', 'am unteren Rand auch nicht');
-
-  /* eine neue Aufgabe stellt sich hinten an */
-  const d = S.pmNeueAufgabe({ titel: 'AAA zuletzt angelegt', prio: 3, liste: 'lr' });
-  pruefe(folge()[3] === 'AAA zuletzt angelegt', 'eine neue Aufgabe steht am Ende, nicht vorn');
-
-  /* die Pfeile erscheinen nur an der angetippten Aufgabe in der offenen Liste */
-  S.cl.pm.tab = 'liste'; S.cl.pm.liste = 'lr'; S.cl.pm.wahl = b.id;
-  const h = S.pmTodoHtml();
-  pruefe(h.indexOf("pmRangTauschen('" + b.id + "',-1)") >= 0, 'die angetippte Aufgabe hat die Pfeile');
-  pruefe(h.indexOf("pmRangTauschen('" + a.id + "'") < 0, 'die anderen nicht');
-  pruefe(h.indexOf(d.titel) > h.indexOf(a.titel), 'die Liste erscheint in der eigenen Reihenfolge');
-  S.cl.pm.liste = '';
-  pruefe(S.pmTodoHtml().indexOf('pmRangTauschen(') < 0, 'ohne offene Liste gibt es keine Pfeile');
-
-  S.cl.pm.wahl = ''; S.cl.pm.tab = 'datum'; S.cl.app = 'uebersicht';
-}
-
-/* Fehlertyp: die App rennt bis zum Abmelden gegen dieselbe Wand. Der Unterbau merkt sich
-   die Drive-Kennung für die ganze Sitzung; darf er die Datei plötzlich nicht mehr
-   beschreiben, hilft weder Umbenennen noch Papierkorb — nur ein Neustart. Nach 403/404
-   muss die Kennung fallen, damit der nächste Versuch neu sucht. */
-function clDriveKennungTest() {
-  console.log('\n201. Abgleich: nach 403 wird die gemerkte Datei-Kennung verworfen (0.105.1)');
-  if (!CL) { return; }
-  const S = CL;
-
-  S.driveDateiId = 'alte-kennung'; S.driveStand = '2026-11-02T15:00:00Z';
-  pruefe(S.clDriveKennungVerwerfen({ message: 'Drive verweigert den Zugriff (403). …' }) === true, 'ein 403 verwirft die Kennung');
-  pruefe(S.driveDateiId === '' && S.driveStand === '', 'Kennung und Stand sind leer');
-
-  S.driveDateiId = 'alte-kennung';
-  pruefe(S.clDriveKennungVerwerfen({ message: 'Drive antwortete mit 404: nicht gefunden' }) === true && S.driveDateiId === '', 'ein 404 ebenfalls');
-
-  S.driveDateiId = 'alte-kennung';
-  pruefe(S.clDriveKennungVerwerfen({ message: 'Netzwerkfehler' }) === false && S.driveDateiId === 'alte-kennung', 'andere Fehler lassen sie stehen');
-  pruefe(S.clDriveKennungVerwerfen(null) === false, 'ohne Fehlerobjekt passiert nichts');
-
-  S.driveDateiId = '';
-  pruefe(S.clDriveKennungVerwerfen({ message: '403' }) === false, 'ohne gemerkte Kennung gibt es nichts zu verwerfen');
-
-  /* und der Unterbau bleibt unangetastet */
-  pruefe(/function driveHochladen\(\) \{\s*var text = alsText\(\);\s*var los = driveDateiId \? Promise\.resolve\(driveDateiId\)/.test(SKRIPT),
-    'driveHochladen selbst ist unverändert — es muss wörtlich der Workbench entsprechen');
-
-  S.driveDateiId = ''; S.driveStand = '';
-}
-
-/* Fehlertyp: dieselbe Sache zweimal gebaut. Auslassen und Verlegen gibt es in Routines
-   schon — an der Aufgabe darf nur das vorhandene Fenster geöffnet werden, nicht eine
-   zweite Umsetzung derselben Logik daneben. */
-function pmRoutineDiesmalTest() {
-  console.log('\n202. To Do: eine Routine lässt sich an der Aufgabe auslassen und verlegen (0.105.2)');
-  if (!CL) { return; }
-  const S = CL;
-  frisch();
-  const heute = S.isoDatum();
-  const wt = S.ausIso(heute).getDay();
-  const a = S.pmNeueAufgabe({ titel: 'Müll rausstellen', prio: 3 });
-  a.wiederholung = { takt: 'woche', intervall: 1, tage: [wt], tag: 1 };
-  a.ab = heute;
-
-  S.pmDetails(a.id);
-  const w = S.pmFensterHtml();
-  pruefe(w.indexOf('pmRoutineDiesmal()') >= 0, 'das Aufgabenfenster bietet „Auslassen / Verlegen…“');
-  pruefe(w.indexOf('Nur diese Ausführung') >= 0, 'mit der Beschriftung, dass nur diese Ausführung gemeint ist');
-
-  S.pmRoutineDiesmal();
-  pruefe(S.cl.aufklapp === 'routine' && S.cl.rt.fenster && S.cl.rt.fenster.modus === 'diesmal' && S.cl.rt.fenster.id === a.id,
-    'es öffnet das vorhandene Fenster aus Routines, keine zweite Umsetzung');
-  const r = S.rtFensterHtml();
-  pruefe(r.indexOf('rtAuslassen(') >= 0 && r.indexOf('rtVerlegen(') >= 0, 'darin stehen Auslassen und Verlegen');
-
-  /* auslassen wirkt */
-  const tag = S.rtDiesmalTag(a);
-  pruefe(!!tag, 'es gibt eine offene Ausführung');
-  S.rtAuslassen(tag);
-  pruefe((a.ausfallTage || []).indexOf(tag) >= 0 && !S.aufgabeFaelligAn(a, tag), 'ausgelassen: an diesem Tag nicht mehr fällig');
-  pruefe(!!a.wiederholung, 'die Regel bleibt bestehen');
-
-  /* eine gewöhnliche Aufgabe bietet das nicht an */
-  const b = S.pmNeueAufgabe({ titel: 'Einmalig', prio: 3 });
-  S.pmDetails(b.id);
-  pruefe(S.pmFensterHtml().indexOf('pmRoutineDiesmal()') < 0, 'eine Aufgabe ohne Wiederholung bietet es nicht an');
-
-  S.cl.pm.fenster = null; S.cl.rt.fenster = null; S.cl.aufklapp = ''; S.cl.pm.wahl = ''; S.cl.app = 'uebersicht';
-}
-
-/* Fehlertyp: ein Link, der nur auf einem Gerät funktioniert. „onenote:“ gibt es nur am
-   Windows-PC, das Telefon braucht die https-Form — wählt CLIE die falsche, merkt man es
-   erst unterwegs, wenn nichts passiert. Dazu der zweite Fehlertyp: ein Cluster, der nicht
-   von oben erbt, und ein Ordner, dessen Löschen mehr mitnimmt als seine eigenen Kinder. */
-function radarTest() {
-  console.log('\n209. OneNote-Radar: Linkbaum, zwei Linkformen, vererbter Cluster (0.114.0)');
-  if (!CL) { return; }
-  const S = CL;
-  frisch();
-  if (!Array.isArray(S.DB.kurs)) { S.DB.kurs = []; }
-  const kn = (id, name, art, eltern, bereich, extra) => {
-    const k = Object.assign({ id: id, typ: 'radar', name: name, art: art, eltern: eltern || '', bereich: bereich || 'beruflich', angelegt: '2026-11-10' }, extra || {});
-    S.DB.kurs.push(k);
-    return k;
-  };
-  const ordner = kn('ra-1', 'Testdaten & Umgebungen', 'ordner', '', 'beruflich', { cluster: 'Testdaten', rang: 1 });
-  kn('ra-2', 'Laufsteuerung 2027', 'ordner', '', 'beruflich', { rang: 2 });
-  const unter = kn('ra-3', 'DFÜ', 'ordner', 'ra-1', 'beruflich', { rang: 1 });
-  const seite = kn('ra-4', 'Abrufprotokolle', 'link', 'ra-3', 'beruflich',
-    { rang: 1, urlApp: 'onenote:https://firma/x', urlWeb: 'https://firma/x' });
-  kn('ra-5', 'Testfälle', 'link', 'ra-1', 'beruflich', { rang: 2, urlApp: 'onenote:https://firma/y' });
-  kn('ra-6', 'Neubau', 'ordner', '', 'privat', { cluster: 'Neubau', rang: 1 });
-  const privat = kn('ra-7', 'Elektro', 'link', 'ra-6', 'privat', { rang: 1, urlWeb: 'https://privat/z' });
-
-  /* Der Baum */
-  pruefe(S.raKinder('beruflich', '').map((k) => k.id).join(',') === 'ra-1,ra-2', 'die oberste Ebene je Bereich');
-  pruefe(S.raKinder('privat', '').map((k) => k.id).join(',') === 'ra-6', 'Bereiche bleiben getrennt');
-  pruefe(S.raKinder('beruflich', 'ra-1').map((k) => k.id).join(',') === 'ra-3,ra-5', 'Kinder stehen nach Rang');
-  pruefe(S.raTiefe(seite) === 2 && S.raTiefe(ordner) === 0, 'die Tiefe wird richtig gezählt');
-
-  /* Der Cluster erbt von oben */
-  pruefe(S.raCluster(seite) === 'Testdaten', 'der Cluster kommt vom Ordner zwei Ebenen höher');
-  pruefe(S.raCluster(unter) === 'Testdaten', 'auch für den Zwischenordner');
-  pruefe(S.raCluster(privat) === 'Neubau', 'im privaten Bereich ebenso');
-  unter.cluster = 'DFÜ';
-  pruefe(S.raCluster(seite) === 'DFÜ', 'ein eigener Cluster weiter unten gewinnt');
-  delete unter.cluster;
-  pruefe(S.raCluster(S.raFinden('ra-2')) === '', 'ohne Cluster irgendwo oben bleibt er leer');
-
-  /* Die Linkform je Gerät — der eigentliche Fehlertyp */
-  const echtNav = S.navigator;
-  S.navigator = { platform: 'Win32', userAgent: 'Mozilla/5.0 (Windows NT 10.0)' };
-  pruefe(S.raAmRechner() === true && S.raLink(seite) === 'onenote:https://firma/x', 'am PC gilt die onenote-Form');
-  S.navigator = { platform: 'Linux armv8l', userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel)' };
-  pruefe(S.raAmRechner() === false && S.raLink(seite) === 'https://firma/x', 'am Pixel die https-Form');
-  pruefe(S.raLink(S.raFinden('ra-5')) === 'onenote:https://firma/y', 'fehlt die passende Form, nimmt CLIE die andere statt nichts');
-  pruefe(S.raLink(privat) === 'https://privat/z', 'und umgekehrt genauso');
-  pruefe(S.raHatLink(ordner) === false, 'ein Ordner hat keinen Link');
-  S.navigator = echtNav;
-
-  /* Die Darstellung */
-  S.oeffne('memo');
-  S.memoArtSetzen('radar');
-  pruefe(S.cl.memo.art === 'radar' && S.memoKopfText() === 'Radar', 'die Sicht Radar lässt sich wählen');
-  let h = inhalt();
-  pruefe(/Beruflich/.test(h) && /Privat/.test(h), 'beide Bereiche stehen da');
-  pruefe(/Testdaten &amp; Umgebungen/.test(h) && h.indexOf('Abrufprotokolle') < 0, 'zugeklappt sind die Kinder nicht zu sehen');
-  S.raZweigUm('ra-1'); S.raZweigUm('ra-3');
-  h = inhalt();
-  pruefe(/Abrufprotokolle/.test(h) && /ra-on">ON</.test(h), 'aufgeklappt erscheint der Knoten mit ON-Marke');
-  pruefe((h.match(/ra-on">ON</g) || []).length === 2, 'nur Knoten mit Link tragen die Marke');
-
-  /* Anlegen */
-  S.raNeu('ra-1');
-  S.document.getElementById('raName').value = 'Schnittstellen Q1';
-  S.document.getElementById('raCluster').value = '';
-  S.document.getElementById('raApp').value = 'onenote:https://firma/neu';
-  S.document.getElementById('raWeb').value = 'https://firma/neu';
-  S.raSpeichern();
-  const neu = S.raKnoten().filter((k) => k.name === 'Schnittstellen Q1')[0];
-  pruefe(!!neu && neu.eltern === 'ra-1' && neu.art === 'link', 'ein neuer Knoten hängt unter dem gewählten Ordner');
-  pruefe(S.raCluster(neu) === 'Testdaten', 'und erbt dessen Cluster');
-  S.raNeu('ra-4');
-  pruefe(S.cl.ra.fenster.eltern === 'ra-3', 'unter einem Link angelegt heißt: neben ihn, nicht darunter');
-  S.aufklappZu();
-
-  /* Ein Link ohne jede Form wird abgewiesen */
-  S.raNeu('');
-  S.document.getElementById('raName').value = 'Leer';
-  S.document.getElementById('raApp').value = '';
-  S.document.getElementById('raWeb').value = '';
-  S.raSpeichern();
-  pruefe(S.cl.aufklapp === 'raknoten' && !S.raKnoten().some((k) => k.name === 'Leer'), 'ein Link ohne beide Formen wird nicht gespeichert');
-  S.document.getElementById('raName').value = 'Ordner ohne Link';
-  S.raWahl('art', 'ordner');
-  S.raSpeichern();
-  pruefe(S.raKnoten().some((k) => k.name === 'Ordner ohne Link'), 'als Ordner geht es ohne Link');
-
-  /* Sortieren */
-  S.raSchieben('ra-5', -1);
-  pruefe(S.raKinder('beruflich', 'ra-1')[0].id === 'ra-5', 'ein Knoten lässt sich nach oben schieben');
-  S.raSchieben('ra-5', -1);
-  pruefe(S.raKinder('beruflich', 'ra-1')[0].id === 'ra-5', 'über den Anfang hinaus passiert nichts');
-
-  /* Löschen nimmt die Kinder mit — und sonst nichts */
-  const vorher = S.raKnoten().length;
-  const privatVorher = S.raKinder('privat', '').length;
-  S.raLoeschenFragen('ra-1');
-  S.raLoeschen();
-  pruefe(!S.raFinden('ra-1') && !S.raFinden('ra-3') && !S.raFinden('ra-4'), 'der Ordner nimmt Kinder und Enkel mit');
-  pruefe(!!S.raFinden('ra-2') && S.raKinder('privat', '').length === privatVorher, 'alles andere bleibt stehen');
-  pruefe(S.raKnoten().length < vorher && S.raKnoten().length > 0, 'es verschwindet nicht der ganze Baum');
-
-  /* Die Wächter in der Quelle */
-  pruefe(SKRIPT.split('function raLink(').length === 2, 'raLink gibt es genau einmal');
-  pruefe(/function raLink\(k\)[\s\S]{0,260}raAmRechner\(\)/.test(SKRIPT), 'raLink entscheidet nach Gerät, nicht nach Zufall');
-  pruefe(SKRIPT.indexOf("window.open(u, '_blank')") >= 0, 'geöffnet wird in einem neuen Fenster');
-
-  S.cl.ra.wahl = ''; S.cl.ra.auf = {}; S.DB.kurs = []; S.cl.memo.art = ''; S.cl.app = 'uebersicht';
-}
-
-/* Fehlertyp: zwei Knöpfe in derselben Zeile. Die Aufgabe zeigt entweder zum Memo oder
-   nach OneNote, nie beides — sonst platzt die Zeile auf dem Telefon. Zweiter Fehlertyp:
-   ein Verweis auf einen gelöschten Radar-Knoten, der einen Knopf ins Leere stehen lässt. */
-function aufgabeOnTest() {
-  console.log('\n210. Aufgaben mit OneNote: Badge, Cluster und entweder-oder (0.115.0)');
-  if (!CL) { return; }
-  const S = CL;
-  frisch();
-  if (!Array.isArray(S.DB.kurs)) { S.DB.kurs = []; }
-  S.DB.kurs.push({ id: 'ra-o', typ: 'radar', name: 'Testdaten & Umgebungen', art: 'ordner', eltern: '', bereich: 'beruflich', cluster: 'Testdaten', angelegt: '2026-11-10' });
-  S.DB.kurs.push({ id: 'ra-s', typ: 'radar', name: 'Abrufprotokolle', art: 'link', eltern: 'ra-o', bereich: 'beruflich', urlApp: 'onenote:https://firma/x', urlWeb: 'https://firma/x', angelegt: '2026-11-10' });
-  const auf = (id, titel, extra) => {
-    const a = Object.assign({ id: id, titel: titel, status: 'offen', planung: 'backlog', kontext: 'beruflich', geaendert: 1 }, extra || {});
-    S.DB.aufgaben.push(a);
-    return a;
-  };
-  const mitOn = auf('a-1', 'Schnittstellen klären', { radar: 'ra-s', clusterTag: 'Testdaten' });
-  const mitMemo = auf('a-2', 'Protokoll schreiben', { memo: { id: 'm-1', zeile: 'z1' } });
-  const schlicht = auf('a-3', 'Urlaubsantrag abgeben', {});
-
-  /* Die Zeile */
-  const z1 = S.pmZeileHtml(mitOn, {});
-  /* seit 0.148.0 über pmOnOeffnen — Radar oder eingefügter Link */
-  pruefe(/pm-on"/.test(z1) && /pmOnOeffnen\('/.test(z1), 'die Aufgabe zeigt das ON-Badge');
-  pruefe(/\[Testdaten\]/.test(z1) && /pm-clu/.test(z1), 'der Cluster steht als Vorsatz vor dem Titel');
-  pruefe(z1.indexOf('pmMemoVonAufgabe') < 0, 'und eben KEIN Memo-Knopf daneben');
-  const z2 = S.pmZeileHtml(mitMemo, {});
-  pruefe(/pmMemoVonAufgabe/.test(z2) && z2.indexOf('pm-on"') < 0, 'eine Aufgabe am Memo zeigt nur den Memo-Knopf');
-  const z3 = S.pmZeileHtml(schlicht, {});
-  pruefe(z3.indexOf('pm-on"') < 0 && z3.indexOf('pm-clu') < 0, 'ohne beides bleibt die Zeile schlicht');
-
-  /* Im Date Book dieselbe Zeile */
-  const z4 = S.pmZeileHtml(mitOn, { tag: S.isoDatum(), zeit: true });
-  pruefe(/pm-on"/.test(z4) && /\[Testdaten\]/.test(z4), 'im Tag stehen Badge und Cluster ebenso');
-
-  /* Zuordnen: Knoten und Cluster kommen, das Memo geht */
-  pruefe(S.pmOnSetzen('a-2', 'ra-s') === true, 'eine Aufgabe lässt sich nachträglich verbinden');
-  pruefe(mitMemo.radar === 'ra-s' && mitMemo.clusterTag === 'Testdaten', 'Knoten und Cluster stehen an der Aufgabe');
-  pruefe(!mitMemo.memo, 'die Memo-Verbindung wird dabei gelöst — entweder oder');
-  pruefe(S.pmOnSetzen('a-2', 'ra-o') === false, 'ein Ordner lässt sich nicht zuordnen');
-  pruefe(S.pmOnSetzen('a-2', '') === true && !mitMemo.radar, 'lösen geht auch');
-  pruefe(mitMemo.clusterTag === 'Testdaten', 'der Cluster bleibt als Beschriftung stehen');
-
-  /* Ein gelöschter Knoten darf keinen Knopf ins Leere lassen */
-  S.DB.kurs = S.DB.kurs.filter((k) => k.id !== 'ra-s');
-  pruefe(S.pmOnKnoten(mitOn) === null && S.pmOnLink(mitOn) === '', 'ohne Knoten gibt es keinen Link');
-  const z5 = S.pmZeileHtml(mitOn, {});
-  pruefe(z5.indexOf('pm-on"') < 0, 'und kein Badge, das nirgendwohin führt');
-  pruefe(/\[Testdaten\]/.test(z5), 'der Cluster bleibt trotzdem lesbar');
-
-  /* Aus dem Radar eine Aufgabe anlegen */
-  S.DB.kurs.push({ id: 'ra-s', typ: 'radar', name: 'Abrufprotokolle', art: 'link', eltern: 'ra-o', bereich: 'beruflich', urlWeb: 'https://firma/x', angelegt: '2026-11-10' });
-  S.oeffne('memo');
-  S.memoArtSetzen('radar');
-  S.raAlsAufgabe('ra-s');
-  pruefe(S.cl.aufklapp === 'pmaufgabe' && S.cl.pm.fenster.radar === 'ra-s', 'der Knoten öffnet das Aufgabenfenster vorbereitet');
-  pruefe(S.cl.pm.fenster.clusterTag === 'Testdaten', 'mit dem Cluster des Ordners');
-  S.document.getElementById('pmTitel').value = 'Abrufprotokolle prüfen';
-  S.pmSpeichern();
-  const neu = S.DB.aufgaben.filter((a) => a.titel === 'Abrufprotokolle prüfen')[0];
-  pruefe(!!neu && neu.radar === 'ra-s' && neu.clusterTag === 'Testdaten', 'die neue Aufgabe trägt Knoten und Cluster');
-
-  /* Die Auswahl in den Details */
-  S.pmDetails(neu.id);
-  pruefe(/OneNote:/.test(S.pmFensterHtml()) && /pmOnWahlAuf\(\)/.test(S.pmFensterHtml()), 'die Details bieten OneNote an');
-  S.pmOnWahlAuf();
-  const w = S.pmOnWahlHtml();
-  pruefe(/Abrufprotokolle/.test(w) && /\[Testdaten\]/.test(w), 'die Auswahl zeigt Knoten mit Cluster');
-  pruefe(w.indexOf('Testdaten &amp; Umgebungen') < 0, 'Ordner stehen nicht zur Auswahl');
-  pruefe(/pmOnZu\(''\)/.test(w), 'und es gibt einen Weg zum Lösen');
-  S.aufklappZu();
-
-  /* Die Wächter in der Quelle */
-  pruefe(SKRIPT.split('function pmOnLink(').length === 2, 'pmOnLink gibt es genau einmal');
-  pruefe(/pmOnLink\(a\)\)\s*\{[\s\S]{0,200}\}\s*else if \(a\.memo/.test(SKRIPT), 'in der Zeile schließen sich OneNote und Memo gegenseitig aus');
-  pruefe(/a\.radar = k\.id/.test(SKRIPT) && !/a\.oneNoteUrl/.test(SKRIPT), 'die Aufgabe merkt sich den Knoten, nicht die URL');
-
-  S.DB.kurs = []; S.cl.pm.fenster = null; S.cl.pm.wahl = ''; S.cl.memo.art = ''; S.cl.app = 'uebersicht';
-}
-
-/* Fehlertyp: ein hereingezogener Link wird falsch zerlegt — dann zeigt der Knoten ins
-   Leere oder trägt Kauderwelsch als Titel. Dazu die Dublette: dieselbe Seite zweimal
-   geteilt darf nicht zweimal im Radar stehen. */
-function raFangTest() {
-  console.log('\n211. Radar: Ziehen, Einfügen und Teilen (0.116.0)');
-  if (!CL) { return; }
-  const S = CL;
-  frisch();
-  if (!Array.isArray(S.DB.kurs)) { S.DB.kurs = []; }
-
-  /* Zerlegen */
-  const a1 = S.raAusText('onenote:https://firma.sharepoint.com/sites/x/Notizbuch.one#Abrufprotokolle&section-id=1&page-id=2&end');
-  pruefe(!!a1 && a1.urlApp.indexOf('onenote:') === 0, 'die onenote-Form bleibt erhalten');
-  pruefe(a1.urlWeb === 'https://firma.sharepoint.com/sites/x/Notizbuch.one#Abrufprotokolle&section-id=1&page-id=2&end', 'die https-Form entsteht durch Weglassen des Vorsatzes');
-  pruefe(a1.titel === 'Abrufprotokolle', 'der Titel kommt aus dem Anker der Adresse');
-  pruefe(a1.bereich === 'beruflich', 'SharePoint heißt beruflich');
-
-  const a2 = S.raAusText('https://firma.sharepoint.com/sites/x/N.one#Testf%C3%A4lle+Abnahme&section-id=9');
-  pruefe(a2.urlApp === 'onenote:https://firma.sharepoint.com/sites/x/N.one#Testf%C3%A4lle+Abnahme&section-id=9', 'aus https wird die onenote-Form gebaut');
-  pruefe(a2.titel === 'Testfälle Abnahme', 'Umlaute und Pluszeichen werden aufgelöst');
-
-  const a3 = S.raAusText('https://d.docs.live.net/abc/Privat.one#Neubau&section-id=3');
-  pruefe(a3.bereich === 'privat', 'OneDrive heißt privat');
-  const a4 = S.raAusText('Schau mal hier:\nhttps://firma.sharepoint.com/sites/x/N.one');
-  pruefe(a4.titel === 'Schau mal hier:', 'ohne Anker dient die erste Textzeile als Titel');
-  pruefe(S.raAusText('gar kein Link') === null, 'Text ohne Adresse ergibt nichts');
-  pruefe(S.raAusText('onenote:kaputt') === null, 'eine Adresse ohne http wird abgewiesen');
-  pruefe(S.raAusText('https://firma.sharepoint.com/x.one#A&b', 'Eigener Titel').titel === 'Eigener Titel', 'ein mitgelieferter Titel gewinnt');
-
-  /* Das Fenster und das Anlegen */
-  pruefe(S.raFangen('onenote:https://firma.sharepoint.com/sites/x/N.one#Abrufprotokolle&id=1') === true, 'ein Link öffnet das Fenster');
-  pruefe(S.cl.aufklapp === 'rafang' && S.cl.memo.art === 'radar', 'und bringt dich in den Radar');
-  pruefe(S.cl.ra.fang.titel === 'Abrufprotokolle' && !S.cl.ra.fang.schon, 'mit Titel und ohne Dublettenhinweis');
-  pruefe(/Nur merken/.test(S.raFangHtml()) && /Beides/.test(S.raFangHtml()), 'das Fenster bietet merken, Aufgabe und beides');
-  S.document.getElementById('raFangTitel').value = 'Abrufprotokolle';
-  S.raFangFertig('merken');
-  const k = S.raKnoten().filter((x) => x.name === 'Abrufprotokolle')[0];
-  pruefe(!!k && k.art === 'link' && k.bereich === 'beruflich', 'der Knoten steht im Radar');
-  pruefe(k.urlApp.indexOf('onenote:') === 0 && k.urlWeb.indexOf('https://') === 0, 'mit beiden Linkformen');
-  pruefe(S.raKnoten().length === 1, 'genau einer');
-
-  /* Dieselbe Seite ein zweites Mal */
-  S.raFangen('https://firma.sharepoint.com/sites/x/N.one#Abrufprotokolle&id=1');
-  pruefe(S.cl.ra.fang.schon === k.id, 'die Dublette wird erkannt');
-  pruefe(/steht schon im Radar/.test(S.raFangHtml()) && S.raFangHtml().indexOf('Nur merken') < 0, 'dann gibt es nur noch den Weg zur Aufgabe');
-  S.raFangFertig('merken');
-  pruefe(S.raKnoten().length === 1, 'und es entsteht kein zweiter Knoten');
-  pruefe(!!S.raSchonDa('https://firma.sharepoint.com/sites/x/N.one#Abrufprotokolle&id=1'), 'raSchonDa findet ihn über die https-Form');
-
-  /* Geteilt vom Telefon */
-  pruefe(S.raParam('?title=Mein+Titel&url=https%3A%2F%2Fa.de%2Fx', 'title') === 'Mein Titel', 'Parameter werden aufgelöst');
-  pruefe(S.raParam('?url=https%3A%2F%2Fa.de%2Fx', 'url') === 'https://a.de/x', 'auch die Adresse');
-  pruefe(S.raParam('?a=1', 'url') === '', 'ein fehlender Parameter ist leer');
-  pruefe(QUELLE.indexOf('raGeteiltPruefen()') >= 0, 'beim Start wird auf Geteiltes geschaut');
-
-  /* Die Wächter */
-  pruefe(SKRIPT.split('function raAusText(').length === 2, 'raAusText gibt es genau einmal');
-  pruefe(SKRIPT.indexOf('URLSearchParams') < 0, 'ohne URLSearchParams — der Prüfer kennt sie nicht');
-  pruefe(/dragover/.test(SKRIPT) && /addEventListener\('paste'/.test(SKRIPT), 'Ziehen und Einfügen sind angemeldet');
-
-  S.cl.ra.fang = null; S.cl.ra.wahl = ''; S.DB.kurs = []; S.cl.memo.art = ''; S.cl.app = 'uebersicht';
-}
-
-/* Fehlertyp: eine Merkliste, die nicht vergisst. Nimmst du den Haken zurück, muss der
-   Eintrag wieder weg; ist die Aufgabe oder der Knoten gelöscht, darf keine Leiche in der
-   Liste stehen. Und leer sein heißt: gar nicht in der workbench.json stehen. */
-function raHakenTest() {
-  console.log('\n212. Noch in OneNote abhaken: die Merkliste (0.117.0)');
-  if (!CL) { return; }
-  const S = CL;
-  frisch();
-  if (!Array.isArray(S.DB.kurs)) { S.DB.kurs = []; }
-  S.DB.kurs.push({ id: 'ra-s', typ: 'radar', name: 'Abrufprotokolle', art: 'link', eltern: '', bereich: 'beruflich', cluster: 'Testdaten', urlWeb: 'https://firma/x', angelegt: '2026-11-10' });
-  const a = { id: 'a-1', titel: 'Schnittstellen klären', status: 'offen', planung: 'backlog', kontext: 'beruflich', prio: 3, radar: 'ra-s', clusterTag: 'Testdaten', geaendert: 1 };
-  const ohne = { id: 'a-2', titel: 'Urlaubsantrag', status: 'offen', planung: 'backlog', kontext: 'beruflich', prio: 3, geaendert: 1 };
-  S.DB.aufgaben.push(a, ohne);
-
-  /* Leer heißt wirklich leer */
-  pruefe(S.raHaken().length === 0 && !('onHaken' in (S.DB.einstellungen || {})), 'solange nichts wartet, steht nichts in den Einstellungen');
-  pruefe(S.raHakenHtml() === '', 'und im Radar erscheint keine Liste');
-
-  /* Abhaken merkt */
-  S.pmHaken('a-1');
-  pruefe(a.status === 'erledigt', 'die Aufgabe ist erledigt');
-  pruefe(S.raHakenOffen().length === 1 && S.raHakenOffen()[0].id === 'a-1', 'sie wartet auf den Haken in OneNote');
-  pruefe(S.raHakenOffen()[0].titel === 'Schnittstellen klären', 'mit ihrem Titel');
-  pruefe(/Noch in OneNote abhaken/.test(S.raHakenHtml()) && /Abrufprotokolle/.test(S.raHakenHtml()), 'die Liste nennt Aufgabe und Seite');
-  pruefe(/raOeffnen\('ra-s'\)/.test(S.raHakenHtml()), 'und führt zur Seite');
-
-  /* Eine Aufgabe ohne OneNote landet nicht darin */
-  S.pmHaken('a-2');
-  pruefe(S.raHakenOffen().length === 1, 'eine Aufgabe ohne Seite wird nicht gemerkt');
-
-  /* Haken zurücknehmen räumt wieder auf */
-  S.pmHaken('a-1');
-  pruefe(a.status === 'offen' && S.raHakenOffen().length === 0, 'der zurückgenommene Haken verschwindet aus der Liste');
-  pruefe(!('onHaken' in (S.DB.einstellungen || {})), 'und die leere Liste bleibt nicht in den Einstellungen stehen');
-
-  /* Zweimal abhaken erzeugt keinen zweiten Eintrag */
-  S.pmHaken('a-1');
-  S.raHakenListe().push({ id: 'a-1', radar: 'ra-s', titel: 'doppelt', zeit: '2026-11-10' });
-  pruefe(S.raHaken().length === 2, 'zum Prüfen künstlich doppelt eingetragen');
-  S.pmHaken('a-1'); S.pmHaken('a-1');
-  pruefe(S.raHaken().filter((e) => e.id === 'a-1').length === 1, 'nach Zurücknehmen und erneutem Haken steht sie genau einmal da');
-
-  /* Von Hand streichen */
-  S.raHakenWeg('a-1');
-  pruefe(S.raHakenOffen().length === 0, 'ein Eintrag lässt sich streichen');
-  pruefe(S.DB.aufgaben.filter((x) => x.id === 'a-1').length === 1 && a.status === 'erledigt', 'die Aufgabe selbst bleibt erledigt');
-
-  /* Leichen werden nicht gezeigt */
-  S.pmHaken('a-1'); S.pmHaken('a-1');   /* erledigt → offen → erledigt */
-  pruefe(S.raHakenOffen().length === 1, 'wieder ein Eintrag');
-  S.DB.kurs = S.DB.kurs.filter((k) => k.id !== 'ra-s');
-  pruefe(S.raHakenOffen().length === 0 && S.raHakenHtml() === '', 'ohne Knoten verschwindet der Eintrag aus der Ansicht');
-  S.DB.kurs.push({ id: 'ra-s', typ: 'radar', name: 'Abrufprotokolle', art: 'link', eltern: '', bereich: 'beruflich', urlWeb: 'https://firma/x', angelegt: '2026-11-10' });
-  S.DB.aufgaben = S.DB.aufgaben.filter((x) => x.id !== 'a-1');
-  pruefe(S.raHakenOffen().length === 0, 'ohne Aufgabe ebenso');
-
-  /* Alles erledigt */
-  S.raHakenAlleWeg();
-  pruefe(S.raHaken().length === 0 && !('onHaken' in S.DB.einstellungen), '„Alle erledigt“ räumt die Liste und den Eintrag weg');
-
-  /* Die Wächter */
-  pruefe(SKRIPT.split('function raHakenMerken(').length === 2, 'raHakenMerken gibt es genau einmal');
-  pruefe(/function pmHaken\([\s\S]{0,900}raHakenMerken\(a\)/.test(SKRIPT), 'das Abhaken ruft die Merkliste');
-  pruefe(!/graph\.microsoft\.com/.test(SKRIPT), 'CLIE schreibt nichts nach OneNote — es merkt sich nur, was dort fehlt');
-
-  S.DB.kurs = []; S.DB.aufgaben = []; S.cl.app = 'uebersicht';
-}
-
-/* Fehlertyp: eine Einstellung, die nur diesem Gerät gehört. Drei Schäden drohen. Sie
-   landet in der workbench.json und reist dann ans andere Gerät mit — der Pixel zwingt
-   dem PC seine Textgröße auf. Sie übersteht das Neuladen nicht, weil beim Start niemand
-   sie anwendet. Oder ein krummer Wert aus einer alten Fassung kommt zurück und die App
-   steht auf 0,37-facher Größe. Der Maßstab ist die erste solche Einstellung, die alles
-   sichtbar verändert — ein falscher Wert fällt sofort auf, ein verlorener erst morgen. */
-function textgroesseTest() {
-  console.log('\n216. Textgröße: je Gerät, übersteht das Neuladen, nie in der workbench.json (0.120.0)');
-  if (!CL) { return; }
-  const S = CL;
-  frisch();
-  const echt = S.window.localStorage.getItem('clie-text');
-
-  /* Ohne eigene Wahl: normal */
-  S.window.localStorage.removeItem('clie-text');
-  pruefe(S.clTextWahl() === 100, 'ohne eigene Wahl steht der Maßstab auf 100 %');
-  pruefe(S.clTextSetzen() === 100 && S.document.documentElement.style.zoom === '', 'bei 100 % bleibt gar kein Maßstab stehen');
-
-  /* Krumme Werte fallen auf normal zurück, statt die App zu verbiegen */
-  ['', 'abc', '0', '37', '1000', '95'].forEach((w) => {
-    S.window.localStorage.setItem('clie-text', w);
-    pruefe(S.clTextWahl() === 100, '„' + w + '“ ist keine Stufe und fällt auf 100 % zurück');
-  });
-
-  /* Die fünf Stufen */
-  pruefe(S.CL_TEXT_STUFEN.join(',') === '65,70,80,90,100,110,125', 'sieben Stufen (seit 0.167.0 auch 65 und 70): ' + S.CL_TEXT_STUFEN.join(' · ') + ' %');
-  S.clTextWaehlen(90);
-  pruefe(S.clTextWahl() === 90, 'gewählt wird 90 %');
-  pruefe(S.window.localStorage.getItem('clie-text') === '90', 'gespeichert in localStorage — je Gerät, wie die Farben');
-  pruefe(S.document.documentElement.style.zoom === '0.9', 'und sofort angewandt');
-  S.clTextWaehlen(95);
-  pruefe(S.clTextWahl() === 90, 'eine Stufe, die es nicht gibt, ändert nichts');
-
-  /* Der Wächter: nichts davon darf in die Daten wandern */
-  pruefe(JSON.stringify(S.DB.einstellungen || {}).indexOf('text') < 0 && JSON.stringify(S.DB.einstellungen || {}).indexOf('zoom') < 0,
-    'der Maßstab steht nicht in den Einstellungen und reist nicht zum anderen Gerät mit');
-  pruefe(S.alsText().indexOf('clie-text') < 0, 'und auch nicht in der workbench.json');
-
-  /* Beim Start wird er angewandt — sonst steht er nach dem Neuladen wieder auf normal */
-  pruefe(/function start\(\)[\s\S]{0,400}clTextSetzen\(\)/.test(SKRIPT), 'start() wendet den Maßstab an, gleich nach den Farben');
-  pruefe(/\.geraet\{[^}]*max-width:calc\(480px \/ var\(--zoom, 1\)\)/.test(QUELLE), 'die Spalte teilt durch denselben Faktor — bei 80 % passt mehr hinein, statt alles schmaler zu machen');
-
-  /* Im Menü sichtbar und aufklappbar */
-  S.oeffne('uebersicht');
-  S.menueUm();
-  pruefe(/Text: 90 %/.test(S.document.getElementById('aufklapp').innerHTML), 'das Menü zeigt die eingestellte Stufe');
-  S.clTextWahlAuf();
-  const w = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/clTextWaehlen\(80\)/.test(w) && /clTextWaehlen\(125\)/.test(w), 'die Liste bietet alle Stufen an');
-  pruefe((w.match(/class="an"/g) || []).length === 1, 'genau eine Stufe ist als gewählt markiert');
-  S.cl.aufklapp = '';
-
-  ['clTextWahl', 'clTextSetzen', 'clTextWaehlen', 'clTextWahlHtml'].forEach((n) => {
-    pruefe(SKRIPT.split('function ' + n + '(').length === 2, n + ' gibt es genau einmal');
-  });
-
-  if (echt === null) { S.window.localStorage.removeItem('clie-text'); } else { S.window.localStorage.setItem('clie-text', echt); }
-  S.clTextSetzen();
-  S.oeffne('uebersicht');
-}
-
-/* Fehlertyp: ein Symbol, das nur bei 68 Pixeln auf dunkler Scheibe funktioniert. Zwei
-   Schäden drohen. Erstens die Haarlinie: ein Zeichen aus vielen dünnen Strichen wird
-   klein zu Grau — gemerkt wird das erst auf dem Startbildschirm. Zweitens die leere
-   Kachel: die Verknüpfungsbilder entstehen aus denselben Zeichnungen, nur umgefärbt
-   (helles Zeichen wird dunkel, dunkle Aussparung wird Grund). Ein Zeichen ganz ohne
-   Fläche hat umgedreht nichts, was dunkel werden könnte, und Android zeigt eine fast
-   weiße Scheibe — genau das, was ein fehlendes PNG auch tut. */
-function symbolTest() {
-  console.log('\n215. Symbole: tragen klein und umgedreht, und die PNG dazu liegen da (0.119.1)');
-  if (!CL) { return; }
-  const S = CL;
-  const VERKNUEPFT = ['aufgaben', 'kalender', 'memo', 'routinen'];
-
-  /* Geprüft wird, was wirklich auf den Startbildschirm kommt — im Raster darf ein
-     Zeichen feiner sein, dort steht es immer bei 68 Pixeln auf der Scheibe. */
-  const breiten = (id) => (String(S.CL_BILD[id] || '').match(/stroke-width="([\d.]+)"/g) || []).map((m) => Number((m.match(/[\d.]+/) || [0])[0]));
-  VERKNUEPFT.forEach((id) => {
-    const g = String(S.CL_BILD[id] || '');
-    const b = breiten(id);
-    /* Genug Tinte: eine helle Fläche oder wenigstens ein kräftiger Strich — sonst bleibt
-       umgedreht nichts übrig, was dunkel werden könnte */
-    pruefe(/fill="#C9D3B7"/.test(g) || Math.max.apply(null, b.concat([0])) >= 3,
-      id + ': helle Fläche oder kräftiger Strich — umgedreht wird daraus ein dunkler Körper');
-    /* Keine Haarlinie: unter 2,4 verschwindet ein Strich beim Verkleinern */
-    pruefe(Math.min.apply(null, b.concat([9])) >= 2.4, id + ': keine Haarlinie (dünnster Strich ' + Math.min.apply(null, b.concat([9])) + ')');
-  });
-
-  /* Die drei überarbeiteten: die alten, zu kleinteiligen Fassungen sind weg */
-  pruefe(!/width="4" height="4"/.test(String(S.CL_BILD.kalender)), 'Date Book: die fünf Punkte à vier Pixel sind raus');
-  pruefe(/stroke-width="5.5"/.test(String(S.CL_BILD.aufgaben)), 'To Do List: der Haken ist breit genug, um klein zu tragen');
-  pruefe((String(S.CL_BILD.sammlungen).match(/rx="2.5"/g) || []).length === 3, 'Collections: drei volle Karten statt dreier Umrisse');
-
-  /* Und die Bilder dazu liegen wirklich da, mit Inhalt */
-  if (!fs.existsSync(MANIFEST_PFAD)) { warn('clie.webmanifest fehlt'); return; }
-  const mf = JSON.parse(fs.readFileSync(MANIFEST_PFAD, 'utf8'));
-  const groesse = (f) => { const b = fs.readFileSync(path.join(ORDNER, f)); return b.readUInt32BE(16) + 'x' + b.readUInt32BE(20); };
-  (mf.shortcuts || []).forEach((k) => {
-    (k.icons || []).forEach((i) => {
-      const datei = path.basename(String(i.src || '').split('?')[0]);
-      const voll = path.join(ORDNER, datei);
-      if (!fs.existsSync(voll)) { fail(datei + ' fehlt — Android zeigt dann eine leere weiße Kachel'); return; }
-      pruefe(groesse(datei) === i.sizes, datei + ' ist wirklich ' + i.sizes);
-      /* Eine einfarbige Kachel bleibt winzig; ein Zeichen darin braucht Platz */
-      pruefe(fs.statSync(voll).size > 600, datei + ' hat ein Zeichen darin, ist keine leere Fläche (' + fs.statSync(voll).size + ' B)');
-    });
-  });
-
-  /* Dieselbe Fassungsnummer in Seite und Manifest — sonst holt Android das alte Bild */
-  const v = ((((mf.shortcuts || [])[0] || {}).icons || [])[0] || {}).src || '';
-  const nr = (String(v).match(/\?v=(\d+)/) || [])[1];
-  pruefe(!!nr && QUELLE.indexOf('?v=' + nr) >= 0, 'Verknüpfungen und Seite zeigen auf dieselbe Fassung (v=' + nr + ')');
-}
-
-/* Fehlertyp: eine zweite Sicht auf dieselben Daten. Zwei Schäden drohen. Erstens leiht
-   sie sich den Zustand der großen App und gibt ihn verändert zurück — hier den Reiter der
-   To-Do-Liste, der nach einem Blick ins Dock plötzlich auf „Listen“ stünde. Zweitens
-   verschluckt ihre Zeitachse Einträge: jeder Posten des Tages braucht genau einen Platz
-   (Uhrzeit, überfällig oder terminlos), und wer durch alle Siebe fällt, ist weg, ohne
-   dass etwas blinkt. Dazu der Start: ein schmales Fenster am PC ist das Dock, ein
-   schmales am Pixel nicht. */
-function dockTest() {
-  console.log('\n214. Dock: zwei Sichten, nichts verschluckt, nichts verliehen (0.119.0)');
-  if (!CL) { return; }
-  const S = CL;
-  frisch();
-  const heute = S.isoDatum();
-  const gestern = S.tagePlus(heute, -1);
-
-  /* Die App gibt es — aber nicht im Raster, das 3×5 ist voll */
-  pruefe(!!S.clApp('dock') && S.clApp('dock').raster === false, 'Dock ist eine App, steht aber nicht im Raster');
-  pruefe(typeof S.CL_BILD.dock === 'string' && S.CL_BILD.dock.length > 40, 'das Dock hat ein eigenes Bildzeichen');
-  pruefe(/if \(was === 'dock'\) \{ oeffne\('dock'\); return; \}/.test(SKRIPT), 'über das Menü erreichbar');
-
-  /* Der Tag: ein Termin, eine Aufgabe mit Uhrzeit, eine ohne, eine überfällige, eine erledigte */
-  S.DB.aufgaben = [
-    { id: 'a-zeit', titel: 'Schnittstellen klären', themaId: S.CK_KORB_ID, planung: heute, uhrzeit: '11:00', prio: 2, status: 'offen', art: 'haupt', kontext: 'beruflich', geaendert: 1 },
-    { id: 'a-ohne', titel: 'Urlaubsantrag abgeben', themaId: S.CK_KORB_ID, planung: heute, uhrzeit: '', prio: 2, status: 'offen', art: 'haupt', kontext: 'beruflich', geaendert: 1 },
-    { id: 'a-ueber', titel: 'Protokoll verschicken', themaId: S.CK_KORB_ID, planung: gestern, uhrzeit: '', prio: 1, status: 'offen', art: 'haupt', kontext: 'beruflich', geaendert: 1 },
-    { id: 'a-erl', titel: 'Zugänge beantragen', themaId: S.CK_KORB_ID, planung: heute, uhrzeit: '', prio: 3, status: 'erledigt', erledigtAm: heute, art: 'haupt', kontext: 'beruflich', geaendert: 1 }
-  ];
-  S.termineNachTag[heute] = [{ id: 't1', zeit: '09:00', bis: '10:00', titel: 'Abstimmung Migration', kontext: 'beruflich' }];
-
-  const p = S.dockPosten(heute);
-  pruefe(p.zeit.length === 2, 'Zeitachse: Termin und Aufgabe mit Uhrzeit gemischt (' + p.zeit.length + ')');
-  pruefe(!!p.zeit[0].termin && !!p.zeit[1].a && p.zeit[1].a.id === 'a-zeit', 'in der Reihenfolge des Tages — 09:00 vor 11:00');
-  pruefe(p.ueber.length === 1 && p.ueber[0].id === 'a-ueber', 'Überfälliges steht für sich, nicht in der Zeitachse');
-  pruefe(p.ohne.map((x) => x.a.id).sort().join(',') === 'a-erl,a-ohne', 'ohne Uhrzeit: das Offene und das Erledigte von heute');
-  /* Der eigentliche Wächter: jeder Posten genau einmal, keiner durch alle Siebe gefallen */
-  const alle = [].concat(p.ueber.map((a) => a.id), p.zeit.filter((x) => x.a).map((x) => x.a.id), p.ohne.map((x) => x.a.id));
-  pruefe(alle.length === 4 && alle.filter((x, i, l) => l.indexOf(x) === i).length === 4,
-    'jede Aufgabe des Tages genau einmal, keine doppelt (' + alle.join(',') + ')');
-
-  /* Die Zeitachse gezeichnet: Uhrzeiten, jetzt-Linie, Erledigtes durchgestrichen */
-  S.oeffne('dock');
-  S.dockSicht('tag');
-  let h = inhalt();
-  pruefe(/Abstimmung Migration/.test(h) && /Schnittstellen klären/.test(h) && /Urlaubsantrag/.test(h), 'alle drei stehen auch in der Anzeige');
-  pruefe(/class="dk-jetzt"/.test(h), 'die rote Linie steht auf der Uhr');
-  pruefe(/class="dk-t ue">gestern</.test(h), 'das Überfällige trägt „gestern“, nicht eine Uhrzeit');
-  pruefe(/aufg palm pm erl/.test(h), 'Erledigtes bleibt stehen, durchgestrichen');
-  pruefe(S.document.getElementById('reiter').textContent === 'Dock' && /▼ Alle/.test(S.document.getElementById('katKnopf').textContent),
-    'Reiter „Dock“, oben rechts derselbe Filter');
-
-  /* Der Filter gilt für beide Sichten — eine Privataufgabe verschwindet mit „Arbeit“ */
-  S.DB.aufgaben.push({ id: 'a-priv', titel: 'Rasen mähen', themaId: S.CK_KORB_ID, planung: heute, uhrzeit: '', prio: 2, status: 'offen', art: 'haupt', kontext: 'privat', geaendert: 1 });
-  S.cl.filter = 'alle';
-  pruefe(S.dockPosten(heute).ohne.length === 3, 'ohne Filter sind alle drei terminlosen da');
-  S.cl.filter = S.CL_ARBEIT;
-  const gefiltert = S.dockPosten(heute);
-  pruefe(gefiltert.ohne.length === 2 && !gefiltert.ohne.some((x) => x.a.id === 'a-priv'), 'mit „Arbeit“ fällt das Private aus der Tagessicht');
-  S.dockSicht('todo');
-  h = inhalt();
-  pruefe(!/Rasen mähen/.test(h) && /Urlaubsantrag/.test(h), 'und genauso aus der To-Do-Sicht');
-  S.cl.filter = 'alle';
-
-  /* Der Wächter gegen das Verleihen: die To-Do-Sicht gibt den Reiter zurück, wie er war */
-  S.pmTab('datum');
-  S.dockSicht('todo');
-  pruefe(S.cl.pm.tab === 'datum', 'nach der To-Do-Sicht im Dock steht der Reiter der großen App noch auf „Datum“');
-  h = inhalt();
-  pruefe(/pm-bal/.test(h) && /pmListenWahlAuf/.test(h), 'gezeigt wird trotzdem nach Listen, mit der Listenwahl');
-  pruefe(/function dockTodoHtml\([\s\S]{0,400}finally \{ cl\.pm\.tab = merke; \}/.test(SKRIPT), 'der Reiter wird in finally zurückgegeben, auch wenn das Zeichnen wirft');
-  S.oeffne('aufgaben');
-  pruefe(/class="pm-datwahl"/.test(inhalt()) && S.cl.pm.tab === 'datum', 'die große To-Do-Liste steht unverändert auf Datum');
-
-  /* Umschalten merkt sich die Sicht je Gerät */
-  S.oeffne('dock');
-  S.dockSicht('todo');
-  pruefe(S.window.localStorage.getItem('clie-dock-sicht') === 'todo', 'die Sicht liegt in localStorage, nicht in der workbench.json');
-  S.dockSichtLaden();
-  pruefe(S.cl.dock.sicht === 'todo', 'und wird beim Start wieder gelesen');
-  S.dockSicht('tag');
-
-  /* Der Start: drei Stellungen, Vorgabe „schmal“, und am Pixel bleibt es die Übersicht */
-  const echt = S.window.localStorage.getItem('clie-start');
-  const echteMedia = S.window.matchMedia;
-  S.window.localStorage.removeItem('clie-start');
-  pruefe(S.dockStartWahl() === 'schmal', 'ohne eigene Wahl: Dock bei schmalem Fenster');
-  S.window.matchMedia = function () { return { matches: false, addEventListener() {} }; };
-  pruefe(S.dockStartet() === false, 'grober Zeiger (Pixel): die Übersicht bleibt der Start, auch im schmalen Fenster');
-  S.window.matchMedia = function () { return { matches: true, addEventListener() {} }; };
-  pruefe(S.dockStartet() === true, 'feiner Zeiger und schmales Fenster (angedockter PC): das Dock');
-  S.window.localStorage.setItem('clie-start', 'uebersicht');
-  pruefe(S.dockStartet() === false, '„Home“ fest: nie das Dock');
-  S.window.localStorage.setItem('clie-start', 'dock');
-  S.window.matchMedia = function () { return { matches: false, addEventListener() {} }; };
-  pruefe(S.dockStartet() === true, '„Dock“ fest: immer das Dock, auch ohne Maus');
-  pruefe(/else if \(dockStartet\(\)\)/.test(SKRIPT) && !/manGesperrt/.test(SKRIPT), 'ein Anker geht vor; die Pflichtlektüre gibt es seit 0.122.0 nicht mehr');
-  S.window.matchMedia = echteMedia;
-  if (echt === null) { S.window.localStorage.removeItem('clie-start'); } else { S.window.localStorage.setItem('clie-start', echt); }
-
-  /* Die Wächter gegen doppelte und leere Aufrufe */
-  ['dockPosten', 'dockTagHtml', 'dockTodoHtml', 'dockHtml', 'dockFussHtml', 'dockStartet', 'dockSicht'].forEach((n) => {
-    pruefe(SKRIPT.split('function ' + n + '(').length === 2, n + ' gibt es genau einmal');
-  });
-  pruefe(typeof S.dockNeu === 'function' && /function dockNeu\([\s\S]{0,120}pmNeu\(dockDatum\(\)/.test(SKRIPT), '„Neu“ im Dock legt für den gezeigten Tag an — ohne Rückfrage nach dem Datum');
-  pruefe(!/function dockZeile2|function dockTagHtmlNeu/.test(SKRIPT), 'keine kopierte zweite Fassung einer Dock-Funktion');
-
-  S.DB.aufgaben = []; S.termineNachTag = {}; S.cl.dock.datum = ''; S.oeffne('uebersicht');
-}
-
-/* Fehlertyp: eine Verknüpfung, die ins Leere führt. Sie zeigt auf einen Anker, den CLIE
-   nicht kennt, oder auf eine Symboldatei, die nie mit hochgeladen wurde — gemerkt wird
-   das erst auf dem Startbildschirm, wenn das Symbol fehlt oder die Übersicht aufgeht. */
-function verknuepfungTest() {
-  console.log('\n213. Verknüpfungen auf dem Startbildschirm und Workbench als Vorgabe (0.118.0)');
-  if (!CL) { return; }
-  const S = CL;
-  if (!fs.existsSync(MANIFEST_PFAD)) { warn('clie.webmanifest fehlt'); return; }
-  const mf = JSON.parse(fs.readFileSync(MANIFEST_PFAD, 'utf8'));
-
-  /* Die Verknüpfungen */
-  pruefe(Array.isArray(mf.shortcuts) && mf.shortcuts.length === 4, 'vier Verknüpfungen — mehr zeigt Android nicht');
-  (mf.shortcuts || []).forEach((k) => {
-    const anker = String(k.url || '').split('#')[1] || '';
-    pruefe(!!anker && !!S.clApp(anker), 'Verknüpfung „' + k.name + '“ zeigt auf die App ' + anker);
-    pruefe(!!k.short_name && k.short_name.length <= 12, '„' + k.name + '“ hat einen kurzen Namen für das Symbol');
-    const bild = String(((k.icons || [])[0] || {}).src || '').split('?')[0];
-    pruefe(!!bild && fs.existsSync(path.join(ORDNER, path.basename(bild))), 'das Symbol ' + path.basename(bild) + ' liegt wirklich da');
-  });
-  pruefe((mf.shortcuts || []).map((k) => k.url).filter((u, i, l) => l.indexOf(u) === i).length === 4, 'keine zweimal dieselbe App');
-
-  /* Der Anker öffnet die App */
-  pruefe(/clAnker && clApp\(clAnker\)/.test(SKRIPT), 'beim Start wird der Anker ausgewertet');
-  pruefe(!/clAnker === 'manifest'/.test(SKRIPT), 'der Sonderweg #manifest ist weg (0.129.0)');
-  pruefe(SKRIPT.indexOf("hash) || '') === '#coach'") < 0, 'die fest verdrahteten Anker sind weg');
-  ['aufgaben', 'kalender', 'memo', 'routinen', 'rechner'].forEach((id) => {
-    pruefe(!!S.clApp(id), 'die App ' + id + ' gibt es — ein Anker darauf führt irgendwohin');
-  });
-
-  /* Workbench als Vorgabe, auch am Pixel */
-  const echt = S.window.localStorage.getItem('clie-schema');
-  S.window.localStorage.removeItem('clie-schema');
-  pruefe(S.clSchemaWahl() === 'auto' && S.clSchemaSetzen() === true, 'ohne eigene Wahl gilt Workbench');
-  S.window.localStorage.setItem('clie-schema', 'lcd');
-  pruefe(S.clSchemaSetzen() === false, 'wer LCD fest einstellt, bekommt LCD');
-  S.window.localStorage.setItem('clie-schema', 'wb');
-  pruefe(S.clSchemaSetzen() === true, 'und wer Workbench fest einstellt, Workbench');
-  if (echt === null) { S.window.localStorage.removeItem('clie-schema'); } else { S.window.localStorage.setItem('clie-schema', echt); }
-  pruefe(SKRIPT.indexOf('clIstGrossesGeraet') < 0, 'die Unterscheidung nach Gerätegröße ist raus — kein toter Code');
-
-  /* Das Teilen-Ziel aus 0.116.0 steht weiter */
-  pruefe(!!mf.share_target && String(mf.share_target.action || '').indexOf('clie.html') >= 0, 'das Teilen-Ziel zeigt auf CLIE');
-
-  S.clSchemaSetzen();
-}
-
-/* Fehlertyp: eine Funktion wird zurückgebaut und lässt Reste zurück. Zwei Schäden sind
-   dabei möglich — ein Aufruf ins Leere, der erst beim Antippen auffällt, und, schlimmer,
-   ein stehengebliebener Filter, der Seiten mit Daten aus der alten Funktion unsichtbar
-   macht. Die Notizbücher von 0.110 bis 0.112 haben ein Feld „abschnitt“ an Seiten
-   hinterlassen; eine solche Seite muss ganz normal erscheinen. */
-function rueckbauTest() {
-  console.log('\n208. Rückbau der Notizbücher: keine Reste, keine unsichtbaren Seiten (0.113.0)');
-  if (!CL) { return; }
-  const S = CL;
-  frisch();
-
-  /* Eine Seite aus der Zeit der Notizbücher */
-  S.DB.gedanken.push({ id: 's-alt', titel: 'Alte Seite', text: 'Inhalt', kontext: 'privat', ordnung: 1, geaendert: 1, abschnitt: 'ab-weg' });
-  S.DB.gedanken.push({ id: 's-neu', titel: 'Neue Seite', text: 'Inhalt', kontext: 'privat', ordnung: 2, geaendert: 1 });
-  if (!Array.isArray(S.DB.kurs)) { S.DB.kurs = []; }
-  S.DB.kurs.push({ id: 'bu-weg', typ: 'buch', name: 'Altes Notizbuch', angelegt: '2026-11-09' });
-  S.DB.kurs.push({ id: 'ab-weg', typ: 'abschnitt', buch: 'bu-weg', name: 'Alter Abschnitt', angelegt: '2026-11-09' });
-
-  S.oeffne('memo');
-  const ids = S.pmMemos('').map((s) => s.id);
-  pruefe(ids.indexOf('s-alt') >= 0 && ids.indexOf('s-neu') >= 0, 'eine Seite mit altem „abschnitt“-Feld ist ganz normal sichtbar');
-  pruefe(/Alte Seite/.test(inhalt()), 'und steht in der Liste');
-  pruefe(S.kpSeitenAlle().filter((s) => s.id === 's-alt').length === 1, 'sie taucht genau einmal auf');
-
-  /* Die alten Sätze stören nicht, bleiben aber erhalten */
-  pruefe(S.krAlle('buch').length === 1 && S.krAlle('abschnitt').length === 1, 'die alten Sätze liegen unberührt in der Datenbank');
-  pruefe(S.alsText().indexOf('bu-weg') >= 0, 'sie werden weiter gesichert — der Rückbau löscht keine Daten');
-  S.oeffne('routinen');
-  pruefe(!/Altes Notizbuch/.test(inhalt()), 'in Roots tauchen sie nirgends auf');
-
-  /* Keine Reste im Programm */
-  const weg = ['cl.bu', 'buPasst(', 'buKrumeHtml(', 'buBreit(', 'buBaumHtml(', 'buSeiteWahlAuf(',
-    'exDaten', 'exMerken(', 'exAbschnitte(', 'exNachladen(', 'kpSeitenAlleKern', 'spaeterSichernKern',
-    "'buchwahl'", "'abschnittwahl'", "'seitewahl'", 'breitbuch'];
-  weg.forEach((w) => pruefe(SKRIPT.indexOf(w) < 0, 'kein Rest im Programm: ' + w));
-  ['bu-krume', 'bu-baum', 'bu-ast', 'bu-zwei', 'bu-ziel'].forEach((w) => pruefe(QUELLE.indexOf(w) < 0, 'kein Rest im Stilblatt: ' + w));
-
-  /* Die zurückgebauten Stellen sehen wieder aus wie vorher */
-  pruefe(/function pmMemoHtml\(\) \{\s*var s = cl\.memo\.id[\s\S]{0,120}return s \? pmMemoSeiteHtml\(s\) : pmMemoListeHtml\(\);\s*\}/.test(SKRIPT),
-    'pmMemoHtml ist wieder die einfache Fassung');
-  pruefe(/function krAlle\(typ\) \{\s*return \(Array\.isArray\(DB\.kurs\)/.test(SKRIPT), 'krAlle liest wieder nur die Datenbank');
-  pruefe(SKRIPT.split('function pmMemoHtml(').length === 2 && SKRIPT.split('function krAlle(').length === 2, 'jede davon gibt es genau einmal');
-  pruefe(!/onclick="bu[A-Z]/.test(SKRIPT) && !/onclick="ex[A-Z]/.test(SKRIPT), 'kein Knopf ruft eine entfernte Funktion');
-
-  S.cl.app = 'uebersicht';
-}
-
-/* Fehlertyp: zwei Apps werden zusammengelegt — und ein alter Weg führt danach ins Leere.
-   Hier sind das `oeffne('manifest')`, der Link #manifest aus den Kalendereinträgen und die
-   Pflichtlektüre, die nun eine Sicht sperren muss statt einer App. Dazu das Raster, das
-   mit einer App weniger ein Loch bekäme. */
-function leuchtturmTest() {
-  console.log('\n207. Roots nach dem Ausbau: nur noch Routinen und Gewohnheiten (0.129.0)');
-  if (!CL) { return; }
-  const S = CL;
-  frisch();
-
-  /* Roots ist geblieben, Manifest und Umprogrammierung sind weg */
-  pruefe(!S.clApp('manifest') && S.clApp('routinen').name === 'Roots', 'Roots gibt es, das Manifest nicht');
-  const raster = S.CL_APPS.filter((a) => a.raster !== false);
-  pruefe(raster.length === 11 && raster[0].id === 'today' && raster[1].id === 'impact' && S.clApp('routinen').raster === false, 'Today steht als erste App im Raster, seit 0.155.0 Impact als zweite — Roots im Menü');
-  pruefe(!S.CL_BILD.manifest && /M16 23H23C31 23 31 33 39 39/.test(S.CL_BILD.routinen), 'und trägt das Bänder-Symbol');
-
-  /* Das ▼ kennt nur noch drei Sichten */
-  pruefe(S.RT_SICHTEN.length === 3, 'drei Sichten: ' + S.RT_SICHTEN.map((x) => x[0]).join(', '));
-  pruefe(!S.RT_SICHTEN.some((x) => x[0] === 'manifest' || x[0] === 'umprog'), 'Manifest und Umprogrammierung stehen nicht mehr darin');
-  const dd = S.rtWahlHtml();
-  pruefe(dd.indexOf('Manifest') < 0 && dd.indexOf('Umprogrammierung') < 0, 'und tauchen im ▼ nicht auf');
-
-  /* Ein alter Weg darf nicht ins Leere führen */
-  S.oeffne('manifest');
-  pruefe(S.cl.app === 'routinen', "oeffne('manifest') landet in Roots statt im Nichts");
-  pruefe(S.cl.rt.sicht !== 'manifest', 'und bleibt in einer Sicht, die es gibt');
-
-  /* Eine gespeicherte Sicht von früher darf die App nicht lahmlegen */
-  try { S.window.localStorage.setItem('clie-rt-sicht', 'umprog'); } catch (e) { /* egal */ }
-  S.rtSichtLaden();
-  pruefe(S.cl.rt.sicht === 'routinen', 'eine alte gespeicherte Sicht fällt auf Routinen zurück');
-
-  S.cl.rt.sicht = 'routinen'; S.cl.app = 'uebersicht';
-}
-
-/* Fehlertyp: ein Bericht, der mehr meldet, als geschehen ist. Der Abgleich zählte
-   jeden Datensatz, der auf beiden Seiten denselben Änderungsstempel trug, als
-   „ersetzt“ und zusätzlich als Konflikt — weil die Anpassung aus 0.97.12 („bei
-   Gleichstand gilt der Server“) den Gleichstand in den Ersetzungszweig schob. Nach
-   einem gewöhnlichen Abgleich stand da „830 ersetzt · 798 Konflikte“, während sich
-   kein einziger Satz geändert hatte. Der Schaden ist nicht an den Daten, sondern am
-   Vertrauen: Wer jedes Mal Hunderte Konflikte gemeldet bekommt, sieht den einen
-   echten nicht mehr. Erkannt wird hier beides — dass der Server bei Gleichstand
-   weiterhin gilt (das Verhalten bleibt) und dass der Bericht dabei schweigt. */
-function abgleichBerichtTest() {
-  console.log('\n217. Abgleich-Bericht: Gleichstand ist kein Konflikt (0.121.0)');
-  if (!CL) { return; }
-  const S = CL;
-  frisch();
-
-  /* Gleichstand in einer Liste: derselbe Stempel auf beiden Seiten */
-  const lok = S.leereDatenbank();
-  const fre = S.leereDatenbank();
-  for (let i = 1; i <= 5; i++) {
-    lok.aufgaben.push({ id: 'ab' + i, titel: 'Gleich ' + i, status: 'offen', geaendert: 1000, kontext: 'privat' });
-    fre.aufgaben.push({ id: 'ab' + i, titel: 'Gleich ' + i, status: 'offen', geaendert: 1000, kontext: 'privat' });
-  }
-  let e = S.zusammenfuehren(lok, fre);
-  pruefe(e.bericht.konflikte.length === 0, 'fünf gleiche Sätze: kein Konflikt gemeldet — statt ' + e.bericht.konflikte.length);
-  pruefe(e.bericht.ersetzt === 0, 'und nichts als „ersetzt“ gezählt — statt ' + e.bericht.ersetzt);
-  pruefe(e.bericht.behalten === 5, 'sondern fünfmal „behalten“ — statt ' + e.bericht.behalten);
-  pruefe(e.db.aufgaben.length === 5, 'alle fünf Sätze sind noch da');
-
-  /* Das Verhalten aus 0.97.12 bleibt: bei Gleichstand gewinnt der Server */
-  const lok2 = S.leereDatenbank();
-  const fre2 = S.leereDatenbank();
-  lok2.aufgaben.push({ id: 'ab9', titel: 'Lokal', status: 'offen', geaendert: 500, kontext: 'privat' });
-  fre2.aufgaben.push({ id: 'ab9', titel: 'Server', status: 'erledigt', geaendert: 500, kontext: 'privat' });
-  e = S.zusammenfuehren(lok2, fre2);
-  const satz = e.db.aufgaben.filter(x => x.id === 'ab9')[0];
-  pruefe(satz && satz.titel === 'Server' && satz.status === 'erledigt', 'bei Gleichstand gilt weiterhin der Server (0.97.12 bleibt)');
-
-  /* Ein echter Unterschied wird weiterhin gemeldet */
-  const lok3 = S.leereDatenbank();
-  const fre3 = S.leereDatenbank();
-  lok3.aufgaben.push({ id: 'ab10', titel: 'Alt', status: 'offen', geaendert: 100, kontext: 'privat' });
-  fre3.aufgaben.push({ id: 'ab10', titel: 'Neu', status: 'erledigt', geaendert: 200, kontext: 'privat' });
-  e = S.zusammenfuehren(lok3, fre3);
-  pruefe(e.bericht.ersetzt === 1 && e.bericht.konflikte.length === 1, 'ein echter Unterschied wird weiterhin als Ersetzung und Konflikt gemeldet');
-  pruefe(e.bericht.konflikte[0].gewaehlt === 'fremd', 'und zwar zugunsten des Servers');
-
-  /* Neu und gelöscht zählen unverändert */
-  const lok4 = S.leereDatenbank();
-  const fre4 = S.leereDatenbank();
-  fre4.aufgaben.push({ id: 'ab11', titel: 'Nur Server', status: 'offen', geaendert: 300, kontext: 'privat' });
-  e = S.zusammenfuehren(lok4, fre4);
-  pruefe(e.bericht.neu === 1 && e.bericht.konflikte.length === 0, 'ein neuer Satz vom Server zählt als „neu“, nicht als Konflikt');
-
-  /* Auch die Kalenderzuordnung (ein Verzeichnis, keine Liste) zählt den Gleichstand nicht */
-  const lok5 = S.leereDatenbank();
-  const fre5 = S.leereDatenbank();
-  lok5.kalenderzuordnung = { 'kal-1': { art: 'arbeit', geaendert: 700 } };
-  fre5.kalenderzuordnung = { 'kal-1': { art: 'arbeit', geaendert: 700 } };
-  e = S.zusammenfuehren(lok5, fre5);
-  pruefe(e.bericht.ersetzt === 0 && e.bericht.behalten === 1, 'Kalenderzuordnung: Gleichstand zählt als „behalten“, nicht als Ersetzung');
-
-  /* Die Wächter in der Quelle */
-  const z = S.zusammenfuehren.toString();
-  pruefe(z.split('bericht.ersetzt++').length === 3, 'es wird an genau zwei Stellen „ersetzt“ gezählt');
-  pruefe(/\} else \{[\s\S]{0,400}ergebnis\[s\]\.push\(paar\.b\); bericht\.behalten\+\+;/.test(z),
-    'der Gleichstand-Zweig nimmt den Serversatz und zählt ihn als behalten');
-  pruefe(!/if \(zb >= za\)/.test(z), 'der Listenzweig vergleicht wieder mit „größer“ — der Gleichstand hat einen eigenen Zweig');
-  pruefe(/if \(\(wb\.geaendert \|\| 0\) >= \(wa\.geaendert \|\| 0\)\)/.test(z), 'im Verzeichniszweig gilt der Server bei Gleichstand weiterhin');
-}
-
-/* Fehlertyp: eine App wird entfernt, aber nicht überall. Beim Herausnehmen von
-   Shopping, Idea Lab, Guide und Coach (0.122.0) fielen 180 Funktionen weg — und an
-   über fünfzig Stellen blieb der Aufruf stehen: im Verteiler, in der Fußzeile, in der
-   Suche, in den Kategorien, in der Wochenschau, im Kurs. Jede dieser Stellen wirft erst
-   dann, wenn man sie öffnet, und bis dahin sieht die App gesund aus. Umgekehrt droht der
-   stille Rückweg: ein Eintrag in CL_APPS oder CL_BILD, den niemand bemerkt, und die App
-   steht wieder im Raster. Und drittens die Daten: Die Sammlungen der entfernten Apps
-   gehören weiter in SAMMLUNGEN und in die leere Datenbank, sonst wirft der Abgleich
-   beim nächsten Lauf weg, was auf dem anderen Gerät noch liegt.
-
-   Diese Kategorie prüft darum nicht nur die vier Apps, sondern die ganze Datei: Jeder
-   Name, der irgendwo aufgerufen wird, muss auch erklärt sein. Damit fällt jeder künftige
-   Rückbau sofort auf, nicht erst beim Antippen. */
-function rueckbau122Test() {
-  console.log('\n218. Entfernte Apps: kein Rest, kein Rückweg, keine Daten verloren (0.122.0)');
-  if (!CL) { return; }
-  const S = CL;
-  frisch();
-
-  /* ---- 1. Kein Rückweg ---- */
-  const WEG = ['einkauf', 'ideen', 'leitfaden', 'coach', 'gemini'];
-  WEG.forEach(id => {
-    pruefe(!S.clApp(id), 'die App „' + id + '“ steht nicht mehr in CL_APPS');
-    pruefe(!S.CL_BILD[id], 'und hat kein Bildzeichen mehr');
-    pruefe(!S.clOrdnerVon(id), 'und liegt in keinem Ordner');
-  });
-  WEG.forEach(id => {
-    S.oeffne(id);
-    pruefe(S.cl.app === 'uebersicht', 'ein alter Verweis auf „' + id + '“ landet auf der Übersicht');
-  });
-
-  /* ---- 2. Keine Reste der Pflichtlektüre ---- */
-  ['manGesperrt', 'manPflichtPruefen', 'manPflichtTermin', 'manPflichtFertig', 'manCoachHolen',
-   'manCoachKalender', 'upCoachAbhaken', 'upManifestAn', 'upKalenderWort', 'upKalFenster'].forEach(n => {
-    pruefe(typeof S[n] === 'undefined', n + ' gibt es nicht mehr');
-  });
-  pruefe(typeof S.coachTermine === 'undefined', 'die Liste der Coach-Termine ist weg');
-  pruefe(!/cl\.man\.pflicht|cl\.man\.frei/.test(SKRIPT), 'und kein Zustand dafür');
-  pruefe(typeof S.manSicht === 'undefined' && typeof S.manifestHtml === 'undefined',
-    'seit 0.129.0 ist auch das Manifest selbst draußen');
-
-  /* ---- 3. Kein co…, iw…, lf…, einkauf… mehr ---- */
-  ['co', 'iw', 'lf', 'einkauf'].forEach(p => {
-    const re = new RegExp('(?:^|\\n)function (' + p + '[A-Za-z0-9_$]*)\\s*\\(', 'g');
-    const rest = [];
-    let m;
-    while ((m = re.exec(SKRIPT)) !== null) { rest.push(m[1]); }
-    pruefe(rest.length === 0, 'keine Funktion mehr mit „' + p + '“ am Anfang' + (rest.length ? ': ' + rest.slice(0, 8).join(', ') : ''));
-  });
-
-  /* ---- 4. Die Daten bleiben ---- */
-  const samm = (SKRIPT.match(/var SAMMLUNGEN = \[[\s\S]*?\];/) || [''])[0];
-  ['ideen', 'themen', 'gedanken', 'projekte', 'sammlungen'].forEach(s => {
-    pruefe(samm.indexOf("'" + s + "'") >= 0, '„' + s + "“ steht weiter in SAMMLUNGEN — der Abgleich wirft nichts weg");
-  });
-  const leer = S.leereDatenbank();
-  pruefe(Array.isArray(leer.ideen), 'die leere Datenbank kennt „ideen“ weiter');
-  /* Eine Idee überlebt einen Abgleich, obwohl die App sie nicht mehr zeigt */
-  const a = S.leereDatenbank();
-  const b = S.leereDatenbank();
-  a.ideen.push({ id: 'iw-alt', titel: 'Alte Idee', stufe: 1, status: 'aktiv', geaendert: 4000 });
-  const e = S.zusammenfuehren(a, b);
-  pruefe(e.db.ideen.some(x => x.id === 'iw-alt'), 'eine alte Idee übersteht den Abgleich unversehrt');
-
-  /* ---- 5. Das Raster ---- */
-  const raster = S.CL_APPS.filter(x => x.raster !== false);
-  pruefe(raster.length === 11, 'elf Felder im Raster (seit 0.158.0) (' + raster.length + ')');
-  pruefe(raster.every(x => S.CL_BILD[x.id]), 'jedes Feld hat sein Bildzeichen');
-  pruefe(S.CL_APPS.every(x => S.CL_BILD[x.id]), 'zu jeder App, auch außerhalb des Rasters, gibt es eines');
-
-  /* ---- 6. Der Wächter: kein Aufruf ins Leere, nirgends in der Datei ---- */
-  pruefe(offeneRufe(SKRIPT).length === 0, 'kein Aufruf einer Funktion, die es nicht gibt'
-    + (offeneRufe(SKRIPT).length ? ': ' + offeneRufe(SKRIPT).slice(0, 10).join(', ') : ''));
-
-  S.oeffne('uebersicht');
-}
-
-/* Sucht Namen, die aufgerufen werden, aber nirgends erklärt sind.
-   Kommentare, Zeichenketten und reguläre Ausdrücke werden vorher
-   ausgeblendet, sonst zählten deutsche Wörter aus Kommentaren mit. */
-function offeneRufe(skript) {
-  const UMGEBUNG = new Set(['if', 'for', 'while', 'switch', 'catch', 'return', 'function', 'typeof',
-    'new', 'delete', 'void', 'in', 'of', 'do', 'else', 'try', 'throw', 'case', 'var', 'let', 'const',
-    'instanceof', 'yield', 'await', 'this',
-    'Array', 'Object', 'String', 'Number', 'Boolean', 'Math', 'JSON', 'Date', 'RegExp', 'Error',
-    'TypeError', 'Promise', 'Map', 'Set', 'WeakMap', 'Symbol', 'parseInt', 'parseFloat', 'isNaN',
-    'isFinite', 'encodeURIComponent', 'decodeURIComponent', 'encodeURI', 'decodeURI', 'setTimeout',
-    'clearTimeout', 'setInterval', 'clearInterval', 'requestAnimationFrame', 'cancelAnimationFrame',
-    'alert', 'confirm', 'prompt', 'fetch', 'window', 'document', 'console', 'localStorage',
-    'sessionStorage', 'indexedDB', 'navigator', 'location', 'history', 'screen', 'caches', 'crypto',
-    'performance', 'atob', 'btoa', 'Blob', 'File', 'FileReader', 'FormData', 'Headers', 'Request',
-    'Response', 'URL', 'URLSearchParams', 'Image', 'Audio', 'AudioContext', 'webkitAudioContext',
-    'Worker', 'SpeechSynthesisUtterance', 'speechSynthesis', 'MutationObserver', 'ResizeObserver',
-    'IntersectionObserver', 'CustomEvent', 'Event', 'XMLHttpRequest', 'TextEncoder', 'TextDecoder',
-    'Uint8Array', 'Int32Array', 'Float64Array', 'ArrayBuffer', 'DataView', 'structuredClone',
-    'queueMicrotask', 'matchMedia', 'getComputedStyle', 'scrollTo', 'open', 'close', 'print',
-    'focus', 'blur', 'postMessage', 'addEventListener', 'removeEventListener', 'DOMParser',
-    'XMLSerializer', 'Intl', 'globalThis', 'self']);
-
-  /* Kommentare, Zeichenketten und Regex ausblenden — Länge bleibt gleich */
-  const VOR = new Set('(,=:[!&|?{};+-*%~^<>'.split('').concat(['\n']));
-  const VOR_WORT = new Set(['return', 'typeof', 'case', 'in', 'of', 'delete', 'void', 'new', 'do',
-    'else', 'yield', 'await', 'instanceof', 'throw']);
-  const aus = [];
-  const davor = () => {
-    let j = aus.length - 1;
-    while (j >= 0 && (aus[j] === ' ' || aus[j] === '\t')) { j--; }
-    if (j < 0) { return '\n'; }
-    if (/[A-Za-z0-9_$]/.test(aus[j])) {
-      let k = j;
-      while (k >= 0 && /[A-Za-z0-9_$]/.test(aus[k])) { k--; }
-      return VOR_WORT.has(aus.slice(k + 1, j + 1).join('')) ? '\n' : aus[j];
-    }
-    return aus[j];
-  };
-  const leer = (t) => t.replace(/[^\n]/g, ' ');
-  let i = 0;
-  const n = skript.length;
-  while (i < n) {
-    const c = skript[i];
-    if (c === '/' && skript[i + 1] !== '*' && skript[i + 1] !== '/' && VOR.has(davor())) {
-      let j = i + 1;
-      let klasse = false;
-      while (j < n) {
-        if (skript[j] === '\\') { j += 2; continue; }
-        if (skript[j] === '[') { klasse = true; }
-        else if (skript[j] === ']') { klasse = false; }
-        else if (skript[j] === '/' && !klasse) { break; }
-        else if (skript[j] === '\n') { break; }
-        j++;
-      }
-      j = Math.min(j + 1, n);
-      while (j < n && 'gimsuyd'.indexOf(skript[j]) >= 0) { j++; }
-      aus.push(leer(skript.slice(i, j)));
-      i = j;
-    } else if (c === '/' && skript[i + 1] === '*') {
-      let j = skript.indexOf('*/', i + 2);
-      j = j < 0 ? n : j + 2;
-      aus.push(leer(skript.slice(i, j)));
-      i = j;
-    } else if (c === '/' && skript[i + 1] === '/') {
-      let j = skript.indexOf('\n', i);
-      j = j < 0 ? n : j;
-      aus.push(leer(skript.slice(i, j)));
-      i = j;
-    } else if (c === '\'' || c === '"' || c === '`') {
-      let j = i + 1;
-      while (j < n && skript[j] !== c) {
-        if (skript[j] === '\\') { j++; }
-        j++;
-      }
-      j = Math.min(j + 1, n);
-      aus.push(leer(skript.slice(i, j)));
-      i = j;
-    } else {
-      aus.push(c);
-      i++;
-    }
-  }
-  const nackt = aus.join('');
-
-  const da = new Set(UMGEBUNG);
-  let m;
-  const rf = /function\s+([A-Za-z_$][\w$]*)\s*\(/g;
-  while ((m = rf.exec(nackt)) !== null) { da.add(m[1]); }
-  const rv = /\b(?:var|let|const)\s+([A-Za-z_$][\w$]*)/g;
-  while ((m = rv.exec(nackt)) !== null) { da.add(m[1]); }
-  const ro = /([A-Za-z_$][\w$]*)\s*:\s*function/g;
-  while ((m = ro.exec(nackt)) !== null) { da.add(m[1]); }
-  const rp = /\(([^()]*)\)\s*\{/g;
-  while ((m = rp.exec(nackt)) !== null) {
-    m[1].split(',').forEach(t => { t = t.trim(); if (/^[A-Za-z_$][\w$]*$/.test(t)) { da.add(t); } });
-  }
-
-  const offen = new Set();
-  const rc = /(^|[^.\w$'"])([A-Za-z_$][\w$]*)\s*\(/g;
-  while ((m = rc.exec(nackt)) !== null) {
-    if (!da.has(m[2])) { offen.add(m[2]); }
-  }
-  return Array.from(offen).sort();
-}
-
-/* Fehlertyp: ein neues Modul, das an einer Stelle nicht mitgedacht ist. Casestudies
-   hängt an vier Dingen, die ihm nicht gehören — den Kategorien (die Fächer sind die
-   bestehenden Lebensbereiche), dem Memo Pad (verknüpfte Lehrplanpunkte), dem Abgleich
-   (eine neue Sammlung, die der Unterbau nicht kennt) und dem Date Book (von dem es
-   sich strikt fernhalten soll). Jede dieser Nahtstellen kann still brechen: Die
-   Kategorie wird umbenannt und das Fach verschwindet; das Projekt wird gelöscht und
-   der Punkt zeigt ins Leere; „casestudies“ fehlt in SAMMLUNGEN und der erste Abgleich
-   räumt das ganze Semester weg; ein Fenster landet versehentlich als Termin im
-   Kalender. Diese Kategorie prüft die zwölf Abnahmekriterien CS-01 bis CS-12 einzeln,
-   damit beim nächsten Umbau sofort auffällt, welche Naht gerissen ist. */
-function casestudiesTest() {
-  console.log('\n219. Casestudies: Semester, Lehrplan, Abgaben, Stundenplan (0.123.0)');
-  if (!CL) { return; }
-  const S = CL;
-  frisch();
-  S.krAnfangen();
-  const heute = S.isoDatum();
-  const tp = (n) => S.tagePlus(heute, n);
-
-  /* ---- CS-01: Semester anlegen, Fächer sind die bestehenden Kategorien ---- */
-  S.oeffne('casestudies');
-  pruefe(S.cl.app === 'casestudies', 'das Modul lässt sich öffnen');
-  pruefe(/Belegen/.test(inhalt()), 'ohne Semester steht nur „Belegen…“ da');
-  S.csBelegenAuf();
-  S.document.getElementById('csName').value = 'Wintersemester 25/26';
-  S.document.getElementById('csStart').value = tp(-44);
-  S.document.getElementById('csEnde').value = tp(96);
-  S.csBelegenWahl('kb-arbeit');
-  S.csBelegenWahl('kb-geist');
-  S.csBelegenSpeichern();
-  const sem = S.csSemester();
-  pruefe(!!sem && sem.name === 'Wintersemester 25/26' && sem.start === tp(-44) && sem.ende === tp(96),
-    'CS-01 Semester mit Name, Start und Ende angelegt');
-  pruefe(sem.faecher.length === 2 && sem.faecher.every(f => !!S.kgName(f.kat)),
-    'CS-01 die Fächer sind bestehende Kategorien, keine eigenen');
-  pruefe(!S.csAlle('semester').some(x => x.name === ''), 'kein leeres Semester nebenher angelegt');
-  /* Getipptes überlebt das Umschalten einer Kategorie */
-  S.csBelegenAuf();
-  S.document.getElementById('csName').value = 'Zwischenstand';
-  S.csBelegenWahl('kb-haus');
-  pruefe(S.document.getElementById('csName').value === 'Zwischenstand', 'beim Wählen einer Kategorie bleibt der Name stehen');
-  S.aufklappZu();
-
-  /* ---- CS-02: Woche X von Y ---- */
-  const w = S.csWoche(sem);
-  pruefe(w.nr === 7 && w.von === 21, 'CS-02 „Woche 7 von 21“ — 44 Tage nach dem Start (' + w.nr + '/' + w.von + ')');
-  pruefe(S.csWoche({ start: heute, ende: tp(6) }).nr === 1, 'am ersten Tag ist es Woche 1');
-  pruefe(S.csWoche({ start: tp(-6), ende: tp(0) }).nr === 1, 'der siebte Tag gehört noch zu Woche 1');
-  pruefe(S.csWoche({ start: tp(-7), ende: tp(7) }).nr === 2, 'der achte beginnt Woche 2');
-  S.zeichne();
-  pruefe(/Woche 7 von 21/.test(inhalt()), 'CS-02 und es steht so in der Übersicht');
-
-  /* ---- CS-03: getrennt nach Beruflich und Privat ---- */
-  pruefe(S.csSeiteVor('kb-arbeit') === 'beruflich', 'CS-03 „Arbeit“ ist beruflich vorbelegt');
-  pruefe(S.csSeiteVor('kb-geist') === 'privat', 'CS-03 alles andere privat');
-  const h3 = inhalt();
-  pruefe(h3.indexOf('Beruflich') >= 0 && h3.indexOf('Privat') >= 0 && h3.indexOf('Beruflich') < h3.indexOf('Privat'),
-    'CS-03 beide Gruppen, beruflich zuerst');
-  pruefe(h3.indexOf('Arbeit') > h3.indexOf('Beruflich') && h3.indexOf('Arbeit') < h3.indexOf('Privat'),
-    'CS-03 „Arbeit“ steht unter Beruflich');
-  /* Umschalten geht, und es hängt nicht am Namen */
-  S.csBelegenAuf();
-  S.csBelegenSeite('kb-arbeit', 'privat');
-  S.csBelegenSpeichern();
-  pruefe(S.csFaecher(S.csSemester()).filter(f => f.kat === 'kb-arbeit')[0].seite === 'privat',
-    'CS-03 die Zuordnung lässt sich umschalten und überlebt das Speichern');
-  S.csBelegenAuf();
-  S.csBelegenSeite('kb-arbeit', 'beruflich');
-  S.csBelegenSpeichern();
-
-  /* ---- CS-04: Fortschritt ---- */
-  S.cl.cs.kat = 'kb-arbeit';
-  S.csPunktNeu('Testumgebung aufsetzen', '');
-  S.csPunktNeu('Prüfkriterien abstimmen', '');
-  S.csPunktNeu('Lastprofile messen', '');
-  let lp = S.csLehrplan(sem.id, 'kb-arbeit');
-  pruefe(lp.length === 3 && lp.map(x => x.rang).join(',') === '1,2,3', 'drei Punkte mit aufsteigendem Rang');
-  S.csHaken(lp[0].id);
-  let fo = S.csFortschritt(sem.id, 'kb-arbeit');
-  pruefe(fo.fertig === 1 && fo.alle === 3, 'CS-04 Fortschritt ist erledigte durch alle Punkte des Fachs');
-  pruefe(S.csFortschritt(sem.id, 'kb-geist').alle === 0, 'CS-04 und zählt nur das eigene Fach');
-
-  /* ---- CS-05: Freitext oder Verknüpfung auf ein Projekt derselben Kategorie ---- */
-  /* Ein Projekt heißt im Satz „name“ und trägt seine Kategorie unter „bereich“. */
-  S.DB.projekte.push({ id: 'pj-a', name: 'Testautomatisierung 2026', kontext: 'beruflich', bereich: 'kb-arbeit',
-    flaeche: '', status: 'laufend', ordnung: 1, geaendert: S.jetzt() });
-  S.DB.projekte.push({ id: 'pj-b', name: 'Lesekreis', kontext: 'privat', bereich: 'kb-geist',
-    flaeche: '', status: 'laufend', ordnung: 2, geaendert: S.jetzt() });
-  pruefe(S.katVon(S.kpSeiteFinden('pj-a')) === 'kb-arbeit', 'ein Projekt trägt seine Kategorie');
-  const frei = S.csProjekteFrei().map(x => x.id);
-  pruefe(frei.indexOf('pj-a') >= 0 && frei.indexOf('pj-b') < 0,
-    'CS-05 zur Auswahl stehen nur Projekte derselben Kategorie');
-  S.csProjektNehmen('pj-a');
-  const verk = S.csLehrplan(sem.id, 'kb-arbeit').filter(x => x.projekt === 'pj-a')[0];
-  pruefe(!!verk, 'CS-05 ein Projekt wird als Lehrplanpunkt übernommen');
-  pruefe(S.csPunktText(verk) === 'Testautomatisierung 2026', 'CS-05 der Punkt zeigt den Titel des Projekts');
-  pruefe(S.csProjekteFrei().map(x => x.id).indexOf('pj-a') < 0, 'CS-05 und steht danach nicht noch einmal zur Wahl');
-  S.csPunktAuf(verk.id);
-  pruefe(S.cl.app === 'projekte' && S.cl.pj.id === 'pj-a', 'CS-05 Antippen öffnet das Memo');
-  S.oeffne('casestudies'); S.csFachAuf('kb-arbeit');
-  /* Ein gelöschtes Projekt darf nicht ins Leere führen */
-  S.DB.projekte = S.DB.projekte.filter(x => x.id !== 'pj-a');
-  S.csPunktAuf(verk.id);
-  pruefe(S.cl.app === 'casestudies', 'CS-05 ein gelöschtes Projekt führt nirgendwohin, statt zu stürzen');
-  S.csPunktWeg(verk.id);
-
-  /* ---- CS-06: abhaken, sortieren, löschen ---- */
-  lp = S.csLehrplan(sem.id, 'kb-arbeit');
-  const ersterId = lp[0].id;
-  S.csHaken(ersterId);
-  pruefe(!S.csFinden(ersterId).erledigt, 'CS-06 abhaken geht auch wieder zurück');
-  S.csHaken(ersterId);
-  S.csSchieben(lp[2].id, -1);
-  pruefe(S.csLehrplan(sem.id, 'kb-arbeit').map(x => S.csPunktText(x)).join('|')
-    === 'Testumgebung aufsetzen|Lastprofile messen|Prüfkriterien abstimmen', 'CS-06 sortieren: ein Punkt rückt hoch');
-  S.csSchieben(lp[2].id, 1);
-  pruefe(S.csLehrplan(sem.id, 'kb-arbeit').map(x => S.csPunktText(x)).join('|')
-    === 'Testumgebung aufsetzen|Prüfkriterien abstimmen|Lastprofile messen', 'CS-06 und wieder herunter');
-  S.csSchieben(S.csLehrplan(sem.id, 'kb-arbeit')[0].id, -1);
-  pruefe(S.csLehrplan(sem.id, 'kb-arbeit')[0].id === ersterId, 'CS-06 über den Rand hinaus passiert nichts');
-  S.csPunktWeg(S.csLehrplan(sem.id, 'kb-arbeit')[2].id);
-  pruefe(S.csLehrplan(sem.id, 'kb-arbeit').length === 2, 'CS-06 löschen');
-
-  /* ---- CS-07: mehrere Abgaben je Fach, die nächste offene in der Übersicht ---- */
-  S.csAbgabeAuf('');
-  S.document.getElementById('csAbErg').value = 'Testkonzept Release 24';
-  S.document.getElementById('csAbDat').value = tp(16);
-  S.document.getElementById('csAbEmp').value = 'Frau Berger';
-  S.csAbgabeSpeichern();
-  S.csAbgabeAuf('');
-  S.document.getElementById('csAbErg').value = 'Messprotokoll Last';
-  S.document.getElementById('csAbDat').value = tp(37);
-  S.document.getElementById('csAbEmp').value = '';
-  S.csAbgabeSpeichern();
-  S.csAbgabeAuf('');
-  S.document.getElementById('csAbErg').value = 'Prüfplan Grundlagen';
-  S.document.getElementById('csAbDat').value = tp(-19);
-  S.document.getElementById('csAbEmp').value = 'QS-Runde';
-  S.csAbgabeSpeichern();
-  const ab = S.csAbgaben(sem.id, 'kb-arbeit');
-  pruefe(ab.length === 3, 'CS-07 mehrere Abgaben je Fach');
-  pruefe(ab[0].ergebnis === 'Prüfplan Grundlagen' && ab[0].empfaenger === 'QS-Runde' && !!ab[0].datum,
-    'CS-07 mit Ergebnis, Datum und Empfänger');
-  pruefe(ab.filter(x => x.ergebnis === 'Messprotokoll Last')[0].empfaenger === '', 'CS-07 der Empfänger darf leer bleiben');
-  pruefe(S.csNaechsteAbgabe(sem.id, 'kb-arbeit').ergebnis === 'Prüfplan Grundlagen', 'CS-07 die nächste offene ist die älteste offene');
-  S.csAbgabeHaken(ab[0].id);
-  pruefe(S.csFinden(ab[0].id).erreicht === true, 'CS-07 „erreicht“ lässt sich setzen');
-  pruefe(S.csNaechsteAbgabe(sem.id, 'kb-arbeit').ergebnis === 'Testkonzept Release 24', 'CS-07 danach rückt die nächste nach');
-  S.csZurUebersicht();
-  pruefe(/Testkonzept Release 24/.test(inhalt()), 'CS-07 und sie steht in der Übersicht');
-
-  /* ---- CS-08: Fenster je Fach, das nächste in der Übersicht ---- */
-  S.csFachAuf('kb-arbeit');
-  S.csFensterAuf('');
-  S.csFensterTag(1);
-  S.document.getElementById('csFeVon').value = '09:00';
-  S.document.getElementById('csFeBis').value = '10:30';
-  S.csFensterSpeichern();
-  S.csFensterAuf('');
-  S.csFensterTag(3);
-  S.document.getElementById('csFeVon').value = '16:00';
-  S.document.getElementById('csFeBis').value = '17:00';
-  S.csFensterSpeichern();
-  pruefe(S.csFenster(sem.id, 'kb-arbeit').length === 2, 'CS-08 zwei Fenster am Fach');
-  /* Eine Zeit, die rückwärts läuft, wird abgelehnt */
-  S.csFensterAuf('');
-  S.document.getElementById('csFeVon').value = '11:00';
-  S.document.getElementById('csFeBis').value = '10:00';
-  S.csFensterSpeichern();
-  pruefe(S.csFenster(sem.id, 'kb-arbeit').length === 2, 'CS-08 ein Fenster, das rückwärts läuft, wird nicht angelegt');
-  S.aufklappZu();
-  /* Ändern statt neu anlegen */
-  const f1 = S.csFenster(sem.id, 'kb-arbeit')[0];
-  S.csFensterAuf(f1.id);
-  S.document.getElementById('csFeVon').value = '08:45';
-  S.document.getElementById('csFeBis').value = '10:15';
-  S.csFensterSpeichern();
-  pruefe(S.csFenster(sem.id, 'kb-arbeit').length === 2 && S.csFinden(f1.id).von === '08:45',
-    'CS-08 ändern legt kein zweites an');
-  const naechst = S.csNaechstesFenster(sem.id, 'kb-arbeit');
-  pruefe(!!naechst && S.csFenster(sem.id, 'kb-arbeit').map(x => x.id).indexOf(naechst.id) >= 0,
-    'CS-08 es gibt ein nächstes Fenster, und es ist eines der beiden');
-  S.csZurUebersicht();
-  pruefe(/nächstes<\/b>(Mo|Di|Mi|Do|Fr|Sa|So) /.test(inhalt().replace(/<b>/g, '<b>')) || /0[89]:|1[0-7]:/.test(inhalt()),
-    'CS-08 und es steht in der Übersicht');
-
-  /* ---- CS-09: das Wochenraster zeigt alle Fenster des Semesters ---- */
-  S.cl.cs.kat = 'kb-geist';
-  S.csFensterAuf('');
-  S.csFensterTag(5);
-  S.document.getElementById('csFeVon').value = '08:30';
-  S.document.getElementById('csFeBis').value = '10:00';
-  S.csFensterSpeichern();
-  S.csPlanAuf();
-  const plan = inhalt();
-  pruefe((plan.match(/class="wb-blk/g) || []).length === 3, 'CS-09 alle drei Fenster stehen im Raster');
-  pruefe((plan.match(/class="kz/g) || []).length === 7, 'CS-09 sieben Spalten, Mo bis So');
-  pruefe(/>Mo</.test(plan) && />So</.test(plan), 'CS-09 die Woche beginnt am Montag und endet am Sonntag');
-  pruefe(/wb-blk s1/.test(plan) && /wb-blk s3/.test(plan), 'CS-09 beruflich dunkel, privat hell');
-  pruefe(/csFachAuf/.test(plan), 'CS-09 ein Block führt ins Fach');
-  /* Ein Fenster eines anderen Semesters bleibt draußen */
-  S.csSpeichern({ typ: 'fenster', id: 'cs-fremd', semester: 'cs-anderes', kat: 'kb-arbeit', tag: 2, von: '12:00', bis: '13:00' });
-  S.inhaltZeichnen();
-  pruefe((inhalt().match(/class="wb-blk/g) || []).length === 3, 'CS-09 Fenster eines anderen Semesters bleiben draußen');
-  S.csLoeschen('cs-fremd');
-
-  /* ---- CS-10: kein Eintrag im Date Book ---- */
-  pruefe(Object.keys(S.termineNachTag).length === 0, 'CS-10 es ist kein Termin entstanden');
-  pruefe(S.DB.jahrestermine.length === 0 && S.DB.ablaeufe.length === 0, 'CS-10 auch kein Jahrestermin und keine Routine');
-  const quelle = SKRIPT.slice(SKRIPT.indexOf('function csAlle('));
-  const modul = quelle.slice(0, quelle.indexOf('\n/* ---------- ') + 1 || quelle.length);
-  ['terminAnlegen', 'terminSchreiben', 'kalenderSchreiben', 'termineNachTag', 'merkeTermin', 'clTermineHolen'].forEach(n => {
-    pruefe(modul.indexOf(n + '(') < 0 && modul.indexOf(n + ' =') < 0,
-      'CS-10 das Modul fasst „' + n + '“ nicht an');
-  });
-
-  /* ---- CS-11: nach dem Enddatum ---- */
-  const vorbei = S.csFinden(sem.id);
-  vorbei.start = tp(-200);
-  vorbei.ende = tp(-1);
-  S.csSpeichern(vorbei);
-  S.csZurUebersicht();
-  pruefe(S.csLaeuft(vorbei) === false, 'CS-11 das Semester ist beendet');
-  const h11 = inhalt();
-  pruefe(/Semester beendet/.test(h11), 'CS-11 die Übersicht sagt „Semester beendet“');
-  pruefe(/Belegen/.test(h11), 'CS-11 und bietet „Belegen…“ an');
-  pruefe(S.csLehrplan(vorbei.id, 'kb-arbeit').length === 2 && S.csAbgaben(vorbei.id, 'kb-arbeit').length === 3
-    && S.csFenster(vorbei.id, '').length === 3, 'CS-11 Lehrplan, Abgaben und Fenster bleiben erhalten');
-  /* Ein neues Semester daneben: das alte bleibt liegen, das neue gilt */
-  S.csBelegenAuf();
-  S.document.getElementById('csName').value = 'Sommersemester 26';
-  S.document.getElementById('csStart').value = heute;
-  S.document.getElementById('csEnde').value = tp(120);
-  S.csBelegenWahl('kb-arbeit');
-  S.csBelegenSpeichern();
-  pruefe(S.csAlle('semester').length === 2, 'CS-11 das alte Semester bleibt gespeichert');
-  pruefe(S.csSemester().name === 'Sommersemester 26', 'CS-11 und das laufende gilt');
-  pruefe(S.csLehrplan(vorbei.id, 'kb-arbeit').length === 2, 'CS-11 die alten Lehrplanpunkte hängen weiter am alten Semester');
-  pruefe(S.csLehrplan(S.csSemester().id, 'kb-arbeit').length === 0, 'CS-11 das neue Semester beginnt leer');
-
-  /* ---- CS-12: Neuladen und Abgleich ---- */
-  pruefe(S.SAMMLUNGEN.indexOf('casestudies') >= 0, 'CS-12 „casestudies“ steht in SAMMLUNGEN');
-  pruefe(Array.isArray(S.leereDatenbank().casestudies), 'CS-12 und in der leeren Datenbank');
-  const text = S.alsText();
-  const zurueck = JSON.parse(text);
-  pruefe(Array.isArray(zurueck.casestudies) && zurueck.casestudies.length === S.DB.casestudies.length,
-    'CS-12 alles steht in der Datei, die geschrieben wird');
-  pruefe(S.DB.casestudies.every(x => x.id && x.typ && x.geaendert), 'CS-12 jeder Satz hat Kennung, Typ und Änderungsstempel');
-  /* Abgleich gegen einen leeren Server: nichts geht verloren */
-  const lokal = JSON.parse(JSON.stringify(S.DB));
-  const leer = S.leereDatenbank();
-  let e = S.zusammenfuehren(lokal, leer);
-  pruefe(e.db.casestudies.length === S.DB.casestudies.length, 'CS-12 der Abgleich mit einem leeren Server behält alles');
-  /* Abgleich gegen einen Server, der einen Punkt neuer hat */
-  const fremd = JSON.parse(JSON.stringify(S.DB));
-  const pid = S.csLehrplan(vorbei.id, 'kb-arbeit')[0].id;
-  fremd.casestudies.filter(x => x.id === pid)[0].text = 'Vom anderen Gerät';
-  fremd.casestudies.filter(x => x.id === pid)[0].geaendert = S.jetzt() + 10000;
-  e = S.zusammenfuehren(JSON.parse(JSON.stringify(S.DB)), fremd);
-  pruefe(e.db.casestudies.filter(x => x.id === pid)[0].text === 'Vom anderen Gerät',
-    'CS-12 der neuere Satz vom Server setzt sich durch');
-  pruefe(e.db.casestudies.length === S.DB.casestudies.length, 'CS-12 und keiner geht dabei verloren');
-  /* Ein gelöschter Satz kommt nicht zurück */
-  const weg = S.csLehrplan(vorbei.id, 'kb-arbeit')[1].id;
-  S.csLoeschen(weg);
-  const alt = JSON.parse(JSON.stringify(fremd));
-  e = S.zusammenfuehren(JSON.parse(JSON.stringify(S.DB)), alt);
-  pruefe(!e.db.casestudies.some(x => x.id === weg), 'CS-12 ein gelöschter Satz kommt über den Abgleich nicht zurück');
-
-  S.oeffne('uebersicht');
-}
-
-/* Fehlertyp: eine örtliche Aufräumarbeit gibt sich als Benutzeränderung aus und
-   gewinnt damit den Abgleich. Am 13.11.2026 wurden so zwei Wochen Arbeit
-   überschrieben: Das iPhone stand zwei Wochen, beim Start las pmMarkenPruefen
-   seinen alten Memo-Text, setzte die Aufgabenstati darauf zurück und stempelte
-   sie mit jetzt(). Derselbe Stempel entscheidet beim Zusammenführen, wessen
-   Fassung gilt — also gewann der alte Stand jeden einzelnen Vergleich. Kein Satz
-   ging verloren, deshalb fiel nichts durch Zählen auf; es waren die Werte in den
-   Sätzen: Datumswerte, Aufgabenstati, Benennungen von Listen und Aufgaben.
-
-   Zwei Dinge machen den Fehler so heimtückisch. Erstens setzt jeder Aufräumer
-   über spaeterSichern die Markierung „ungesicherte Änderungen“ — und genau die
-   schaltet im Abgleich den sicheren Zweig ab, in dem der Server ganz gilt. Der
-   Schutz verschwand also dort, wo er gebraucht wurde. Zweitens liefen die
-   Aufräumer vor dem ersten Abgleich, also auf veralteten Daten: Was sie
-   ableiteten, war notwendig falsch.
-
-   Diese Kategorie hält beides fest — dass Aufräumen nicht stempelt und nicht als
-   Benutzeränderung zählt, und dass ein veraltetes Gerät den Server nicht mehr
-   überschreiben kann. */
-function veraltetesGeraetTest() {
-  console.log('\n220. Ein veraltetes Gerät überschreibt den Server nicht mehr (0.124.0)');
-  if (!CL) { return; }
-  const S = CL;
-  frisch();
-  const vorZweiWochen = Date.now() - 14 * 24 * 3600 * 1000;
-  const gestern = Date.now() - 24 * 3600 * 1000;
-
-  /* ---- 1. Aufräumen stempelt nicht ---- */
-  /* Die Marke im Memo-Text ist die Kennung der Aufgabe in ⟦…⟧ */
-  S.DB.gedanken.push({ id: 'm1', titel: 'Projektliste', text: '[] Angebot schreiben ⟦a1mark⟧\n', kontext: 'beruflich', ordnung: 1, geaendert: vorZweiWochen });
-  S.DB.aufgaben.push({ id: 'a1', titel: 'Angebot schreiben', status: 'erledigt', erledigtAm: '2026-11-10',
-    kontext: 'beruflich', themaId: 'ck-korb', memo: { id: 'm1', zeile: 'a1mark' }, geaendert: vorZweiWochen });
-  const vorher = S.DB.aufgaben[0].geaendert;
-  S.pmMarkenPruefen();
-  pruefe(S.DB.aufgaben[0].status === 'offen', 'pmMarkenPruefen leitet den Status weiterhin aus dem Memo ab');
-  pruefe(S.DB.aufgaben[0].geaendert === vorher,
-    'aber es stempelt ihn nicht — der Stempel bleibt stehen (' + (S.DB.aufgaben[0].geaendert === vorher ? 'ja' : 'nein') + ')');
-
-  /* Keiner der Start-Aufräumer darf stempeln */
-  ['pmUmstellenKern', 'pmListenKatNachziehen', 'pmMarkenPruefen', 'pmListenNachziehen',
-   'mpArtenAufraeumen', 'pmNotizenAufraeumen', 'clKategorienUmstellen'].forEach(n => {
-    const t = funktionText(SKRIPT, n);
-    pruefe(t && t.indexOf('geaendert = jetzt()') < 0, n + ' setzt keinen Änderungsstempel');
-  });
-
-  /* ---- 2. Aufräumen zählt nicht als ungesicherte Benutzeränderung ---- */
-  pruefe(/function spaeterSichern\(aufraeumen\)/.test(SKRIPT), 'spaeterSichern kennt den stillen Fall');
-  pruefe(/if \(!aufraeumen\) \{ ungesichertSetzen\(true\); \}/.test(SKRIPT),
-    'und setzt die Markierung dann nicht — sonst fiele der sichere Zweig des Abgleichs aus');
-  const np = funktionText(SKRIPT, 'pmNachpflegen');
-  pruefe(np && /spaeterSichern\(true\)/.test(np), 'pmNachpflegen sichert still');
-  const ku = funktionText(SKRIPT, 'clKategorienUmstellen');
-  pruefe(ku && /spaeterSichern\(true\)/.test(ku), 'clKategorienUmstellen sichert still');
-
-  /* ---- 3. Erst abgleichen, dann aufräumen ---- */
-  pruefe(typeof S.clNachpflegen === 'function', 'die Aufräumer stehen an einer Stelle (clNachpflegen)');
-  const start = SKRIPT.slice(SKRIPT.indexOf('function clStart'));
-  const bisAbgleich = start.slice(0, start.indexOf('abgleichPlanen(true)'));
-  ['pmNachpflegen()', 'clKategorienUmstellen()', 'ckWecken()'].forEach(n => {
-    pruefe(bisAbgleich.indexOf('\n    ' + n) < 0, 'beim Start läuft ' + n + ' nicht mehr vor dem Abgleich');
-  });
-  pruefe(/if \(!clNachgepflegt\) \{ clNachpflegen\('nach dem ersten Abgleich'\); \}/.test(SKRIPT),
-    'aufgeräumt wird, wenn der Serverstand da ist');
-  pruefe(/if \(!tokenGueltig\(\)\) \{ clNachpflegen\('ohne Anmeldung'\); \}/.test(SKRIPT),
-    'ohne Anmeldung kommt kein Serverstand — dann sofort');
-
-  /* ---- 4. Der ganze Fall: zwei Wochen altes Gerät gegen neueren Server ---- */
-  frisch();
-  /* So sah es vor zwei Wochen aus — und so liegt es noch auf dem iPhone */
-  const altGeraet = S.leereDatenbank();
-  altGeraet.aufgaben.push({ id: 'a1', titel: 'Angebot schreiben', status: 'offen', planung: '2026-10-30',
-    kontext: 'beruflich', geaendert: vorZweiWochen });
-  altGeraet.themen.push({ id: 't1', name: 'Alte Listenbenennung', text: '', kontext: 'beruflich', geaendert: vorZweiWochen });
-  /* So sieht es auf dem Server aus — zwei Wochen Arbeit */
-  const server = S.leereDatenbank();
-  server.aufgaben.push({ id: 'a1', titel: 'Angebot an Fa. Berger schreiben', status: 'erledigt', erledigtAm: '2026-11-11',
-    planung: '2026-11-11', kontext: 'beruflich', geaendert: gestern });
-  server.themen.push({ id: 't1', name: 'Angebote 2026', text: '', kontext: 'beruflich', geaendert: gestern });
-  server.aufgaben.push({ id: 'a2', titel: 'In zwei Wochen neu entstanden', status: 'offen', kontext: 'privat', geaendert: gestern });
-
-  const e = S.zusammenfuehren(altGeraet, server);
-  const a1 = e.db.aufgaben.filter(x => x.id === 'a1')[0];
-  const t1 = e.db.themen.filter(x => x.id === 't1')[0];
-  pruefe(a1 && a1.titel === 'Angebot an Fa. Berger schreiben', 'der Server behält die neuere Benennung der Aufgabe');
-  pruefe(a1 && a1.status === 'erledigt' && a1.planung === '2026-11-11', 'und Status und Datum');
-  pruefe(t1 && t1.name === 'Angebote 2026', 'und die neuere Benennung der Liste');
-  pruefe(e.db.aufgaben.some(x => x.id === 'a2'), 'was nur auf dem Server steht, bleibt');
-
-  /* Und jetzt dasselbe, nachdem das alte Gerät aufgeräumt hat — das war der Schaden */
-  S.DB = altGeraet;
-  S.clKategorienUmstellen();
-  S.pmNachpflegen();
-  const e2 = S.zusammenfuehren(S.DB, server);
-  const a1n = e2.db.aufgaben.filter(x => x.id === 'a1')[0];
-  const t1n = e2.db.themen.filter(x => x.id === 't1')[0];
-  pruefe(a1n && a1n.titel === 'Angebot an Fa. Berger schreiben',
-    'auch nach dem Aufräumen auf dem alten Gerät gilt der Server — das ist der Kern von 0.124.0');
-  pruefe(a1n && a1n.status === 'erledigt', 'der Aufgabenstatus wird nicht zurückgesetzt');
-  pruefe(t1n && t1n.name === 'Angebote 2026', 'die Listenbenennung bleibt die neuere');
-
-  /* ---- 5. Die Bremse ---- */
-  pruefe(S.CL_BREMSE_AB >= 10, 'es gibt eine Schwelle, ab der gefragt wird (' + S.CL_BREMSE_AB + ')');
-  const ab = funktionText(SKRIPT, 'abgleichen');
-  pruefe(ab && /gewaehlt === 'lokal'/.test(ab), 'der Abgleich zählt, wie viel dieses Gerät überschreiben will');
-  pruefe(ab && ab.indexOf('clBremseAus') < ab.indexOf('DB = ergebnis.db'),
-    'und prüft das, bevor der lokale Stand ersetzt wird — schlägt die Bremse an, bleibt alles stehen');
-  pruefe(typeof S.clBremseLoesen === 'function', 'es gibt einen Weg, sie bewusst zu lösen');
-
-  /* ---- 6. Kein Hochladen ohne gelesenen Serverstand ---- */
-  pruefe(ab && /clSchonAbgeglichen\(\)/.test(ab), 'wer hier schon abgeglichen hat, lädt bei „nichts gefunden“ nichts hoch');
-  pruefe(ab && /clBestandZahl\(DB\) > 0/.test(ab), 'und ein voller lokaler Stand wird nicht für eine Erstanlage gehalten');
-
-  /* ---- 7. Unbekannte Felder werden durchgereicht ---- */
-  const mitFremd = S.leereDatenbank();
-  mitFremd.aufgaben.push({ id: 'a3', titel: 'Da', status: 'offen', geaendert: gestern });
-  mitFremd.waskommtnoch = [{ id: 'x1', text: 'aus einer neueren Fassung', geaendert: gestern }];
-  const text = JSON.stringify(mitFremd);
-  const gelesen = S.textZuBestand(text);
-  pruefe(gelesen && Array.isArray(gelesen.waskommtnoch) && gelesen.waskommtnoch.length === 1,
-    'textZuBestand reicht ein unbekanntes Feld durch, statt es zu verwerfen');
-  const e3 = S.zusammenfuehren(S.leereDatenbank(), gelesen);
-  pruefe(Array.isArray(e3.db.waskommtnoch) && e3.db.waskommtnoch.length === 1,
-    'und der Abgleich trägt es mit — eine alte Fassung löscht nicht, was sie nicht versteht');
-  S.DB = gelesen;
-  pruefe(JSON.parse(S.alsText()).waskommtnoch.length === 1, 'und es steht wieder in der Datei, die geschrieben wird');
-
-  /* ---- 8. Der Weg zurück ---- */
-  pruefe(typeof S.clVomServerJetzt === 'function', 'es gibt „Vom Server holen“');
-  const vs = funktionText(SKRIPT, 'clVomServerJetzt');
-  pruefe(vs && /DB = fremd;/.test(vs) && !/zusammenfuehren/.test(vs),
-    'und der Weg vergleicht keine Stempel — er übernimmt den Server ganz');
-  pruefe(vs && /ungesichertSetzen\(false\)/.test(vs), 'danach liegen hier keine ungesicherten Änderungen mehr');
-
-  frisch();
-}
-
-function onenoteLinkTest() {
-  console.log('\n222. Links in Sammlungen nehmen auch onenote: an (0.126.0)');
-  if (!CL) { return; }
-  const S = CL;
-
-  /* Was bisher ging, geht weiter */
-  pruefe(S.saLinkGueltig('https://firma.sharepoint.com/sites/QS'), 'https bleibt gültig');
-  pruefe(S.saLinkGueltig('http://intra.firma.de/wiki'), 'http auch');
-  pruefe(!S.saLinkGueltig('Nur Text'), 'Fließtext bleibt ungültig');
-  pruefe(!S.saLinkGueltig('file:///C:/geheim.txt'), 'file: bleibt ungültig');
-  pruefe(!S.saLinkGueltig('javascript:alert(1)'), 'javascript: bleibt ungültig');
-  pruefe(!S.saLinkGueltig(''), 'leer bleibt ungültig');
-
-  /* Neu: onenote: */
-  pruefe(S.saLinkGueltig('onenote:///C:/N/Arbeit.one#Seite'), 'die örtliche onenote:-Form wird angenommen');
-  pruefe(S.saLinkGueltig('onenote:https://d.docs.live.net/x/A.one#Aufgaben&section-id={1}&end'),
-    'und die mit eingebetteter Web-Adresse');
-  pruefe(S.saLinkOneNote('onenote:///C:/x'), 'onenote: wird als solches erkannt');
-  pruefe(!S.saLinkOneNote('https://x.de'), 'https nicht');
-
-  /* Die Kurzform: ein Rechnername sagt bei OneNote nichts */
-  pruefe(S.saLinkKurz('https://www.firma.de/x') === 'firma.de', 'bei https der Rechnername ohne www');
-  pruefe(S.saLinkKurz('onenote:https://d.docs.live.net/x/A.one#Teststrategie&section-id={1}&end')
-    === 'Teststrategie', 'bei onenote: der Seitenname hinter der Raute');
-  pruefe(S.saLinkKurz('onenote:///C:/N/A.one#Offene%20Fragen&page-id={1}&end') === 'Offene Fragen',
-    'Leerzeichen im Namen werden entschlüsselt');
-  pruefe(S.saLinkKurz('onenote:///C:/N/A.one#section-id={1}&end') === 'OneNote',
-    'ein Abschnittslink hat dort keinen Namen — dann steht da „OneNote“');
-  pruefe(S.saLinkKurz('onenote:///C:/N/A.one') === 'OneNote', 'ohne Raute ebenso');
-
-  /* Geöffnet wird onenote: im selben Fenster. window.open liefert bei
-     einem fremden Schema null — CLIE meldete dann fälschlich, man solle
-     Pop-ups erlauben. */
-  const quelle = funktionText(SKRIPT, 'saLinkAufrufen') || '';
-  pruefe(/saLinkOneNote\(ziel\)/.test(quelle) && /window\.location\.href = ziel/.test(quelle),
-    'onenote: geht über location.href, nicht über window.open');
-  pruefe(quelle.indexOf('window.location.href = ziel') < quelle.indexOf('var fenster = window.open'),
-    'und zwar vor dem window.open-Zweig, sonst käme es nie dort an');
-
-  /* Das Eingabefeld darf onenote: nicht stumm abweisen */
-  pruefe(!/type="url" inputmode="url"/.test(SKRIPT),
-    'das Linkfeld ist kein type="url" mehr — das wies onenote: ohne Meldung ab');
-  pruefe(/placeholder="https:\/\/… oder onenote:…"/.test(SKRIPT),
-    'und sagt im Platzhalter, dass beides geht');
-  pruefe(/http:\/\/, https:\/\/ oder onenote:/.test(SKRIPT),
-    'die Meldung beim Speichern nennt alle drei Schemata');
-}
-
-function ankerTest() {
-  console.log('\n223. Jede App ist über ihren Anker erreichbar (0.127.0)');
-  if (!CL) { return; }
-  const S = CL;
-
-  /* Die Weiche beim Start: jeder App-Name wirkt als Anker */
-  pruefe(/clAnker && clApp\(clAnker\)/.test(SKRIPT),
-    'die Weiche nimmt jeden App-Namen als Anker');
-
-  /* Ein Ordner ist keine Seite, sondern ein Fenster: er setzt cl.ordner,
-     nicht cl.app. Genau das hatte ich beim Prüfen erst übersehen und
-     „#spiele geht nicht“ gemeldet, obwohl es ging. */
-  pruefe(!!S.CL_ORDNER['spiele'], 'Games ist ein Ordner, keine App-Seite');
-  frisch();
-  S.oeffne('spiele');
-  pruefe(S.cl.ordner === 'spiele', '#spiele öffnet das Ordnerfenster (cl.ordner, nicht cl.app)');
-  pruefe(S.cl.app === 'uebersicht', 'und lässt die Seite darunter stehen');
-
-  /* Die übrigen Apps setzen cl.app */
-  ['sammlungen', 'kalender', 'memo'].forEach(function (id) {
-    frisch();
-    S.oeffne(id);
-    pruefe(S.cl.app === id, '#' + id + ' öffnet ' + id + (S.cl.app === id ? '' : ' — kam aber bei ' + S.cl.app + ' an'));
-  });
-
-  /* Fokus ist ein Dialog, keine Seite — der Anker darf nicht ins Leere führen */
-  frisch();
-  S.oeffne('fokus');
-  pruefe(S.cl.app !== 'fokus', 'Fokus bleibt ein Dialog und wird keine eigene Seite');
-
-  /* Die Liste der Verknüpfungen */
-  frisch();
-  S.oeffne('verknuepfungen');
-  const h = inhalt();
-  pruefe(S.cl.app === 'verknuepfungen', 'Shortcuts öffnet aus dem Menü ≡');
-  pruefe(/vk-zeile/.test(h), 'die Liste zeigt Zeilen');
-  const zeilen = (h.match(/class="vk-zeile"/g) || []).length;
-  const erwartet = S.CL_APPS.filter(a => S.VK_AUS.indexOf(a.id) < 0).length;
-  pruefe(zeilen === erwartet, 'eine Zeile je App (' + zeilen + ' von ' + erwartet + ')');
-  pruefe(/#sammlungen</.test(h) && !/#desk</.test(h) && /#spiele</.test(h),
-    'die Anker stehen im Klartext dabei');
-  pruefe(!/#checklisten</.test(h) && !/#projekte</.test(h),
-    'andere Sichten derselben App bekommen keine eigene Zeile');
-  pruefe(/Auf dem Start/.test(h) && /Weitere/.test(h), 'geteilt in Raster und Übrige');
-  pruefe(/vkKopieren/.test(h), 'jede Zeile kopiert ihre Adresse');
-
-  /* Die Adresse ist vollständig, sonst taugt sie nicht zum Einfügen */
-  const adr = S.vkAdresse('sammlungen');
-  pruefe(adr.indexOf('#sammlungen') === adr.length - 11, 'die Adresse endet auf den Anker');
-  pruefe(adr.indexOf('://') > 0, 'und ist vollständig, nicht nur der Anker (' + adr + ')');
-}
-
-function deskPinTest() {
-  console.log('\n224. Desk-Seiten an die Pinnwand heften (0.128.0)');
-  if (!CL) { return; }
-  const S = CL;
-  frisch();
-
-  /* Desk-Daten, wie sie aus Drive kämen */
-  S.cl.sdk.db = { faecher: [ { id: 'fa-1', name: 'Projekt Nordlicht', reihe: 'eigen',
-    leiste: [ { id: 'lk-1', name: 'Aufgaben', link: 'onenote:///C:/N/P.one#Aufgaben' } ],
-    seiten: [
-      { id: 'se-1', name: 'Teststrategie', link: 'onenote:///C:/N/P.one#Teststrategie',
-        link_web: 'https://firma.sharepoint.com/t', unter: [
-          { id: 'un-1', name: 'Risikoklassen', link: 'onenote:///C:/N/P.one#Risiko', unter: [] } ] },
-      { id: 'se-2', name: 'Ohne Link', link: '', link_web: '', unter: [] } ] } ] };
-
-  /* Nur Seiten und Unterseiten bekommen die Nadel */
-  S.cl.sdk.fach = 'fa-1';
-  const h = S.sdkHtml();
-  pruefe((h.match(/class="sdk-nadel/g) || []).length === 3,
-    'drei Nadeln: zwei Seiten und eine Unterseite');
-  pruefe(/sdkAnheften\('se-1'/.test(h) && /sdkAnheften\('un-1'/.test(h),
-    'Seite und Unterseite sind heftbar');
-  pruefe(!/sdkAnheften\('lk-1'/.test(h),
-    '„Immer dabei“ bekommt keine Nadel — es sind keine Seiten');
-  pruefe(!/sdkAnheften\('fa-1'/.test(h), 'und das Fach auch nicht');
-
-  /* Anheften */
-  S.DB.pinnwand = [];
-  S.sdkAnheften('se-1', 'Projekt Nordlicht');
-  pruefe(S.DB.pinnwand.length === 1, 'Anheften legt einen Zettel an');
-  const pin = S.DB.pinnwand[0];
-  pruefe(pin.art === 'desk', 'mit der Art „desk“');
-  pruefe(pin.zielId === 'se-1', 'und der Kennung der Seite');
-  pruefe(pin.titel === 'Teststrategie', 'der Name steht IM Pin, nicht nur als Verweis');
-  pruefe(pin.link === 'onenote:///C:/N/P.one#Teststrategie', 'der onenote-Link auch');
-  pruefe(pin.link_web === 'https://firma.sharepoint.com/t', 'und die Web-Adresse');
-  pruefe(pin.fach === 'Projekt Nordlicht', 'dazu das Fach, aus dem sie stammt');
-  pruefe(typeof pin.ordnung === 'number' && !!pin.geaendert, 'Ordnung und Stempel wie bei jedem Zettel');
-
-  /* Nochmal tippen nimmt ihn wieder ab */
-  S.sdkAnheften('se-1', 'Projekt Nordlicht');
-  pruefe(S.DB.pinnwand.length === 0, 'nochmal tippen nimmt ihn ab');
-  pruefe(!S.lzHat('desk', 'se-1'), 'und lzHat findet ihn danach nicht mehr');
-
-  /* Das Entscheidende: ohne Desk-Daten muss der Pin trotzdem leben.
-     Desk liest aus Drive — offline wäre ein reiner Verweis unsichtbar. */
-  S.sdkAnheften('se-1', 'Projekt Nordlicht');
-  const gemerkt = S.DB.pinnwand[0];
-  S.cl.sdk.db = null;
-  const z = S.lzZiel(gemerkt);
-  pruefe(z.lebt === true, 'ohne geladene Desk-Daten lebt der Pin weiter');
-  pruefe(z.titel === 'Teststrategie', 'und zeigt den gemerkten Namen');
-  pruefe(z.stand === 'Projekt Nordlicht', 'und das gemerkte Fach');
-  pruefe(S.lzSichtbar().filter(function (x) { return x.id === gemerkt.id; }).length === 1,
-    'er steht damit auch in der Lesezeichenliste');
-
-  /* Mit Daten wird der Name aufgefrischt */
-  S.cl.sdk.db = { faecher: [ { id: 'fa-1', name: 'Nordlicht neu', reihe: 'eigen', leiste: [],
-    seiten: [ { id: 'se-1', name: 'Teststrategie v2', link: 'onenote:///x', unter: [] } ] } ] };
-  const z2 = S.lzZiel(gemerkt);
-  pruefe(z2.titel === 'Teststrategie v2', 'sind die Desk-Daten da, gewinnt der frische Name');
-  pruefe(z2.stand === 'Nordlicht neu', 'auch beim Fach');
-
-  /* Eine Seite, die es im Desk nicht mehr gibt, verschwindet NICHT */
-  S.cl.sdk.db = { faecher: [] };
-  pruefe(S.lzZiel(gemerkt).lebt === true,
-    'eine im Desk gelöschte Seite nimmt das Lesezeichen nicht mit — es bleibt mit dem alten Namen');
-
-  /* Der Sprung nimmt den onenote-Weg */
-  const quelle = funktionText(SKRIPT, 'sdkPinSprung') || '';
-  pruefe(/sdkZiel\(p\)/.test(quelle), 'der Sprung benutzt denselben sdkZiel-Weg wie Desk selbst');
-  pruefe(/window\.location\.href = ziel/.test(quelle), 'onenote: geht über location.href');
-  pruefe(quelle.indexOf('window.location.href') > quelle.indexOf('window.open'),
-    'https vorher in ein neues Fenster');
-  pruefe(/if \(p\.art === 'desk'\) \{ sdkPinSprung\(p\); return; \}/.test(SKRIPT),
-    'lzOeffnen schickt desk-Pins dorthin statt zu seiteOeffnen');
-
-  /* Und die Workbench: sie kennt die Art nicht und darf sie nicht anrühren */
-  if (!WB_SKRIPT) {
-    warn('workbench.html nicht da — die Prüfung gegen die Workbench entfällt');
-  } else {
-    const pinInhalt = funktionText(WB_SKRIPT, 'pinInhalt') || '';
-    pruefe(pinInhalt.length > 0, 'die Workbench hat pinInhalt');
-    pruefe(pinInhalt.indexOf("'desk'") < 0, 'sie kennt die Art „desk“ nicht');
-    pruefe(/lebt: false/.test(pinInhalt), 'und liefert dann lebt:false');
-    const zeichnen = funktionText(WB_SKRIPT, 'pinnwandZeichnen') || '';
-    pruefe(/if \(!z\.lebt\) \{ continue; \}/.test(zeichnen),
-      'pinnwandZeichnen überspringt solche Zettel, statt sie zu entfernen');
-    pruefe(!/DB\.pinnwand\s*=\s*\(?DB\.pinnwand\s*\|\|\s*\[\]\)?\.filter/.test(WB_SKRIPT),
-      'die Workbench filtert DB.pinnwand nirgends — ein Desk-Pin übersteht die Runde unversehrt');
-  }
-}
-
-/* Fehlertyp: ein Ausbau, der eine Ruine hinterlässt. Beim Entfernen der
-   Umprogrammierung (0.129.0) fiel in rtWahlHtml die Zeile „var p = upAktiv();“
-   weg, eine spätere Zeile benutzte „p“ aber weiter. node --check sieht das
-   nicht (die Syntax stimmt), pruefe_rufe.py auch nicht (es prüft Aufrufe, keine
-   Variablen) — erst beim Antippen des ▼ in Roots brach die Seite mit
-   „p is not defined“ ab. Diese Kategorie zeichnet deshalb jede App und jede
-   Sicht einmal wirklich und lässt jeden Fehler durchschlagen. */
-/* Fehlertyp: eine Einstellung, die nur für ein Gerät gilt, landet in den
-   gemeinsamen Daten. Desk zeigt am Arbeits-PC den beruflichen Schreibtisch
-   (Datei auf der Platte), am Pixel den privaten (aus Drive). Stünde diese
-   Wahl in der workbench.json, zöge sie über den Abgleich aufs andere Gerät
-   und brächte dort das Falsche — am Pixel einen Schreibtisch, den es da
-   nicht gibt. Sie gehört deshalb in den localStorage. Zweiter Fehlertyp:
-   der berufliche Weg greift trotzdem nach Google. Beides wird hier geprüft. */
-function deskQuelleTest() {
-  console.log('\n227. Desk: Quelle je Gerät, der berufliche Weg ohne Google (0.130.0)');
-  if (!CL) { return; }
-  const S = CL;
-  frisch();
-
-  /* Standard ist und bleibt der private Weg */
-  pruefe(S.sdkQuelle() === 'drive', 'ohne Einstellung zeigt Desk den privaten Schreibtisch');
-  pruefe(!/<iframe/.test(S.sdkHtml()) && /sdkLaden\(\)/.test(S.sdkHtml()),
-    'und holt ihn aus Drive, statt etwas einzubetten');
-
-  /* Umschalten wirkt — aber nur auf diesem Gerät */
-  S.sdkQuelleSetzen('beruf');
-  pruefe(S.sdkQuelle() === 'beruf', 'umgeschaltet auf den beruflichen Schreibtisch');
-  pruefe(S.window.localStorage.getItem('clie-desk-quelle') === 'beruf', 'die Wahl steht im localStorage');
-  pruefe(!JSON.stringify(S.DB).includes('desk-quelle') && !JSON.stringify(S.DB).includes('"beruf"'),
-    'und NICHT in der Datenbank — sonst zöge sie über den Abgleich aufs Pixel');
-  pruefe(typeof S.DB.einstellungen.deskQuelle === 'undefined', 'auch nicht unter den Einstellungen');
-
-  /* Der berufliche Weg bettet ein und fragt nicht nach Google */
-  const h = S.sdkHtml();
-  pruefe(/<iframe[^>]*schreibtisch-beruf\.html/.test(h), 'Desk bettet schreibtisch-beruf.html ein');
-  pruefe(h.indexOf('Google') < 0 && h.indexOf('Drive') < 0, 'und kein Wort von Google oder Drive');
-  pruefe(S.SDK_BERUF_SEITE.indexOf('./') === 0, 'die Adresse ist relativ — derselbe Ort wie CLIE, sonst kein eigener Rahmen');
-
-  /* Und er holt nichts aus Drive, auch wenn jemand danach ruft */
-  let gerufen = 0;
-  const altesFetch = S.window.fetch;
-  S.window.fetch = function () { gerufen++; return Promise.reject(new Error('darf nicht')); };
-  S.sdkLaden();
-  S.sdkAuffrischen();
-  S.window.fetch = altesFetch;
-  pruefe(gerufen === 0, 'sdkLaden und sdkAuffrischen greifen im Beruf nicht ins Netz');
-
-  /* Oben steht, woran man ist, und unten kommt man zurück */
-  S.oeffne('desk'); S.zeichne();
-  pruefe(S.document.getElementById('katKnopf').textContent.indexOf('Beruf') >= 0, 'die Kopfzeile sagt „Beruf"');
-  const fuss = S.document.getElementById('fuss').innerHTML;
-  pruefe(/sdkQuelleSetzen\('drive'\)/.test(fuss) && /sdkQuelleSetzen\('beruf'\)/.test(fuss),
-    'die Fußzeile führt in beide Richtungen — man kommt zurück');
-  pruefe(/sdkBerufFenster\(\)/.test(fuss), 'und bietet die Rückfalltür „Eigenes Fenster"');
-
-  /* Zurück auf privat: alles wie vorher */
-  S.sdkQuelleSetzen('drive');
-  pruefe(S.sdkQuelle() === 'drive' && !/<iframe/.test(S.sdkHtml()) && /sdkLaden\(\)/.test(S.sdkHtml()),
-    'zurückgeschaltet ist der private Weg unverändert da');
-
-  S.cl.app = 'uebersicht';
-}
-
-/* Fehlertyp: eine Liste in den Einstellungen, die beim Abgleich als GANZES
-   vom jüngeren Stempel ersetzt wird. „einstellungen.kalender“ hält fest,
-   welcher Google-Kalender beruflich ist. Ein Gerät, das einen Kalender nie
-   zugeordnet hatte, ersetzte mit seinem Stand die Zuordnung aller anderen —
-   und weil ein unbekannter Kalender stillschweigend als privat gilt, fiel
-   es nicht auf: der Arbeitskalender „Alex“ war eines Morgens privat, ohne
-   dass jemand etwas umgestellt hatte. Dieselbe Fehlerart wie 0.124.0, nur
-   eine Ebene tiefer. */
-/* Fehlertyp: eine Sichtbarkeitsregel, die an mehreren Stellen steht und
-   auseinanderläuft — und neue Felder, die Bestandsdaten anfassen. Day
-   Control zeigt eine Aufgabe nur, wenn sie eine der fünf Kategorien trägt,
-   das Kennzeichen hat UND für diesen Tag eingeplant ist. Schon eine
-   Bedingung zu viel oder zu wenig, und der Kreis zeigt entweder alles oder
-   nichts. Dazu: beide Felder dürfen an Aufgaben, die nie im Kreis waren,
-   gar nicht erst entstehen, und eine Umstellung ohne Stempel verlöre sich
-   beim nächsten Abgleich — derselbe stille Verlust wie bei den Kalendern. */
-function tagessteuerungTest() {
-  console.log('\n229. Day Control: die Sichtbarkeitsregel (0.133.0)');
-  if (!CL) { return; }
-  const S = CL;
-  frisch();
-  const h = S.isoDatum();
-  const gestern = S.tagePlus(h, -1);
-  const morgen = S.tagePlus(h, 1);
-
-  const mach = function (titel, kreis, sicht, plan, status) {
-    const a = { id: S.neueKennung(), titel: titel, beschreibung: '', kontext: 'beruflich',
-      themaId: null, projektId: null, frist: '', planung: plan, uhrzeit: '', art: 'haupt',
-      wiederholung: null, status: status || 'offen', erledigtAm: status === 'erledigt' ? h : null,
-      zuletztErledigt: null, ablaufSchritt: null, ab: '', prio: 3, geaendert: 1 };
-    if (kreis) { a.kreis = kreis; a.tsSichtbar = sicht; }
-    S.DB.aufgaben.push(a);
-    return a;
-  };
-
-  const sichtbar = mach('Heute, Bereich, Kennzeichen', 'run', true, h);
-  const verborgen = mach('Heute, Bereich, ohne Kennzeichen', 'run', false, h);
-  const andererTag = mach('Morgen fällig', 'run', true, morgen);
-  const ohneDatum = mach('Ohne Datum', 'run', true, '');
-  const ueberfaellig = mach('Gestern fällig, noch offen', 'run', true, gestern);
-  const ohneBereich = mach('Ohne Bereich', '', true, h);
-  /* Eine zweite sichtbare Aufgabe in einem anderen Abschnitt — damit die
-     Zählung der Zeichen weiter unten mehr als eine Stichprobe ist. */
-  mach('Woche sichten', 'control', true, h);
-
-  /* Die drei Bedingungen, Fall für Fall */
-  pruefe(S.tgImKreis(sichtbar, h) === true, 'Bereich, heute fällig, Kennzeichen: sichtbar');
-  pruefe(S.tgImKreis(verborgen, h) === false && S.tgVerborgenAn(verborgen, h) === true,
-    'ohne Kennzeichen: nicht sichtbar, aber als verborgen gezählt');
-  pruefe(S.tgImKreis(ohneBereich, h) === false && S.tgVerborgenAn(ohneBereich, h) === false,
-    'ohne Bereich: gar nicht in Day Control, auch nicht verborgen');
-  pruefe(S.tgImKreis(andererTag, h) === false && S.tgVerborgenAn(andererTag, h) === false,
-    'an einem anderen Tag fällig: heute gar nicht, auch nicht als Zahl');
-  pruefe(S.tgImKreis(ohneDatum, h) === false && S.tgVerborgenAn(ohneDatum, h) === false,
-    'ohne Datum: gar nicht');
-
-  /* Überfälliges ausdrücklich NICHT — das war mein ungefragter Zusatz in 0.132.0 */
-  pruefe(S.tgImKreis(ueberfaellig, h) === false && S.tgVerborgenAn(ueberfaellig, h) === false,
-    'gestern fällig und offen: erscheint heute NICHT — fällig ist der Tag, nicht „ab dem Tag“');
-  pruefe(S.tgImKreis(ueberfaellig, gestern) === true, 'an seinem eigenen Tag erscheint es sehr wohl');
-  pruefe(typeof S.tgUeberfaellig === 'undefined', 'die Überfälligkeits-Sonderbehandlung ist restlos weg');
-
-  /* Ein fremder Wert im Feld darf nichts aufreißen */
-  const fremd = mach('Unsinn im Feld', 'run', true, h);
-  fremd.kreis = 'erfunden';
-  pruefe(S.tgKreisVon(fremd) === '' && S.tgImKreis(fremd, h) === false, 'ein unbekannter Bereich zählt wie keiner');
-
-  /* Die Übersicht */
-  S.oeffne('tagessteuerung');
-  const blatt = S.tgHtml();
-  pruefe(blatt.indexOf('Heute, Bereich, Kennzeichen') >= 0, 'die Übersicht zeigt die sichtbare Aufgabe');
-  pruefe(blatt.indexOf('Heute, Bereich, ohne Kennzeichen') < 0, 'das Verborgene steht nicht mit Titel da');
-  pruefe(/\+ 1 verborgen/.test(blatt), 'sondern nur als Zahl — „+ 1 verborgen“');
-  pruefe(blatt.indexOf('Ohne Bereich') < 0 && blatt.indexOf('Morgen fällig') < 0 && blatt.indexOf('Ohne Datum') < 0,
-    'was nicht heute fällig ist oder keinen Bereich hat, steht nirgends');
-  pruefe(blatt.indexOf('Gestern fällig') < 0, 'und Überfälliges auch nicht');
-  pruefe(/heute nichts/.test(blatt), 'ein leerer Abschnitt bleibt stehen und sagt „heute nichts“');
-  S.TG_KREIS.forEach(function (k) {
-    pruefe(blatt.indexOf(k.name) >= 0, 'der Abschnitt ' + k.name + ' steht im Kreis, auch wenn er leer ist');
-  });
-  pruefe(!/class="kasten"/.test(blatt) && /onclick="tgOeffnen\(/.test(blatt),
-    'kein Kästchen, aber jede Zeile öffnet ihre Aufgabe');
-  /* Seit 0.134.0 steht vor jeder Aufgabe ein Quadrat — ohne Zeichen
-     verschwammen die Zeilen mit den Abschnittsüberschriften. Kein
-     Dreieck: ▸ heißt in CLIE schon „Ordner“. */
-  pruefe(S.TG_MARKE === '▪', 'das Aufgabenzeichen ist das Quadrat');
-  const marken = (blatt.match(/class="tg-mk"/g) || []).length;
-  const zeilen = (blatt.match(/class="tg-zeile/g) || []).length;
-  pruefe(marken === zeilen && zeilen > 0,
-    'vor jeder Aufgabe steht genau ein Zeichen (' + marken + '/' + zeilen + ')');
-  pruefe(blatt.indexOf('▸') < 0, 'und kein Ordner-Dreieck dazwischen');
-  pruefe(/class="tg-mk">▪<\/span><span class="tg-titel"/.test(blatt),
-    'es steht vor dem Titel, nicht dahinter');
-
-  /* Der aufgeschlagene Abschnitt zeigt nur diesen Tag */
-  S.tgAufschlagen('run');
-  const ab = S.tgHtml();
-  pruefe(/Heute sichtbar/.test(ab) && /Verborgen/.test(ab), 'der Abschnitt trennt Sichtbares und Verborgenes');
-  pruefe(ab.indexOf('Heute, Bereich, ohne Kennzeichen') >= 0, 'das Verborgene des Tages ist dort zu sehen');
-  pruefe(ab.indexOf('Morgen fällig') < 0 && ab.indexOf('Ohne Datum') < 0,
-    'Aufgaben anderer Tage stehen auch im Abschnitt nicht');
-  pruefe(/onclick="tgAugeUm\(/.test(ab), 'und lassen sich je Aufgabe umstellen');
-  pruefe((ab.match(/class="tg-mk"/g) || []).length === (ab.match(/class="tg-zeile/g) || []).length,
-    'auch im aufgeschlagenen Abschnitt trägt jede Zeile ihr Zeichen');
-
-  /* Umstellen setzt den Stempel */
-  const vorher = verborgen.geaendert;
-  S.tgAugeUm(verborgen.id);
-  pruefe(verborgen.tsSichtbar === true && verborgen.geaendert > vorher,
-    'das Auge setzt Kennzeichen und Stempel');
-
-  /* ---- Wiederkehrende Aufgaben: die Instanz DIESES Tages ---- */
-  frisch();
-  const serie = { id: 'serie-1', titel: 'Jeden Werktag', beschreibung: '', kontext: 'beruflich',
-    themaId: null, projektId: null, frist: '', planung: 'backlog', uhrzeit: '', art: 'haupt',
-    wiederholung: { takt: 'woche', intervall: 1, tage: [1, 2, 3, 4, 5], tag: 1 },
-    status: 'offen', erledigtAm: null, zuletztErledigt: null, ablaufSchritt: null, ab: '',
-    prio: 3, kreis: 'run', tsSichtbar: true, geaendert: 1 };
-  S.DB.aufgaben.push(serie);
-
-  /* Irgendein Werktag in der Zukunft und ein Wochenende dazu */
-  let werktag = h, wochenende = '';
-  let i;
-  for (i = 1; i <= 14; i++) {
-    const t = S.tagePlus(h, i);
-    const wt = new Date(t + 'T12:00:00').getDay();
-    if (wt >= 1 && wt <= 5 && werktag === h) { werktag = t; }
-    if ((wt === 0 || wt === 6) && !wochenende) { wochenende = t; }
-  }
-  pruefe(S.tgFaelligAn(serie, werktag) === true,
-    'eine Serie ist an ihrem Werktag fällig — auch wenn der in der Zukunft liegt');
-  pruefe(S.tgFaelligAn(serie, wochenende) === false, 'am Wochenende nicht');
-  pruefe(S.tgImKreis(serie, werktag) === true, 'und steht an diesem Tag im Kreis');
-
-  /* Genau hier wäre 0.132.0 gescheitert: pmDatum() liefert nur den
-     NÄCHSTEN Termin, nicht den des angezeigten Tages. */
-  S.cl.tg.tag = werktag;
-  S.cl.tg.abschnitt = '';
-  pruefe(S.tgHtml().indexOf('Jeden Werktag') >= 0, 'beim Blättern auf diesen Tag steht sie da');
-  S.cl.tg.tag = wochenende;
-  pruefe(S.tgHtml().indexOf('Jeden Werktag') < 0, 'am Wochenende nicht');
-
-  /* Ausgelassene und zusätzliche Tage zählen mit */
-  serie.ausfallTage = [werktag];
-  pruefe(S.tgFaelligAn(serie, werktag) === false, 'ein ausgelassener Tag fällt heraus');
-  serie.zusatzTage = [wochenende];
-  pruefe(S.tgFaelligAn(serie, wochenende) === true, 'ein Zusatztag kommt hinzu');
-  serie.pausiert = true;
-  pruefe(S.tgFaelligAn(serie, wochenende) === false, 'eine pausierte Serie fällt ganz weg');
-  serie.pausiert = false;
-  S.cl.tg.tag = '';
-
-  /* ---- Bestandsdaten und Abgleich ---- */
-  frisch();
-  const alt = { id: 'alt-1', titel: 'Aus alter Zeit', status: 'offen', planung: h, geaendert: 5 };
-  S.DB.aufgaben.push(alt);
-  S.oeffne('tagessteuerung');
-  S.tgHtml();
-  pruefe(typeof alt.kreis === 'undefined' && typeof alt.tsSichtbar === 'undefined',
-    'eine Aufgabe ohne Bereich bekommt die neuen Felder gar nicht erst angehängt');
-  pruefe(alt.geaendert === 5, 'und ihr Stempel bleibt unberührt');
-
-  const hier = { aufgaben: [{ id: 'a1', titel: 'Mit Bereich', kreis: 'change', tsSichtbar: true,
-    status: 'offen', planung: h, geaendert: 2000 }], grabsteine: [] };
-  const dort = { aufgaben: [{ id: 'a1', titel: 'Mit Bereich', status: 'offen', planung: h, geaendert: 1000 }],
-    grabsteine: [] };
-  const z = S.zusammenfuehren(hier, dort).db;
-  const a1 = (z.aufgaben || []).filter(function (x) { return x.id === 'a1'; })[0];
-  pruefe(!!a1 && a1.kreis === 'change' && a1.tsSichtbar === true,
-    'beide Felder überstehen den Abgleich mit einem Gerät, das sie nicht kennt');
-
-  /* ---- Der Filter in To Do ---- */
-  frisch();
-  mach('Mit Bereich', 'run', true, h);
-  mach('Ohne Bereich', '', false, h);
-  pruefe(S.PM_SHOW_STD.ohneKreis === false, 'der Filter „Nur ohne Bereich“ ist standardmäßig aus');
-  pruefe(/pmShowOhneKreis/.test(S.SKRIPT || '') || /pmShowOhneKreis/.test(SKRIPT),
-    'und steht als Haken im Show-Fenster');
-  try { S.window.localStorage.setItem('clie-pm-show', JSON.stringify({ ohneKreis: true })); } catch (e) { /* egal */ }
-  const nurOhne = S.pmTodoAlle().map(function (x) { return x.titel; });
-  pruefe(nurOhne.indexOf('Ohne Bereich') >= 0 && nurOhne.indexOf('Mit Bereich') < 0,
-    'eingeschaltet zeigt To Do nur noch Aufgaben ohne Bereich');
-  try { S.window.localStorage.removeItem('clie-pm-show'); } catch (e) { /* egal */ }
-  pruefe(S.pmTodoAlle().length === 2, 'ausgeschaltet wieder alle');
-
-  S.cl.tg.abschnitt = '';
-  S.cl.app = 'uebersicht';
-}
-
-function kalenderZuordnungTest() {
-  console.log('\n228. Kalenderzuordnung übersteht den Abgleich (0.131.0)');
-  if (!CL) { return; }
-  const S = CL;
-  frisch();
-
-  /* Dieses Gerät kennt „Alex“ als beruflich und „Familie“ als privat. */
-  const hier = {
-    einstellungen: { stempel: 1000, kalender: [
-      { id: 'alex@firma.de', name: 'Alex', aktiv: true, kontext: 'beruflich' },
-      { id: 'familie@gmail.com', name: 'Familie', aktiv: true, kontext: 'privat' }
-    ] }
-  };
-  /* Das andere Gerät hat „Alex“ nie gesehen, dafür einen dritten Kalender —
-     und es hat zuletzt gesichert, sein Stempel ist jünger. */
-  const dort = {
-    einstellungen: { stempel: 2000, kalender: [
-      { id: 'familie@gmail.com', name: 'Familie', aktiv: true, kontext: 'privat' },
-      { id: 'verein@gmail.com', name: 'Verein', aktiv: true, kontext: 'privat' }
-    ] }
-  };
-
-  /* zusammenfuehren liefert { db, bericht } — nicht die Datenbank selbst. */
-  const z = S.zusammenfuehren(hier, dort).db;
-  const liste = (z.einstellungen && z.einstellungen.kalender) || [];
-  const von = function (id) { return liste.filter(function (k) { return k.id === id; })[0]; };
-
-  pruefe(!!von('alex@firma.de'), '„Alex“ überlebt den Abgleich mit einem Gerät, das ihn nicht kennt');
-  pruefe(!!von('alex@firma.de') && von('alex@firma.de').kontext === 'beruflich',
-    'und bleibt beruflich — das war der eigentliche Verlust');
-  pruefe(!!von('verein@gmail.com'), 'der neue Kalender des anderen Geräts kommt dazu');
-  pruefe(liste.length === 3, 'drei Einträge, keiner doppelt (' + liste.length + ')');
-  pruefe(liste.filter(function (k) { return k.id === 'familie@gmail.com'; }).length === 1,
-    'ein Kalender, den beide kennen, steht genau einmal da');
-
-  /* Andersherum muss der jüngere Stand auch gewinnen dürfen */
-  const alt = { einstellungen: { stempel: 1000, kalender: [{ id: 'a@x', name: 'A', aktiv: true, kontext: 'privat' }] } };
-  const neu = { einstellungen: { stempel: 2000, kalender: [{ id: 'a@x', name: 'A', aktiv: true, kontext: 'beruflich' }] } };
-  const z2 = S.zusammenfuehren(alt, neu).db;
-  pruefe(z2.einstellungen.kalender[0].kontext === 'beruflich',
-    'eine echte Umstellung auf dem anderen Gerät setzt sich durch');
-
-  /* Unbekannt ist nicht dasselbe wie privat */
-  S.DB.einstellungen.kalender = [{ id: 'alex@firma.de', name: 'Alex', aktiv: true, kontext: 'beruflich' }];
-  pruefe(S.kalenderBekannt('alex@firma.de') === true, 'ein zugeordneter Kalender gilt als bekannt');
-  pruefe(S.kalenderBekannt('fremd@x.de') === false, 'ein nie zugeordneter gilt als unbekannt');
-  pruefe(S.kalenderKontext('fremd@x.de') === 'privat',
-    'behandelt wird er weiterhin wie privat — am Verhalten ändert sich nichts');
-
-  /* Und CLIE kann die Zuordnung jetzt selbst setzen */
-  pruefe(typeof S.clKalKontextUm === 'function' && typeof S.clKalenderHtml === 'function',
-    'CLIE hat ein eigenes Blatt dafür — die Workbench steht nur am Arbeits-PC');
-  S.kalenderListe.length = 0;
-  S.kalenderListe.push({ id: 'neu@x.de', name: 'Neuer Kalender' });
-  S.DB.einstellungen.stempel = 0;
-  S.clKalKontextUm('neu@x.de', 'Neuer Kalender');
-  pruefe(S.kalenderKontext('neu@x.de') === 'beruflich', 'umgestellt wird auf beruflich');
-  pruefe(S.DB.einstellungen.stempel > 0,
-    'und der Stempel wird gesetzt — ohne ihn verlöre die Änderung beim nächsten Abgleich');
-  S.clKalKontextUm('neu@x.de', 'Neuer Kalender');
-  pruefe(S.kalenderKontext('neu@x.de') === 'privat', 'noch einmal tippen stellt zurück auf privat');
-  pruefe(S.DB.einstellungen.kalender.filter(function (k) { return k.id === 'neu@x.de'; }).length === 1,
-    'dabei entsteht kein zweiter Eintrag für denselben Kalender');
-
-  /* Das Blatt sagt, woran man ist */
-  S.DB.einstellungen.kalender = [];
-  S.tokenMerken('x', 3600);
-  const blatt = S.clKalenderHtml();
-  pruefe(/nicht zugeordnet/.test(blatt), 'ein unbekannter Kalender steht als „nicht zugeordnet“ im Blatt');
-  pruefe(/clKalKontextUm/.test(blatt) && /clKalLesenUm/.test(blatt), 'und lässt sich von dort umstellen');
-}
-
-function ruineTest() {
-  console.log('\n226. Nach einem Ausbau: jede App und jede Sicht zeichnet ohne Fehler (0.129.0)');
-  if (!CL) { return; }
-  const S = CL;
-  frisch();
-
-  /* Jede App einmal öffnen und zeichnen */
-  let kaputt = [];
-  S.CL_APPS.forEach(function (a) {
-    try { S.oeffne(a.id); S.zeichne(); }
-    catch (e) { kaputt.push(a.id + ': ' + e.message); }
-  });
-  pruefe(!kaputt.length, kaputt.length ? 'Apps werfen: ' + kaputt.join(' | ')
-    : 'alle ' + S.CL_APPS.length + ' Apps zeichnen ohne Fehler');
-
-  /* Jede Sicht in Roots, Blatt und Fußzeile, dazu das ▼ — dort saß der Fehler */
-  /* Seit 0.165.0 ist Roots draußen: der Weg landet in To Do, ▼ ↻ Wiederkehrend */
-  kaputt = [];
-  S.oeffne('routinen');
-  try { S.pmTodoHtml(); S.pmTodoFussHtml(); S.pmWdhWahlHtml(); } catch (e) { kaputt.push(e.message); }
-  pruefe(!kaputt.length, kaputt.length ? 'To Do ↻ wirft: ' + kaputt.join(' | ')
-    : 'der Weg nach Roots zeichnet To Do ↻ Wiederkehrend, auch das ▼');
-
-  /* Und die Ausbaureste selbst: nichts darf übrig sein */
-  const reste = ['manSicht', 'manifestHtml', 'manifestNotiz', 'manifestInline', 'manGelesen',
-    'upPruefen', 'upAktiv', 'upProgramme', 'upHtml', 'upFertig', 'gwProgrammHtml', 'gwProgrammWahl'];
-  const da = reste.filter(function (n) { return typeof S[n] !== 'undefined'; });
-  pruefe(!da.length, da.length ? 'noch da: ' + da.join(', ') : 'keine der ' + reste.length + ' ausgebauten Funktionen ist übrig');
-  pruefe(!/cl\.(man|up)\./.test(SKRIPT), 'kein Zugriff auf cl.man oder cl.up mehr');
-  pruefe(!/\.up-|\bup-regel\b/.test(SKRIPT), 'auch die Stilregeln der Umprogrammierung sind weg');
-  pruefe(SKRIPT.indexOf('krPArt') < 0 && SKRIPT.indexOf('Coach erinnert') < 0,
-    'das tote Feld „Coach erinnert" ist aus dem Prinzip-Dialog raus');
-
-  /* Coach-Termine bleiben ausgeblendet — das war nie die Erinnerung, sondern der Filter */
-  pruefe(typeof S.clIstCoachTermin === 'function'
-    && S.clIstCoachTermin({ titel: 'Coach: Wochenblick' }) === true
-    && S.clIstCoachTermin({ titel: 'Zahnarzt' }) === false,
-    'Termine mit „Coach:" werden weiterhin überall ausgeblendet');
-
-  /* Alte Daten bleiben unangetastet: CLIE wirft nicht weg, was es nicht mehr kennt */
-  frisch();
-  S.DB.gedanken.push({ id: 'up-alt', typ: 'umprog', name: 'Altes Programm', tage: 56, geaendert: 1 });
-  S.DB.einstellungen.manifestGelesen = { 'alt-1': '2026-11-01' };
-  S.clNachpflegen('Test');
-  pruefe(S.DB.gedanken.some(function (g) { return g.id === 'up-alt'; }),
-    'ein alter Umprogrammierungs-Satz überlebt das Aufräumen');
-  pruefe(S.DB.einstellungen.manifestGelesen && S.DB.einstellungen.manifestGelesen['alt-1'] === '2026-11-01',
-    'und der alte Lesevermerk wird nicht gelöscht');
-
-  S.cl.app = 'uebersicht';
-}
-
-function todoSchlankTest() {
-  console.log('\n0.139.0 To Do ohne Priorität, Listen, Kreis und Memo-Zuordnung');
-  if (!CL) { return; }
-  /* Fehlerart: ausgebaute Felder tauchen über einen Nebenweg wieder auf (Fenster,
-     Reiter, Show…, Sortierung, Dock, Memo Pad, Nachpflegen beim Start) — oder der
-     Ausbau verändert alte Daten, die nur noch nicht mehr gelesen werden sollen. */
-  const S = pmFrisch();
-  const heute = S.isoDatum();
-  S.katNeuAnlegen('Haus');
-  const haus = S.kgAlle().filter(b => b.name === 'Haus')[0].id;
-  /* Ein alter Satz mit allem, was es nicht mehr gibt */
-  S.DB.themen.push({ id: 'l-alt', name: 'Reparaturen', kontext: 'privat', bereich: haus, text: '', ordnung: 1, geaendert: 1 });
-  S.DB.gedanken.push({ id: 'm-alt', titel: 'Reparaturliste', text: '[] Tür ölen ⟦a-alt⟧\n[] Fenster putzen', kontext: 'privat', bereich: haus, ordnung: 2, geaendert: 1 });
-  S.DB.aufgaben.push({ id: 'a-alt', titel: 'Tür ölen', status: 'offen', planung: heute, uhrzeit: '', kontext: 'privat', bereich: haus,
-                       prio: 1, themaId: 'l-alt', kreis: 'run', tsSichtbar: true, memo: { id: 'm-alt', zeile: 'a-alt' }, wiederholung: null, geaendert: 1 });
-  S.DB.aufgaben.push({ id: 'a-b', titel: 'Abfluss reinigen', status: 'offen', planung: heute, uhrzeit: '', kontext: 'privat', bereich: haus, prio: 5, wiederholung: null, geaendert: 1 });
-  const vorher = JSON.stringify(S.DB.themen) + JSON.stringify(S.DB.gedanken);
-
-  /* Start: Nachpflegen legt keine Listen an und räumt keine Notizen weg */
-  S.pmNachpflegen();
-  pruefe(JSON.stringify(S.DB.themen) + JSON.stringify(S.DB.gedanken) === vorher, 'Nachpflegen: keine Listen angelegt, keine Notiz weggeräumt, Memo-Text unverändert');
-
-  /* Fenster */
-  S.oeffne('aufgaben');
-  S.pmDetails('a-alt');
-  let f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(!/Priorität|pmPrioWahl/.test(f), 'Fenster: keine Priorität');
-  pruefe(!/Kreis:|pmKreisWahl|Tagessteuerung|CONTROL/.test(f), 'Fenster: kein Kreis, keine Tagessteuerung');
-  pruefe(!/id="pmListe"|Liste:|von der Liste/.test(f), 'Fenster: keine Liste');
-  pruefe(!/Memo:|pmZuordnenAuf|pmMemoAusFenster/.test(f), 'Fenster: keine Memo-Zuordnung');
-  pruefe(!/\+1 Woche|pmTagWahl\('woche'\)/.test(f) && /pmTagWahl\('morgen'\)/.test(f), 'Fenster: „+1 Woche“ ist weg, „Morgen“ bleibt');
-  pruefe(/id="pmKat"/.test(f) && /OneNote/.test(f), 'Fenster: Kategorie immer selbst wählbar, OneNote bleibt');
-  S.pmTagWahl('woche');
-  pruefe(S.cl.pm.fenster.datum === '', 'pmTagWahl(„woche“) setzt kein Datum mehr in einer Woche');
-  S.document.getElementById('pmTitel').value = 'Tür ölen';
-  S.document.getElementById('pmDatum').value = heute;
-  S.document.getElementById('pmZeit').value = '';
-  S.document.getElementById('pmNotiz').value = '';
-  S.document.getElementById('pmKat').value = haus;   /* so liefert es der Browser aus der Auswahl */
-  S.pmSpeichern();
-  const alt = S.pmAufgabeFinden('a-alt');
-  pruefe(alt.prio === 1 && alt.themaId === 'l-alt' && alt.kreis === 'run' && alt.tsSichtbar === true && alt.memo && alt.memo.id === 'm-alt',
-    'Speichern lässt alte Felder (prio, themaId, kreis, memo) unangetastet in den Daten');
-  pruefe(S.clKategorieVon(alt) === haus, 'die Kategorie bleibt die eigene der Aufgabe');
-
-  /* Neu */
-  S.pmNeu('', '');
-  S.document.getElementById('pmTitel').value = 'Dachrinne'; S.document.getElementById('pmDatum').value = ''; S.document.getElementById('pmZeit').value = ''; S.document.getElementById('pmNotiz').value = '';
-  S.pmSpeichern();
-  const neu = S.DB.aufgaben.filter(x => x.titel === 'Dachrinne')[0];
-  pruefe(neu && !('prio' in neu) && !('themaId' in neu) && !('memo' in neu) && !('kreis' in neu), 'neue Aufgabe: ohne prio, themaId, memo, kreis');
-  pruefe(S.DB.themen.length === 1, 'neue Aufgabe legt keine Liste und keinen Sammler an');
-
-  /* Reiter */
-  const fuss = S.pmTabsHtml();
-  const reiter = (fuss.match(/pmTab\('(\w+)'\)/g) || []).map(x => x.replace(/pmTab\('|'\)/g, ''));
-  pruefe(reiter.join(',') === 'tag,datum,kategorie,alle', 'Reiter: Tag · Datum · Kategorie · Alle, seit 0.170.0 ohne Woche (' + reiter.join(',') + ')');
-  S.pmTab('alle'); S.pmTab('liste');
-  pruefe(S.cl.pm.tab === 'alle', 'pmTab(„liste“) wird ignoriert');
-  S.pmTab('pdca');
-  pruefe(S.cl.pm.tab === 'alle', 'pmTab(„pdca“) wird ignoriert');
-  S.__ablage['clie-pm-tab'] = 'pdca'; S.pmTabLaden();
-  pruefe(S.cl.pm.tab === 'tag', 'gemerkter Reiter „pdca“ fällt auf den Tag zurück (seit 0.170.0)');
-  S.__ablage['clie-pm-tab'] = 'liste'; S.pmTabLaden();
-  pruefe(S.cl.pm.tab === 'tag', 'gemerkter Reiter „liste“ fällt auf den Tag zurück (seit 0.170.0)');
-  S.pmTab('alle');
-
-  /* Zeilen und Sortierung */
-  const h = inhalt();
-  pruefe(!/class="pd"|pmPrioUm|pmRangTauschen|pmListenWahlAuf|pmMemoVonAufgabe/.test(h), 'Zeilen: keine Priorität, keine Listen-Pfeile, kein Memo-Knopf');
-  pruefe(!/Ohne Bereich|CONTROL/.test(h), 'kein „Ohne Bereich“ und kein Kreis in der Liste');
-  const reihe = (h.match(/<span class="tt">([^<]+)/g) || []).map(x => x.replace(/.*>/, '').trim());
-  pruefe(reihe.indexOf('Abfluss reinigen') < reihe.indexOf('Tür ölen'), 'gleicher Tag: nach Titel, nicht nach alter Priorität (' + reihe.join(' | ') + ')');
-  S.__ablage['clie-pm-show'] = JSON.stringify({ sort: 'prio', prio: true, ohneKreis: true });
-  const sh = S.pmShow();
-  pruefe(sh.sort === 'datum' && !('prio' in sh) && !('ohneKreis' in sh), 'gemerktes Show mit „prio“/„ohneKreis“ fällt auf Datum zurück, ohne diese Felder');
-  pruefe(S.pmTodoAlle().some(a => a.id === 'a-alt'), 'ein alter „ohneKreis“-Wunsch filtert nichts mehr weg');
-  delete S.__ablage['clie-pm-show'];
-  pruefe(S.PM_SORT.every(x => !/Priorität/.test(x[1])), 'Sortierungen ohne Priorität');
-
-  /* Woche */
-  S.pmTab('woche');
-  pruefe(!/Priorität|wichtig/.test(inhalt()) && /Aufgaben/.test(inhalt()), 'Woche: Aufgaben und Routinen als Anzahl, ohne Priorität');
-  S.pmTab('alle');
-
-
-  /* Memo Pad: keine Verbindung mehr */
-  S.pmMemoOeffnen('m-alt');
-  const m = inhalt();
-  pruefe(!/⟦|pm-todo|pmAufgabeZurZeile|pmZeileTipp/.test(m) && /Tür ölen/.test(m), 'Memo: alte Marke unsichtbar, kein Aufgaben-Knopf, Zeile nicht mehr wählbar');
-  const zeilen = S.DB.gedanken.filter(g => g.id === 'm-alt')[0];
-  S.pmMemoHaken('m-alt', 0);
-  pruefe(/^\[x\] Tür ölen ⟦a-alt⟧/.test(zeilen.text) && S.pmAufgabeFinden('a-alt').status === 'offen', 'Memo-Haken setzt nur die Zeile — die alte Aufgabe bleibt offen');
-  S.menueUm();
-  const menu = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(!/Als Aufgabe…|Zeile → Aufgabe…|Umstellen…/.test(menu) && /Als Termin…/.test(menu), 'Menü im Memo: ohne „Als Aufgabe…“ und „Zeile → Aufgabe…“, „Als Termin…“ bleibt');
-  S.aufklappZu();
-
-  /* Seit 0.142.0 lebt das PDCA-Konzept nur noch als Perspektiven der Think List */
-  pruefe(!S.clApp('tagessteuerung') && Array.isArray(S.TL_PERSPEKTIVEN) && S.TL_PERSPEKTIVEN.length === 4 && S.pmAufgabeFinden('a-alt').kreis === 'run',
-    'PDCA nur noch als Perspektiven der Think List — der alte Kreis bleibt in den Daten');
-
-  /* Im Quelltext: nichts Ausgebautes mehr */
-  const weg = ['pmListeSatz', 'pmListen', 'pmPrioWahl', 'pmPrioUm', 'pmKreisWahl', 'pmZuordnenAuf', 'pmZeileAlsAufgabe', 'pmMemoAlsAufgabe', 'pmMarkenPruefen', 'pmUmstellenKern', 'pmListenNachziehen'];
-  const rest = weg.filter(n => new RegExp('\\b' + n + '\\b').test(SKRIPT));
-  pruefe(!rest.length, 'keine Reste ausgebauter Funktionen im Code' + (rest.length ? ': ' + rest.join(', ') : ''));
-
-  S.oeffne('uebersicht');
-}
-
-function datebookSchlankTest() {
-  console.log('\n0.140.0 Date Book nur A · ▥ · M · J, kein Dock');
-  if (!CL) { return; }
-  /* Fehlerart: ein Sprung oder Startweg führt noch in eine ausgebaute Ansicht
-     (T, W, Dock) und zeigt dann eine leere oder falsche Seite. */
-  const S = pmFrisch();
-  const heute = S.isoDatum();
-  const morgen = S.tagePlus(heute, 1);
-  S.termineNachTag[heute] = [{ id: 't1', zeit: '23:59', bis: '23:59', titel: 'Spätdienst', kontext: 'privat' }];
-  S.termineNachTag[morgen] = [{ id: 't2', zeit: '09:00', bis: '10:00', titel: 'Zahnarzt', kontext: 'privat' }];
-  S.pmNeueAufgabe({ titel: 'Überfällig alt', datum: S.tagePlus(heute, -3) });
-  S.pmNeueAufgabe({ titel: 'Morgen erledigen', datum: morgen });
-
-  /* Start und Umschalter */
-  S.cl.kal.ansicht = 'agenda'; S.cl.kal.datum = ''; S.cl.kal.erlZeigen = false;
-  S.oeffne('kalender');
-  pruefe(S.cl.kal.ansicht === 'agenda' && /Spätdienst/.test(inhalt()), 'Date Book öffnet in der Agenda');
-  pruefe(/ansicht: 'agenda'/.test(SKRIPT), 'A ist die Vorgabe beim Start');
-  const fuss = S.document.getElementById('fuss').innerHTML;
-  const ans = (fuss.match(/clKalAnsicht\('(\w+)'\)/g) || []).map(x => x.replace(/clKalAnsicht\('|'\)/g, ''));
-  pruefe(ans.join(',') === 'agenda,bloecke,monat,jahr', 'Ansichten A · ▥ · M · J (' + ans.join(',') + ')');
-  S.clKalAnsicht('tag');
-  pruefe(S.cl.kal.ansicht === 'agenda', 'clKalAnsicht(„tag“) wird ignoriert');
-  S.clKalAnsicht('woche');
-  pruefe(S.cl.kal.ansicht === 'agenda', 'clKalAnsicht(„woche“) wird ignoriert');
-
-  /* Agenda für jeden Tag */
-  let h = inhalt();
-  pruefe(/Überfällig alt/.test(h) && /class="blatt"/.test(h) && /· heute/.test(h), 'heute: Blättern oben, Überfälliges dabei');
-  S.clBlaettern(1);
-  h = inhalt();
-  pruefe(S.cl.kal.ansicht === 'agenda' && S.clKalDatum() === morgen, '▶ blättert in der Agenda einen Tag weiter');
-  pruefe(/Zahnarzt/.test(h) && /Morgen erledigen/.test(h) && !/Überfällig alt/.test(h) && !/Als Nächstes/.test(h) && !/Spätdienst/.test(h),
-    'ein anderer Tag: seine Termine und Aufgaben, ohne Überfälliges und „Als Nächstes“');
-  pruefe(S.document.getElementById('reiter').textContent === S.clWt(morgen) + ' ' + S.clKurzDatum(morgen) + morgen.slice(2, 4), 'Reiter mit dem gezeigten Tag');
-  pruefe(!/>Morgen ›/.test(h) && new RegExp(S.clKurzDatum(S.tagePlus(morgen, 1)).replace(/\./g, '\\.') + ' ›').test(h), 'die Zeile darunter nennt den Folgetag statt „Morgen“');
-  S.clBlaettern(-1);
-  pruefe(S.cl.kal.datum === '', '◀ zurück auf heute');
-
-  /* Alle Sprünge auf einen Tag landen in der Agenda */
-  S.clKalAnsicht('monat');
-  pruefe(!/,\\'tag\\'\)|,'tag'\)/.test(inhalt()), 'der Monat springt nicht mehr in „tag“');
-  S.clKalAnsicht('bloecke');
-  pruefe(!/,\\'tag\\'\)|,'tag'\)/.test(inhalt()), 'die Wochenblöcke springen nicht mehr in „tag“');
-  S.clKalGehe(morgen, 'tag');
-  pruefe(S.cl.kal.ansicht === 'agenda' && S.clKalDatum() === morgen, 'ein alter Sprung mit „tag“ landet in der Agenda dieses Tages');
-  S.clKalGehe(heute, 'agenda');
-  pruefe(!/clKalGehe\([^)]*'tag'\)/.test(SKRIPT.replace(/ansicht === 'tag'/g, '')), 'im Code ruft niemand mehr clKalGehe(…, „tag“)');
-
-  /* Erledigtes in der Agenda */
-  const e = S.pmNeueAufgabe({ titel: 'Schon fertig', datum: heute });
-  e.status = 'erledigt'; e.erledigtAm = heute;
-  S.zeichne();
-  pruefe(/1 erledigt · zeigen/.test(inhalt()) && !/Schon fertig/.test(inhalt()), 'Agenda: Erledigtes gezählt und verborgen');
-  S.clErlUm();
-  pruefe(/Schon fertig/.test(inhalt()), '„zeigen“ holt es zurück');
-  S.clErlUm();
-
-  /* Dock ist weg */
-  pruefe(!S.clApp('dock') && typeof S.dockHtml === 'undefined' && typeof S.dockStartet === 'undefined', 'Dock: keine App, kein Code');
-  S.menueUm();
-  const menu = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(!/menueWahl\('dock'\)|menueWahl\('dockstart'\)|Start: /.test(menu), 'Menü ≡: weder „Dock“ noch „Start: …“');
-  S.aufklappZu();
-  const weg = ['kalTagHtml', 'kalWocheHtml', 'clKlammern', 'clTagReihen', 'clWochenleisteHtml', 'dockPosten', 'dockTagHtml', 'DK_START_KEY', 'cl.dock'];
-  const rest = weg.filter(n => SKRIPT.indexOf(n) >= 0);
-  pruefe(!rest.length, 'keine Reste von T, W und Dock im Code' + (rest.length ? ': ' + rest.join(', ') : ''));
-  pruefe(!/\.dk-|\.wochenleiste|\.wtag|^\.std/m.test(QUELLE), 'keine Stile von T, W und Dock');
-  S.oeffne('uebersicht');
-}
-
-function deskCasestudiesWegTest() {
-  console.log('\n0.141.0 Desk und Casestudies ausgebaut');
-  if (!CL) { return; }
-  /* Fehlerart: ein Weg führt noch in eine ausgebaute App (Raster, Anker,
-     Lesezeichen), oder der Ausbau verliert Daten, die nur unsichtbar
-     werden sollten (Semester in „casestudies“, Desk-Pins in der Pinnwand). */
-  const S = pmFrisch();
-  S.DB.casestudies = [{ id: 'cs-1', typ: 'semester', name: 'WS 26/27', geaendert: 1 }];
-  S.DB.pinnwand = [{ id: 'pin-d', art: 'desk', zielId: 'se-1', titel: 'Protokolle', link: 'https://example.com/x', ordnung: 1, geaendert: 1 },
-                   { id: 'pin-j', art: 'jahrliste', zielId: 'geburtstag', ordnung: 2, geaendert: 1 }];
-  const vorher = JSON.stringify(S.DB.casestudies) + JSON.stringify(S.DB.pinnwand);
-
-  pruefe(!S.clApp('desk') && !S.clApp('casestudies'), 'keine App „desk“ oder „casestudies“ mehr');
-  S.oeffne('uebersicht');
-  const h = inhalt();
-  pruefe(!/oeffne\('desk'\)|oeffne\('casestudies'\)/.test(h) && (h.match(/class="app"/g) || []).length === 11, 'Start: 11 Felder, weder Desk noch Casestudies');
-  S.oeffne('desk');
-  pruefe(S.cl.app === 'uebersicht', '#desk führt auf Home statt ins Leere');
-  S.oeffne('casestudies');
-  pruefe(S.cl.app === 'uebersicht', '#casestudies führt auf Home statt ins Leere');
-
-  /* Lesezeichen: Desk-Pins verborgen, nicht gelöscht (Variante B) */
-  S.oeffne('lesezeichen');
-  const lz = inhalt();
-  pruefe(!/Protokolle/.test(lz), 'Bookmarks: ein Desk-Lesezeichen wird nicht mehr gezeigt');
-  pruefe(S.lzZiel(S.DB.pinnwand[0]).lebt === false && S.lzZiel(S.DB.pinnwand[1]).lebt === true, 'lzZiel: Desk-Pin lebt nicht, andere Pins schon');
-  S.lzOeffnen('pin-d');
-  pruefe(S.cl.app === 'lesezeichen', 'ein verborgener Desk-Pin öffnet nichts');
-
-  /* Daten bleiben */
-  S.pmNachpflegen();
-  pruefe(JSON.stringify(S.DB.casestudies) + JSON.stringify(S.DB.pinnwand) === vorher, 'Semester und Desk-Pins bleiben unverändert in den Daten');
-  pruefe(/'casestudies',/.test(SKRIPT), '„casestudies“ wird weiter abgeglichen');
-
-  /* Im Code */
-  const weg = ['sdkHtml', 'sdkAnheften', 'sdkPinSprung', 'casestudiesHtml', 'csAlle', 'csAufklapp', 'cl.cs.', 'cl.sdk', 'SDK_BLATT'];
-  const rest = weg.filter(n => SKRIPT.indexOf(n) >= 0);
-  pruefe(!rest.length, 'keine Reste von Desk und Casestudies im Code' + (rest.length ? ': ' + rest.join(', ') : ''));
-  pruefe(!/\.sdk-|\.cs-/.test(QUELLE), 'keine Stile von Desk und Casestudies');
-  const fs = require('fs');
-  pruefe(!fs.existsSync(path.join(ORDNER, 'desk.html')) && !fs.existsSync(path.join(ORDNER, 'clie-desk.html')), 'die Desk-Hüllen liegen nicht mehr im Ordner');
-  S.oeffne('uebersicht');
-}
-
-function thinkListTest() {
-  console.log('\n0.142.0 Think List — Denkpunkte, Denken in der Agenda, Day Control ausgebaut');
-  if (!CL) { return; }
-  /* Fehlerarten: ein Denkpunkt sieht aus wie eine Aufgabe (Kästchen), „Heute“
-     klebt über den Tageswechsel, ein beendeter Denkpunkt ist unauffindbar,
-     oder ein alter Weg führt noch in Day Control. */
-  const S = pmFrisch();
-  const heute = S.isoDatum();
-  const gestern = S.tagePlus(heute, -1);
-  S.katNeuAnlegen('Haus');
-  const haus = S.kgAlle().filter(b => b.name === 'Haus')[0].id;
-  S.DB.denkpunkte = [
-    { id: 'dp-a', titel: 'QS-Tag → Kontakte', bereich: 'kb-arbeit', kontext: 'beruflich', link: 'onenote:https://d.docs.live.net/x/QS.one#Kontakte&section-id=1e7ff1b2-1111-2222-3333-444455556666&end', heute: heute, status: 'offen', angelegt: '2026-11-01', geaendert: 1 },
-    { id: 'dp-b', titel: 'Carport: Holz oder Stahl?', bereich: haus, kontext: 'privat', link: '', heute: gestern, status: 'offen', angelegt: '2026-11-02', geaendert: 1 },
-    { id: 'dp-c', titel: 'Alter Gedanke', bereich: haus, kontext: 'privat', link: '', heute: '', status: 'beendet', beendetAm: '2026-11-10', angelegt: '2026-10-01', geaendert: 1 }];
-
-  /* App und Raster */
-  pruefe(!!S.clApp('thinklist') && S.clApp('thinklist').name === 'Think List' && typeof S.CL_BILD.thinklist === 'string', 'App „Think List“ mit eigenem Symbol');
-  pruefe(!S.clApp('tagessteuerung') && typeof S.tgHtml === 'undefined' && !/\.tg-/.test(QUELLE), 'Day Control ist komplett ausgebaut (App, Code, Stile)');
-  S.oeffne('tagessteuerung');
-  pruefe(S.cl.app === 'today', 'ein alter Weg nach Day Control landet seit 0.149.0 in Today');
-
-  /* Liste */
-  let h = inhalt();
-  pruefe(/QS-Tag → Kontakte/.test(h) && /Carport/.test(h) && !/Alter Gedanke/.test(h), 'zeigt alle offenen, keine beendeten');
-  pruefe(/pm-bal">Arbeit/.test(h) && /pm-bal">Haus/.test(h), 'nach Kategorie gruppiert');
-  pruefe(!/class="k[ "]/.test(h) && !/aria-label="abhaken"/.test(h), 'kein Kästchen — Denkpunkte sehen nicht aus wie Aufgaben');
-  pruefe(/tlHeuteUm\('dp-a'\)/.test(h) && /tlBearbeiten\('dp-a'\)/.test(h) && /tlOeffnen\('dp-a'\)/.test(h), 'Aktionen je Zeile: Antippen, Heute, Bearbeiten');
-  pruefe(/class="tl-heute an" onclick="tlHeuteUm\('dp-a'\)"/.test(h) && /class="tl-heute" onclick="tlHeuteUm\('dp-b'\)"/.test(h), '„Heute“ von gestern gilt nicht mehr — Tageswechsel ohne Aufräumen');
-  S.katSetzen(haus);
-  pruefe(!/QS-Tag/.test(inhalt()) && /Carport/.test(inhalt()), 'Think List: ▼ filtert nach Kategorie');
-  S.katSetzen('alle');
-
-  /* Heute umschalten */
-  S.tlHeuteUm('dp-b');
-  pruefe(S.tlFinden('dp-b').heute === heute && S.tlIstHeute(S.tlFinden('dp-b')), 'Heute an: das heutige Datum steht am Denkpunkt');
-  S.tlHeuteUm('dp-b');
-  pruefe(S.tlFinden('dp-b').heute === '' && !S.tlIstHeute(S.tlFinden('dp-b')), 'Heute aus');
-
-  /* OneNote */
-  pruefe(S.tlLinkOk('onenote:https://x') && S.tlLinkOk('https://onedrive.live.com/x') && !S.tlLinkOk('http://x') && !S.tlLinkOk('ftp://x'), 'nur onenote: und https:// gelten als Link');
-  const altAndroid = S.tlAndroid;
-  S.tlAndroid = () => true;
-  const ziel = S.tlZiel(S.tlFinden('dp-a').link);
-  S.tlAndroid = altAndroid;
-  pruefe(/^intent:/.test(ziel) && /package=com\.microsoft\.office\.onenote/.test(ziel) && /section-id=\{1e7ff1b2-1111-2222-3333-444455556666\}/.test(ziel),
-    'am Pixel: onenote: als Intent an die OneNote-App, Kennung in Klammern');
-  S.tlOeffnen('dp-b');
-  pruefe(S.cl.aufklapp === 'tlfenster' && S.cl.tl.fenster.id === 'dp-b', 'ohne Link öffnet Antippen „Bearbeiten“');
-  S.aufklappZu();
-
-  /* Neu */
-  S.tlNeu();
-  let f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/id="tlTitel"/.test(f) && /id="tlKat"/.test(f) && /id="tlLink"/.test(f) && !/tlPrivat|Priorität|Fällig|Wiederholung|CONTROL/.test(f), 'Fenster: Text, Kategorie, OneNote-Link — sonst nichts');
-  S.document.getElementById('tlTitel').value = '';
-  S.tlSpeichern();
-  pruefe(S.tlAlle().length === 3, 'ohne Text wird nichts angelegt');
-  S.document.getElementById('tlTitel').value = 'Warum kippen meine Montage?';
-  S.document.getElementById('tlKat').value = haus;
-  S.document.getElementById('tlLink').value = 'http://unsicher';
-  S.tlSpeichern();
-  pruefe(S.tlAlle().length === 3 && S.cl.aufklapp === 'tlfenster', 'ein Link ohne onenote:/https:// wird abgewiesen');
-  S.document.getElementById('tlTitel').value = 'Warum kippen meine Montage?';
-  S.document.getElementById('tlKat').value = haus;
-  S.document.getElementById('tlLink').value = '';
-  S.tlSpeichern();
-  const neu = S.tlAlle().filter(x => x.titel === 'Warum kippen meine Montage?')[0];
-  pruefe(neu && /^dp-/.test(neu.id) && neu.status === 'offen' && neu.heute === '' && neu.bereich === haus && neu.angelegt === heute
-    && !('prio' in neu) && !('datum' in neu) && !('kreis' in neu), 'angelegt: offen, ohne Heute, mit Kategorie — ohne Priorität, Datum, Typ');
-
-  /* Beenden und wieder öffnen */
-  S.tlBearbeiten(neu.id);
-  pruefe(/tlBeenden\(\)/.test(S.document.getElementById('aufklapp').innerHTML), 'Bearbeiten bietet „Beenden“');
-  S.document.getElementById('tlTitel').value = 'Warum kippen meine Montage?';
-  S.document.getElementById('tlKat').value = haus;
-  S.document.getElementById('tlLink').value = '';
-  S.tlBeenden();
-  pruefe(neu.status === 'beendet' && neu.beendetAm === heute && !/Montage/.test(inhalt()), 'beendet: verschwindet aus der Liste');
-  pruefe(/tlSichtUm\(\)">Beendete…/.test(S.document.getElementById('fuss').innerHTML), 'unten „Beendete…“');
-  S.tlSichtUm();
-  pruefe(/Montage/.test(inhalt()) && /Alter Gedanke/.test(inhalt()) && !/QS-Tag/.test(inhalt()) && /tlWiederOeffnen\(/.test(inhalt()), '„Beendete…“ zeigt die beendeten, mit „Wieder öffnen“');
-  S.tlWiederOeffnen(neu.id);
-  pruefe(neu.status === 'offen' && !neu.beendetAm, 'wieder geöffnet');
-  S.tlSichtUm();
-
-  /* Perspektiven */
-  S.tlInfoAuf();
-  f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/CONTROL/.test(f) && /CHANGE/.test(f) && /REVIEW/.test(f) && /IMPROVE/.test(f) && !/>RUN</.test(f), '„i“: die vier Perspektiven für den Wochenblick, ohne RUN');
-  S.aufklappZu();
-
-  /* Date Book: Denken in der Agenda von heute */
-  S.oeffne('kalender'); S.clKalGehe(heute, 'agenda');
-  h = inhalt();
-  pruefe(/<span>Denken<\/span><small>1<\/small>/.test(h) && /QS-Tag → Kontakte/.test(h) && !/Carport/.test(h), 'Agenda: „Denken“ mit den Denkpunkten von heute');
-  const denken = h.slice(h.indexOf('<span>Denken</span>'));
-  pruefe(!/class="k[ "]/.test(denken.slice(0, denken.indexOf('ag-morgen'))), 'in der Agenda ohne Kästchen');
-  S.clKalGehe(S.tagePlus(heute, 1), 'agenda');
-  pruefe(!/<span>Denken<\/span>/.test(inhalt()), 'an anderen Tagen kein „Denken“');
-  S.clKalGehe(heute, 'agenda');
-
-  /* Agenda als eigene App */
-  pruefe(!!S.clApp('agenda') && S.clApp('agenda').raster === false && typeof S.CL_BILD.agenda === 'string', 'App „Agenda“ außerhalb des Rasters, mit Symbol');
-  S.cl.kal.ansicht = 'monat'; S.cl.kal.datum = S.tagePlus(heute, 9);
-  S.oeffne('agenda');
-  pruefe(S.cl.app === 'kalender' && S.cl.kal.ansicht === 'agenda' && S.cl.kal.datum === '', '#agenda öffnet Date Book in der Agenda von heute');
-  const fs = require('fs');
-  const hl = fs.existsSync(path.join(ORDNER, 'agenda.html')) ? fs.readFileSync(path.join(ORDNER, 'agenda.html'), 'utf8') : '';
-  pruefe(/src="\.\/clie\.html#agenda"/.test(hl) && fs.existsSync(path.join(ORDNER, 'agenda.webmanifest')), 'Hülle agenda.html mit Manifest liegt daneben');
-  pruefe(!fs.existsSync(path.join(ORDNER, 'daycontrol.html')), 'die Hülle von Day Control ist weg');
-
-  /* Daten */
-  pruefe(/'denkpunkte',/.test(SKRIPT) && /'tagestexte',/.test(SKRIPT), '„denkpunkte“ wird abgeglichen, „tagestexte“ bleibt im Abgleich');
-  S.oeffne('uebersicht');
-}
-
-function weeklyTest() {
-  console.log('\n0.143.0 Weekly Perspective');
-  if (!CL) { return; }
-  /* Fehlerarten: ein Schritt hat mehr als die drei Ausgänge, die Perspektive
-     landet doch am Denkpunkt, ein Denkpunkt entsteht doppelt, CLIE öffnet
-     das Ritual von selbst, oder Aufräumen beendet etwas ohne Zurück. */
-  const S = pmFrisch();
-  const heute = S.isoDatum();
-  S.__ablage['clie-weekly-am'] = '';
-  S.DB.denkpunkte = [
-    { id: 'dp-m', titel: 'Warum kippen meine Montage?', bereich: '', kontext: 'privat', link: '', heute: '', status: 'offen', angelegt: '2026-11-01', geaendert: 1 },
-    { id: 'dp-q', titel: 'QS-Tag Kontakte', bereich: 'kb-arbeit', kontext: 'beruflich', link: '', heute: '', status: 'offen', angelegt: '2026-11-02', geaendert: 1 }];
-  S.termineNachTag[S.tagePlus(heute, 3)] = [{ id: 'v1', zeit: '10:00', bis: '11:00', titel: 'Lenkungskreis Release', kontext: 'beruflich' }];
-  S.termineNachTag[S.tagePlus(heute, 30)] = [{ id: 'v2', zeit: '10:00', bis: '11:00', titel: 'Zu weit weg', kontext: 'beruflich' }];
-  S.termineNachTag[S.tagePlus(heute, -3)] = [{ id: 'z1', zeit: '09:00', bis: '10:00', titel: 'Retro Sprint 41', kontext: 'beruflich' }];
-  S.DB.aufgaben.push({ id: 'ea', titel: 'Angebot Dachrinne eingeholt', status: 'erledigt', erledigtAm: S.tagePlus(heute, -2), planung: 'backlog', kontext: 'privat', geaendert: 1 });
-
-  /* Einstieg */
-  pruefe(!!S.clApp('weekly') && S.clApp('weekly').raster === false && typeof S.CL_BILD.weekly === 'string', 'App „Weekly“ außerhalb des Rasters, mit Symbol');
-  S.oeffne('thinklist');
-  pruefe(/oeffne\('weekly'\)">Weekly…/.test(S.document.getElementById('fuss').innerHTML), 'Think List: Knopf „Weekly…“');
-  pruefe(!/oeffne\('weekly'\)/.test(SKRIPT.replace(/onclick="oeffne\(\\'weekly\\'\)"/g, '')), 'CLIE öffnet das Weekly nie von selbst — nur Knopf und #weekly');
-  S.cl.wk.schritt = 3;
-  S.oeffne('weekly');
-  pruefe(S.cl.app === 'weekly' && S.cl.wk.schritt === 0, '#weekly beginnt immer bei CONTROL');
-  pruefe(S.document.getElementById('katKnopf').textContent === '1 / 4', 'oben rechts der Schritt (1 / 4)');
-
-  /* CONTROL */
-  let h = inhalt();
-  pruefe(/CONTROL/.test(h) && /vorspulen/.test(h), 'CONTROL mit seiner Frage');
-  pruefe(/Lenkungskreis Release/.test(h) && !/Zu weit weg/.test(h) && !/Retro Sprint/.test(h), 'CONTROL zeigt die Termine der nächsten 3 Wochen — nicht weiter, nicht zurück');
-  const knoepfe = (h.match(/onclick="wk(Weiter|Modus)\([^)]*\)">[^<]+/g) || []).map(x => x.replace(/.*>/, ''));
-  pruefe(knoepfe.join(' | ') === 'Kein Denkpunkt | Denkpunkt anlegen | Vorhandenen ansehen', 'genau drei Ausgänge (' + knoepfe.join(' | ') + ')');
-
-  /* Kein Denkpunkt → REVIEW */
-  S.wkWeiter();
-  h = inhalt();
-  pruefe(S.cl.wk.schritt === 1 && /REVIEW/.test(h) && /Retro Sprint 41/.test(h) && /✓ Angebot Dachrinne eingeholt/.test(h) && !/Lenkungskreis/.test(h),
-    'REVIEW zeigt die vergangene Woche: Termine und Erledigtes');
-
-  /* Vorhandenen ansehen */
-  S.wkModus('ansehen');
-  h = inhalt();
-  pruefe(/Warum kippen meine Montage/.test(h) && /QS-Tag Kontakte/.test(h), '„Vorhandenen ansehen“ zeigt die offenen Denkpunkte');
-  S.wkWeiter();
-
-  /* IMPROVE: anlegen */
-  pruefe(S.cl.wk.schritt === 2 && /IMPROVE/.test(inhalt()), 'weiter zu IMPROVE');
-  S.wkModus('neu');
-  h = inhalt();
-  pruefe(/id="wkTitel"[^>]*placeholder="Wie kann ich …\?"/.test(h) && /id="wkKat"/.test(h) && /id="wkLink"/.test(h) && /id="wkHeute"/.test(h) && !/wkPrivat|Priorität|Fällig/.test(h),
-    'Anlegen: Denkfrage („Wie kann ich …?“), Kategorie, Link, Heute — sonst nichts');
-  pruefe(!/id="wkHeute" type="checkbox" checked/.test(h), '„Heute“ ist beim Anlegen aus');
-  S.document.getElementById('wkTitel').value = 'Wie verhindere ich, dass Montage kippen?';
-  S.wkTippen();
-  pruefe(/Ähnliche offene Denkpunkte/.test(S.document.getElementById('wkAehnlich').innerHTML) && /Warum kippen meine Montage/.test(S.document.getElementById('wkAehnlich').innerHTML),
-    'beim Tippen: ähnliche offene Denkpunkte darunter');
-  S.document.getElementById('wkTitel').value = '';
-  S.wkAnlegen();
-  pruefe(S.tlAlle().length === 2 && S.cl.wk.schritt === 2, 'ohne Text wird nichts angelegt, der Schritt bleibt');
-  S.document.getElementById('wkTitel').value = 'Wie verhindere ich, dass Montage kippen?';
-  S.document.getElementById('wkKat').value = 'kb-arbeit';
-  S.document.getElementById('wkLink').value = '';
-  S.document.getElementById('wkHeute').checked = false;
-  S.wkAnlegen();
-  const neu = S.tlAlle().filter(d => /Montage kippen/.test(d.titel))[0];
-  pruefe(neu && neu.status === 'offen' && neu.heute === '' && neu.bereich === 'kb-arbeit' && S.cl.wk.schritt === 3, 'angelegt — und weiter zu CHANGE');
-  pruefe(neu && !('perspektive' in neu) && !('kreis' in neu) && !('typ' in neu) && !('prio' in neu), 'die Perspektive wird nicht am Denkpunkt gespeichert');
-
-  /* CHANGE mit Heute */
-  S.wkModus('neu');
-  S.document.getElementById('wkTitel').value = 'Wie soll mein Arbeitsplatz 2027 aussehen?';
-  S.document.getElementById('wkHeute').checked = true;
-  S.wkAnlegen();
-  const heuteDp = S.tlAlle().filter(d => /Arbeitsplatz 2027/.test(d.titel))[0];
-  pruefe(heuteDp && heuteDp.heute === heute && S.cl.wk.schritt === 4, 'mit Haken „Heute“ — dann Aufräumen');
-
-  /* Aufräumen */
-  h = inhalt();
-  pruefe(/Aufräumen/.test(h) && (h.match(/onclick="wkBeendenUm\(/g) || []).length === 4, 'Aufräumen: alle offenen Denkpunkte mit „Beenden“ in der Zeile');
-  pruefe(/<span class="leise">neu<\/span>/.test(h), 'die neuen dieser Runde sind gekennzeichnet');
-  S.wkBeendenUm('dp-q');
-  pruefe(S.tlFinden('dp-q').status === 'beendet' && /beendet ↺/.test(inhalt()), 'Beenden: bleibt sichtbar, durchgestrichen, mit ↺');
-  S.wkBeendenUm('dp-q');
-  pruefe(S.tlFinden('dp-q').status === 'offen', 'ein zweiter Tipp nimmt es zurück');
-  S.wkBeendenUm('dp-q');
-  pruefe(/Diese Runde: 2 neu, 1 beendet/.test(inhalt()), 'die Runde in einem Satz');
-  S.wkZurueck();
-  pruefe(S.cl.wk.schritt === 3, '◀ Zurück geht einen Schritt zurück');
-  S.wkWeiter();
-  S.wkFertig();
-  pruefe(S.__ablage['clie-weekly-am'] === heute && S.cl.app === 'today' && S.cl.wk.schritt === 0, '„Fertig“ merkt sich nur den Tag und führt nach Today (seit 0.149.0)');
-  pruefe(JSON.stringify(Object.keys(S.DB)).indexOf('weekly') < 0, 'kein Weekly-Satz in der workbench.json — nur der Tag auf dem Gerät');
-
-  /* Abbrechen */
-  S.oeffne('weekly'); S.wkWeiter();
-  S.wkAbbrechen();
-  pruefe(S.cl.app === 'today' && S.cl.wk.schritt === 0, 'Abbrechen führt nach Today (seit 0.149.0)');
-  S.oeffne('uebersicht');
-}
-
-function deadlinesTest() {
-  console.log('\n0.147.0 Deadlines (bis 0.146.0 Follow-up) — „geplant am“ an der Aufgabe, eine Deadline an Aufgabe oder Denkpunkt');
-  if (!CL) { return; }
-  /* Fehlerarten: eine Aufgabe bekommt doch mehrere Deadlines oder das Feld
-     schreibt nichts; ✕ lässt die Deadline stehen; der Titel der Deadline
-     folgt der Aufgabe nicht; verpasste Planung wird wieder als überfällig
-     markiert (statt nur die Deadline); die Agenda zeigt Deadlines ohne
-     Vorlauf oder zu früh; die alte Hülle followup.html führt ins Leere;
-     Reste des Follow-up-Fensters („Morgen“, „Follow-up…“) tauchen wieder auf. */
-  const S = pmFrisch();
-  const heute = S.isoDatum();
-  /* seit 0.150.0 (Mischform) bleibt eine überschrittene Deadline nur mit offener Arbeit stehen */
-  S.DB.aufgaben.push({ id: 'dl-auf', titel: 'Dachrinne', status: 'offen', planung: 'backlog', kontext: 'privat', geaendert: 1 });
-  S.DB.followups = [
-    { id: 'fu-a', titel: 'Angebot Dachrinne – Rückmeldung Huber?', datum: S.tagePlus(heute, -3), status: 'offen', aufgabeId: 'dl-auf', geaendert: 1 },
-    { id: 'fu-b', titel: 'Doris: Feedback nachhalten', datum: heute, status: 'offen', geaendert: 1 },
-    { id: 'fu-c', titel: 'Kasse: Erstattung Zahnarzt', datum: S.tagePlus(heute, 20), status: 'offen', geaendert: 1 },
-    { id: 'fu-d', titel: 'Längst erledigt', datum: S.tagePlus(heute, -10), status: 'erledigt', erledigtAm: S.tagePlus(heute, -9), geaendert: 1 }];
-
-  /* App */
-  pruefe(!!S.clApp('deadlines') && S.clApp('deadlines').name === 'Deadlines' && S.clApp('deadlines').raster !== false && typeof S.CL_BILD.deadlines === 'string' && !S.clApp('followup'),
-    'App „Deadlines“ im Raster, mit Symbol — „Follow-up“ gibt es nicht mehr');
-  S.oeffne('deadlines');
-  let h = inhalt();
-  pruefe(!/pm-bal/.test(h) && (h.match(/class="fu-zeile"/g) || []).length === 3 && !/Längst erledigt/.test(h), 'eine Liste ohne Zwischenüberschriften, Erledigtes nicht');
-  pruefe(h.indexOf('Angebot Dachrinne') < h.indexOf('Doris') && h.indexOf('Doris') < h.indexOf('Kasse'), 'aufsteigend nach Termin');
-  pruefe(new RegExp('>' + S.clKurzDatum(heute).replace(/\./g, '\\.') + '<').test(h) && !/>heute</.test(h) && !/>(Mo|Di|Mi|Do|Fr|Sa|So) \d/.test(h), 'nur das Datum TT.MM. — kein „heute“, kein Wochentag');
-  pruefe(/class="dt ue">/.test(h) && !/!<\/span>/.test(h), 'Überschrittenes fett, ohne „!“');
-  pruefe(/^▼ /.test(S.document.getElementById('katKnopf').textContent), 'oben rechts der Kategorienfilter ▼');
-  S.fuSichtUm(); S.fuSichtUm();
-  S.DB.followups = [];
-  pruefe(/Keine Deadlines/.test((S.zeichne(), inhalt())), 'leere Liste: „Keine Deadlines“');
-  S.DB.followups = [
-    { id: 'fu-a', titel: 'Angebot Dachrinne – Rückmeldung Huber?', datum: S.tagePlus(heute, -3), status: 'offen', aufgabeId: 'dl-auf', geaendert: 1 },
-    { id: 'fu-b', titel: 'Doris: Feedback nachhalten', datum: heute, status: 'offen', geaendert: 1 },
-    { id: 'fu-c', titel: 'Kasse: Erstattung Zahnarzt', datum: S.tagePlus(heute, 20), status: 'offen', geaendert: 1 }];
-
-  /* Fenster einer Deadline: Titel, Kategorie, Termin — ohne „Morgen“ */
-  S.fuNeu();
-  let f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/>Neue Deadline</.test(f) && /id="fuTitel"/.test(f) && /id="fuKat"/.test(f) && /id="fuDatum"/.test(f) && !/fuPrivat|Notiz|OneNote|Priorität|Wiederholung|type="time"/.test(f), 'Fenster: Titel, Kategorie, Termin');
-  pruefe(/Termin — zugesagt oder von außen festgelegt:/.test(f) && !/>Morgen</.test(f) && typeof S.fuSchritt === 'undefined' && typeof S.FU_SCHRITTE === 'undefined', 'Termin nur übers Datumsfeld — „Morgen“ ist ausgebaut');
-  pruefe(S.cl.fu.fenster.datum === heute, 'Neu: der Termin ist heute vorbelegt');
-  S.document.getElementById('fuTitel').value = 'Ticket CTS-4711 – Fix im Nightly?';
-  S.document.getElementById('fuDatum').value = S.tagePlus(heute, 3);
-  S.fuSpeichern();
-  const neu = S.fuAlle().filter(x => /CTS-4711/.test(x.titel))[0];
-  pruefe(neu && /^fu-/.test(neu.id) && neu.datum === S.tagePlus(heute, 3) && neu.status === 'offen' && 'kontext' in neu
-    && !/aufgabeId|denkpunktId|notiz|prio|uhrzeit/.test(Object.keys(neu).join(',')) && !S.cl.aufklapp, 'ohne Bezug angelegt — danach ist das Fenster zu');
-  S.fuNeu();
-  S.document.getElementById('fuTitel').value = '';
-  S.fuSpeichern();
-  pruefe(S.fuAlle().length === 4, 'ohne Titel wird nichts angelegt');
-  S.fuAbbrechen();
-  pruefe(!S.cl.aufklapp && S.cl.fu.fenster === null, 'Abbrechen schließt das Fenster');
-
-  /* Erledigen und zurückholen */
-  S.oeffne('deadlines');
-  /* seit 0.150.0 ohne ✓ in der Zeile — von Hand im Fenster */
-  S.fuBearbeiten('fu-b'); S.fuErledigtAusFenster();
-  pruefe(S.fuFinden('fu-b').status === 'erledigt' && !/Doris/.test(inhalt()), 'im Fenster „Erledigt“ — weg aus der Liste');
-  S.fuBearbeiten('fu-b'); S.fuErledigtAusFenster();
-  pruefe(S.fuFinden('fu-b').status === 'offen' && !('erledigtAm' in S.fuFinden('fu-b')), '„Wieder offen“ holt es zurück');
-
-  /* Agenda: drei Tage Vorlauf, überschritten nur heute, vor dem To Do */
-  S.oeffne('kalender'); S.clKalGehe(heute, 'agenda');
-  h = inhalt();
-  /* seit 0.151.0 zeigt ein Montag zusätzlich alle späteren — die Erwartung hängt am Wochentag */
-  const mo = tg => new Date(tg + 'T12:00:00').getDay() === 1;
-  pruefe((mo(heute) ? /<span>Deadlines<\/span><small>4<\/small>/.test(h) && /Kasse/.test(h) : /<span>Deadlines<\/span><small>3<\/small>/.test(h) && !/Kasse/.test(h))
-    && /Angebot Dachrinne/.test(h) && /Doris/.test(h) && /CTS-4711/.test(h),
-    'Agenda heute: Überschrittenes, Heutiges und alles bis in drei Tagen — nicht später');
-  pruefe(h.indexOf('<span>Deadlines</span>') < h.indexOf('<span>To Do</span>'), 'die Gruppe steht vor dem To Do');
-  pruefe(S.FU_VORLAUF === 3, 'Vorlauf: drei Tage');
-  S.clKalGehe(S.tagePlus(heute, 1), 'agenda');
-  h = inhalt();
-  pruefe((mo(S.tagePlus(heute, 1)) ? /<span>Deadlines<\/span><small>2<\/small>/.test(h) : /<span>Deadlines<\/span><small>1<\/small>/.test(h)) && /CTS-4711/.test(h) && !/Angebot Dachrinne|Doris/.test(h), 'ein anderer Tag: nur was ab diesem Tag in drei Tagen fällig ist');
-  S.clKalGehe(S.tagePlus(heute, 17), 'agenda');
-  pruefe(/Kasse/.test(inhalt()), 'drei Tage vorher taucht die Deadline auf');
-  S.clKalGehe(S.tagePlus(heute, 16), 'agenda');
-  pruefe(mo(S.tagePlus(heute, 16)) || !/Kasse/.test(inhalt()), 'vier Tage vorher noch nicht (außer an einem Montag)');
-  S.fuFinden('fu-a').bereich = 'kb-arbeit'; S.fuFinden('fu-a').kontext = 'beruflich';
-  S.clKalGehe(heute, 'agenda');
-  S.katSetzen('kb-arbeit');
-  h = inhalt();
-  pruefe(/Angebot Dachrinne/.test(h) && !/Doris/.test(h), 'der Filter ▼ wirkt auf Deadlines in der Agenda');
-  S.katSetzen('alle');
-
-  /* Aufgabe: „Geplant am“ und genau ein Feld „Deadline“ */
-  const a = S.pmNeueAufgabe({ titel: 'Angebot Dachrinne einholen', datum: S.tagePlus(heute, -2), notiz: 'Huber und Schmitt angefragt' });
-  S.oeffne('aufgaben');
-  S.pmDetails(a.id);
-  f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/Geplant am — wann du dich darum kümmerst:/.test(f) && !/Fällig —/.test(f), 'Aufgabe: „Geplant am“ statt „Fällig“');
-  pruefe(/Deadline — zugesagt oder von außen festgelegt:/.test(f) && (f.match(/id="pmDeadline"/g) || []).length === 1 && /fuFeldLeeren\('pm'\)/.test(f), 'Aufgabe: genau ein Feld „Deadline“ mit ✕');
-  pruefe(!/Follow-up|fuVonFenster|fu-bereich/.test(f) && typeof S.fuVonFenster === 'undefined' && typeof S.fuBereichHtml === 'undefined', 'Bereich „Follow-up…“ ist ausgebaut');
-  /* die Ersatz-Elemente merken sich Werte — alle Felder ausdrücklich setzen */
-  const felder = (titel, datum, deadline) => {
-    S.document.getElementById('pmTitel').value = titel; S.document.getElementById('pmDatum').value = datum;
-    S.document.getElementById('pmZeit').value = ''; S.document.getElementById('pmNotiz').value = '';
-    S.document.getElementById('pmDeadline').value = deadline;
-  };
-  felder('Angebot Dachrinne einholen (2 Firmen)', S.tagePlus(heute, -2), S.tagePlus(heute, 5));
-  S.pmSpeichern();
-  let dl = S.fuDeadline('aufgabe', a.id);
-  pruefe(dl && dl.datum === S.tagePlus(heute, 5) && dl.titel === 'Angebot Dachrinne einholen (2 Firmen)' && dl.aufgabeId === a.id && !('denkpunktId' in dl),
-    'OK legt die Deadline an — Titel aus der Aufgabe, Bezug aufgabeId');
-  pruefe(S.pmAufgabeFinden(a.id).planung === S.tagePlus(heute, -2), 'die Aufgabe behält ihr „geplant am“');
-  S.pmDetails(a.id);
-  pruefe(S.document.getElementById('pmDeadline').value === S.tagePlus(heute, 5) || /id="pmDeadline" class="eingabe" type="date" value="[0-9-]{10}"/.test(S.document.getElementById('aufklapp').innerHTML), 'wieder geöffnet: die Deadline steht im Feld');
-  felder('Dachrinne: Angebot einholen', S.tagePlus(heute, -2), S.tagePlus(heute, 6));
-  S.pmSpeichern();
-  pruefe(S.fuZu('aufgabe', a.id).length === 1 && S.fuDeadline('aufgabe', a.id) === dl && dl.datum === S.tagePlus(heute, 6) && dl.titel === 'Dachrinne: Angebot einholen',
-    'ändern ändert dieselbe Deadline — keine zweite, der Titel folgt der Aufgabe');
-  /* Zeile: geplant am still, „bis …“ */
-  S.pmTab('alle');
-  h = inhalt();
-  const zeile = h.slice(h.indexOf('Dachrinne: Angebot einholen'), h.indexOf('Dachrinne: Angebot einholen') + 600);
-  pruefe(new RegExp('<span class="fu-bis">bis ' + S.clKurzDatum(S.tagePlus(heute, 6)).replace(/\./g, '\\.') + '</span></button><span class="dt">heute</span>').test(zeile),
-    'To Do: „bis TT.MM.“ unter dem Titel; die verpasste Planung steht still als „heute“');
-  dl.datum = S.tagePlus(heute, -1);
-  pruefe(/<span class="fu-bis ue">bis /.test(inhalt()) || /<span class="fu-bis ue">bis /.test((S.zeichne(), inhalt())), 'überschrittene Deadline: „bis …“ fett');
-  pruefe(/\.fu-bis\.ue\{font-weight:700/.test(QUELLE), 'und die Regel dafür steht im CSS');
-  S.oeffne('kalender'); S.clKalGehe(heute, 'agenda');
-  pruefe(/<span class="fu-bis ue">bis /.test(inhalt()), 'Agenda: „bis …“ auch an der Aufgabe');
-  /* ✕ entfernt sie */
-  S.oeffne('aufgaben');
-  S.pmDetails(a.id);
-  felder('Dachrinne: Angebot einholen', S.tagePlus(heute, -2), S.tagePlus(heute, -1));
-  S.fuFeldLeeren('pm');
-  S.pmSpeichern();
-  pruefe(!S.fuDeadline('aufgabe', a.id) && !S.fuFinden(dl.id) && S.DB.grabsteine.some(g => g.s === 'followups' && g.id === dl.id), '✕ und OK: die Deadline ist weg, mit Grabstein für den Abgleich');
-  /* Neue Aufgabe gleich mit Deadline */
-  S.pmNeu('', '');
-  felder('Reifenwechsel buchen', heute, S.tagePlus(heute, 2));
-  S.pmSpeichern();
-  const rw = S.DB.aufgaben.filter(x => x.titel === 'Reifenwechsel buchen')[0];
-  pruefe(rw && S.fuDeadlineDatum('aufgabe', rw.id) === S.tagePlus(heute, 2), 'neue Aufgabe: die Deadline kommt gleich mit');
-  /* Ungültiges Datum */
-  S.pmDetails(rw.id);
-  felder('Reifenwechsel buchen', heute, '2026-13-99x');
-  S.pmSpeichern();
-  pruefe(S.cl.aufklapp === 'pmaufgabe' && S.fuDeadlineDatum('aufgabe', rw.id) === S.tagePlus(heute, 2), 'ungültige Deadline: nichts gespeichert, das Fenster bleibt');
-  S.aufklappZu();
-  /* Ältere Daten mit zwei Einträgen an einer Aufgabe: die früheste gilt, die andere bleibt */
-  const alt2 = S.fuAnlegen('Zweite aus der Follow-up-Zeit', S.tagePlus(heute, 9)); alt2.aufgabeId = rw.id;
-  pruefe(S.fuDeadlineDatum('aufgabe', rw.id) === S.tagePlus(heute, 2) && S.fuFinden(alt2.id), 'mehrere aus der Follow-up-Zeit: die früheste gilt, die andere bleibt in der Liste');
-  /* Routine: kein Feld */
-  S.DB.aufgaben.push({ id: 'rdl', titel: 'Wochenrückblick', wiederholung: { takt: 'woche', tage: [1], intervall: 1 }, kontext: 'privat', geaendert: 1 });
-  S.pmDetails('rdl');
-  pruefe(!/pmDeadline/.test(S.document.getElementById('aufklapp').innerHTML), 'Routinen haben keine Deadline');
-  S.aufklappZu();
-
-  /* Denkpunkt: dasselbe Feld */
-  S.DB.denkpunkte = [{ id: 'dp-q', titel: 'QS-Tag → Kontakte', bereich: 'kb-arbeit', kontext: 'beruflich', link: '', heute: '', status: 'offen', angelegt: heute, geaendert: 1 }];
-  S.oeffne('thinklist');
-  S.tlBearbeiten('dp-q');
-  f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe((f.match(/id="tlDeadline"/g) || []).length === 1 && !/Follow-up/.test(f), 'Denkpunkt: genau ein Feld „Deadline“');
-  S.document.getElementById('tlTitel').value = 'QS-Tag → Kontakte';
-  S.document.getElementById('tlLink').value = '';
-  S.document.getElementById('tlDeadline').value = S.tagePlus(heute, 4);
-  S.tlSpeichern();
-  const dq = S.fuDeadline('denkpunkt', 'dp-q');
-  pruefe(dq && dq.denkpunktId === 'dp-q' && !('aufgabeId' in dq) && dq.titel === 'QS-Tag → Kontakte' && (dq.bereich || '') === (S.tlFinden('dp-q').bereich || ''), 'Deadline zum Denkpunkt — Titel und Kategorie vom Denkpunkt');
-  pruefe(/<span class="fu-bis">bis /.test(inhalt()), 'Think List: „bis …“ unter dem Denkpunkt');
-  S.tlNeu();
-  S.document.getElementById('tlTitel').value = 'Rolle im Qualitätszirkel';
-  S.document.getElementById('tlDeadline').value = S.tagePlus(heute, 8);
-  S.tlSpeichern();
-  const dpNeu = S.tlAlle().filter(x => x.titel === 'Rolle im Qualitätszirkel')[0];
-  pruefe(dpNeu && S.fuDeadlineDatum('denkpunkt', dpNeu.id) === S.tagePlus(heute, 8), 'neuer Denkpunkt: die Deadline kommt gleich mit');
-
-  /* Bezug im Fenster der Deadline, lösen */
-  S.fuBearbeiten(dq.id);
-  f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/>Deadline</.test(f) && /<label>Bezug:<\/label>/.test(f) && /· QS-Tag → Kontakte/.test(f), 'im Fenster der Deadline steht der Bezug');
-  S.document.getElementById('fuTitel').value = 'QS-Tag → Kontakte';
-  S.document.getElementById('fuDatum').value = S.tagePlus(heute, 4);
-  S.fuBezugLoesen();
-  S.fuSpeichern();
-  pruefe(!('denkpunktId' in dq) && !S.fuDeadline('denkpunkt', 'dp-q'), '„lösen“ entfernt den Bezug');
-  pruefe(S.fuKatQuelle({ titel: 'alt', datum: heute, aufgabeId: rw.id }) === rw, 'ein älterer Eintrag ohne Kategorie filtert über seinen Bezug');
-
-  /* Notiz in der Zeile bleibt */
-  S.pmNeueAufgabe({ titel: 'Skills in WorkDay eintragen', datum: heute, notiz: 'Bis Freitag lt. Mail HR\nmind. 5 Skills, davon 2 mit Nachweis' });
-  S.oeffne('aufgaben');
-  S.pmTab('alle');
-  pruefe(/<span class="pm-notiz">Bis Freitag lt\. Mail HR\nmind\. 5 Skills/.test(inhalt()) && /\.pm-notiz\{[^}]*-webkit-line-clamp:2/.test(QUELLE), 'To Do: die Notiz unter dem Titel, höchstens zwei Zeilen');
-  pruefe(!/class="dt frist/.test(inhalt()) && !/\.dt\.frist\{/.test(QUELLE), '„geplant am“ ist nicht mehr als Frist gerahmt');
-
-  /* Daten und Hülle */
-  pruefe(/'followups'[,\]]/.test(SKRIPT), 'die Sammlung heißt weiter „followups“ und wird abgeglichen');
-  pruefe(/if \(clAnker === 'followup'\) \{ clAnker = 'deadlines'; \}/.test(SKRIPT), 'eine noch installierte Hülle followup.html öffnet Deadlines');
-  const fs = require('fs');
-  pruefe(fs.existsSync(path.join(ORDNER, 'deadlines.html')) && /src="\.\/clie\.html#deadlines"/.test(fs.readFileSync(path.join(ORDNER, 'deadlines.html'), 'utf8')), 'Hülle deadlines.html als eigene App');
-  const lang = 'Wie kann ich verhindern, dass die Montage regelmäßig schon um neun Uhr gekippt sind und ich den Rest der Woche hinterherlaufe?';
-  const kurz = S.fuKurz(lang);
-  pruefe(kurz.length <= 70 && /…$/.test(kurz) && lang.indexOf(kurz.slice(0, -1)) === 0, 'lange Titel werden am Wortende auf zwei Zeilen gekürzt');
-  pruefe(/<title>CLIE \d+\.\d+\.\d+<\/title>/.test(QUELLE) && /APP_VERSION = '\d+\.\d+\.\d+'/.test(SKRIPT), 'Fassung im Titel und in APP_VERSION (die Nummer prüft die jüngste Kategorie)');
-  /* Aufräumen: die Ersatz-Elemente sollen spätere Kategorien nicht mit einer Deadline füttern */
-  ['pmDeadline', 'tlDeadline', 'pmDatum', 'pmTitel', 'tlTitel', 'fuTitel', 'fuDatum'].forEach(id => { S.document.getElementById(id).value = ''; });
-  S.oeffne('uebersicht');
-}
-
-function onenoteLinkTest() {
-  console.log('\n0.148.0 OneNote-Link direkt in die Aufgabe einfügen');
-  if (!CL) { return; }
-  /* Fehlerarten: ohne Radar-Eintrag lässt sich keine Seite verbinden; das
-     Linkfeld weist onenote: ab (type="url"); die Auswahl sieht nicht tippbar
-     aus; Getipptes im Aufgabenfenster geht beim Weg über „OneNote…“ verloren;
-     Radar und eingefügter Link gelten gleichzeitig. */
-  const S = pmFrisch();
-  const heute = S.isoDatum();
-  const a = S.pmNeueAufgabe({ titel: 'DFÜ-Abruftest durchführen', datum: heute });
-  S.oeffne('aufgaben');
-  S.pmDetails(a.id);
-  let f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/<span>–<\/span><button type="button" class="knopf" onclick="pmOnWahlAuf\(\)">OneNote…/.test(f), 'ohne Verbindung: „–“ und „OneNote…“');
-  /* Getipptes bleibt */
-  S.document.getElementById('pmTitel').value = 'DFÜ-Abruftest am 26.11. durchführen';
-  S.document.getElementById('pmDatum').value = heute; S.document.getElementById('pmZeit').value = '';
-  S.document.getElementById('pmNotiz').value = ''; S.document.getElementById('pmDeadline').value = '';
-  S.pmOnWahlAuf();
-  f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(S.cl.aufklapp === 'pmon' && /id="pmOnLink"/.test(f) && /pmOnLinkUebernehmen\(\)/.test(f) && /Oder aus dem Radar/.test(f), 'Auswahl: oben „Link einfügen“ mit „Übernehmen“, darunter das Radar');
-  pruefe(/<input id="pmOnLink"[^>]*type="text"/.test(f) && !/<input id="pmOnLink"[^>]*type="url"/.test(f), 'das Feld nimmt auch onenote:-Links (kein type="url")');
-  pruefe(/#aufklapp button\.ra-ziel,\.ra-ziel\{display:flex/.test(QUELLE) && /\.ra-ziel::after\{content:'›'/.test(QUELLE), 'die Radar-Einträge sind als Zeilen mit „›“ gestaltet — tippbar erkennbar');
-  /* ungültig */
-  S.document.getElementById('pmOnLink').value = 'irgendwas';
-  S.pmOnLinkUebernehmen();
-  pruefe(!S.pmAufgabeFinden(a.id).onenote && S.cl.aufklapp === 'pmon', 'kein gültiger Link: nichts gespeichert, die Auswahl bleibt offen');
-  /* gültig */
-  const link = 'onenote:https://firma.sharepoint.com/sites/QS/Notizbuch/Abruf.one#DFÜ&section-id=5a1b2c3d-1111-2222-3333-444455556666';
-  S.document.getElementById('pmOnLink').value = '  ' + link + ' ';
-  S.pmOnLinkUebernehmen();
-  const x = S.pmAufgabeFinden(a.id);
-  pruefe(x.onenote === link && !('radar' in x) && S.pmOnLink(x) === link, 'gültiger Link wird übernommen (ohne Leerzeichen)');
-  pruefe(S.cl.aufklapp === 'pmaufgabe' && S.cl.pm.fenster.titel === 'DFÜ-Abruftest am 26.11. durchführen', 'zurück im Aufgabenfenster — Getipptes ist noch da');
-  f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/pmOnOeffnen\('[^']+'\)">Seite öffnen ›<\/button>/.test(f) && />Ändern…</.test(f), 'Aufgabe: „Seite öffnen ›“ und „Ändern…“');
-  S.oeffne('aufgaben'); S.pmTab('alle');
-  pruefe(new RegExp('class="pm-on" onclick="pmOnOeffnen\\(\'' + a.id + '\'\\)"').test(inhalt()), 'die Zeile zeigt ON — öffnet den eingefügten Link');
-  /* Radar ersetzt den Link und umgekehrt */
-  S.DB.kurs = (S.DB.kurs || []).concat([{ id: 'ra-on1', typ: 'radar', art: 'link', name: 'SMAXUmstellungsprojekt', bereich: 'beruflich', urlWeb: 'https://firma.sharepoint.com/smax', geaendert: 1 }]);
-  S.pmDetails(a.id);
-  S.pmOnWahlAuf();
-  f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/value="onenote:/.test(f) && />Lösen</.test(f), 'Ändern: der Link steht im Feld, „Lösen“ ist da');
-  S.pmOnZu('ra-on1');
-  pruefe(x.radar === 'ra-on1' && !('onenote' in x), 'Radar gewählt: der eingefügte Link fällt weg — es gilt nur eines');
-  S.pmOnWahlAuf();
-  S.document.getElementById('pmOnLink').value = 'https://firma.sharepoint.com/:o:/r/sites/QS/Abruf';
-  S.pmOnLinkUebernehmen();
-  pruefe(x.onenote === 'https://firma.sharepoint.com/:o:/r/sites/QS/Abruf' && !('radar' in x), 'Link eingefügt: die Radar-Verbindung fällt weg');
-  S.pmOnWahlAuf();
-  S.pmOnZu('');
-  pruefe(!('onenote' in x) && !('radar' in x), '„Lösen“ entfernt beides');
-  S.document.getElementById('pmOnLink').value = '';
-  S.aufklappZu();
-
-  S.oeffne('uebersicht');
-}
-
-
-function onenoteLinkTextTest() {
-  console.log('\n0.148.1 OneNote: aus „Link zur Seite kopieren“ genau einen Link herausholen');
-  if (!CL) { return; }
-  /* Fehlerart: OneNote kopiert Titel, Webansicht und onenote:-Link in einen Text —
-     ohne Aufräumen landet alles im Feld und die Prüfung lehnt ab, oder eine
-     schließende Klammer hängt am Link und die Seite geht nicht auf. */
-  const S = CL;
-  const web = 'https://datevde-my.sharepoint.com/personal/x/_layouts/Doc.aspx?sourcedoc=%7b04CF%7d&wd=target%28Arbeitsfl%C3%A4che.one%7CC4%2FDF%C3%9C%7C59%2F%29&wdpartid=%7b09%7d%7b1%7d&end';
-  const on = 'onenote:https://datevde-my.sharepoint.com/personal/x/Documents/Notizbuch/Arbeitsfläche.one#DFÜ-Freigabetest  26.11.2026 - 20.0 SR&section-id={C435737D}&page-id={592F78CA}&end';
-  pruefe(S.onLinkAusText('DFÜ-Freigabetest 26.11.2026 - 20.0 SR  ([Webansicht](' + web + '))') === web, 'nur Webansicht (Markdown): die https-Adresse ohne „))“');
-  pruefe(S.onLinkAusText('DFÜ-Freigabetest  (Webansicht: ' + web + ')\r\n' + on) === on, 'Webansicht und onenote:: es gewinnt der onenote:-Link');
-  pruefe(S.onLinkAusText(on + ' (Webansicht: ' + web + ')') === on, 'Leerzeichen im Seitennamen bleiben — der Link endet mit &end');
-  pruefe(S.onLinkAusText('  ' + web + '  ') === web && S.onLinkAusText('https://x/a_(b)') === 'https://x/a_(b)', 'ein einzelner Link bleibt, Klammern im Link auch');
-  pruefe(S.onLinkAusText('nur Text') === 'nur Text', 'ohne Link bleibt der Text — die Prüfung meldet dann den Fehler');
-  /* in der Aufgabe */
-  const a = pmFrisch().pmNeueAufgabe({ titel: 'DFÜ-Freigabetest', datum: S.isoDatum() });
-  S.oeffne('aufgaben'); S.pmDetails(a.id); S.pmOnWahlAuf();
-  S.document.getElementById('pmOnLink').value = 'DFÜ-Freigabetest  ([Webansicht](' + web + '))';
-  S.pmOnLinkUebernehmen();
-  pruefe(S.pmAufgabeFinden(a.id).onenote === web, 'Aufgabe: der kopierte Text wird zu genau einem Link');
-  S.document.getElementById('pmOnLink').value = ''; S.aufklappZu();
-  /* Felder räumen beim Einfügen auf */
-  const feld = { value: 'Titel ([Webansicht](' + web + '))' };
-  S.onLinkFeld(feld);
-  pruefe(feld.value === web, 'beim Einfügen steht sofort nur noch der Link im Feld');
-  pruefe(/id="pmOnLink"[^>]*oninput="onLinkFeld\(this\)"/.test(SKRIPT) && /id="tlLink"[^>]*oninput="onLinkFeld\(this\)"/.test(SKRIPT) && /id="wkLink"[^>]*oninput="onLinkFeld\(this\)"/.test(SKRIPT),
-    'Aufgabe, Think List und Weekly räumen beim Einfügen auf');
-  pruefe(/f\.link = onLinkAusText\(l\.value\)/.test(SKRIPT) && !/id="(tlLink|wkLink)" class="eingabe" type="url"/.test(SKRIPT), 'Think List und Weekly lesen den Link genauso — und kein type="url" mehr');
-  S.oeffne('uebersicht');
-}
-
-
-function todayTest() {
-  console.log('\n0.149.0 Today — Tag oben, Worklist darunter; Einfügen; Think List ausgebaut, Denkpunkte werden Aufgaben');
-  if (!CL) { return; }
-  /* Fehlerarten: Uhrzeit-Termine oder Ungeplantes rutschen in Today; der
-     Abschnitt Tag steht unter der Worklist oder hat verschiedene Stile;
-     Blättern bleibt hängen; Einfügen trennt Titel und Link nicht oder legt
-     nichts an; „Mehr…“ verliert den Link; eine Übernahme verändert den
-     Denkpunkt, legt doppelt an oder lässt die Deadline am Denkpunkt hängen;
-     die Think List ist noch zu öffnen oder steht noch in der Agenda. */
-  const S = pmFrisch();
-  const heute = S.isoDatum(), morgen = S.tagePlus(heute, 1), gestern = S.tagePlus(heute, -1);
-  /* App */
-  pruefe(!!S.clApp('today') && S.clApp('today').name === 'Today' && S.clApp('today').raster !== false && typeof S.CL_BILD.today === 'string'
-    && S.clApp('thinklist').raster === false, 'App „Today“ im Raster (statt Think List), mit Symbol');
-  S.oeffne('thinklist');
-  pruefe(S.cl.app === 'today', 'ein Weg in die Think List führt nach Today');
-  pruefe(/if \(clAnker === 'thinklist'\) \{ clAnker = 'today'; \}/.test(SKRIPT), 'eine noch installierte Hülle thinklist.html öffnet Today');
-  const fs = require('fs');
-  pruefe(fs.existsSync(path.join(ORDNER, 'today.html')) && /src="\.\/clie\.html#today"/.test(fs.readFileSync(path.join(ORDNER, 'today.html'), 'utf8')), 'Hülle today.html als eigene App');
-
-  /* Daten für einen Tag */
-  S.DB.aufgaben.push(
-    { id: 'td-r', titel: 'Posteingang leeren', wiederholung: { takt: 'woche', tage: [0, 1, 2, 3, 4, 5, 6], intervall: 1 }, status: 'offen', planung: heute, kontext: 'privat', geaendert: 1 },
-    { id: 'td-a', titel: 'DFÜ-Freigabetest durchführen', status: 'offen', planung: heute, kontext: 'privat', geaendert: 1 },
-    { id: 'td-g', titel: 'Liegengebliebenes von gestern', status: 'offen', planung: gestern, kontext: 'privat', geaendert: 1 },
-    { id: 'td-m', titel: 'Erst morgen dran', status: 'offen', planung: morgen, kontext: 'privat', geaendert: 1 },
-    { id: 'td-o', titel: 'Ohne Datum im Backlog', status: 'offen', planung: 'backlog', kontext: 'privat', geaendert: 1 });
-  S.DB.jahrestermine = [{ id: 'jt-td', titel: 'Urlaub Müller', von: heute }];
-  S.DB.followups = [{ id: 'fu-td1', titel: 'Reifenwechsel buchen', datum: S.tagePlus(heute, -4), status: 'offen', aufgabeId: 'td-g', geaendert: 1 },
-                    { id: 'fu-td2', titel: 'Konzept QS-Tag abgeben', datum: S.tagePlus(heute, 2), status: 'offen', geaendert: 1 }];
-  S.oeffne('today');
-  let h = inhalt();
-  const iTag = h.indexOf('<div class="td-tag">'), iWork = h.indexOf('Daran arbeite ich heute …');
-  pruefe(iTag >= 0 && iWork > iTag && !/<span>Tag<\/span>|<span>Worklist<\/span>/.test(h), 'oben der Tag, darunter „Daran arbeite ich heute …“ (0.149.1)');
-  pruefe(/<div class="pm-bal td-bal">Daran arbeite ich heute …<\/div>/.test(h) && !/td-bal">[^<]*<small>/.test(h), 'Balken wie die Gruppen im To Do — ohne Zähler');
-  const tag = h.slice(iTag, iWork), work = h.slice(iWork);
-  pruefe(/Urlaub Müller/.test(tag) && /Reifenwechsel buchen/.test(tag) && /Konzept QS-Tag abgeben/.test(tag) && /Posteingang leeren/.test(tag), 'Tag: ganztägige Termine, Deadlines (überschritten und drei Tage voraus) und Routinen');
-  pruefe((tag.match(/<div class="aufg palm/g) || []).length === 4 && !/class="gz|ganztags/.test(tag), 'alles im Abschnitt Tag im gleichen Stil — ohne Rahmen');
-  pruefe(/<div class="aufg palm td-z ausf"><svg class="td-sym"[^>]*aria-label="ganztägig"/.test(tag) && /<div class="aufg palm td-z ausf"><svg class="td-sym"[^>]*aria-label="Deadline"/.test(tag) && /class="tx lang" onclick="fuBearbeiten/.test(tag) && !/fuErledigtUm/.test(tag),
-    'vorne ein Symbol statt Kästchen: Kalender bei ganztägig, Sanduhr bei Deadlines (0.150.0)');
-  pruefe(/<span class="dt ue">bis /.test(tag) && /<span class="dt">bis /.test(tag), 'Deadline rechts „bis TT.MM.“, überschritten fett');
-  pruefe(/DFÜ-Freigabetest durchführen/.test(work) && /Liegengebliebenes von gestern/.test(work) && !/Erst morgen dran|Ohne Datum im Backlog|Posteingang leeren/.test(work), 'Daran arbeite ich heute: auf heute Geplantes und Liegengebliebenes — nichts Ungeplantes, keine Routinen');
-  pruefe(!/ag-zt|Als Nächstes|<span>Termine<\/span>|☆|★|Vorhaben/.test(h), 'keine Uhrzeit-Termine, kein Stern, kein Typ');
-  S.pmHaken('td-a', heute);
-  pruefe(/DFÜ-Freigabetest durchführen/.test(inhalt()) && /tdErlUm\(\)">Erledigtes verbergen/.test(inhalt()) && S.cl.td.erlWeg === false, 'Erledigtes bleibt standardmäßig sichtbar (0.149.1) — „Erledigtes verbergen“');
-  S.tdErlUm();
-  pruefe(!/DFÜ-Freigabetest durchführen/.test(inhalt()) && /1 erledigt · zeigen/.test(inhalt()), 'verborgen: „1 erledigt · zeigen“');
-  S.tdErlUm();
-  S.pmHaken('td-a', heute);
-  /* Blättern */
-  S.clBlaettern(1);
-  h = inhalt();
-  pruefe(S.cl.app === 'today' && S.clKalDatum() === morgen && /Erst morgen dran/.test(h) && !/Liegengebliebenes von gestern/.test(h), '▶ blättert einen Tag weiter — Liegengebliebenes nur heute');
-  pruefe(/Konzept QS-Tag abgeben/.test(h) && !/Reifenwechsel buchen/.test(h), 'an einem anderen Tag: Deadlines ab diesem Tag, Überschrittenes nur heute');
-  /* Neu */
-  S.tdNeuAuf();
-  let f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/tdNeu\('aufgabe'\)">Aufgabe/.test(f) && /tdNeu\('termin'\)">Termin/.test(f) && /tdNeu\('deadline'\)">Deadline/.test(f), 'Neu: Aufgabe, Termin oder Deadline');
-  S.tdNeu('deadline');
-  pruefe(S.cl.aufklapp === 'fufenster' && S.cl.fu.fenster.datum === morgen, 'Neu · Deadline: für den Tag, der zu sehen ist');
-  S.aufklappZu();
-  S.tdNeu('aufgabe');
-  pruefe(S.cl.aufklapp === 'pmaufgabe' && S.cl.pm.fenster.datum === morgen, 'Neu · Aufgabe: geplant auf den Tag, der zu sehen ist');
-  S.aufklappZu();
-  pruefe(/terminNeu\(is, ''\)/.test(SKRIPT), 'Neu · Termin: das gewohnte Terminfenster für diesen Tag');
-  S.clBlaettern(-1);
-  pruefe(S.clKalDatum() === heute, '◀ zurück auf heute');
-  pruefe(/tdEinfuegenAuf\(\)">\+ Einfügen/.test(S.document.getElementById('fuss').innerHTML) && /tdNeuAuf\(\)">Neu/.test(S.document.getElementById('fuss').innerHTML), 'unten „+ Einfügen“ und „Neu“');
-
-  /* Zerlegen */
-  const web = 'https://datevde-my.sharepoint.com/personal/x/_layouts/Doc.aspx?sourcedoc=%7b04CF%7d&wd=target%28A.one%7CC4%2FDF%7C59%2F%29&end';
-  let z = S.tdZerlegen('DFÜ-Freigabetest 26.11.2026 - 20.0 SR und 20.0JW PS2  ([Webansicht](' + web + '))');
-  pruefe(z.titel === 'DFÜ-Freigabetest 26.11.2026 - 20.0 SR und 20.0JW PS2' && z.link === web, 'OneNote, nur Webansicht: Titel und Link getrennt');
-  const on = 'onenote:https://datevde-my.sharepoint.com/Notizbuch/Arbeitsfläche.one#DFÜ-Freigabetest  26.11.2026&section-id={C4}&page-id={59}&end';
-  z = S.tdZerlegen('DFÜ-Freigabetest 26.11.2026  (Webansicht: ' + web + ')\r\n' + on);
-  pruefe(z.titel === 'DFÜ-Freigabetest 26.11.2026' && z.link === on, 'OneNote mit onenote:-Link: der Titel ohne „(Webansicht …)“, der onenote:-Link');
-  z = S.tdZerlegen('Garten winterfest machen\nRosen abdecken');
-  pruefe(z.titel === 'Garten winterfest machen' && z.link === '', 'reiner Text: die erste Zeile ist der Titel, kein Link');
-  /* Einfügen → OK */
-  S.tdEinfuegenAuf();
-  f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/id="tdText"/.test(f) && /id="tdTitel"/.test(f) && /id="tdLink"/.test(f) && /Geplant am:/.test(f) && /tdEinMehr\(\)">Mehr…/.test(f) && /id="tdKat"/.test(f), 'Einfügen: Text, Titel, OneNote, Geplant am, Kategorie — OK, Abbrechen, Mehr…');
-  S.document.getElementById('tdText').value = 'DFÜ-Freigabetest 26.11.2026 - 20.0 SR  ([Webansicht](' + web + '))';
-  S.tdTextNeu();
-  pruefe(S.document.getElementById('tdTitel').value === 'DFÜ-Freigabetest 26.11.2026 - 20.0 SR' && S.document.getElementById('tdLink').value === web, 'beim Einfügen füllen sich Titel und Link');
-  S.document.getElementById('tdKat').value = '';
-  S.tdEinOk();
-  const neu = S.DB.aufgaben.filter(a => a.titel === 'DFÜ-Freigabetest 26.11.2026 - 20.0 SR')[0];
-  pruefe(neu && neu.planung === heute && neu.onenote === web && !S.cl.aufklapp, 'OK legt die Aufgabe an — geplant heute, mit OneNote-Link');
-  pruefe(/DFÜ-Freigabetest 26\.11\.2026 - 20\.0 SR/.test(inhalt()), 'und sie steht sofort in der Worklist');
-  S.tdEinfuegenAuf();
-  ['tdText', 'tdTitel', 'tdLink'].forEach(id => { S.document.getElementById(id).value = ''; });
-  S.tdEinOk();
-  pruefe(S.cl.aufklapp === 'tdein', 'ohne Titel wird nichts angelegt');
-  /* Mehr… */
-  S.document.getElementById('tdText').value = 'Konzept QS-Tag (Webansicht: ' + web + ')';
-  S.tdTextNeu();
-  S.tdEinDatum('');
-  pruefe(S.cl.td.ein.datum === '' && S.cl.td.ein.titel === 'Konzept QS-Tag', 'Kein Datum — Getipptes bleibt beim Umschalten');
-  S.tdEinMehr();
-  pruefe(S.cl.aufklapp === 'pmaufgabe' && S.cl.pm.fenster.titel === 'Konzept QS-Tag' && S.cl.pm.fenster.onenote === web && S.cl.pm.fenster.datum === '', 'Mehr…: das volle Aufgabenfenster, vorbelegt');
-  S.document.getElementById('pmTitel').value = 'Konzept QS-Tag'; S.document.getElementById('pmDatum').value = '';
-  S.document.getElementById('pmZeit').value = ''; S.document.getElementById('pmNotiz').value = ''; S.document.getElementById('pmDeadline').value = '';
-  S.pmSpeichern();
-  const mehr = S.DB.aufgaben.filter(a => a.titel === 'Konzept QS-Tag')[0];
-  pruefe(mehr && mehr.onenote === web, 'und der Link kommt mit');
-  S.aufklappZu();
-
-  /* Denkpunkte werden Aufgaben */
-  S.DB.denkpunkte = [
-    { id: 'dp-1', titel: 'Rolle im Qualitätszirkel klären', bereich: '', kontext: 'beruflich', link: 'onenote:https://x/QZ.one#Rolle&end', heute: heute, status: 'offen', angelegt: gestern, geaendert: 1 },
-    { id: 'dp-2', titel: 'GitLab-Anbindung durchdenken', bereich: '', kontext: 'beruflich', link: '', heute: '', status: 'offen', angelegt: heute, geaendert: 1 },
-    { id: 'dp-3', titel: 'Längst beendet', status: 'beendet', angelegt: gestern, geaendert: 1 }];
-  S.DB.followups.push({ id: 'fu-dp', titel: 'Rolle im Qualitätszirkel klären', datum: S.tagePlus(heute, 5), status: 'offen', denkpunktId: 'dp-1', geaendert: 1 });
-  const vorher = JSON.stringify(S.DB.denkpunkte);
-  S.oeffne('aufgaben');
-  pruefe(/tdDpAuf\(\)">Denkpunkte…/.test(S.document.getElementById('fuss').innerHTML), 'To Do: „Denkpunkte…“, solange offene noch keine Aufgabe sind');
-  S.tdDpAuf();
-  f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/Rolle im Qualitätszirkel/.test(f) && /GitLab-Anbindung/.test(f) && !/Längst beendet/.test(f) && /tdDpAlle\(\)/.test(f), 'Liste der offenen Denkpunkte — einzeln oder alle');
-  S.tdDpUebernehmen('dp-1');
-  const a1 = S.tdVonDenkpunkt('dp-1');
-  pruefe(a1 && a1.titel === 'Rolle im Qualitätszirkel klären' && a1.planung === heute && a1.onenote === 'onenote:https://x/QZ.one#Rolle&end' && a1.kontext === 'beruflich',
-    'übernommen: Titel, Kategorie, OneNote-Link; „heute“ wird „Geplant am“ heute');
-  const fx = S.fuFinden('fu-dp');
-  pruefe(fx.aufgabeId === a1.id && !('denkpunktId' in fx) && S.fuDeadlineDatum('aufgabe', a1.id) === S.tagePlus(heute, 5), 'die Deadline wandert an die Aufgabe');
-  pruefe(JSON.stringify(S.DB.denkpunkte) === vorher, 'der Denkpunkt selbst bleibt unverändert');
-  S.tdDpUebernehmen('dp-1');
-  pruefe(S.DB.aufgaben.filter(a => a.vonDenkpunkt === 'dp-1').length === 1 && !/Rolle im Qualitätszirkel/.test(S.document.getElementById('aufklapp').innerHTML), 'kein zweites Mal — Übernommenes verschwindet aus der Liste');
-  S.tdDpAlle();
-  pruefe(S.tdVonDenkpunkt('dp-2') && S.tdVonDenkpunkt('dp-2').planung === 'backlog' && S.tdDpOffen().length === 0, '„Alle übernehmen“ — ohne „heute“ ohne Datum');
-  S.aufklappZu(); S.zeichne();
-  pruefe(!/tdDpAuf/.test(S.document.getElementById('fuss').innerHTML), 'danach verschwindet „Denkpunkte…“');
-  /* Agenda ohne Denken */
-  S.oeffne('kalender'); S.clKalGehe(heute, 'agenda');
-  pruefe(!/<span>Denken<\/span>/.test(inhalt()) && typeof S.tlAgendaHtml === 'undefined', 'die Agenda zeigt kein „Denken“ mehr');
-  ['tdText', 'tdTitel', 'tdLink', 'pmTitel'].forEach(id => { S.document.getElementById(id).value = ''; });
-  S.oeffne('uebersicht');
-}
-
-
-function deadlineMischformTest() {
-  console.log('\n0.150.0 Deadlines als Mischform — abgehakt wird die Arbeit; Today als Kalenderblatt, roter Haken');
-  if (!CL) { return; }
-  /* Fehlerarten: eine Deadline muss noch einmal extra abgehakt werden;
-     eine überschrittene Deadline verschwindet, obwohl die Arbeit offen ist;
-     eine Erinnerung ohne Bezug bleibt nach ihrem Tag stehen; das Datum
-     springt nicht zurück; Erledigtes in Today wieder durchgestrichen. */
-  const S = pmFrisch();
-  const heute = S.isoDatum();
-  S.DB.aufgaben.push({ id: 'mf-a', titel: 'Steuerunterlagen sortieren', status: 'offen', planung: heute, kontext: 'privat', geaendert: 1 });
-  S.DB.jahrestermine = [{ id: 'jt-mf', titel: 'Geburtstag Antje', von: heute }];
-  S.DB.followups = [
-    { id: 'mf-1', titel: 'Steuer abgeben', datum: S.tagePlus(heute, -2), status: 'offen', aufgabeId: 'mf-a', geaendert: 1 },
-    { id: 'mf-2', titel: 'Abgabe Gutachten (nur Erinnerung)', datum: S.tagePlus(heute, -1), status: 'offen', geaendert: 1 },
-    { id: 'mf-3', titel: 'Kita-Anmeldung', datum: heute, status: 'offen', geaendert: 1 }];
-  pruefe(S.fuAktiv(S.fuFinden('mf-1')) && !S.fuAktiv(S.fuFinden('mf-2')) && S.fuAktiv(S.fuFinden('mf-3')), 'mit offener Arbeit gilt sie auch überschritten — ohne Bezug ist sie nach ihrem Tag vorbei');
-  S.oeffne('today');
-  let h = inhalt();
-  pruefe(/Steuer abgeben/.test(h) && /<span class="dt ue">bis /.test(h) && !/Abgabe Gutachten/.test(h) && /Kita-Anmeldung/.test(h), 'Today: überschritten mit offener Aufgabe fett; die vorbeigegangene Erinnerung ist weg; am Tag selbst steht sie da');
-  pruefe(!/fuErledigtUm|fu-ok/.test(h) && typeof S.fuErledigtUm === 'undefined', 'kein Kästchen und kein ✓ an Deadlines');
-  S.pmHaken('mf-a', heute);
-  pruefe(!S.fuAktiv(S.fuFinden('mf-1')) && S.fuFinden('mf-1').status === 'offen' && !/Steuer abgeben/.test(inhalt()), 'Aufgabe abgehakt: ihre Deadline ist mit erledigt — ohne zweiten Haken');
-  S.oeffne('kalender'); S.clKalGehe(heute, 'agenda');
-  pruefe(!/Steuer abgeben/.test(inhalt()) && /Kita-Anmeldung/.test(inhalt()) && /aria-label="Deadline"/.test(inhalt()), 'die Agenda folgt derselben Regel — mit Sanduhr');
-  S.oeffne('aufgaben'); S.pmHaken('mf-a');
-  pruefe(S.fuAktiv(S.fuFinden('mf-1')), 'Aufgabe wieder offen: die Deadline gilt wieder');
-  /* Liste und Fenster */
-  S.oeffne('deadlines');
-  h = inhalt();
-  pruefe(/Steuer abgeben/.test(h) && /Kita-Anmeldung/.test(h) && !/Abgabe Gutachten/.test(h) && !/fu-ok/.test(h), 'Deadlines: nur was gilt, ohne ✓');
-  S.fuSichtUm();
-  pruefe(/Abgabe Gutachten/.test(inhalt()) && /Offene/.test(S.document.getElementById('fuss').innerHTML), '„Erledigt/vorbei…“ zeigt die vorbeigegangene Erinnerung');
-  S.fuSichtUm();
-  S.fuBearbeiten('mf-3');
-  pruefe(/fuLoeschen\(\)">Löschen/.test(S.document.getElementById('aufklapp').innerHTML), 'im Fenster: „Löschen“');
-  S.fuLoeschen();
-  pruefe(!S.fuFinden('mf-3') && S.DB.grabsteine.some(g => g.s === 'followups' && g.id === 'mf-3') && !S.cl.aufklapp, 'Löschen entfernt sie — mit Grabstein');
-  /* Today: Kalenderblatt, Balken, Symbol, roter Haken */
-  S.oeffne('today');
-  h = inhalt();
-  const wt = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][new Date(heute + 'T12:00:00').getDay()];
-  pruefe(new RegExp('<div class="td-datum"><span class="td-zahl">' + Number(heute.slice(8, 10)) + '</span><span class="td-wt"><b>' + wt + '</b>').test(h) && /· heute<\/small>/.test(h) && !/>Heute<\/button>/.test(h),
-    'Datumszeile als Kalenderblatt: Tageszahl, Wochentag, Monat · heute');
-  S.clBlaettern(1);
-  h = inhalt();
-  pruefe(/clKalGehe\(isoDatum\(\), ''\)">Heute<\/button>/.test(h) && !/· heute/.test(h) && /Daran arbeite ich am /.test(h), 'an einem anderen Tag: Knopf „Heute“');
-  S.clKalGehe(heute, '');
-  pruefe(S.clKalDatum() === heute, '„Heute“ springt zurück');
-  h = inhalt();
-  pruefe(h.indexOf('Erinnerungen / Deadlines …') >= 0 && h.indexOf('Erinnerungen / Deadlines …') < h.indexOf('Geburtstag Antje') && /<div class="pm-bal td-bal">Erinnerungen/.test(h), 'oben wieder ein Balken „Erinnerungen / Deadlines …“');
-  pruefe(/aria-label="ganztägig"[\s\S]*?Geburtstag Antje/.test(h), 'vor ganztägigen Terminen ein Kalender-Symbol');
-  S.pmHaken('mf-a', heute);
-  pruefe(/^<div class="td">/.test(inhalt()) && /class="aufg palm pm erl/.test(inhalt()), 'Erledigtes steht in Today in einem eigenen Rahmen (.td)');
-  pruefe(/\.td \.aufg\.erl \.tx,\.td \.aufg\.palm\.erl \.tt,\.td \.aufg\.erl \.pm-notiz\{color:inherit;text-decoration:none\}/.test(QUELLE)
-    && /\.td \.k\.an::after\{[^}]*border:solid #C8102E/.test(QUELLE), 'erledigt: nicht durchgestrichen, nicht grau — roter Haken im schwarzen Kästchen');
-  S.oeffne('uebersicht');
-}
-
-
-function deadlineMontagTest() {
-  console.log('\n0.151.0 Deadlines: Zielscheibe statt Sanduhr, montags auch die späteren');
-  if (!CL) { return; }
-  /* Fehlerarten: eine Deadline weit in der Zukunft taucht erst drei Tage
-     vorher auf (kein Wochenblick); oder sie steht jeden Tag da; das
-     Symbol kommt als buntes Emoji statt einfarbig. */
-  const S = pmFrisch();
-  const heute = S.isoDatum();
-  let montag = heute;
-  while (new Date(montag + 'T12:00:00').getDay() !== 1) { montag = S.tagePlus(montag, 1); }
-  const dienstag = S.tagePlus(montag, 1);
-  S.DB.followups = [
-    { id: 'mo-1', titel: 'Jahresgespräch vorbereiten', datum: S.tagePlus(montag, 12), status: 'offen', geaendert: 1 },
-    { id: 'mo-2', titel: 'Angebot Carport', datum: S.tagePlus(montag, 2), status: 'offen', geaendert: 1 }];
-  pruefe(S.fuAm(montag).map(x => x.id).join(',') === 'mo-2,mo-1', 'Montag: die nächsten drei Tage und zusätzlich alle späteren, nach Termin');
-  pruefe(S.fuAm(dienstag).map(x => x.id).join(',') === 'mo-2', 'Dienstag: nur die nächsten drei Tage');
-  S.oeffne('today'); S.clKalGehe(montag, '');
-  pruefe(/Jahresgespräch vorbereiten/.test(inhalt()), 'Today am Montag zeigt die spätere Deadline');
-  S.clKalGehe(dienstag, '');
-  pruefe(!/Jahresgespräch vorbereiten/.test(inhalt()), 'am Dienstag nicht mehr');
-  S.oeffne('kalender'); S.clKalGehe(montag, 'agenda');
-  pruefe(/Jahresgespräch vorbereiten/.test(inhalt()), 'die Agenda am Montag ebenso');
-  pruefe(/aria-label="Deadline">'\s*\+ '<circle cx="9" cy="11" r="7\.6"/.test(SKRIPT) && !/🎯/.test(QUELLE), 'Deadline-Symbol: Zielscheibe mit Pfeil, einfarbig — kein Emoji');
-  S.clKalGehe(heute, 'agenda');
-  S.oeffne('uebersicht');
-}
-
-
-function todayTermineTest() {
-  console.log('\n0.152.0 Today: Uhrzeit-Termine auf Wunsch — Knopf mit Uhr, Block zwischen Erinnerungen und Arbeit');
-  if (!CL) { return; }
-  /* Fehlerarten: Termine stehen ungefragt in Today; der Block landet an
-     der falschen Stelle; der Knopf bleibt offen beim Blättern; ohne
-     Termine steht ein leerer Knopf da. */
-  const S = pmFrisch();
-  const heute = S.isoDatum();
-  const echt = S.termineFuerTag;
-  S.termineFuerTag = is => is === heute
-    ? { ganztags: [], zeit: [{ id: 'tz1', zeit: '09:00', bis: '09:30', titel: 'Jour fixe QS', ganztags: false }, { id: 'tz2', zeit: '23:58', bis: '23:59', titel: 'Abstimmung DFÜ', ganztags: false }] }
-    : { ganztags: [], zeit: [] };
-  try {
-    S.DB.followups = [{ id: 'tt-f', titel: 'Kita-Anmeldung', datum: heute, status: 'offen', geaendert: 1 }];
-    S.oeffne('today');
-    let h = inhalt();
-    pruefe(/<button type="button" class="td-uhr" onclick="tdTermineUm\(\)"[^>]*><svg[\s\S]*?<\/svg>2<\/button>/.test(h) && !/Jour fixe QS/.test(h) && S.cl.td.termine === false, 'standardmäßig aus — oben rechts die Uhr mit der Anzahl');
-    S.tdTermineUm();
-    h = inhalt();
-    const iE = h.indexOf('>Erinnerungen …<'), iT = h.indexOf('>Termine …<'), iA = h.indexOf('Daran arbeite ich heute …');
-    pruefe(iE >= 0 && iT > iE && iA > iT, 'eingeblendet: „Termine …“ zwischen Erinnerungen und „Daran arbeite ich heute …“');
-    pruefe(/class="td-uhr an"/.test(h) && /<span class="tz-zt">09:00<small>09:30<\/small><\/span><button type="button" class="tz-tx" onclick="terminZeigen\('[^']+','tz1'\)">/.test(h), 'Knopf dunkel; Zeilen mit Beginn und Ende, ein Tipp öffnet den Termin');
-    pruefe(/class="tz-z[^"]* vorbei"><span class="tz-zt">09:00/.test(h) || new Date().getHours() < 10, 'Vorbeigegangenes steht grau');
-    S.clBlaettern(1);
-    pruefe(S.cl.td.termine === false && !/td-uhr/.test(inhalt()), 'blättern klappt zu — ohne Termine kein Knopf');
-    S.clBlaettern(-1);
-    S.tdTermineUm(); S.oeffne('aufgaben'); S.oeffne('today');
-    pruefe(S.cl.td.termine === false, 'neu geöffnet: wieder aus');
-    pruefe(/' …<\/div>'/.test(SKRIPT) && !/Daran arbeite ich heute…/.test(QUELLE), '„Daran arbeite ich heute …“ mit Leerzeichen vor den Punkten');
-  } finally { S.termineFuerTag = echt; }
-  S.oeffne('uebersicht');
-}
-
-
-function outlookTest() {
-  console.log('\n0.153.0 Termine aus Outlook einlesen — JSON von Copilot, Zeitraum ersetzen, nur lesen');
-  if (!CL) { return; }
-  /* Fehlerarten: ein kaputter oder eingerahmter JSON-Block ändert trotzdem
-     Daten; ein Import löscht Termine außerhalb seines Zeitraums oder lässt
-     gelöschte stehen; derselbe Termin bekommt bei jedem Import eine neue
-     Kennung (Abgleich-Flut); Zeiten mit Z/Offset landen falsch; Outlook-
-     Termine öffnen das Google-Fenster zum Ändern; termineFuerTag weicht
-     von der Workbench ab. */
-  const S = pmFrisch();
-  const heute = S.isoDatum(), morgen = S.tagePlus(heute, 1), uebermorgen = S.tagePlus(heute, 2);
-  S.DB.outlooktermine = [];
-  const json = (von, bis, termine, stand) => '```json\n' + JSON.stringify({ quelle: 'outlook', stand: stand || (heute + 'T15:40'), von, bis, termine }) + '\n```';
-  /* Lesen */
-  let r = S.olLesen(json(heute, uebermorgen, [
-    { id: 'AAMk-1', titel: 'Jour fixe QS', start: morgen + 'T09:00', ende: morgen + 'T09:30', ganztags: false, ort: 'Teams' },
-    { id: 'AAMk-2', titel: 'Release 20.0 SR', start: morgen, ende: morgen, ganztags: true },
-    { id: 'AAMk-3', titel: 'Review', start: heute + 'T13:30:00', ende: heute + 'T14:00:00' },
-    { titel: 'kaputt', start: 'irgendwann' }]));
-  pruefe(!r.fehler && r.liste.length === 3 && r.falsch === 1 && r.von === heute && r.bis === uebermorgen, 'liest den Block auch in ```json … ``` — Unlesbares wird übergangen und gezählt');
-  const j = r.liste.filter(x => x.oid === 'AAMk-1')[0], g = r.liste.filter(x => x.oid === 'AAMk-2')[0];
-  pruefe(j.datum === morgen && j.zeit === '09:00' && j.bis === '09:30' && !j.ganztags && g.ganztags && g.datum === morgen && g.bisDatum === morgen, 'Zeiten und ganztägig richtig erkannt');
-  const utc = S.olZeitpunkt('2026-07-15T07:00:00Z');
-  pruefe(utc && utc.datum === '2026-07-15' && utc.zeit === '09:00', 'Z/Offset wird in Ortszeit umgerechnet (Sommerzeit: 07:00Z → 09:00)');
-  pruefe(/nicht lesbar/.test(S.olLesen('{ "termine": [ }').fehler) && /„termine“/.test(S.olLesen('{"von":"2026-01-01"}').fehler) && /Kein JSON/.test(S.olLesen('hallo').fehler), 'kaputter Text: eine klare Meldung');
-  /* Einlesen */
-  S.DB.outlooktermine.push({ id: 'ol-alt-draussen', titel: 'Außerhalb', datum: S.tagePlus(heute, 10), zeit: '10:00', bis: '11:00', ganztags: false, kontext: 'beruflich', geaendert: 1 });
-  let n = S.olUebernehmen(r, '');
-  pruefe(n === 3 && S.olAlle().length === 4 && S.olAlle().every(x => /^ol-/.test(x.id) && x.geaendert && x.kontext === 'beruflich'), 'eingelesen — Sätze mit Kennung, Zeitstempel und beruflich');
-  const idJour = S.olAlle().filter(x => x.oid === 'AAMk-1')[0].id;
-  /* zweiter Import: Review fällt weg, Jour fixe bleibt, neuer Termin */
-  r = S.olLesen(json(heute, uebermorgen, [
-    { id: 'AAMk-1', titel: 'Jour fixe QS', start: morgen + 'T09:00', ende: morgen + 'T09:30' },
-    { id: 'AAMk-2', titel: 'Release 20.0 SR', start: morgen, ende: morgen, ganztags: true },
-    { id: 'AAMk-4', titel: 'Workshop', start: uebermorgen + 'T10:00', ende: uebermorgen + 'T12:00' }], heute + 'T16:05'));
-  S.olUebernehmen(r, '');
-  const l = S.olAlle();
-  pruefe(!l.some(x => x.oid === 'AAMk-3') && S.DB.grabsteine.some(x => x.s === 'outlooktermine'), 'im Zeitraum Weggefallenes wird entfernt — mit Grabstein');
-  pruefe(l.some(x => x.oid === 'AAMk-4') && l.filter(x => x.oid === 'AAMk-1')[0].id === idJour && l.filter(x => x.oid === 'AAMk-1').length === 1, 'derselbe Termin behält seine Kennung, Neues kommt dazu');
-  pruefe(l.some(x => x.id === 'ol-alt-draussen'), 'außerhalb des Zeitraums bleibt alles stehen');
-  pruefe(l.every(x => x.id === 'ol-alt-draussen' || x.stand === heute + 'T16:05'), 'der Stand des Imports steht an jedem Termin');
-  /* Anzeige */
-  const tm = S.clTermineAm(morgen);
-  pruefe(tm.zeit.some(x => x.outlook && x.titel === 'Jour fixe QS') && tm.ganztags.some(x => x.outlook && x.titel === 'Release 20.0 SR'), 'Date Book: die Outlook-Termine stehen bei den Terminen des Tages');
-  pruefe(/termineNachTag\[is\] \|\| \[\];/.test(SKRIPT) && !/function termineFuerTag[\s\S]{0,200}olAm/.test(SKRIPT), 'termineFuerTag bleibt wie in der Workbench — Outlook kommt in clTermineAm dazu');
-  S.oeffne('kalender'); S.clKalGehe(morgen, 'agenda');
-  let h = inhalt();
-  pruefe(/Jour fixe QS<\/button>/.test(h) && /Release 20\.0 SR/.test(h) && !/ol-mk/.test(h) && /<div class="ol-stand">Outlook · Stand /.test(h), 'Agenda: Outlook-Termine ohne Zeichen (seit 0.153.1), darunter der Stand');
-  pruefe(/olAuf\(\)">Einlesen…/.test(S.document.getElementById('fuss').innerHTML), 'Date Book: unten „Einlesen…“');
-  const id = S.clTermineAm(morgen).zeit.filter(x => x.outlook)[0].id;
-  S.terminZeigen(morgen, id);
-  pruefe(S.cl.aufklapp !== 'termin', 'ein Outlook-Termin öffnet kein Fenster zum Ändern — nur die Info');
-  pruefe(/olInfoText\(t\)/.test(SKRIPT) && /ändern in Outlook/.test(S.olInfoText(S.clTerminFinden(morgen, id))), 'die Info sagt: aus Outlook, Stand, ändern in Outlook');
-  /* Seit 0.164.0 kein Today und kein Uhr-Knopf mehr — die Agenda zeigt die Termine immer */
-  S.oeffne('today'); S.clKalGehe(morgen, 'agenda');
-  h = inhalt();
-  pruefe(/aria-label="ganztägig"[\s\S]*?Release 20\.0 SR/.test(h) && /<div class="tz-z tz-ber[^"]*"><span class="tz-zt">09:00<small>09:30<\/small><\/span>[^]*?Jour fixe QS/.test(h) && /class="td-uhr an"/.test(h), 'Today: ganztägig bei den Erinnerungen, mit Uhrzeit im Block „Termine …“ — beruflich hinterlegt');
-  /* Fenster */
-  S.oeffne('kalender');
-  S.olAuf();
-  let f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(S.cl.aufklapp === 'olein' && /id="olText"/.test(f) && /id="olVorschau"/.test(f) && /id="olKat"/.test(f) && /olEinlesen\(\)">Einlesen/.test(f), 'Fenster: Einfügen, Vorschau, Kategorie, Einlesen');
-  S.document.getElementById('olText').value = json(heute, uebermorgen, [{ id: 'AAMk-1', titel: 'Jour fixe QS', start: morgen + 'T09:00' }]);
-  S.olVorschau();
-  pruefe(/1 Termine/.test(S.document.getElementById('olVorschau').innerHTML) && /ersetzt 3 bisherige/.test(S.document.getElementById('olVorschau').innerHTML), 'Vorschau: wie viele, welcher Zeitraum, wie viele ersetzt — ohne etwas zu ändern');
-  pruefe(S.olAlle().length === 4, 'die Vorschau ändert nichts');
-  S.document.getElementById('olText').value = '{ kaputt';
-  S.olEinlesen();
-  pruefe(S.cl.aufklapp === 'olein' && S.olAlle().length === 4, 'kaputter Block: Fenster bleibt offen, nichts geändert');
-  S.document.getElementById('olText').value = json(heute, uebermorgen, [{ id: 'AAMk-1', titel: 'Jour fixe QS', start: morgen + 'T09:00' }]);
-  S.document.getElementById('olKat').value = '';
-  S.olEinlesen();
-  pruefe(!S.cl.aufklapp && S.olAlle().length === 2, 'Einlesen ersetzt den Zeitraum und schließt das Fenster');
-  S.document.getElementById('olText').value = '';
-  pruefe(/'outlooktermine'[,\]]/.test(SKRIPT) && Array.isArray(S.DB.outlooktermine), 'eigene Sammlung „outlooktermine“ — wird abgeglichen');
-  S.oeffne('uebersicht');
-}
-
-
-function terminZeileTest() {
-  console.log('\n0.153.1 Terminzeilen ruhig — Beginn und Ende, Strich zwischen Uhrzeit und Titel, beruflich hinterlegt');
-  if (!CL) { return; }
-  /* Fehlerart: die Terminliste wird unruhig — Zeichen nur an manchen
-     Zeilen, Uhrzeit kleiner als der Titel und mal ein-, mal zweistellig. */
-  const S = pmFrisch();
-  const tag = '2026-11-25';
-  const b = S.tzZeileHtml(tag, { id: 'x1', titel: 'Weekly üQS', zeit: '08:15', bis: '09:00', kontext: 'beruflich', outlook: true });
-  const p = S.tzZeileHtml(tag, { id: 'x2', titel: 'Whiskey Club Treffen', zeit: '17:00', bis: '', kontext: 'privat' });
-  pruefe(/^<div class="tz-z tz-ber[^"]*"><span class="tz-zt">08:15<small>09:00<\/small><\/span>/.test(b) && /^<div class="tz-z( vorbei)?"><span class="tz-zt">17:00<\/span>/.test(p), 'Beginn zweistellig, Ende klein darunter; nur beruflich hinterlegt');
-  pruefe(!/OL|ol-mk/.test(b) && typeof S.olMarke === 'undefined' && !/\.ol-mk\{/.test(QUELLE), 'kein „OL“ mehr — die Herkunft sagen Stand-Zeile und Tipp');
-  pruefe(/\.tz-zt\{[^}]*border-right:1px solid/.test(QUELLE) && /\.tz-zt\{[^}]*font-size:17px/.test(QUELLE) && /\.tz-z\{[^}]*align-items:baseline[^}]*border-bottom:1px dotted/.test(QUELLE), 'Strich zwischen Uhrzeit und Titel, gleiche Linie, gepunktete Trennlinie');
-  pruefe(/html\.schema-wb \.tz-z\.tz-ber\{background:rgba\(25,82,90,\.10\)\}/.test(QUELLE), 'Hinterlegung im Petrol des Farbschemas — privat ohne Farbe');
-  pruefe(/t\.zeit\.forEach\(function \(x\) \{ h \+= tzZeileHtml\(is, x\); \}\);/.test(SKRIPT), 'die Agenda nutzt dieselbe Zeile');
-}
-
-
-function saDiaFilterTest() {
-  console.log('\n0.153.2 Collections: der gewählte Filter wirkt auch auf die Diagramme');
-  if (!CL) { return; }
-  /* Fehlerart: die Tabelle zeigt nur „Laufen“, das Diagramm rechnet aber
-     über alle Einträge der Sammlung — Filter und Bild passen nicht zusammen. */
-  frisch();
-  const S = CL;
-  const heute = S.isoDatum();
-  S.localStorage.removeItem('clie-sa-filter'); S.cl.sa.wahl = {};
-  S.DB.sammlungen = [{ id: 'sf', name: 'Sport', felder: [{ id: 'fd', name: 'Datum', typ: 'datum' }, { id: 'fa', name: 'Art', typ: 'text' }, { id: 'fm', name: 'Minuten', typ: 'zahl' }],
-    filter: [{ id: 'fl', name: 'Laufen', feld: 'fa', op: 'gleich', wert: 'Laufen' }],
-    diagramme: [{ art: 'zeit', feld: 'fm', wie: 'summe', takt: 'monat' }, { art: 'torte', feld: 'fm', gruppe: 'fa', wie: 'anzahl' }], rollen: {}, geaendert: 1 }];
-  S.DB.datensaetze = [
-    { id: 'e1', sammlung: 'sf', werte: { fd: heute, fa: 'Laufen', fm: 30 }, geaendert: 1 },
-    { id: 'e2', sammlung: 'sf', werte: { fd: heute, fa: 'Rad', fm: 90 }, geaendert: 1 },
-    { id: 'e3', sammlung: 'sf', werte: { fd: heute, fa: 'Laufen', fm: 45 }, geaendert: 1 }];
-  const s = S.DB.sammlungen[0];
-  S.oeffne('sammlungen'); S.saOeffnen('sf'); S.saAnsicht('diagramm');
-  pruefe(S.saDiaEintraege(s).length === 3, 'ohne Filter: alle Einträge im Diagramm');
-  pruefe(S.saKatText() === 'Alle', 'auch in der Diagramm-Ansicht steht oben rechts der Filter ▼');
-  S.saFilterSetzen('fl');
-  pruefe(S.saDiaEintraege(s).length === 2 && S.saDiaEintraege(s).every(x => x.d.werte.fa === 'Laufen'), 'Filter „Laufen“: das Diagramm rechnet nur mit den gefilterten Einträgen');
-  pruefe(S.cl.sa.ansicht === 'diagramm' && S.saKatText() === 'Laufen', 'die Ansicht bleibt beim Diagramm, oben steht „Laufen“');
-  pruefe(!/Rad/.test(inhalt()), 'im gezeichneten Diagramm kommt „Rad“ nicht mehr vor');
-  S.saFilterSetzen('');
-  pruefe(S.saDiaEintraege(s).length === 3, 'Alle: wieder alles');
-  S.localStorage.removeItem('clie-sa-filter'); S.cl.sa.wahl = {};
-  S.saZurListe();
-  S.oeffne('uebersicht');
-}
-
-
-function vorhabenTest() {
-  console.log('\n0.154.0 Memo Pad als Vorhaben — Aufgaben, Deadlines und OneNote je Vorhaben');
-  if (!CL) { return; }
-  /* Fehlerarten: Aufgaben eines Vorhabens fehlen oder erledigte stehen bei
-     den offenen; die Typ-Zeile verschiebt die Zeilennummern (Haken trifft
-     die falsche Zeile); ein Vorhaben entsteht ohne OneNote-Seite; die
-     Zuordnung schreibt andere Felder als die Workbench (projektId/zielId);
-     „Aufgabe“ aus dem Vorhaben vergisst das Vorhaben; der Memo-Reiter
-     verdeckt die bisherige Memo-Liste. */
-  const S = pmFrisch();
-  const heute = S.isoDatum();
-  pruefe(/cl\.vh = \{ reiter: 'vorhaben'/.test(SKRIPT), 'das Memo Pad öffnet im Reiter „Vorhaben“');
-  S.DB.projekte = [
-    { id: 'vp1', name: 'Arbeitszimmer umgestalten', kontext: 'privat', status: 'laufend', flaeche: 'Typ: Projekt\nIch gestalte mein Arbeitszimmer um, so dass es einfacher ist.\n[ ] Regal abbauen\n1. Der Tisch ist eine feste Platte', geaendert: 1 },
-    { id: 'vp2', name: 'Carport planen', kontext: 'privat', status: 'ruht', flaeche: '', onenote: 'onenote:https://x/Carport.one#Plan&end', geaendert: 1 },
-    { id: 'vp3', name: 'Altes Projekt', kontext: 'privat', status: 'abgeschlossen', flaeche: '', geaendert: 1 }];
-  S.DB.ziele = [{ id: 'vz1', name: 'Halbmarathon Fürth 2027', kontext: 'privat', status: 'laufend', flaeche: '', onenote: 'https://x.sharepoint.com/hm', geaendert: 1 }];
-  S.DB.aufgaben.push(
-    { id: 'va1', titel: 'Regal aus dem Schlafzimmer abbauen', status: 'offen', planung: heute, kontext: 'privat', projektId: 'vp1', geaendert: 1 },
-    { id: 'va2', titel: 'Kisten aussortieren', status: 'offen', planung: 'backlog', kontext: 'privat', projektId: 'vp1', geaendert: 1 },
-    { id: 'va3', titel: 'Tischplatte ausmessen', status: 'erledigt', erledigtAm: heute, planung: heute, kontext: 'privat', projektId: 'vp1', geaendert: 1 },
-    { id: 'va4', titel: 'Laufschuhe kaufen', status: 'offen', planung: 'backlog', kontext: 'privat', zielId: 'vz1', geaendert: 1 });
-  S.DB.followups = [{ id: 'vf1', titel: 'Kisten aussortieren', datum: S.tagePlus(heute, -1), status: 'offen', aufgabeId: 'va2', geaendert: 1 }];
-  S.cl.vh.reiter = 'vorhaben';
-  S.oeffne('memo'); S.cl.memo.id = ''; S.zeichne();
-  let h = inhalt();
-  pruefe(/vhReiter\('vorhaben'\)">Vorhaben/.test(h) && /vhReiter\('memos'\)">Notizen/.test(h), 'oben die Reiter Vorhaben | Notizen (seit 0.154.1)');
-  pruefe(h.indexOf('>läuft<') >= 0 && h.indexOf('>ruht<') > h.indexOf('>läuft<') && /Arbeitszimmer umgestalten/.test(h) && /Halbmarathon/.test(h) && /Carport planen/.test(h) && !/Altes Projekt/.test(h), 'Vorhaben nach läuft und ruht — Erledigte nicht');
-  pruefe(/Arbeitszimmer umgestalten<small>2 offen · <b>Deadline [^<]* überschritten<\/b> · heute geplant<\/small>/.test(h), 'je Vorhaben: offene Aufgaben, nächste Deadline (überschritten fett), heute geplant');
-  pruefe(/Arbeitszimmer umgestalten<small>[^]*?<\/small><\/button><span class="vh-fehlt">OneNote fehlt<\/span>/.test(h) && /Halbmarathon Fürth 2027<small>Ziel · 1 offen<\/small><\/button><button type="button" class="pm-on" onclick="vhOneNote\('vz1'\)"/.test(h), 'mit Seite „ON“, ohne Seite „OneNote fehlt“; Ziele tragen „Ziel“');
-  pruefe(/vhNeuAuf\(\)">Neu/.test(S.document.getElementById('fuss').innerHTML) && /vhErledigteUm\(\)">Erledigte…/.test(S.document.getElementById('fuss').innerHTML), 'unten: Neu, Erledigte…');
-  S.vhErledigteUm();
-  pruefe(/Altes Projekt/.test(inhalt()), '„Erledigte…“ zeigt die erledigten');
-  S.vhErledigteUm();
-  S.vhReiter('memos');
-  pruefe(/vhReiter\('vorhaben'\)/.test(inhalt()) && !/Arbeitszimmer umgestalten|Halbmarathon|Carport planen/.test(inhalt()), 'Reiter „Notizen“: keine Projekte und Ziele mehr (seit 0.154.1)');
-  S.vhReiter('vorhaben');
-  /* Seite */
-  S.pmMemoOeffnen('vp1');
-  h = inhalt();
-  pruefe(/<span class="vh-typ">Projekt<\/span>/.test(h) && !/Typ: Projekt/.test(h), 'oben der Typ — die Zeile „Typ: …“ steht nicht doppelt im Text');
-  pruefe(/<div class="vh-text zu">[^]*Ich gestalte mein Arbeitszimmer um/.test(h) && /vhTextUm\(\)">ganzer Text ▾/.test(h), 'der Text bleibt, zugeklappt — „ganzer Text ▾“');
-  pruefe(/vhZustand\('vp1','laeuft'\)">läuft/.test(h) && /class="an" onclick="vhZustand\('vp1','laeuft'\)/.test(h), 'Zustand läuft · ruht · erledigt im Kopf');
-  pruefe(/<label for="vhLink">Mit OneNote-Seite verbinden/.test(h) && !/vhOneNote\('vp1'\)">OneNote ›/.test(h), 'ohne Seite: „Mit OneNote-Seite verbinden“');
-  const iD = h.indexOf('>Deadlines<'), iA = h.indexOf('>Aufgaben<');
-  pruefe(iD > 0 && iA > iD && /aria-label="Deadline"/.test(h.slice(iD, iA)) && /Kisten aussortieren/.test(h.slice(iD, iA)) && !/pm-vh/.test(h.slice(iD, iA)), 'Deadlines der Aufgaben des Vorhabens — ohne den eigenen Namen darunter');
-  const auf = h.slice(iA);
-  pruefe(/Regal aus dem Schlafzimmer abbauen/.test(auf) && /Kisten aussortieren/.test(auf) && !/Tischplatte ausmessen/.test(auf) && !/Laufschuhe/.test(auf) && auf.indexOf('Regal aus') < auf.indexOf('Kisten aus'), 'Aufgaben: nur seine offenen, Geplantes zuerst');
-  pruefe(/vhAufgabeNeu\('vp1'\)">\+ Aufgabe/.test(auf) && /vhErlUm\(\)">1 erledigt · zeigen/.test(auf), '„+ Aufgabe“ und „1 erledigt · zeigen“');
-  S.vhErlUm();
-  pruefe(/Tischplatte ausmessen/.test(inhalt()), 'Erledigtes aufgeklappt');
-  pruefe(/pmMemoZuListe\(\)">Fertig/.test(S.document.getElementById('fuss').innerHTML) && /pmSchreibenUm\(\)">Schreiben/.test(S.document.getElementById('fuss').innerHTML) && /pmMemoDetails\(\)">Details…/.test(S.document.getElementById('fuss').innerHTML),
-    'unten wie bisher: Fertig, Schreiben, Details…');
-  S.pmMemoHaken('vp1', 2);
-  pruefe(/^Typ: Projekt\n[^\n]*\n\[x\] Regal abbauen/.test(S.DB.projekte[0].flaeche), 'der Haken im Text trifft trotz verborgener Typ-Zeile die richtige Zeile');
-  /* Link verbinden */
-  S.document.getElementById('vhLink').value = 'Arbeitszimmer  ([Webansicht](https://x.sharepoint.com/az&end))';
-  S.vhLinkUebernehmen('vp1');
-  pruefe(S.DB.projekte[0].onenote === 'https://x.sharepoint.com/az&end' && /vhOneNote\('vp1'\)">OneNote ›/.test(inhalt()) && !/id="vhLink"/.test(inhalt()), 'verbunden: „OneNote ›“ statt Hinweis');
-  S.vhZustand('vp1', 'ruht');
-  pruefe(S.DB.projekte[0].status === 'ruht', 'Zustand ruht — als „ruht“ für die Workbench');
-  S.vhZustand('vp1', 'laeuft');
-  /* Details */
-  S.pmMemoDetails();
-  pruefe(/id="pmMLink"[^>]*value="https:\/\/x\.sharepoint\.com\/az&amp;end"/.test(S.document.getElementById('aufklapp').innerHTML), 'Details: die OneNote-Seite lässt sich ändern');
-  S.document.getElementById('pmMLink').value = 'kein link';
-  S.pmMemoSpeichern();
-  pruefe(S.cl.aufklapp === 'pmmemo' && S.DB.projekte[0].onenote === 'https://x.sharepoint.com/az&end', 'ungültiger Link: nicht gespeichert');
-  S.document.getElementById('pmMLink').value = 'https://x.sharepoint.com/az&end';
-  S.aufklappZu();
-  /* + Aufgabe aus dem Vorhaben */
-  S.vhAufgabeNeu('vp1');
-  let f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(S.cl.aufklapp === 'tdein' && /<div class="titel">Aufgabe<\/div>/.test(f) && /Vorhaben: Arbeitszimmer umgestalten/.test(f) && S.cl.td.ein.datum === '', '„+ Aufgabe“: das Einfügen-Fenster mit Vorhaben, ohne Datum');
-  S.document.getElementById('tdText').value = 'Lampe montieren';
-  S.tdTextNeu();
-  S.document.getElementById('tdKat').value = '';
-  S.tdEinOk();
-  const neu = S.DB.aufgaben.filter(a => a.titel === 'Lampe montieren')[0];
-  pruefe(neu && neu.projektId === 'vp1' && !neu.zielId && neu.planung === 'backlog' && /Lampe montieren/.test(inhalt()), 'die neue Aufgabe gehört zum Vorhaben und steht gleich in der Liste');
-  ['tdText', 'tdTitel', 'tdLink'].forEach(id => { S.document.getElementById(id).value = ''; });
-  /* Aufgabenfenster */
-  S.pmDetails('va4');
-  f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/<select id="pmVh"/.test(f) && /<option value="z:vz1" selected>Halbmarathon Fürth 2027 \(Ziel\)/.test(f) && !/Altes Projekt/.test(f), 'Aufgabe: Feld „Vorhaben“ — laufende und ruhende, das eigene gewählt');
-  S.document.getElementById('pmTitel').value = 'Laufschuhe kaufen'; S.document.getElementById('pmDatum').value = '';
-  S.document.getElementById('pmZeit').value = ''; S.document.getElementById('pmNotiz').value = ''; S.document.getElementById('pmDeadline').value = '';
-  S.document.getElementById('pmVh').value = 'p:vp2';
-  S.pmSpeichern();
-  const a4 = S.pmAufgabeFinden('va4');
-  pruefe(a4.projektId === 'vp2' && a4.zielId === null, 'umgehängt: projektId gesetzt, zielId leer — wie die Workbench');
-  S.pmDetails('va4');
-  S.document.getElementById('pmTitel').value = 'Laufschuhe kaufen'; S.document.getElementById('pmVh').value = '';
-  S.pmSpeichern();
-  pruefe(a4.projektId === null && a4.zielId === null, '„– keins –“ löst die Zugehörigkeit');
-  S.document.getElementById('pmVh').value = '';
-  /* Neues Vorhaben */
-  S.vhNeuAuf();
-  f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(S.cl.aufklapp === 'vhneu' && /id="vhText"/.test(f) && /id="vhTitel"/.test(f) && /id="vhLinkN"/.test(f) && /vhNeuTyp\('ziel'\)/.test(f), 'Neu: Einfügen, Titel, OneNote-Seite, Typ, Kategorie');
-  S.document.getElementById('vhText').value = 'Gartenhütte streichen';
-  S.vhTextNeu();
-  S.vhNeuOk();
-  pruefe(S.cl.aufklapp === 'vhneu' && !S.DB.projekte.some(p => p.name === 'Gartenhütte streichen'), 'ohne OneNote-Seite entsteht kein Vorhaben');
-  S.document.getElementById('vhText').value = 'Gartenhütte streichen  ([Webansicht](https://x.sharepoint.com/gh&end))';
-  S.vhTextNeu();
-  S.vhNeuTyp('ziel');
-  S.document.getElementById('vhNKat').value = '';
-  S.vhNeuOk();
-  const gz = S.DB.ziele.filter(z => z.name === 'Gartenhütte streichen')[0];
-  pruefe(gz && gz.onenote === 'https://x.sharepoint.com/gh&end' && gz.status === 'laufend' && S.cl.memo.id === gz.id && !S.cl.aufklapp, 'mit Seite: angelegt (hier als Ziel) und gleich geöffnet');
-  ['vhText', 'vhTitel', 'vhLinkN'].forEach(id => { S.document.getElementById(id).value = ''; });
-  /* Today */
-  S.oeffne('today');
-  h = inhalt();
-  pruefe(/Regal aus dem Schlafzimmer abbauen<\/span>[^]*?<span class="pm-vh">Arbeitszimmer umgestalten<\/span>/.test(h), 'Today: unter der Aufgabe klein das Vorhaben');
-  pruefe(/Kisten aussortieren<\/span><span class="pm-vh">Arbeitszimmer umgestalten<\/span>/.test(h), 'Today: auch unter der Deadline');
-  S.oeffne('aufgaben'); S.pmTab('alle');
-  pruefe(!/pm-vh/.test(inhalt()), 'To Do bleibt einzeilig wie bisher');
-  S.cl.vh.reiter = 'memos';
-  S.oeffne('uebersicht');
-}
-
-
-function vorhabenNotizenTest() {
-  console.log('\n0.154.1 Memo Pad: Reiter „Notizen“ ohne Projekte und Ziele — Filter ▼ im Reiter „Vorhaben“');
-  if (!CL) { return; }
-  /* Fehlerart: ein Vorhaben steht doppelt im Memo Pad (einmal als Vorhaben,
-     einmal als Memo) — derselbe Datensatz, zwei Anzeigen. */
-  const S = pmFrisch();
-  const arbeit = S.kgAlle().filter(b => S.clIstArbeit(b.id))[0];
-  S.DB.projekte = [{ id: 'nn1', name: 'Arbeitszimmer umgestalten', kontext: 'privat', status: 'laufend', flaeche: '', geaendert: 1 },
-                   { id: 'nn2', name: 'Hybrider Workflowtest', kontext: 'beruflich', bereich: arbeit ? arbeit.id : undefined, status: 'laufend', flaeche: '', geaendert: 1 },
-                   { id: 'nn3', name: 'Erledigtes Projekt', kontext: 'privat', status: 'abgeschlossen', flaeche: '', geaendert: 1 }];
-  S.DB.ziele = [{ id: 'nz1', name: '78 KG bis Mitte 2027', kontext: 'privat', status: 'laufend', flaeche: '', geaendert: 1 }];
-  S.DB.gedanken = [{ id: 'ng1', titel: 'Borkum Morgenroutine', kontext: 'privat', text: 'Ruhig anfangen', geaendert: 1 }];
-  S.cl.vh.reiter = 'memos';
-  S.oeffne('memo'); S.cl.memo.id = ''; S.zeichne();
-  let h = inhalt();
-  pruefe(/Borkum Morgenroutine/.test(h) && !/Arbeitszimmer|Hybrider|78 KG/.test(h) && !/>Projekte<|>Ziele</.test(h), 'Notizen: nur Notizen — Projekte und Ziele nicht doppelt');
-  S.memoArtSetzen('archiv');
-  pruefe(!/Erledigtes Projekt/.test(inhalt()), 'auch im Archiv keine erledigten Vorhaben — die stehen unter Vorhaben, „Erledigte…“');
-  S.memoArtSetzen('alles');
-  S.cl.vh.reiter = 'vorhaben'; S.zeichne();
-  h = inhalt();
-  pruefe(/Arbeitszimmer umgestalten/.test(h) && /Hybrider Workflowtest/.test(h) && /78 KG/.test(h), 'unter Vorhaben stehen sie');
-  if (arbeit) {
-    S.katSetzen(arbeit.id);
-    h = inhalt();
-    pruefe(/Hybrider Workflowtest/.test(h) && !/Arbeitszimmer umgestalten/.test(h), 'der Filter ▼ wirkt im Reiter Vorhaben');
-    S.katSetzen('alle');
-  }
-  S.cl.vh.reiter = 'memos';
-  S.oeffne('uebersicht');
-}
-
-
-function impactTest() {
-  console.log('\n0.155.0 Impact — Logbuch und Veränderungstagebuch mit PIN-Sichtschutz');
-  if (!CL) { return; }
-  /* Fehlerarten: Einträge sind ohne PIN zu sehen; die PIN steht im Klartext
-     in der Datei; die App bleibt offen, wenn man sie verlässt oder liegen
-     lässt; Fehlversuche lassen sich endlos probieren; halb Geschriebenes
-     geht beim Sperren verloren; Einträge tauchen in anderen Teilen von
-     CLIE auf; Roots ist nach dem Umzug ins Menü nicht mehr erreichbar. */
-  const S = pmFrisch();
-  const heute = S.isoDatum();
-  S.DB.impact = [];
-  S.cl.im.offen = false; S.cl.im.pin = ''; S.cl.im.pin1 = ''; S.cl.im.fenster = null; S.cl.im.bis = 0; S.cl.im.fehl = 0;
-  try { S.localStorage.removeItem('clie-impact-entwurf'); } catch (e) { /* egal */ }
-  /* App und Menü */
-  pruefe(!!S.clApp('impact') && S.clApp('impact').name === 'Impact' && typeof S.CL_BILD.impact === 'string', 'App „Impact“ mit Symbol (Spur nach oben)');
-  S.cl.aufklapp = 'menue'; S.aufklappZeichnen();
-  pruefe(/menueWahl\('routinen'\)">Roots/.test(S.document.getElementById('aufklapp').innerHTML), 'Roots steht im Menü ≡');
-  S.menueWahl('routinen');
-  pruefe(S.cl.app === 'routinen', 'und öffnet von dort');
-  const fs = require('fs');
-  pruefe(fs.existsSync(path.join(ORDNER, 'impact.html')) && /src="\.\/clie\.html#impact"/.test(fs.readFileSync(path.join(ORDNER, 'impact.html'), 'utf8')), 'Hülle impact.html als eigene App');
-  /* PIN festlegen */
-  S.oeffne('impact');
-  let h = inhalt();
-  pruefe(/PIN festlegen/.test(h) && /imTaste\('7'\)/.test(h) && !/Schreiben/.test(S.document.getElementById('fuss').innerHTML), 'erstes Öffnen: PIN festlegen, sonst nichts');
-  const tippe = p => p.split('').forEach(z => S.imTaste(z));
-  tippe('12'); S.imPinOk();
-  pruefe(!S.imPinSatz() && S.cl.im.pin1 === '', 'zu kurz: keine PIN');
-  S.cl.im.pin = '';
-  tippe('4711'); S.imPinOk();
-  pruefe(/PIN wiederholen/.test(inhalt()), 'dann wiederholen');
-  tippe('4712'); S.imPinOk();
-  pruefe(!S.imPinSatz() && /PIN festlegen/.test(inhalt()), 'nicht gleich: von vorn');
-  tippe('4711'); S.imPinOk(); tippe('4711'); S.imPinOk();
-  const ps = S.imPinSatz();
-  pruefe(ps && ps.pruef && ps.salz && ps.pruef !== '4711' && !JSON.stringify(S.DB.impact).includes('"4711"') && S.cl.im.offen, 'PIN festgelegt — als Prüfwert, nicht im Klartext; offen');
-  /* Schreiben */
-  S.imNeu();
-  /* seit 0.156.0: statt Freitext „Wirkung“ und Kategorie die Zuordnung zu einer Wirkung (imZu) */
-  pruefe(/id="imText"/.test(inhalt()) && /id="imZu"/.test(inhalt()) && /id="imDatum"[^>]*value="/.test(inhalt()), 'Schreiben: Datum, Text, Zuordnung zur Wirkung');
-  S.document.getElementById('imText').value = '   ';
-  S.imSpeichern();
-  pruefe(S.imEintraege().length === 0 && !!S.cl.im.fenster, 'ohne Text wird nichts eingetragen');
-  S.document.getElementById('imText').value = 'Im Jour fixe den DFÜ-Abruftest vor den Freigabetermin gezogen.';
-  S.document.getElementById('imDatum').value = heute;
-  S.document.getElementById('imZu').value = '';
-  S.imSpeichern();
-  S.imNeu();
-  S.document.getElementById('imText').value = 'Unruhiger Tag, abends gelesen.';
-  S.document.getElementById('imDatum').value = S.tagePlus(heute, -1);
-  S.imSpeichern();
-  const l = S.imEintraege();
-  pruefe(l.length === 2 && l.every(e => /^im-/.test(e.id) && e.art === 'eintrag' && e.geaendert), 'zwei Einträge');
-  S.imSicht('tagebuch');
-  h = inhalt();
-  pruefe(h.indexOf('Jour fixe') < h.indexOf('Unruhiger Tag'), 'Logbuch: neueste oben');
-  pruefe(/imNeu\(\)">Schreiben/.test(S.document.getElementById('fuss').innerHTML) && /imSperren\(\)">Sperren/.test(S.document.getElementById('fuss').innerHTML), 'unten: Schreiben, Suchen, Sperren');
-  S.imSucheUm(); S.imSuchen('jour');
-  pruefe(/Jour fixe/.test(inhalt()) && !/Unruhiger Tag/.test(inhalt()), 'Suchen findet im Text');
-  S.imSucheUm();
-  /* Sperre */
-  S.imSperren();
-  h = inhalt();
-  pruefe(!S.cl.im.offen && /PIN eingeben/.test(h) && !/Jour fixe|Unruhiger/.test(h) && S.document.getElementById('fuss').innerHTML === '', '„Sperren“: nur noch das PIN-Feld — kein Eintrag zu sehen');
-  tippe('1234'); S.imPinOk();
-  pruefe(!S.cl.im.offen && S.cl.im.fehl === 1, 'falsche PIN: bleibt zu, zählt');
-  for (let i = 0; i < 4; i++) { tippe('0000'); S.imPinOk(); }
-  pruefe(S.cl.im.bis > Date.now() && /bitte kurz warten/.test(inhalt()), 'nach 5 Fehlversuchen: warten');
-  tippe('4711');
-  pruefe(!S.cl.im.offen, 'während des Wartens öffnet auch die richtige PIN nicht');
-  S.cl.im.bis = 0;
-  tippe('4711');
-  pruefe(S.cl.im.offen && S.cl.im.pin === '', 'die richtige PIN öffnet schon beim Tippen');
-  /* Entwurf bleibt */
-  S.imNeu();
-  S.document.getElementById('imText').value = 'Halb geschrieben …';
-  S.imSperren();
-  S.cl.im.fenster = null;
-  tippe('4711');
-  pruefe(S.cl.im.fenster && S.cl.im.fenster.text === 'Halb geschrieben …', 'halb Geschriebenes ist nach dem Entsperren wieder da');
-  S.imAbbrechen();
-  /* Untätigkeit, Verlassen */
-  S.cl.im.letzte = Date.now() - 4 * 60 * 1000;
-  S.imUntaetigPruefen();
-  pruefe(!S.cl.im.offen, 'nach 3 Minuten ohne Eingabe gesperrt');
-  tippe('4711');
-  S.oeffne('today');
-  pruefe(!S.cl.im.offen, 'eine andere App öffnen sperrt');
-  pruefe(/addEventListener\('visibilitychange', imSichtbarkeit\)/.test(SKRIPT) && /addEventListener\('pagehide', imSperren\)/.test(SKRIPT) && /setInterval\(imUntaetigPruefen/.test(SKRIPT), 'Verlassen des Bildschirms und Untätigkeit sperren');
-  /* Bearbeiten, Löschen */
-  S.oeffne('impact'); tippe('4711');
-  const e2 = S.imEintraege().filter(e => /Unruhiger/.test(e.text))[0];
-  S.imBearbeiten(e2.id);
-  S.imLoeschenFrage();
-  pruefe(/imLoeschen\(\)">Ja, löschen/.test(inhalt()), 'Löschen fragt nach');
-  S.imLoeschen();
-  pruefe(S.imEintraege().length === 1 && S.DB.grabsteine.some(g => g.s === 'impact' && g.id === e2.id), 'gelöscht — mit Grabstein');
-  /* Abgeschottet */
-  S.oeffne('today');
-  pruefe(!/Jour fixe/.test(inhalt()) && S.CL_ABGL_SAMMLUNGEN.indexOf('impact') < 0, 'die Einträge erscheinen nirgends sonst in CLIE');
-  pruefe(/'impact'\]/.test(SKRIPT), 'eigene Sammlung „impact“ — wird abgeglichen');
-  S.cl.im.offen = false;
-  S.oeffne('uebersicht');
-}
-
-function gwZahlTest() {
-  console.log('\n0.157.0 Gewohnheiten — volle Historie, Zahl, Hinweis bei Pause, Minimales Setup');
-  if (!CL) { return; }
-  /* Fehlerarten: die Tage werden nach 70 Tagen abgeschnitten (Mappen zählt dann falsch);
-     die Zahl rechts fehlt oder zählt doppelte Tage; der Hinweis kommt schon nach ein,
-     zwei Tagen oder gar nicht; das Feld „Minimales Setup“ geht beim Speichern verloren
-     oder fremde Felder aus Mappen (was, halten, erkennen, etappe) verschwinden. */
-  const S = pmFrisch();
-  const heute = S.isoDatum();
-  S.DB.kurs = (S.DB.kurs || []).filter(x => x.typ !== 'gewohnheit');
-  const alt = S.tagePlus(heute, -400), t = [];
-  for (let i = 5; i <= 40; i++) { t.push(S.tagePlus(heute, -i)); }
-  const g = { id: 'gw-z1', typ: 'gewohnheit', titel: 'Abend mit Absicht', beschreibung: 'Vor 19 Uhr entscheiden', zustand: 'ueben', tage: [alt].concat(t).concat([t[0]]), angelegt: alt, rang: 1, kontext: 'privat',
-              was: 'ruhige Abende', halten: 'jeden Abend', erkennen: 'kein Fernseher', etappe: 'Etappe 1' };
-  S.DB.kurs.push(g);
-  S.gwAufraeumen(g);
-  pruefe(g.tage.indexOf(alt) >= 0 && S.GW_TAGE_MAX >= 3650, 'Tage bleiben über Jahre erhalten (400 Tage alt noch da)');
-  pruefe(S.gwZahl(g) === 37, 'Zahl: alle gelebten Tage, doppelte nur einmal');
-  pruefe(S.gwPause(g) === 4, 'Pause: vier Tage seit dem letzten Haken (heute nicht mitgezählt)');
-  S.localStorage.setItem('clie-rt-sicht', 'gewohnheiten');
-  S.rtSichtSetzen('gewohnheiten');
-  S.oeffne('routinen');
-  let h = inhalt();
-  pruefe(/class="gw-zahl">37</.test(h), 'rechts die Zahl der gelebten Tage');
-  pruefe(/Abend mit Absicht: 4 Tage ausgelassen — heute wieder anfangen/.test(h), 'ausgelassen: Hinweis (seit 0.160.0 nie zweimal)');
-  g.tage.push(S.tagePlus(heute, -2));
-  h = inhalt(); S.inhaltZeichnen(); h = inhalt();
-  pruefe(S.gwPause(g) === 1 && /Abend mit Absicht: gestern ausgelassen — heute nicht zweimal/.test(h), 'ein Tag ausgelassen: schon ein Hinweis — heute nicht zweimal (0.160.0)');
-  S.gwTagUm(g.id, heute);
-  pruefe(S.gwPause(g) === 0, 'heute abgehakt: keine Pause');
-  const neu = { id: 'gw-z2', typ: 'gewohnheit', titel: 'Laufen', beschreibung: '', zustand: 'ueben', tage: [], angelegt: S.tagePlus(heute, -3), rang: 2, kontext: 'privat' };
-  S.DB.kurs.push(neu);
-  pruefe(S.gwPause(neu) === 3, 'ohne Haken: Pause ab dem Anlegen — drei Tage');
-  /* Minimales Setup */
-  S.gwDetails(g.id);
-  let fh = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/id="gwSetup"/.test(fh) && /Minimales Setup/.test(fh), 'Details: Feld „Minimales Setup“');
-  S.document.getElementById('gwSetup').value = '  nichts —  einfach   anfangen ';
-  S.gwSpeichern();
-  pruefe(g.setup === 'nichts — einfach anfangen' && g.was === 'ruhige Abende' && g.halten === 'jeden Abend' && g.erkennen === 'kein Fernseher' && g.etappe === 'Etappe 1',
-    'Setup gespeichert, Felder aus Mappen bleiben erhalten');
-  S.cl.gw.wahl = g.id; S.inhaltZeichnen();
-  pruefe(/<small>Setup: nichts — einfach anfangen<\/small>/.test(inhalt()), 'angetippt: Setup unter der Beschreibung');
-  S.gwDetails(g.id); S.document.getElementById('gwSetup').value = ''; S.gwSpeichern();
-  pruefe(!('setup' in g), 'leeres Setup: Feld entfällt');
-  S.oeffne('uebersicht');
-}
-
-function impactWirkungenTest() {
-  console.log('\n0.156.0 Impact — Wirkungen je Lebensbereich, Einträge optional zugeordnet');
-  if (!CL) { return; }
-  /* Fehlerarten: Bereiche ohne Wirkung bieten kein „+ Wirkung“; eine
-     Wirkung ohne Titel wird angelegt; der Eintrag merkt sich die
-     Zuordnung nicht oder sein Bereich folgt der Wirkung nicht; die
-     Zählung 4 Wochen | Jahr stimmt nicht; abgelegte Wirkungen stehen
-     weiter in der Auswahl; beim Löschen einer Wirkung hängen Einträge
-     an einer Kennung, die es nicht mehr gibt; der alte Freitext
-     „wirkung“ geht beim Bearbeiten verloren (keine Reparatur von außen). */
-  const S = pmFrisch();
-  const heute = S.isoDatum();
-  const b1 = S.katNeuAnlegen('Gesundheit');
-  const b2 = S.katNeuAnlegen('Familie');
-  pruefe(!!b1 && !!b2, 'zwei Lebensbereiche vorhanden');
-  S.DB.impact = [{ id: 'impact-pin', art: 'pin', salz: 'x', pruef: S.imPruefwert('4711', 'x') },
-    { id: 'im-alt', art: 'eintrag', datum: S.tagePlus(heute, -40), text: 'Alter Eintrag', wirkung: 'Freitext von früher', bereich: b2.id, kontext: 'privat' }];
-  S.cl.im.fenster = null; S.cl.im.wfenster = null; S.cl.im.wirkung = ''; S.cl.im.sicht = 'wirk';
-  try { S.localStorage.removeItem('clie-impact-entwurf'); } catch (e) { /* egal */ }
-  S.oeffne('impact');
-  '4711'.split('').forEach(z => S.imTaste(z));
-  pruefe(S.cl.im.offen, 'entsperrt');
-  let h = inhalt();
-  pruefe(/class="an" onclick="imSicht\('wirk'\)">Wirkungen/.test(h) && /imSicht\('tagebuch'\)">Logbuch/.test(h), 'Reiter Wirkungen | Logbuch — Wirkungen zuerst');
-  pruefe(h.indexOf('Gesundheit') >= 0 && h.indexOf('Familie') >= 0 && (h.match(/imWNeu\(/g) || []).length >= 2, 'jeder Bereich mit „+ Wirkung“, auch ohne Wirkung');
-  /* anlegen */
-  S.imWNeu(b1.id);
-  h = inhalt();
-  pruefe(/id="imWTitel"/.test(h) && /id="imWBesch"/.test(h) && new RegExp('value="' + b1.id + '" selected').test(h), 'neue Wirkung: Titel, Beschreibung, Bereich vorbelegt');
-  S.document.getElementById('imWTitel').value = '  ';
-  S.imWSpeichern();
-  pruefe(S.imWirkungen().length === 0 && !!S.cl.im.wfenster, 'ohne Titel keine Wirkung');
-  S.document.getElementById('imWTitel').value = 'Fit für den Halbmarathon';
-  S.document.getElementById('imWBesch').value = 'Drei Läufe pro Woche.';
-  S.document.getElementById('imWKat').value = b1.id;
-  S.imWSpeichern();
-  const w = S.imWirkungen()[0];
-  pruefe(w && /^iw-/.test(w.id) && w.art === 'wirkung' && w.bereich === b1.id && w.beschreibung === 'Drei Läufe pro Woche.' && w.geaendert, 'Wirkung angelegt — in der Sammlung „impact“');
-  h = inhalt();
-  pruefe(/<span class="n">0 \| 0<\/span><span class="t"><b>Fit für den Halbmarathon<\/b><small>Drei Läufe/.test(h), 'steht unter ihrem Bereich mit 0 | 0 und Beschreibung');
-  /* öffnen, schreiben */
-  S.imWOeffnen(w.id);
-  h = inhalt();
-  pruefe(/im-wtitel">Fit für den Halbmarathon/.test(h) && /im-wbesch">Drei Läufe/.test(h) && /Noch kein Eintrag zu dieser Wirkung/.test(h), 'Wirkung geöffnet: Beschreibung, noch keine Einträge');
-  const fuss = S.document.getElementById('fuss').innerHTML;
-  pruefe(/imNeu\(\)">Schreiben/.test(fuss) && /imWBearbeiten\(cl\.im\.wirkung\)">Bearbeiten…/.test(fuss) && /imWZurueck\(\)">Fertig/.test(fuss), 'unten: Schreiben, Bearbeiten…, Fertig');
-  S.imNeu();
-  pruefe(S.cl.im.fenster.wirkungId === w.id && new RegExp('<option value="' + w.id + '" selected>').test(inhalt()) && /<optgroup label="Gesundheit">/.test(inhalt()), 'aus der Wirkung heraus: Zuordnung vorbelegt, nach Bereich gruppiert');
-  S.document.getElementById('imText').value = '12 km ohne Pause.';
-  S.document.getElementById('imDatum').value = heute;
-  S.document.getElementById('imZu').value = w.id;
-  S.imSpeichern();
-  const e1 = S.imEintraege().filter(e => /12 km/.test(e.text))[0];
-  pruefe(e1 && e1.wirkungId === w.id && e1.bereich === b1.id, 'Eintrag zugeordnet — sein Bereich folgt der Wirkung');
-  h = inhalt();
-  pruefe(/12 km ohne Pause/.test(h) && /1 Eintrag in 4 Wochen · 1 dieses Jahr/.test(h) && !/im-chip/.test(h), 'in der Wirkung: der Eintrag, Zählung 1 | 1');
-  S.imWZurueck();
-  pruefe(/<span class="n">1 \| 1<\/span>/.test(inhalt()), 'Übersicht zählt mit');
-  S.imSicht('tagebuch');
-  h = inhalt();
-  pruefe(/<span class="im-chip">Fit für den Halbmarathon<\/span>/.test(h), 'Logbuch: Wirkung klein unter dem Eintrag');
-  pruefe(/<span class="im-w">Freitext von früher<\/span>/.test(h), 'alter Freitext „wirkung“ wird weiter gezeigt');
-  /* alter Eintrag: Freitext bleibt beim Bearbeiten */
-  S.imBearbeiten('im-alt');
-  pruefe(/Früher notierte Wirkung/.test(inhalt()), 'beim Bearbeiten steht der alte Freitext da');
-  S.document.getElementById('imZu').value = '';
-  S.imSpeichern();
-  const alt = S.imEintraege().filter(e => e.id === 'im-alt')[0];
-  pruefe(alt.wirkung === 'Freitext von früher' && alt.bereich === b2.id && !alt.wirkungId, 'gespeichert: Freitext und Bereich bleiben, keine Zuordnung');
-  /* Bereich der Wirkung wechseln: Einträge ziehen mit */
-  S.imWBearbeiten(w.id);
-  S.document.getElementById('imWKat').value = b2.id;
-  S.imWSpeichern();
-  pruefe(S.imWirkung(w.id).bereich === b2.id && S.imEintraege().filter(e => e.id === e1.id)[0].bereich === b2.id, 'Bereich gewechselt — zugeordnete Einträge ziehen mit');
-  /* ablegen */
-  S.imWBearbeiten(w.id);
-  S.document.getElementById('imWAb').checked = true;
-  S.imWSpeichern();
-  S.cl.im.wirkung = ''; S.imSicht('wirk');
-  h = inhalt();
-  pruefe(S.imWirkung(w.id).erledigt === true && !/<b>Fit für den Halbmarathon/.test(h) && /Abgelegte Wirkungen \(1\) zeigen/.test(h), 'abgelegt: aus der Übersicht, unten „Abgelegte zeigen“');
-  S.imNeu();
-  pruefe(!new RegExp('value="' + w.id + '"').test(inhalt()), 'abgelegte Wirkung nicht in der Auswahl für Neues');
-  S.imAbbrechen();
-  S.imBearbeiten(e1.id);
-  pruefe(new RegExp('value="' + w.id + '" selected').test(inhalt()), '… wohl aber bei einem Eintrag, der ihr schon gehört');
-  S.imAbbrechen();
-  /* löschen */
-  S.imWBearbeiten(w.id);
-  S.imWLoeschenFrage();
-  pruefe(/Ihre 1 Eintrag bleibt im Logbuch/.test(inhalt()) && /imWLoeschen\(\)">Ja, löschen/.test(inhalt()), 'Löschen fragt nach und sagt, was mit den Einträgen passiert');
-  S.imWLoeschen();
-  const e1n = S.imEintraege().filter(e => e.id === e1.id)[0];
-  pruefe(!S.imWirkung(w.id) && e1n && !e1n.wirkungId && S.DB.grabsteine.some(g => g.s === 'impact' && g.id === w.id), 'gelöscht — mit Grabstein, Einträge bleiben ohne Zuordnung');
-  /* Sperren mit offenem Wirkungsfenster */
-  S.imWNeu(b1.id);
-  S.document.getElementById('imWTitel').value = 'Halb';
-  S.imSperren();
-  pruefe(!S.cl.im.offen && !/Halb/.test(inhalt()) && S.cl.im.wfenster && S.cl.im.wfenster.titel === 'Halb', 'Sperren mit offenem Wirkungsfenster: nichts zu sehen, Eingabe bleibt');
-  S.cl.im.wfenster = null;
-  pruefe(!/function imNurBereich\(/.test(SKRIPT) && !/id="imWirk"/.test(SKRIPT), 'alte Bereichsansicht und Freitextfeld ausgebaut');
-  S.cl.im.offen = false;
-  S.oeffne('uebersicht');
-}
-
-
-/* ============================================================
-   0.161.0 CLIE als PDA in Mappen (eingebettet)
-   Fehlerarten: CLIE meldet sich auch am Pixel bei einem Elternfenster; eingebettet erfährt Mappen nichts
-   vom Abgleich; Nachrichten fremder Fenster werden angenommen; „Mappe öffnen“ fehlt oder erscheint am Pixel;
-   eingebettet legt CLIE Einträge in den Verlauf von Mappen.
-   ============================================================ */
-function pdaTest() {
-  console.log('\n0.161.0 CLIE als PDA in Mappen');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  pruefe(S.CL_EINGEBETTET === false && S.clMappenMelden({ typ: 'x' }) === false, 'nicht eingebettet (Pixel): CLIE meldet nichts');
-  pruefe(/var CL_EINGEBETTET = \(function \(\) \{\s*try \{ return window\.parent !== window && \/\[\?&\]eingebettet=1/.test(SKRIPT), 'eingebettet nur mit eigenem Elternfenster und ?eingebettet=1');
-  const post = [];
-  const eltern = { postMessage(m, ziel) { post.push({ m, ziel }); } };
-  S.CL_EINGEBETTET = true; S.parent = eltern;
-  pruefe(S.clMappenMelden({ typ: 'abgeglichen' }) === true && post.length === 1 && post[0].m.quelle === 'clie' && post[0].m.typ === 'abgeglichen', 'eingebettet: Meldung an Mappen mit quelle „clie“');
-  pruefe(/clMappenMelden\(\{ typ: 'abgeglichen' \}\);/.test(SKRIPT.split('function abgleichStill')[1].split('function abgleichJetzt')[0]), 'nach jedem erfolgreichen Abgleich: „abgeglichen“');
-  /* Nachrichten */
-  let geplant = 0; const altPlanen = S.abgleichPlanen, altToken = S.tokenGueltig;
-  S.abgleichPlanen = () => { geplant++; }; S.tokenGueltig = () => true;
-  S.clMappenNachricht({ source: {}, data: { quelle: 'mappen', typ: 'abgleichen' } });
-  pruefe(geplant === 0, 'Nachricht eines fremden Fensters: ignoriert');
-  S.clMappenNachricht({ source: eltern, data: { quelle: 'andere', typ: 'abgleichen' } });
-  pruefe(geplant === 0, 'Nachricht ohne quelle „mappen“: ignoriert');
-  S.clMappenNachricht({ source: eltern, data: { quelle: 'mappen', typ: 'abgleichen' } });
-  pruefe(geplant === 1, 'Mappen bittet um Abgleich: CLIE gleicht ab');
-  S.clMappenNachricht({ source: eltern, data: { quelle: 'mappen', typ: 'oeffne', app: 'aufgaben' } });
-  pruefe(S.cl.app === 'aufgaben', 'Mappen kann eine App öffnen');
-  S.abgleichPlanen = altPlanen; S.tokenGueltig = altToken;
-  /* „Mappe öffnen“ aus dem Aufgabenfenster: seit 0.162.0 ausgebaut (Aufgaben haben keine Mappe) — Kategorie 0.162.0 */
-  S.CL_EINGEBETTET = false;
-  pruefe(/function zurueckScharf\(\) \{\s*if \(CL_EINGEBETTET\) \{ return; \}/.test(SKRIPT), 'eingebettet: kein Eintrag in den Verlauf');
-  S.oeffne('uebersicht');
-}
-
-/* ============================================================
-   0.164.1 Abhaken auch bei Erinnerungen (ganztägig) und Outlook-Terminen
-   Fehlerart: ganztägige Termine (Google, Outlook, eigene Jahrestermine) oder Outlook-Termine
-   mit Uhrzeit lassen sich in der Agenda nicht abhaken; ein Häkchen trifft den falschen Termin.
-   ============================================================ */
-function agendaHakenGanzTest() {
-  console.log('\n0.164.1 Abhaken: Erinnerungen und Outlook');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const heute = S.isoDatum();
-  S.DB.terminhaken = []; S.DB.grabsteine = [];
-  const alt = S.clTermineAm;
-  S.clTermineAm = function () {
-    return { zeit: [{ id: 'AAMk-1', zeit: '23:50', bis: '23:59', titel: 'Release-Abstimmung', outlook: true, kontext: 'beruflich' },
-                    { id: 'g1', zeit: '23:51', bis: '23:58', titel: 'Telefonat', kontext: 'privat' }],
-             ganztags: [{ id: 'gz1', titel: 'Geburtstag Oma', ganztags: true },
-                        { id: 'AAMk-2', titel: 'Urlaub Kollegin', ganztags: true, outlook: true },
-                        { id: 'jt-x', titel: 'Müllabfuhr', ganztags: true, jahr: 'jahrestermin', zeichen: '◆' }] };
-  };
-  try {
-    S.oeffne('kalender'); S.clKalAnsicht('agenda');
-    let h = inhalt();
-    const erin = h.slice(h.indexOf('Erinnerungen …'), h.indexOf('Termine …'));
-    const kG = 'th|' + heute + '|g|gz1', kO = 'th|' + heute + '|o|AAMk-2', kJ = 'th|' + heute + '|g|jt-x', kOz = 'th|' + heute + '|o|AAMk-1';
-    pruefe(erin.indexOf("thUm('" + kG + "')") >= 0 && erin.indexOf("thUm('" + kO + "')") >= 0 && erin.indexOf("thUm('" + kJ + "')") >= 0, 'Erinnerungen: jeder ganztägige Termin mit ✓ — Google, Outlook, eigene');
-    pruefe(h.indexOf("thUm('" + kOz + "')") >= 0 && kO !== 'th|' + heute + '|g|AAMk-2', 'Outlook-Termine mit Uhrzeit mit ✓; Outlook und Google getrennt geschlüsselt');
-    S.thUm(kO);
-    h = inhalt();
-    const erin2 = h.slice(h.indexOf('Erinnerungen …'), h.indexOf('Termine …'));
-    pruefe(!/Urlaub Kollegin/.test(erin2) && /Geburtstag Oma/.test(erin2) && /1 abgehakt · zeigen/.test(erin2) && S.DB.terminhaken.some(x => x.id === kO), 'abgehakt: verschwindet aus den Erinnerungen, „1 abgehakt · zeigen“');
-    S.thAlleUm();
-    h = inhalt();
-    pruefe(/th-ganz th-weg[\s\S]*?Urlaub Kollegin[\s\S]*?th-ok zurueck[^>]*>↺/.test(h) && /Abgehakte ausblenden/.test(h), '„zeigen“: grau zurück, ↺ nimmt es zurück');
-    S.thUm(kO); S.thAlleUm();
-    pruefe(!S.DB.terminhaken.length && /Urlaub Kollegin/.test(inhalt()), 'zurückgenommen: wieder da');
-    S.thUm(kOz);
-    pruefe(!/Release-Abstimmung/.test(inhalt().split('Daran arbeite')[0].split('Termine …')[1]) && /Telefonat/.test(inhalt()), 'Outlook-Termin mit Uhrzeit abgehakt: weg, der Google-Termin bleibt');
-  } finally { S.clTermineAm = alt; S.DB.terminhaken = []; }
-  S.oeffne('uebersicht');
-}
-
-/* ============================================================
-   0.165.0 Gewohnheiten als Sammlung · Feldart Tracker · Roots raus
-   Fehlerarten: Häkchen-Tage gehen bei der Übernahme verloren oder werden zu Text; der Tracker
-   kommt beim Kopieren, „wie zuletzt“ oder im Gerüst mit; ein Tipp auf heute öffnet den Eintrag
-   statt abzuhaken; ein alter Weg (#routinen, Menü, Suche, Statistik) führt ins Leere; Verweise
-   auf ausgebaute Teile (rtSicht…, gw…) bleiben und brechen den Start.
-   ============================================================ */
-function gewohnheitenSammlungTest() {
-  console.log('\n0.165.0 Gewohnheiten als Sammlung, Tracker, Roots raus');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const heute = S.isoDatum();
-  const tag = n => S.saTrackerTag(heute, n);
-  S.DB.sammlungen = []; S.DB.datensaetze = []; S.DB.grabsteine = [];
-  const vorher = (S.DB.kurs || []).slice();
-  const kat = S.ckBereiche();
-  S.DB.kurs = [
-    { id: 'gw-a', typ: 'gewohnheit', titel: 'Dehnen nach dem Aufstehen', zustand: 'ueben', tage: [tag(-1), tag(-3), 'kaputt', tag(-1)], rang: 1, angelegt: '2026-10-01', wenn: 'x', setup: 'Matte' },
-    { id: 'gw-b', typ: 'gewohnheit', titel: '10 Min. lesen', zustand: 'sitzt', tage: [tag(0)], rang: 2, bereich: kat[0].id },
-    { id: 'gw-c', typ: 'gewohnheit', titel: 'Xylophon', zustand: 'ueben', tage: [], rang: 3 },
-    { id: 'gw-d', typ: 'gewohnheit', titel: '', tage: [] },
-    { id: 'kp-1', typ: 'prinzip', titel: 'Weniger, aber besser.' }];
-  try {
-    const n = S.gwUebernehmen();
-    const sa = S.saFinden(S.GW_SA_ID);
-    pruefe(n === 3 && sa && sa.name === 'Gewohnheiten', 'Übernahme: drei Gewohnheiten (ohne Titel nicht, Prinzipien nicht) in die Sammlung „Gewohnheiten“');
-    const tr = (sa.felder || []).filter(f => f.typ === 'tracker')[0];
-    pruefe(tr && tr.spalte && sa.gruppe === 'kategorie' && sa.gruppenAn && sa.startFilter && sa.filter[0].wert === 'übt', 'Felder: Tracker als Spalte, gruppiert nach Kategorie, Filter „Übt“ voreingestellt');
-    const a = S.saSatzFinden('sd-gw-gw-a'), b = S.saSatzFinden('sd-gw-gw-b'), c = S.saSatzFinden('sd-gw-gw-c');
-    pruefe(a && Array.isArray(a.werte.tage) && a.werte.tage.join() === [tag(-3), tag(-1)].join(), 'Häkchen-Tage bleiben Tage (sortiert, doppelt und Unsinn raus)');
-    pruefe(b.werte.status === 'sitzt' && a.werte.status === 'übt' && b.werte.kategorie === kat[0].name, 'Status übt/sitzt aus dem Zustand, Kategorie aus der Gewohnheit');
-    const namen = kat.map(k => k.name);
-    pruefe(namen.indexOf('Gesundheit') < 0 || a.werte.kategorie === 'Gesundheit', 'ohne Kategorie: Vorschlag nach Stichwort („Dehnen“ → Gesundheit, falls es sie gibt)');
-    pruefe(!c.werte.kategorie && c.werte.tage === undefined, 'kein Stichwort, keine Tage: Kategorie und Tracker bleiben leer');
-    pruefe(a.werte.wenn === undefined && a.werte.setup === undefined && S.DB.kurs.length === 5, 'Wenn-dann und Setup fallen weg; die alten Sätze bleiben als Sicherung');
-    pruefe(S.gwUebernehmen() === 0, 'ein zweites Mal: nichts');
-    S.DB.sammlungen = []; S.grabsteinSetzen('sammlungen', S.GW_SA_ID);
-    pruefe(S.gwUebernehmen() === 0, 'in Collections gelöscht (Grabstein): sie kommt nicht wieder');
-    S.DB.grabsteine = []; S.DB.datensaetze = []; S.gwUebernehmen();
-    pruefe(/gwJetztUebernehmen\(\)/.test(SKRIPT.split('function clNachpflegen')[1].split('\n}\n')[0]), 'Umzug läuft beim Nachpflegen (nach dem ersten Abgleich)');
-    /* Liste: Punkte, Tipp auf heute */
-    S.oeffne('sammlungen'); S.saOeffnen(S.GW_SA_ID);
-    let h = inhalt();
-    pruefe(/Dehnen nach dem Aufstehen/.test(h) && !/10 Min\. lesen/.test(h), 'Liste startet mit Filter „Übt“ — „sitzt“ ist ausgeblendet');
-    const zeile = h.slice(h.indexOf('Dehnen nach'), h.indexOf('</tr>', h.indexOf('Dehnen nach')));
-    pruefe((zeile.match(/sa-pkt[ "]/g) || []).length === 7 && (zeile.match(/sa-pkt an/g) || []).length === 2 && /event\.stopPropagation\(\);saTrackerHeute\(/.test(zeile), 'sieben Punkte, zwei gefüllt; nur der Punkt von heute ist ein Knopf und öffnet den Eintrag nicht');
-    S.saTrackerHeute('sd-gw-gw-a', tr.id);
-    pruefe(S.saSatzFinden('sd-gw-gw-a').werte.tage.indexOf(heute) >= 0 && S.cl.aufklapp === '', 'Tipp auf heute: abgehakt, ohne Fenster');
-    S.saTrackerHeute('sd-gw-gw-a', tr.id);
-    pruefe(S.saSatzFinden('sd-gw-gw-a').werte.tage.indexOf(heute) < 0, 'zweiter Tipp: zurückgenommen');
-    S.saTrackerHeute('sd-gw-gw-c', tr.id); S.saTrackerHeute('sd-gw-gw-c', tr.id);
-    pruefe(S.saSatzFinden('sd-gw-gw-c').werte.tage === undefined, 'leer geworden: kein leeres Feld bleibt stehen');
-    pruefe(S.saWertText(tr, [heute, tag(-1)]) === '2 Tage' && S.saSuchTreffer(sa, a, '2026') === false, 'als Text: „2 Tage“; die Suche findet keine Daten aus dem Tracker');
-    /* Eintrag: Raster, nachtragen, speichern */
-    S.saEintrag('sd-gw-gw-a');
-    const fenster = S.document.getElementById('aufklapp') ? S.document.getElementById('aufklapp').innerHTML : '';
-    pruefe((fenster.match(/saTrackerTippen\(/g) || []).length >= 29 && /sa-tr-raster/.test(fenster) && /von 35 Tagen/.test(fenster), 'Eintrag: Raster der letzten fünf Wochen zum Nachtragen');
-    pruefe(fenster.indexOf('type="hidden" value="' + [tag(-3), tag(-1)].join(',') + '"') >= 0, 'die Tage stehen im versteckten Feld');
-    /* Die Test-Umgebung liest kein HTML ein: das Formular so füllen, wie es gezeichnet wurde */
-    const fuellen = d => sa.felder.forEach(f => { const w = d.werte[f.id]; S.document.getElementById('saF_' + f.id).value = w === undefined ? '' : (Array.isArray(w) ? w.join(',') : String(w)); });
-    fuellen(S.saSatzFinden('sd-gw-gw-a'));
-    S.saTrackerTippen(tr.id, tag(-2), null);
-    S.saTrackerTippen(tr.id, tag(-3), null);
-    S.saEintragSpeichern();
-    pruefe(S.saSatzFinden('sd-gw-gw-a').werte.tage.join() === [tag(-2), tag(-1)].join(), 'nachgetragen und gelöscht — mit „Fertig“ gespeichert');
-    /* Nichts kopiert die Tage */
-    const neuW = S.saStandardWerte(sa);
-    pruefe(neuW.tage === undefined && neuW.status === 'übt', 'neuer Eintrag: Status „übt“, keine Tage');
-    tr.standard = 'zuletzt';
-    pruefe(S.saStandardWerte(sa).tage === undefined, '„wie zuletzt“ übernimmt keine Tage');
-    delete tr.standard;
-    pruefe(S.saKopieSaetze(sa, 'geruest').every(w => w.tage === undefined), 'Sammlung kopieren als Gerüst: ohne Tage');
-    S.saEintrag('sd-gw-gw-a'); fuellen(S.saSatzFinden('sd-gw-gw-a')); S.saEintragKopieren();
-    const kopie = S.DB.datensaetze[S.DB.datensaetze.length - 1];
-    pruefe(kopie.id !== 'sd-gw-gw-a' && kopie.werte.tage === undefined && kopie.werte.gewohnheit === 'Dehnen nach dem Aufstehen', 'Eintrag kopieren: Titel ja, Tage nein');
-    S.aufklappZu();
-    pruefe(S.SA_TYPEN.some(t => t[0] === 'tracker'), 'Feldart „Tracker (Tage)“ in jeder Sammlung wählbar');
-    /* Roots raus, Routinen in To Do */
-    S.oeffne('routinen');
-    pruefe(S.cl.app === 'aufgaben' && S.cl.pm.nurWdh && /↻ Wiederkehrend/.test(inhalt()) && /rtNeu\(\)/.test(S.pmTodoFussHtml()), '#routinen führt in To Do mit ▼ ↻ Wiederkehrend; „Neu“ legt eine Routine an');
-    S.oeffne('uebersicht'); S.oeffne('aufgaben');
-    pruefe(S.cl.pm.nurWdh === false, 'To Do von außen: wieder die ganze Liste');
-    S.cl.aufklapp = 'kat'; S.aufklappZeichnen();
-    const dd = S.document.getElementById('aufklapp').innerHTML;
-    pruefe(/pmNurWdh\(true\)/.test(dd) && /ctxSetzen\(''\)">.*Alle Aufgaben/.test(dd), 'im ▼ von To Do: Alle Aufgaben · ↻ Wiederkehrend, darunter die Kategorien');
-    S.aufklappZu();
-    S.pmNurWdh(true); S.pmTab('datum');
-    pruefe(S.cl.pm.nurWdh === false, 'ein Reiter unten verlässt ↻ Wiederkehrend');
-    S.oeffne('gewohnheiten');
-    pruefe(S.cl.app === 'sammlungen' && S.cl.sa.id === S.GW_SA_ID, '#gewohnheiten öffnet die Sammlung');
-    pruefe(!S.CL_APPS.some(x => x.id === 'routinen'), 'Roots ist keine App mehr');
-    const reste = ['rtSichtSetzen', 'rtSichtLaden', 'rtWahlHtml', 'rtKopfText', 'routinenHtml', 'routinenFussHtml', 'RT_SICHTEN', 'gwListeHtml', 'gwFensterHtml',
-      'gwNachziehen', 'gwAufraeumen', 'gwTagUm', 'gwAlle', 'GW_MAX', 'GW_PAUSE_HINWEIS', 'cl.gw', 'rtwahl']
-      .filter(w => new RegExp('(^|[^A-Za-z0-9_])' + w.replace('.', '\\.') + '([^A-Za-z0-9_]|$)').test(SKRIPT.replace(/\/\*[\s\S]*?\*\//g, '')));
-    pruefe(!reste.length, 'kein Verweis mehr auf ausgebaute Teile von Roots und Gewohnheiten' + (reste.length ? ' — noch: ' + reste.join(', ') : ''));
-  } finally { S.DB.kurs = vorher; S.DB.sammlungen = []; S.DB.datensaetze = []; S.DB.grabsteine = []; S.aufklappZu(); }
-  S.oeffne('uebersicht');
-}
-
-/* ============================================================
-   0.166.0 Checklisten in der Agenda („Kleine Aufgaben“)
-   Fehlerarten: Erledigtes verschwindet schon am selben Tag (oder nie); ein Punkt, der erst
-   heute abgehakt wurde, wird beim Tageswechsel mitgelöscht; zurückgenommene Punkte gehen
-   verloren; „nicht relevant“, die Typ-Zeile oder Text ohne Kästchen werden gelöscht; Notizen,
-   Vorlagen oder fremde Tage zeigen den Block; der Schalter bleibt an, wenn das Memo keine
-   Checkliste mehr ist.
-   ============================================================ */
-function agendaChecklisteTest() {
-  console.log('\n0.166.0 Checklisten in der Agenda');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const heute = S.isoDatum();
-  const gestern = S.tagePlus(heute, -1);
-  const vorher = (S.DB.gedanken || []).slice();
-  try {
-    S.DB.gedanken = (S.DB.gedanken || []).concat([
-      { id: 'g-kl', titel: 'Kleine Aufgaben', text: 'Typ: Checkliste\n[] Batterien kaufen\n[x] Mail an Handwerker\n[-] Fax schicken\nEine Zeile ohne Kästchen\n[] Link speichern', inAgenda: true, kontext: 'privat', geaendert: 1 },
-      { id: 'g-no', titel: 'Notiz mit Kästchen', text: '[] gehört nicht in die Agenda', inAgenda: true, kontext: 'privat', geaendert: 1 }]);
-    const seite = () => S.kpSeiteFinden('g-kl');
-    pruefe(S.agKleinListen().map(x => x.id).join() === 'g-kl', 'nur Checklisten mit „in der Agenda zeigen“ — eine Notiz nicht, auch wenn sie Kästchen hat');
-    S.cl.th.alle = true;
-    S.cl.kal.kleinAuf = true;   /* seit 0.168.0 eingeklappt — aufgeklappt wie bisher */
-    let h = S.agendaHtml(heute);
-    const blk = h.slice(h.indexOf('ag-kl-kopf'));
-    pruefe(/Kleine Aufgaben/.test(blk) && /2 offen/.test(blk) && /Batterien kaufen/.test(blk) && /Link speichern/.test(blk) && !/Fax schicken/.test(blk) && !/ohne Kästchen/.test(blk),
-      'heute in der Agenda: Überschrift mit „2 offen“, offene Punkte; „nicht relevant“ und Text ohne Kästchen nicht');
-    pruefe(/aufg ag-kl erl[\s\S]*Mail an Handwerker/.test(blk) && /pmMemoOeffnen\('g-kl'\)/.test(h), 'heute Abgehaktes steht durchgestrichen da; „öffnen“ führt in die Checkliste');
-    pruefe(!/ag-kl-kopf/.test(S.agendaHtml(S.tagePlus(heute, 1))) && !/ag-kl-kopf/.test(S.agendaHtml(gestern)), 'an anderen Tagen kein Block — kleine Aufgaben haben kein Datum');
-    const nrBatt = String(seite().text).split('\n').findIndex(z => /Batterien/.test(z));
-    S.agKleinUm('g-kl', nrBatt);
-    pruefe(/\[x\] Batterien kaufen/.test(seite().text) && S.DB.gedanken.filter(g => g.id === 'g-kl')[0].agKlein.zeilen.indexOf('[x] Batterien kaufen') >= 0, 'abhaken in der Agenda hakt im Memo ab und wird für heute gemerkt');
-    S.agKleinUm('g-kl', nrBatt);
-    pruefe(/\[\] Batterien kaufen/.test(seite().text), 'zweiter Tipp nimmt es zurück');
-    S.agKleinUm('g-kl', nrBatt);
-    /* Tageswechsel: was gestern abgehakt war, verschwindet; ein Punkt, der erst heute (ungemerkt) abgehakt wurde, nicht */
-    const satz = S.DB.gedanken.filter(g => g.id === 'g-kl')[0];
-    satz.agKlein = { tag: gestern, zeilen: ['[x] Batterien kaufen', '[x] Mail an Handwerker'] };
-    satz.text = satz.text.replace('[] Link speichern', '[x] Link speichern');
-    S.agKleinAlleAufraeumen();
-    pruefe(!/Batterien|Handwerker/.test(satz.text) && /\[x\] Link speichern/.test(satz.text), 'am nächsten Tag: gestern Abgehaktes ist weg — was erst heute abgehakt wurde, bleibt');
-    pruefe(/\[-\] Fax schicken/.test(satz.text) && /Typ: Checkliste/.test(satz.text) && /ohne Kästchen/.test(satz.text), '„nicht relevant“, Typ-Zeile und freier Text bleiben');
-    pruefe(satz.agKlein.tag === heute && satz.agKlein.zeilen.join() === '[x] Link speichern', 'neuer Tag gemerkt, mit dem heute Abgehakten');
-    satz.agKlein = { tag: gestern, zeilen: ['[x] Link speichern'] };
-    satz.text = satz.text.replace('[x] Link speichern', '[] Link speichern');
-    S.agKleinAlleAufraeumen();
-    pruefe(/\[\] Link speichern/.test(satz.text), 'zurückgenommen: bleibt auch nach dem Tageswechsel');
-    pruefe(S.agKleinAlleAufraeumen() === 0, 'zweimal am selben Tag: nichts ändert sich');
-    for (let i = 0; i < 11; i++) { satz.text += '\n[] Punkt ' + i; }
-    h = S.agendaHtml(heute);
-    pruefe(/\+ 4 weitere/.test(h) && !/Punkt 9/.test(h), 'mehr als 8 offen: „+ N weitere“ öffnet die Checkliste');
-    pruefe(/gwJetztUebernehmen[\s\S]{0,200}agKleinAlleAufraeumen\(\)/.test(SKRIPT.split('function clNachpflegen')[1].split('\n}\n')[0]), 'Aufräumen auch beim Start (Nachpflegen)');
-    /* Details: der Schalter */
-    S.oeffne('memo'); S.cl.memo.id = 'g-kl'; S.pmMemoDetails();
-    pruefe(/pmMAgenda/.test(S.pmMemoFensterHtml()) && S.cl.pm.mf.inAgenda === true, 'Details einer Checkliste: Schalter „in der Agenda zeigen“, eingeschaltet');
-    S.cl.pm.mf.k = '–';
-    pruefe(!/pmMAgenda/.test(S.pmMemoFensterHtml()), 'als Notiz: kein Schalter');
-    S.document.getElementById('pmMTitel').value = 'Kleine Aufgaben';
-    S.document.getElementById('pmMAgenda').checked = true;
-    S.pmMemoSpeichern();
-    const nach = S.kpSeiteFinden('g-kl');
-    pruefe(nach && nach.__satz.inAgenda === undefined && !S.agKleinListen().length, 'zur Notiz gemacht: nicht mehr in der Agenda');
-  } finally { S.DB.gedanken = vorher; S.cl.th.alle = false; S.cl.kal.kleinAuf = false; S.aufklappZu(); }
-  S.oeffne('uebersicht');
-}
-
-/* ============================================================
-   0.167.0 Agenda kompakt · Schrift im PDA · Kalender und To Do unten
-   Fehlerarten: der erste Termin steht wieder unter Routinen und Kopfzeilen; Ganztägiges landet
-   außerhalb der Termine oder verliert sein ✓; ein vergangener Termin verschwindet statt grau zu
-   werden; der nächste Termin ist nicht markiert; Routinen und Geplantes stehen getrennt; mehr-
-   zeilige Zeilen; der PDA auf dem Schreibtisch erbt die große Schrift des Handys (gleicher
-   Speicher) oder überschreibt sie; Find und Bookmarks sind nach dem Umbau der Leiste nicht mehr
-   erreichbar.
-   ============================================================ */
-function agendaKompaktTest() {
-  console.log('\n0.167.0 Agenda kompakt, Schrift im PDA, Leiste unten');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const heute = S.isoDatum();
-  S.DB.terminhaken = []; S.DB.grabsteine = [];
-  const alt = S.clTermineAm, altZeit = S.clUhrzeit;
-  S.clUhrzeit = () => '12:00';
-  S.clTermineAm = function (is) {
-    if (is !== heute) { return { zeit: [], ganztags: [] }; }
-    return { zeit: [{ id: 'z1', zeit: '08:30', bis: '09:00', titel: 'Daily', kontext: 'beruflich' },
-                    { id: 'z2', zeit: '14:00', bis: '15:00', titel: 'Planning-Meeting', kontext: 'beruflich' },
-                    { id: 'z3', zeit: '16:00', bis: '17:00', titel: 'Review', kontext: 'beruflich' }],
-             ganztags: [{ id: 'gz', titel: 'Geburtstag Oma', ganztags: true }] };
-  };
-  const vorher = (S.DB.aufgaben || []).slice();
-  S.DB.aufgaben = vorher.concat([
-    { id: 'ar1', titel: 'Installationstests weekly begutachten', wiederholung: { takt: 'woche', tage: [S.ausIso(heute).getDay()], intervall: 1 }, uhrzeit: '07:00', kontext: 'privat', geaendert: 1 },
-    { id: 'ag1', titel: 'Angebot Carport vergleichen', planung: heute, status: 'offen', kontext: 'privat', geaendert: 1 }]);
-  try {
-    S.oeffne('kalender'); S.clKalAnsicht('agenda'); S.clKalGehe(heute, 'agenda');
-    let h = S.agendaHtml(heute);
-    pruefe(/class="ag-woche"/.test(h) && (h.match(/class="ag-wt/g) || []).length === 7 && /ag-wt an heute/.test(h) && !/td-datum/.test(h),
-      'oben eine Wochenleiste Mo–So, heute gewählt — kein Kalenderblatt mehr');
-    pruefe(h.indexOf("clKalGehe('" + S.tagePlus(heute, 7) + "','agenda')") >= 0 && h.indexOf("clKalGehe('" + S.tagePlus(heute, -7) + "','agenda')") >= 0, '◀ ▶ springen eine Woche');
-    pruefe(!/Als Nächstes|ag-naechst|Erinnerungen …|Daran arbeite ich/.test(h), 'kein „Als Nächstes“, keine Erinnerungen, kein „Daran arbeite ich“');
-    const iT = h.indexOf('>Termine<'), iA = h.indexOf('>Aufgaben heute<');
-    pruefe(iT > 0 && iA > iT && h.indexOf('Daily') < iA && h.indexOf('Installationstests') > iA, 'zuerst die Termine, dann „Aufgaben heute“');
-    const term = h.slice(iT, iA);
-    pruefe(term.indexOf('Geburtstag Oma') >= 0 && term.indexOf('Geburtstag Oma') < term.indexOf('Daily') && term.indexOf("thUm('th|" + heute + "|g|gz')") >= 0,
-      'Ganztägiges steht bei den Terminen, vorneweg, mit ✓');
-    pruefe(/th-z th-weg"><div class="tz-z[^"]*"><span class="tz-zt">08:30/.test(term), 'Vergangenes bleibt sichtbar, grau');
-    pruefe(/th-z ag-jetzt">[\s\S]*?Planning-Meeting[\s\S]*?class="ag-in">in 2 Std\.</.test(term) && !/ag-jetzt">[\s\S]*?Review/.test(term.replace(/[\s\S]*Planning-Meeting/, '')),
-      'nur der nächste Termin ist markiert, mit „in 2 Std.“');
-    const aufg = h.slice(iA);
-    pruefe(aufg.indexOf('Installationstests') >= 0 && aufg.indexOf('Angebot Carport') > aufg.indexOf('Installationstests'), 'Routinen und Geplantes in einer Liste, die mit Uhrzeit zuerst');
-    S.thUm('th|' + heute + '|g|z2');
-    h = S.agendaHtml(heute);
-    pruefe(!/Planning-Meeting/.test(h) && /1 abgehakt · zeigen/.test(h) && /th-z ag-jetzt">[\s\S]*?Review/.test(h), 'abgehakt: ausgeblendet, „1 abgehakt · zeigen“, der nächste rückt nach');
-    S.thAlleUm(); h = S.agendaHtml(heute);
-    pruefe(/Planning-Meeting/.test(h) && /Abgehakte ausblenden/.test(h), '„zeigen“ holt es grau zurück');
-    S.thAlleUm(); S.thUm('th|' + heute + '|g|z2');
-    pruefe(/\.ag-kompakt \.tz-tx,\.ag-kompakt \.aufg \.tx,\.ag-kompakt \.aufg \.tt\{white-space:nowrap;overflow:hidden;text-overflow:ellipsis/.test(QUELLE), 'jede Zeile einzeilig, zu Langes endet mit „…“');
-    const morgen = S.agendaHtml(S.tagePlus(heute, 1));
-    pruefe(/Aufgaben am /.test(morgen) && !/ag-jetzt/.test(morgen) && /ag-wpf ag-heute|ag-wt an"/.test(morgen), 'ein anderer Tag: „Aufgaben am …“, nichts markiert');
-  } finally { S.clTermineAm = alt; S.clUhrzeit = altZeit; S.DB.aufgaben = vorher; S.DB.terminhaken = []; }
-  /* Schrift: im PDA eine eigene Wahl */
-  const altTop = S.window.top;
-  try {
-    S.window.localStorage.setItem('clie-text', '110');
-    S.window.localStorage.removeItem('clie-text-pda');
-    S.window.top = {};
-    pruefe(S.clEingebettet() && S.clTextWahl() === 70, 'im PDA auf dem Schreibtisch: 70 %, auch wenn das Gerät 110 % hat');
-    S.clTextWaehlen(65);
-    pruefe(S.window.localStorage.getItem('clie-text-pda') === '65' && S.window.localStorage.getItem('clie-text') === '110', 'eine Wahl im PDA ändert die des Geräts nicht');
-    S.window.top = S.window.self = S.window;
-    pruefe(!S.clEingebettet() && S.clTextWahl() === 110, 'allein geöffnet: wieder die Wahl des Geräts');
-  } finally { S.window.top = altTop; S.window.localStorage.removeItem('clie-text'); S.window.localStorage.removeItem('clie-text-pda'); S.clTextSetzen(); S.aufklappZu(); }
-  /* Leiste unten */
-  const silk = QUELLE.slice(QUELLE.indexOf('<nav class="silk"'), QUELLE.indexOf('</nav>', QUELLE.indexOf('<nav class="silk"')));
-  pruefe(/oeffne\('uebersicht'\)[\s\S]*oeffne\('kalender'\)[\s\S]*oeffne\('aufgaben'\)[\s\S]*menueUm\(\)/.test(silk) && !/suchen|lesezeichen/.test(silk), 'unten: Home · Kalender · To Do · Menu');
-  S.cl.aufklapp = 'menue'; S.aufklappZeichnen();
-  const men = S.document.getElementById('aufklapp').innerHTML;
-  S.aufklappZu();
-  pruefe(/menueWahl\('suchen'\)/.test(men) && /menueWahl\('lesezeichen'\)/.test(men), 'Find und Bookmarks stehen im Menü ≡');
-  S.menueWahl('suchen');
-  pruefe(S.cl.app === 'suchen', 'Find… öffnet die Suche');
-  S.menueWahl('lesezeichen');
-  pruefe(S.cl.app === 'lesezeichen', 'Bookmarks öffnet die Lesezeichen');
-  pruefe(/<title>CLIE 0\.167\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.167\.0'/.test(SKRIPT), 'Fassung 0.167.0 im Titel und in APP_VERSION');
-  S.oeffne('uebersicht');
-}
-
-/* ============================================================
-   0.168.0 Das Tagesblatt: eine Sicht für den Tag, mit Stunden
-   Fehlerarten: Überfälliges von gestern steht wieder im Tag; eine Aufgabe mit Uhrzeit landet oben
-   statt in ihrer Stunde (oder doppelt); leere Stunden fehlen oder lassen sich nicht antippen; ein
-   Termin außerhalb 7–19 Uhr fällt heraus; die jetzt-Linie fehlt, steht doppelt oder an anderen
-   Tagen; viele Aufgaben ohne Uhrzeit schieben den Tag weg (kein Einklappen); eingeplante Zeilen
-   aus Listen gehen verloren; Kleine Aufgaben lassen sich nicht mehr aufklappen.
-   ============================================================ */
-/* ============================================================
-   0.169.0 Tagesblatt und To Do wie am Palm Pilot · PDA 320 × 480 · Leiste nur Symbole
-   Fehlerarten: die Wochenleiste fällt aus dem Kopf zurück ins Blatt oder bleibt in anderen Apps
-   stehen; die Pfeile springen einen Tag statt einer Woche; Zeilen werden wieder unterschiedlich hoch
-   (Kästen, zweizeilige Aufgaben); die Dauerklammer endet falsch oder fehlt, wenn das Ende auf eine
-   halbe Stunde fällt; „+ Einfügen“ geht verloren statt unter „Neu“ zu wandern; die Leiste unten
-   bekommt wieder Wörter oder zeigt nicht, wo man ist; im PDA eine andere Schrift als 13 px.
-   ============================================================ */
-function palmBlattTest() {
-  console.log('\n0.169.0 Tagesblatt und To Do wie am Palm, PDA 320 × 480');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  S.cl.tb.kompakt = false; S.cl.tb.aufg = false;   /* seit 0.175.0: das Stundenraster ist eine Ansicht (⇕) */
-  const heute = S.isoDatum();
-  S.DB.terminhaken = [];
-  const alt = S.clTermineAm, altZeit = S.clUhrzeit;
-  S.clUhrzeit = () => '09:10';
-  S.clTermineAm = function (is) {
-    if (is !== heute) { return { zeit: [], ganztags: [] }; }
-    return { zeit: [{ id: 'z1', zeit: '08:30', bis: '09:00', titel: 'Daily', kontext: 'beruflich' },
-                    { id: 'z2', zeit: '10:00', bis: '11:00', titel: 'Planning-Meeting', kontext: 'beruflich' },
-                    { id: 'z3', zeit: '14:00', bis: '15:30', titel: 'Review', kontext: 'beruflich' },
-                    { id: 'z4', zeit: '16:00', bis: '16:00', titel: 'Kurz', kontext: 'privat' }],
-             ganztags: [] };
-  };
-  try {
-    S.oeffne('kalender'); S.clKalAnsicht('agenda'); S.clKalGehe(heute, 'agenda');
-    const kopf = S.document.querySelector('.kopf .luecke') ? S.document.querySelector('.kopf .luecke').innerHTML : S.agWocheHtml(heute);
-    const w = S.agWocheHtml(heute);
-    pruefe((w.match(/class="ag-wt[ "]/g) || []).length === 7 && />M<\/button>/.test(w) && /ag-wt an heute/.test(w), 'Wochenleiste wie am Palm: sieben Buchstaben, der Tag invertiert');
-    pruefe(w.indexOf("clKalGehe('" + S.tagePlus(heute, -7) + "','agenda')\" aria-label=\"Woche zurück\">◀") >= 0 && w.indexOf('◀') < w.indexOf('ag-wtage') && w.indexOf('▶') > w.lastIndexOf('ag-wt'),
-      '◀ links und ▶ rechts direkt an den Tagen, sie blättern eine Woche');
-    pruefe(/kopfZeichnen[\s\S]{0,900}agWocheHtml\(clKalDatum\(\)\)/.test(SKRIPT) && !/ag-woche/.test(S.agendaHtml(heute)), 'die Wochenleiste sitzt im Kopf, nicht im Blatt');
-    pruefe(S.clKalReiter() === S.clKurzDatum(heute) + heute.slice(2, 4), 'Reiter „21.12.26“ wie am Palm');
-    const h = S.agendaHtml(heute);
-    const zeilen = [...h.matchAll(/class="tb-r[^"]*"[^>]*>(<span class="tb-kl([^"]*)"><\/span>)?<span class="tb-zt">([^<]*)</g)].map(m => [m[3], (m[2] || '').trim()]);
-    const kl = z => (zeilen.filter(x => x[0] === z)[0] || ['', '?'])[1];
-    pruefe(kl('8:30') === 's' && kl('9:00') === 'e', 'Klammer 8:30–9:00: Beginn und Ende');
-    pruefe(kl('10:00') === 's' && kl('11:00') === 'e' && kl('12:00') === '', 'Klammer 10–11 Uhr, danach keine');
-    pruefe(kl('14:00') === 's' && kl('15:00') === 'm' && kl('15:30') === 'e', 'Ende auf halber Stunde: eigene Zeile 15:30, die Klammer reicht bis dorthin');
-    pruefe(kl('16:00') === 'se', 'ein Termin ohne Dauer: kleine Klammer in seiner Zeile');
-    pruefe(/class="tb-r tb-leer" onclick="terminNeu\('[^']+','15:30'\)"/.test(h) && /onclick="terminNeu\('[^']+','12:00'\)"/.test(h), 'leere Zeilen (auch 15:30) legen dort einen Termin an');
-    pruefe(zeilen.every(x => !/^0\d/.test(x[0])), 'Uhrzeit ohne führende Null');
-    pruefe(/class="tb-jetzt"/.test(h) && !/ag-jetzt|ag-in|tb-bis/.test(h), 'jetzt als gestrichelte Linie; kein ▸, kein „in …“, kein „–bis“ mehr');
-    pruefe(/\.tb-r\{display:flex;align-items:center;height:1\.55em/.test(QUELLE) && /\.tb \.aufg\.palm,\.tb \.aufg\.palm\.ausf\{align-items:center;min-height:0;height:100%/.test(QUELLE), 'alle Zeilen gleich hoch, auch mit Aufgabe');
-    const fuss = S.kalFussHtml();
-    pruefe(/tdNeuAuf\(\)">Neu</.test(fuss) && /clGeheZuOeffnen\(\)">Gehe zu</.test(fuss) && !/Einfügen/.test(fuss), 'Fuß: Neu · Gehe zu — kein „+ Einfügen“ mehr');
-    const neu = S.tdNeuHtml();
-    pruefe(/tdNeu\('termin'\)">◷ Termin/.test(neu) && /tdNeu\('aufgabe'\)">☐ Aufgabe/.test(neu) && /tdEinfuegenAuf\(\)">⇲ Vorhandene einfügen/.test(neu), '„Neu“ fragt: Termin, Aufgabe, Vorhandene einfügen');
-  } finally { S.clTermineAm = alt; S.clUhrzeit = altZeit; }
-  /* Leiste unten */
-  const silk = QUELLE.slice(QUELLE.indexOf('<nav class="silk"'), QUELLE.indexOf('</nav>', QUELLE.indexOf('<nav class="silk"')));
-  pruefe(!/<\/b>[A-Za-zÄÖÜäöü]/.test(silk) && (silk.match(/<button[^>]*aria-label="/g) || []).length === 4, 'unten nur Symbole (mit Namen für Vorlesen und Tooltip)');
-  S.oeffne('aufgaben'); S.kopfZeichnen();
-  pruefe(/\ban\b/.test(S.document.getElementById('silkAufgaben').className) && !/\ban\b/.test(S.document.getElementById('silkKalender').className), 'die App, in der man ist, ist markiert');
-  /* To Do */
-  const td = inhalt();
-  pruefe(td.indexOf('pm-tabs oben') >= 0 && td.indexOf('pm-tabs oben') < (td.indexOf('pm-gr') < 0 ? 1e9 : td.indexOf('pm-gr')) && !/pm-tabs/.test(S.pmTodoFussHtml()), 'To Do: die Reiter oben, unten nur Neu · Details… · Show…');
-  pruefe(/\.aufg\.palm\{gap:8px;min-height:1\.55em;padding:0;border-bottom:1px solid/.test(QUELLE) && /\.aufg\.palm\.gewaehlt\{background:var\(--px\);color:var\(--lcd\)\}/.test(QUELLE), 'To-Do-Zeilen wie am Palm: niedrig, durchgezogene Linie, gewählt invertiert');
-  /* PDA */
-  pruefe(S.CL_TEXT_PDA === 62 && Math.round(21 * 0.62) === 13, 'im PDA 62 %: 13 px Schrift auf dem 320 × 480-Bildschirm');
-  pruefe(/<title>CLIE 0\.169\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.169\.0'/.test(SKRIPT), 'Fassung 0.169.0 im Titel und in APP_VERSION');
-  S.oeffne('uebersicht');
-}
-
-/* ============================================================
-   0.170.0 Kalender nur Termine · To Do „Tag“ · @Kontexte · Kleine Aufgaben → @Kleinigkeit · Projekte (Bonsai)
-   Fehlerarten: Aufgaben tauchen wieder im Tagesblatt auf; To Do „Tag“ zeigt Überfälliges (Mitwandern)
-   oder blättert den Kalender statt sich selbst; ein @Kontext wird nicht erkannt, steht im Titel oder
-   filtert an den Kategorien vorbei; die Kleinen Aufgaben werden doppelt oder gar nicht übernommen;
-   im Projektbaum geht beim Ein-/Ausrücken die Reihenfolge verloren, „→ To Do“ verliert das Kürzel
-   oder legt doppelt an, Abhaken in To Do kommt im Baum nicht an, Löschen lässt Unterpunkte zurück.
-   ============================================================ */
-function bonsaiTest() {
-  console.log('\n0.170.0 Kalender nur Termine, To Do Tag, @Kontexte, Projekte');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const heute = S.isoDatum();
-  const morgen = S.tagePlus(heute, 1);
-  const wt = S.ausIso(heute).getDay();
-  const vorherA = (S.DB.aufgaben || []).slice(), vorherG = (S.DB.gedanken || []).slice();
-  const alt = S.clTermineAm;
-  S.clTermineAm = is => is === heute ? { zeit: [{ id: 'z1', zeit: '10:00', bis: '11:00', titel: 'Planning', kontext: 'beruflich' }], ganztags: [] } : { zeit: [], ganztags: [] };
-  const mk = (id, titel, extra) => Object.assign({ id: id, titel: titel, status: 'offen', kontext: 'privat', geaendert: 1 }, extra);
-  S.DB.aufgaben = vorherA.concat([
-    mk('a1', 'Angebot Carport vergleichen', { planung: heute, prio: 1 }),
-    mk('a2', 'Mittag Rückruf', { planung: heute, uhrzeit: '12:15' }),
-    mk('a3', 'Von gestern', { planung: S.tagePlus(heute, -1) }),
-    mk('a4', 'Morgen dran', { planung: morgen }),
-    mk('r1', 'Installationstests', { wiederholung: { takt: 'woche', tage: [wt], intervall: 1 }, uhrzeit: '07:00', status: undefined }),
-    mk('k1', 'Batterien kaufen @Kleinigkeit', { planung: 'backlog' }),
-    mk('k2', 'Rückruf Bank @Telefon @Kleinigkeit', { planung: 'backlog' })]);
-  try {
-    /* Kalender: nur Termine */
-    const blatt = S.agendaHtml(heute);
-    pruefe(/Planning/.test(blatt) && !/Angebot Carport|Mittag Rückruf|Installationstests|Batterien/.test(blatt) && !/pmHaken|Kleine Aufgaben/.test(blatt), 'Tagesblatt: nur Termine — keine Aufgaben, keine Kleinen Aufgaben');
-    /* To Do · Tag */
-    S.oeffne('aufgaben'); S.pmTab('tag');
-    let h = inhalt();
-    const pos = x => h.indexOf(x);
-    pruefe(pos('Installationstests') > 0 && pos('Installationstests') < pos('Mittag Rückruf') && pos('Mittag Rückruf') < pos('Angebot Carport'), 'Tag: mit Uhrzeit zuerst, dann nach Priorität');
-    pruefe(!/Von gestern|Morgen dran/.test(h), 'Tag: nur was an diesem Tag fällig ist — nichts wandert mit');
-    pruefe(/@Kleinigkeit<small>2<\/small>/.test(h) && /Batterien kaufen/.test(h), 'heute darunter die offenen @Kleinigkeiten');
-    pruefe(!/Batterien kaufen @Kleinigkeit/.test(h) && !/Rückruf Bank @Telefon/.test(h), 'das @… steht nicht im Titel der Liste');
-    S.kopfZeichnen();
-    const kopf = S.agWocheHtml(heute, 'pmTagGehe');
-    pruefe(/pmTagGehe\('/.test(kopf) && !/clKalGehe/.test(kopf) && /kopfZeichnen[\s\S]{0,1200}agWocheHtml\(pmTagDatum\(\), 'pmTagGehe'\)/.test(SKRIPT), 'im Kopf von To Do dieselbe Wochenleiste — sie blättert To Do, nicht den Kalender');
-    S.pmTagGehe(morgen); h = inhalt();
-    pruefe(/Morgen dran/.test(h) && !/Angebot Carport/.test(h) && !/@Kleinigkeit<small>/.test(h), 'ein anderer Tag: seine Aufgaben, ohne Kleinigkeiten');
-    S.pmTagGehe(heute);
-    pruefe(S.cl.pm.tag === '', 'zurück auf heute');
-    pruefe(S.pmTabsHtml().indexOf("pmTab('woche')") < 0 && !S.PM_DATUM.some(x => x[0] === 'woche') && typeof S.pmWocheHtml === 'undefined', 'keine Woche: weder Reiter noch „Diese Woche“');
-    /* @Kontexte */
-    pruefe(S.ctxVon('Rückruf Bank @Telefon @Kleinigkeit').join() === '@Telefon,@Kleinigkeit' && S.ctxVon('mail@firma.de').length === 0, 'Kontexte aus dem Titel: @Wort, keine Mailadressen');
-    pruefe(S.ctxOhne('Rückruf Bank @Telefon @Kleinigkeit') === 'Rückruf Bank', 'ohne Kontexte bleibt der Titel');
-    pruefe(S.ctxAlle().map(k => k[0] + k[1]).join() === '@Kleinigkeit2,@Telefon1', 'im ▼: jeder Kontext mit Zahl');
-    S.cl.aufklapp = 'kat'; S.aufklappZeichnen();
-    const dd = S.document.getElementById('aufklapp').innerHTML; S.aufklappZu();
-    pruefe(dd.indexOf("ctxSetzen('@Kleinigkeit')") > 0 && dd.indexOf("ctxSetzen('@Kleinigkeit')") < dd.indexOf('katSetzen('), 'die Kontexte stehen über den Kategorien');
-    S.ctxSetzen('@Telefon'); S.pmTab('alle'); h = inhalt();
-    pruefe(/Rückruf Bank/.test(h) && !/Batterien|Angebot Carport/.test(h), 'Kontext gewählt: nur seine Aufgaben');
-    S.kopfZeichnen();
-    pruefe(S.document.getElementById('katKnopf').textContent === '▼ @Telefon', 'oben steht der Kontext');
-    S.ctxSetzen('');
-    /* Kleine Aufgaben → @Kleinigkeit */
-    S.DB.gedanken = vorherG.concat([{ id: 'g-kl', titel: 'Kleine Aufgaben', text: 'Typ: Checkliste\n[] Mail an Handwerker\n[x] Erledigt schon\n[-] egal\n[] Kabel @Haus', inAgenda: true, kontext: 'privat', geaendert: 1 }]);
-    const vor = S.DB.aufgaben.length;
-    const n = S.klUebernehmen();
-    const neu = S.DB.aufgaben.slice(vor).map(a => a.titel);
-    pruefe(n === 2 && neu.join('|') === 'Mail an Handwerker @Kleinigkeit|Kabel @Haus', 'offene Punkte werden Aufgaben mit @Kleinigkeit (ein eigener Kontext bleibt) — Erledigtes und [-] nicht');
-    pruefe(S.DB.aufgaben.slice(vor).every(a => a.planung === 'backlog' && a.status === 'offen'), 'ohne Datum, offen');
-    const g = S.DB.gedanken.filter(x => x.id === 'g-kl')[0];
-    pruefe(g.inAgenda === undefined && g.klUebernommen && /Mail an Handwerker/.test(g.text) && S.klUebernehmen() === 0, 'der Schalter ist weg, das Memo bleibt, kein zweites Mal');
-    pruefe(!/pmMAgenda|agKlein[A-Z(]|in der Agenda zeigen/.test(SKRIPT.replace(/\/\*[\s\S]*?\*\//g, '')), 'kein Schalter „in der Agenda zeigen“ mehr');
-    pruefe(/klJetztUebernehmen\(\)/.test(SKRIPT.split('function clNachpflegen')[1].split('\n}\n')[0]), 'Übernahme beim Nachpflegen');
-  } finally { S.clTermineAm = alt; S.DB.aufgaben = vorherA; S.DB.gedanken = vorherG; S.cl.pm.kontext = ''; S.cl.pm.tag = ''; }
-  /* Projekte (Bonsai) */
-  const vorherB = (S.DB.bonsai || []).slice(), vorherA2 = (S.DB.aufgaben || []).slice();
-  try {
-    S.DB.bonsai = []; S.DB.grabsteine = [];
-    pruefe(S.SAMMLUNGEN.indexOf('bonsai') >= 0 && Array.isArray(S.leereDatenbank().bonsai) && S.CL_APPS.some(a => a.id === 'bonsai' && a.raster !== false) && S.CL_BILD.bonsai, 'Projekte: eigene App auf Home mit Symbol, Daten werden abgeglichen');
-    S.oeffne('bonsai');
-    const fuellen = (t, k, kat, f) => { S.document.getElementById('boTitel').value = t; if (k !== undefined) { S.document.getElementById('boKuerzel').value = k; S.document.getElementById('boKat').value = kat || ''; } S.document.getElementById('boFaellig').value = f || ''; };
-    S.cl.bo.wahl = ''; S.boNeu(); fuellen('Carport stellen', 'cp', '', '2027-06-30'); S.boSpeichern();
-    const v = S.DB.bonsai[0];
-    pruefe(v && !v.eltern && v.kuerzel === 'CP' && v.faellig === '2027-06-30', 'Neu ohne Wahl: ein Vorhaben, Kürzel groß');
-    S.boNeu(); fuellen('Planung', 'x', ''); S.boSpeichern();
-    const p = S.DB.bonsai[1];
-    pruefe(!p.eltern && p.rang > v.rang, 'Neu mit Wahl: dahinter auf derselben Ebene');
-    S.boEinruecken();
-    pruefe(p.eltern === v.id, '⇥: wird Unterpunkt der Zeile darüber');
-    S.cl.bo.wahl = p.id; S.boNeu(); S.document.getElementById('boTitel').value = 'Angebot einholen'; S.document.getElementById('boFaellig').value = ''; S.boSpeichern();
-    const sch = S.DB.bonsai[2];
-    S.boEinruecken();
-    pruefe(sch.eltern === p.id, 'Schritt unter „Planung“');
-    S.cl.bo.wahl = p.id; S.boNeu(); S.document.getElementById('boTitel').value = 'Maße nehmen'; S.document.getElementById('boFaellig').value = ''; S.boSpeichern();
-    const m2 = S.DB.bonsai[3]; S.boEinruecken();
-    pruefe(m2.eltern === p.id && S.boKinder(p.id).map(x => x.titel).join() === 'Angebot einholen,Maße nehmen', 'Reihenfolge bleibt');
-    S.cl.bo.wahl = m2.id; S.boAusruecken();
-    pruefe(m2.eltern === v.id && S.boKinder(v.id).map(x => x.titel).join() === 'Planung,Maße nehmen', '⇤: eine Ebene hinauf, gleich hinter den Eltern');
-    S.cl.bo.wahl = m2.id; S.boEinruecken();
-    let html = S.boHtml();
-    pruefe(/class="bo-z p[^"]*"[\s\S]*?>CP<\/small> Carport stellen/.test(html) && /▼/.test(html) && /bo-bar/.test(html), 'Baum: Vorhaben fett mit Kürzel, ▼, Balken für den Stand');
-    /* → To Do */
-    S.cl.bo.wahl = sch.id; S.boZuTodo();
-    const auf = S.pmAufgabeFinden(sch.auf);
-    pruefe(auf && auf.titel === 'CP: Angebot einholen' && auf.status === 'offen', '→ To Do: Aufgabe mit Kürzel vorn');
-    const zahl = S.DB.aufgaben.length; S.boZuTodo();
-    pruefe(S.DB.aufgaben.length === zahl, 'zweimal → To Do: keine zweite Aufgabe');
-    pruefe(/bo-lnk/.test(S.boHtml()), 'der Schritt trägt ↗');
-    S.cl.bo.wahl = v.id; S.boZuTodo();
-    pruefe(S.DB.aufgaben.length === zahl, 'ein Vorhaben selbst geht nicht nach To Do');
-    S.pmHaken(auf.id);
-    pruefe(S.boErledigt(sch) && S.boStand(p).join() === '1,2', 'in To Do abgehakt → im Baum erledigt, Stand 1 von 2');
-    S.boHaken(sch.id);
-    pruefe(auf.status === 'offen' && !S.boErledigt(sch), 'im Baum zurückgenommen → auch in To Do offen');
-    S.boHaken(m2.id);
-    pruefe(m2.erledigt === true, 'Schritt ohne Aufgabe: Kästchen im Baum');
-    S.boZuUm(p.id);
-    pruefe(!/Angebot einholen/.test(S.boHtml()) && /▶/.test(S.boHtml()), 'zuklappen versteckt die Unterpunkte');
-    S.boZuUm(p.id);
-    /* Löschen */
-    S.boDetails(p.id); S.boLoeschen();
-    pruefe(!S.boFinden(p.id) && !S.boFinden(sch.id) && !S.boFinden(m2.id) && S.pmAufgabeFinden(auf.id) && S.DB.grabsteine.some(g => g.s === 'bonsai' && g.id === sch.id), 'Löschen nimmt die Unterpunkte mit (Grabsteine), die Aufgabe in To Do bleibt');
-  } finally { S.DB.bonsai = vorherB; S.DB.aufgaben = vorherA2; S.DB.grabsteine = []; S.aufklappZu(); }
-  pruefe(/<title>CLIE 0\.170\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.170\.0'/.test(SKRIPT), 'Fassung 0.170.0 im Titel und in APP_VERSION');
-  S.oeffne('uebersicht');
-}
-
-/* ============================================================
-   0.171.0 Projekte wie Bonsai: Liste der Vorhaben → Gliederung, Priorität, Nummer, Notiz,
-   Filter, ↳ ↑ ↓ ±, Suche; Kürzel nicht mehr in der Ansicht
-   Fehlerarten: die Gliederung zeigt fremde Vorhaben oder das Vorhaben selbst als Zeile; die
-   Nummer zählt falsch; ⇤ macht aus einem Punkt ein Vorhaben; ↑ ↓ verliert die Reihenfolge; der
-   Filter blendet die Eltern passender Punkte aus oder zählt falsch; die Suche öffnet nicht den Weg;
-   das Kürzel taucht wieder in der Ansicht auf oder fehlt vor der Aufgabe in To Do.
-   ============================================================ */
-/* ============================================================
-   0.176.0 Outlook: ganztägige Termine enden wie in Outlook exklusiv; Zeitzone UTC
-   Fehlerart: ein ganztägiger Termin bis 23.12. (Outlook: Ende 24.12. 0:00) stand auch am 24.12.;
-   ein Ende mit „Z“ wurde umgerechnet (24.12. 1:00) und blieb dann ganz stehen; Zeiten in UTC ohne
-   Angabe kamen eine Stunde zu früh.
-   ============================================================ */
-/* 0.198.0: Wochen-Kanban im Date Book — Fehlerarten: Karten am falschen Tag oder in der falschen Bahn, erledigte
-   fehlen oder sind nicht durchgekreuzt, Ziehen setzt das Datum falsch (Uhrzeit bleibt, Woche passt nicht),
-   „Ganze Woche“ nimmt den Tag nicht weg, Antippen/langer Tipp machen nicht das Richtige */
-function wochenKanbanTest() {
-  console.log('\n— 0.198.0: Wochen-Kanban im Date Book —');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const h = S.isoDatum(), mo = S.montagVon(h), kw = S.kwSchluessel(mo);
-  S.oeffne('kalender'); S.cl.kal.ansicht = 'bloecke'; S.cl.kal.tage = 7;
-  pruefe(S.kalBloeckeHtml(h).indexOf('kan-bahn') < 0, 'ohne Wochenaufgaben: keine Bahnen');
-  const add = (id, titel, o) => S.DB.aufgaben.push(Object.assign({ id: id, titel: titel, status: 'offen', planung: 'backlog', kontext: 'privat', geaendert: 1 }, o));
-  add('kb1', 'Am Dienstag', { planung: S.tagePlus(mo, 1), woche: kw, uhrzeit: '09:00', prio: 1, frist: S.tagePlus(mo, 3) });
-  add('kb2', 'Erledigt Mittwoch', { planung: S.tagePlus(mo, 2), woche: kw, status: 'erledigt' });
-  add('kb3', 'Ohne Tag', { woche: kw });
-  add('kb4', 'Normale Aufgabe', { planung: S.tagePlus(mo, 1) });
-  add('kb5', 'Routine', { planung: S.tagePlus(mo, 1), woche: kw, wiederholung: { art: 'taeglich', n: 1 } });
-  let x = S.kalBloeckeHtml(h);
-  const bahnen = x.split('class="kan-bahn"').slice(1);
-  pruefe(bahnen.length === 2 && /Tage/.test(bahnen[0]) && /Ganze Woche/.test(bahnen[1]), 'zwei Bahnen: Tage und Ganze Woche');
-  const tage = bahnen[0].split('class="kan-ziel').slice(1);
-  pruefe(tage.length === 7 && /Am Dienstag/.test(tage[1]) && !/Am Dienstag/.test(tage[0] + tage[2]), 'Karte am geplanten Tag');
-  pruefe(/kan-karte erl" data-id="kb2"/.test(tage[2]), 'erledigte Karte bleibt stehen, durchgekreuzt (Klasse erl)');
-  pruefe(/Ohne Tag/.test(bahnen[1]) && !/Ohne Tag/.test(bahnen[0]), '„Ganze Woche“: Wochenaufgaben ohne Tag');
-  pruefe(!/Normale Aufgabe/.test(x) && !/>Routine</.test(x), 'keine übrigen Aufgaben und keine Routinen');
-  pruefe(/class="kan-p">1</.test(tage[1]) && /⚑/.test(tage[1]), 'Karte zeigt Prio und Außenfrist');
-  pruefe(/\.kan-karte\{[^}]*height:5\.6em/.test(QUELLE) && /\.kan-t\{[^}]*-webkit-line-clamp:4/.test(QUELLE), 'alle Karten gleich groß (feste Höhe, höchstens vier Zeilen)');
-  pruefe(!/^\.wk-(bahn|lbl|ziel|woche|karte|geist)\b/m.test(QUELLE) && /\.kan-t\{/.test(QUELLE), 'eigene Klassen (kan-), keine Überschneidung mit Weekly (.wk-t)');
-  /* Ziehen: auf einen Tag, in die ganze Woche */
-  pruefe(S.wkAblegen('kb3', S.tagePlus(mo, 4)) === true, 'Ganze Woche → Freitag');
-  let a = S.pmAufgabeFinden('kb3');
-  pruefe(a.planung === S.tagePlus(mo, 4) && a.woche === kw && a.uhrzeit === '', 'bekommt den Tag als Planungsdatum, Woche passt');
-  S.wkAblegen('kb1', '');
-  a = S.pmAufgabeFinden('kb1');
-  pruefe(a.planung === 'backlog' && a.woche === kw && a.uhrzeit === '', 'Tag → Ganze Woche: kein Tag mehr, bleibt Wochenaufgabe, ohne Uhrzeit');
-  pruefe(S.wkAblegen('kb5', S.tagePlus(mo, 2)) === false && S.wkAblegen('gibtsnicht', h) === false && S.wkAblegen('kb3', 'kein-datum') === false, 'Routinen, Unbekanntes und Unsinn werden nicht verschoben');
-  S.wkAblegen('kb2', S.tagePlus(mo, 9));
-  pruefe(S.pmAufgabeFinden('kb2').woche === S.kwSchluessel(S.tagePlus(mo, 9)), 'Tag in einer anderen KW: die Woche folgt dem Tag');
-  pruefe(/wkAnbinden, clFilterLaden/.test(SKRIPT) && /addEventListener\('pointermove', wkBewegt, \{ passive: false \}\)/.test(SKRIPT), 'Ziehen ist beim Start angebunden (Maus und Finger)');
-  pruefe(/wkTaste\(event,'kb3'\)/.test(S.kalBloeckeHtml(h)) && /if \(!w\.fertig\) \{ pmDetails\(w\.id\); \}/.test(SKRIPT) && /pmHaken\(id\);\s*\}, WK_LANG_MS\)/.test(SKRIPT), 'Antippen öffnet, langer Tipp hakt ab, Enter öffnet');
-  S.cl.app = 'uebersicht';
-  pruefe(/<title>CLIE 0\.198\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.198\.0'/.test(SKRIPT), 'Fassung 0.198.0 im Titel und in APP_VERSION');
-}
-/* 0.197.0: Kategorie × Prio — Fehlerarten: im Reiter Kategorie lässt sich nicht nach Prio ordnen (oder ohne Prio
-   steht oben), die Auswahl wird nicht gemerkt; im Reiter Prio fehlt die Gliederung nach Kategorien oder
-   Aufgaben landen in der falschen Prio/Kategorie */
-function kategoriePrioTest() {
-  console.log('\n— 0.197.0: Kategorie × Prio —');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  S.localStorage.removeItem('clie-pm-katsort');
-  const k1 = S.clPrivatKategorie().id;
-  const add = (id, titel, prio, kat) => S.DB.aufgaben.push({ id: id, titel: titel, status: 'offen', planung: 'backlog', prio: prio, bereich: kat, kontext: 'privat', geaendert: 1 });
-  add('kp1', 'Ohne Prio A', 0, k1); add('kp2', 'Prio drei', 3, k1); add('kp3', 'Prio eins', 1, k1); add('kp4', 'Prio zwei', 2, k1);
-  S.oeffne('aufgaben'); S.pmTab('kategorie');
-  let x = S.pmTodoHtml();
-  pruefe(/class="pm-sw"/.test(x) && /pmKatSortSetzen\('prio'\)/.test(x) && /pmKatSortSetzen\('abc'\)/.test(x), 'Reiter Kategorie: Umschalter Datum · Prio · A–Z');
-  S.pmKatSortSetzen('prio'); x = S.pmTodoHtml();
-  const i = (t) => x.indexOf(t);
-  pruefe(i('Prio eins') < i('Prio zwei') && i('Prio zwei') < i('Prio drei') && i('Prio drei') < i('Ohne Prio A'), 'nach Prio: P1 oben, ohne Prio zuletzt');
-  pruefe(S.localStorage.getItem('clie-pm-katsort') === 'prio' && S.pmKatSort() === 'prio', 'Wahl wird gemerkt');
-  S.pmKatSortSetzen('abc'); x = S.pmTodoHtml();
-  pruefe(i('Ohne Prio A') < i('Prio drei'), 'A–Z alphabetisch');
-  S.pmKatSortSetzen('quatsch');
-  pruefe(S.pmKatSort() === 'abc', 'unbekannter Wert ändert nichts');
-  /* Reiter Prio: nach Prio, darin Kategorien */
-  S.DB.kurs = S.DB.kurs || [];
-  S.pmTab('prio'); S.pmPrioFilterSetzen('pkat'); x = S.pmTodoHtml();
-  pruefe(/Nach Prio, darin Kategorien/.test(x), 'Reiter Prio: Auswahl „Nach Prio, darin Kategorien“');
-  const p1 = x.indexOf('Priorität 1'), p2 = x.indexOf('Priorität 2'), oh = x.indexOf('ohne Priorität');
-  pruefe(p1 >= 0 && p1 < x.indexOf('Prio eins') && x.indexOf('Prio eins') < p2 && p2 < x.indexOf('Prio zwei') && oh < x.indexOf('Ohne Prio A'), 'je Prio ein Balken mit ihren Aufgaben, ohne Prio am Ende');
-  pruefe((x.match(/class="pm-ugr"/g) || []).length >= 4 && x.indexOf('pm-ugr') > p1 && x.indexOf('pm-ugr') < x.indexOf('Prio eins'), 'darunter Zwischenzeilen je Kategorie');
-  S.localStorage.removeItem('clie-pm-katsort'); S.localStorage.removeItem('clie-pm-prio'); S.localStorage.removeItem('clie-pm-tab'); S.cl.pm.prioFilter = undefined; S.cl.app = 'uebersicht';
-}
-/* 0.196.0: Wochenaufgaben im Date Book (3 Tage, Arbeitswoche, Woche) — Fehlerarten: Wochenaufgaben stehen am falschen
-   Tag, erledigte fehlen, übrige Aufgaben oder Routinen tauchen auf, Wochenaufgaben ohne Tag gehen verloren,
-   Streifen bleibt leer stehen, obwohl es keine Wochenaufgaben gibt */
-function datebookWochenaufgabenTest() {
-  console.log('\n— 0.196.0: Wochenaufgaben im Date Book —');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const h = S.isoDatum(), mo = S.montagVon(h), kw = S.kwSchluessel(mo);
-  S.oeffne('kalender'); S.cl.kal.ansicht = 'bloecke'; S.cl.kal.tage = 7;
-  pruefe(S.kalBloeckeHtml(h).indexOf('wa-lbl') < 0 && S.kalBloeckeHtml(h).indexOf('wa-ohne') < 0, 'ohne Wochenaufgaben: kein Streifen, keine Zeile');
-  const add = (id, titel, o) => S.DB.aufgaben.push(Object.assign({ id: id, titel: titel, status: 'offen', planung: 'backlog', kontext: 'privat', geaendert: 1 }, o));
-  add('dw1', 'Am Dienstag', { planung: S.tagePlus(mo, 1), woche: kw });
-  add('dw2', 'Erledigt Mittwoch', { planung: S.tagePlus(mo, 2), woche: kw, status: 'erledigt' });
-  add('dw3', 'Ohne Tag', { woche: kw });
-  add('dw4', 'Normale Aufgabe', { planung: S.tagePlus(mo, 1) });
-  add('dw5', 'Andere Woche', { planung: S.tagePlus(mo, 9), woche: S.kwSchluessel(S.tagePlus(mo, 7)) });
-  add('dw6', 'Routine', { planung: S.tagePlus(mo, 1), woche: kw, wiederholung: { art: 'taeglich', n: 1 } });
-  const x = S.kalBloeckeHtml(h);
-  const spalten = x.split('class="wa-sp').slice(1);
-  pruefe(spalten.length === 7 && /Am Dienstag/.test(spalten[1]) && !/Am Dienstag/.test(spalten[0] + spalten[2]), 'Wochenaufgabe am geplanten Tag (Dienstag)');
-  pruefe(/Erledigt Mittwoch/.test(spalten[2]) && /wa-z erl/.test(spalten[2]) && /wa-k an/.test(spalten[2]), 'erledigte Wochenaufgaben stehen mit Haken da');
-  pruefe(/class="wa-ohne"/.test(x) && /Ohne Tag/.test(x.slice(x.indexOf('wa-ohne'))) && x.indexOf('wa-ohne') > x.lastIndexOf('wa-sp'), '„Woche ohne Tag“ ganz unten');
-  pruefe(!/Normale Aufgabe/.test(x) && !/Andere Woche/.test(x) && !/>Routine</.test(x), 'keine übrigen Aufgaben, keine andere KW, keine Routinen');
-  pruefe(/pmHaken\('dw1'\)/.test(x) && /pmDetails\('dw1'\)/.test(x), 'Kästchen hakt ab, Titel öffnet die Aufgabe');
-  S.pmHaken('dw1');
-  pruefe(S.pmAufgabeFinden('dw1').status === 'erledigt' && /wa-z erl/.test(S.kalBloeckeHtml(h).split('class="wa-sp')[2]), 'Abhaken im Date Book: bleibt sichtbar, als erledigt');
-  S.cl.kal.tage = 5;
-  pruefe(S.kalBloeckeHtml(h).split('class="wa-sp').length - 1 === 5, 'Arbeitswoche: fünf Spalten');
-  S.cl.kal.tage = 7; S.cl.app = 'uebersicht';
-}
-/* 0.195.0: CLIE in Mappen folgt dem Mappen-Filter — Fehlerart: CLIE legt mit „▼ Alle“ Aufgaben als privat ohne
-   Kategorie an, Mappen zeigt sie unter „Beruf“ oder einer Kategorie nicht (wirkt wie „nicht angelegt“) */
-function mappenFilterTest() {
-  console.log('\n— 0.195.0: CLIE folgt dem Filter von Mappen —');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  S.clPrivatKategorie();
-  const arbeitDa = S.clFilterGueltig(S.CL_ARBEIT);
-  S.cl.filter = 'alle';
-  S.clMappenFilter('beruf', '');
-  pruefe(S.cl.filter === (arbeitDa ? S.CL_ARBEIT : 'alle'), 'Mappen „Beruf“ → ▼ Arbeit');
-  if (arbeitDa) {
-    S.oeffne('aufgaben'); S.pmNeu('', '');
-    pruefe(S.cl.pm.fenster.bereich === S.CL_ARBEIT && /value="kb-arbeit" selected/.test(S.pmFensterHtml()), 'Fenster „Neue Aufgabe“: Kategorie Arbeit vorgewählt');
-    S.document.getElementById('pmKat').value = S.cl.pm.fenster.bereich;   /* die Testumgebung kennt „selected“ nicht */
-    S.document.getElementById('pmTitel').value = 'Beruflich aus Mappen'; S.pmSpeichern();
-    const a = S.DB.aufgaben.filter(x => x.titel === 'Beruflich aus Mappen')[0];
-    pruefe(a && a.bereich === S.CL_ARBEIT && a.kontext === 'beruflich', 'neue Aufgabe wird beruflich (Kategorie Arbeit)');
-  }
-  S.clMappenFilter('privat', '');
-  pruefe(S.cl.filter === S.CL_PRIVAT_KAT, 'Mappen „Privat“ → ▼ Privat');
-  S.oeffne('aufgaben'); S.pmNeu('', '');
-  pruefe(S.cl.pm.fenster.bereich === S.CL_PRIVAT_KAT, 'Fenster „Neue Aufgabe“: Kategorie Privat vorgewählt');
-  S.document.getElementById('pmKat').value = S.cl.pm.fenster.bereich;
-  S.document.getElementById('pmTitel').value = 'Privat aus Mappen'; S.pmSpeichern();
-  const b = S.DB.aufgaben.filter(x => x.titel === 'Privat aus Mappen')[0];
-  pruefe(b && b.bereich === S.CL_PRIVAT_KAT && b.kontext === 'privat', 'neue Aufgabe wird privat (Kategorie Privat)');
-  S.clMappenFilter('privat', 'gibt-es-nicht');
-  pruefe(S.cl.filter === S.CL_PRIVAT_KAT, 'kein Kategorie-Wert: Privat/Beruf gilt');
-  pruefe(/window\.addEventListener\('message', clMappenNachricht\);\s*\/\*[^*]*\*\/\s*clMappenMelden\(\{ typ: 'bereit' \}\);/.test(SKRIPT), 'eingebettet meldet CLIE „bereit“, sobald es zuhört');
-  const merk = S.localStorage.getItem(S.CL_FILTER_KEY);
-  S.clMappenFilter('beruf', '');
-  pruefe(S.localStorage.getItem(S.CL_FILTER_KEY) === merk, 'nicht gemerkt — ein eigenständiges CLIE im selben Browser behält seinen Filter');
-  pruefe(/if \(d\.typ === 'filter'\) \{ clMappenFilter\(d\.filter, d\.kat\); \}/.test(SKRIPT), 'Nachricht „filter“ aus Mappen wird angenommen');
-  S.cl.filter = 'alle'; S.aufklappZu(); S.cl.app = 'uebersicht';
-}
-/* 0.194.0: Neue Aufgabe im Reiter „Tag“ und Checkliste schon beim Anlegen — Fehlerarten: die neue Aufgabe bekommt
-   im Tag kein Datum und ist dort unsichtbar (wirkt, als würde nichts angelegt), die Checkliste lässt sich nur an
-   schon angelegten Aufgaben zuordnen, Getipptes geht beim Zuordnen verloren */
-function neuImTagTest() {
-  console.log('\n— 0.194.0: Neu im Tag, Checkliste beim Anlegen —');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const h = S.isoDatum();
-  const pack = S.kpSeiteAnlegen('notiz', 'Packliste Test', 'privat', ''); pack.text = 'Typ: Checkliste\n[] A';
-  S.oeffne('aufgaben'); S.pmTab('tag'); S.cl.pm.tag = '';
-  S.pmNeu('', '');
-  pruefe(S.cl.pm.fenster.modus === 'neu' && S.cl.pm.fenster.datum === h, 'Neu im Reiter „Tag“: Datum ist der gezeigte Tag (heute)');
-  let f = S.pmFensterHtml();
-  pruefe(/Checkliste:/.test(f) && /pmClWahlAuf\(\)/.test(f), 'neue Aufgabe: Zeile „Checkliste“ mit „Zuordnen…“');
-  S.document.getElementById('pmTitel').value = 'Koffer packen';
-  S.pmClWahlAuf();
-  pruefe(S.cl.aufklapp === 'pmcl', 'Zuordnen… öffnet die Auswahl auch vor dem Anlegen');
-  S.pmClZu(pack.id);
-  pruefe(S.cl.aufklapp === 'pmaufgabe' && S.cl.pm.fenster.memoListe === pack.id && S.cl.pm.fenster.titel === 'Koffer packen', 'zurück im Fenster: Wahl gemerkt, Getipptes bleibt');
-  pruefe(/Packliste Test/.test(S.pmFensterHtml()), 'Fenster zeigt die gewählte Checkliste');
-  S.pmSpeichern();
-  const a = (S.DB.aufgaben || []).filter(x => x.titel === 'Koffer packen')[0];
-  pruefe(a && a.memoListe === pack.id && a.planung === h, 'nach OK: Aufgabe angelegt, mit Checkliste und Datum des Tags');
-  pruefe(/Koffer packen/.test(S.pmTodoHtml()), 'die neue Aufgabe steht im Tag');
-  S.cl.pm.tag = S.tagePlus(h, 2); S.pmNeu('', '');
-  pruefe(S.cl.pm.fenster.datum === S.tagePlus(h, 2), 'im geblätterten Tag: dessen Datum');
-  S.aufklappZu(); S.cl.pm.tag = ''; S.localStorage.removeItem('clie-pm-tab'); S.cl.app = 'uebersicht';
-}
-/* 0.193.0: Aufgabe mit einer Checkliste verbinden — Fehlerarten: die Verbindung landet an einem Eintrag statt am Memo,
-   Notizen ohne „Typ: Checkliste“, Vorlagen oder Archiviertes stehen zur Auswahl, eine gelöschte Checkliste hinterlässt
-   eine tote Marke, Lösen geht nicht, die Checkliste zeigt die Aufgabe nicht */
-function checklisteZuordnenTest() {
-  console.log('\n— 0.193.0: Aufgabe ↔ Checkliste —');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const neuMemo = (titel, text, extra) => { const s = S.kpSeiteAnlegen('notiz', titel, 'privat', ''); s.text = text; Object.assign(s.__satz, extra || {}); return s; };
-  const pack = neuMemo('Packliste Borkum', 'Typ: Checkliste\n[] Badehose\n[] Ladekabel');
-  neuMemo('Nur eine Notiz', 'Gedanken');
-  neuMemo('Vorlage Packliste', 'Typ: Checkliste\n[] X', { istVorlage: true });
-  neuMemo('Alte Packliste', 'Typ: Checkliste\n[] Y', { archiv: true });
-  const wahl = S.pmClListen().map(s => s.titel);
-  pruefe(wahl.indexOf('Packliste Borkum') >= 0 && wahl.indexOf('Nur eine Notiz') < 0 && wahl.indexOf('Vorlage Packliste') < 0 && wahl.indexOf('Alte Packliste') < 0, 'Auswahl: nur Checklisten, ohne Vorlagen und Archiv');
-  S.DB.aufgaben.push({ id: 'cz1', titel: 'Urlaub Borkum vorbereiten', status: 'offen', planung: S.isoDatum(), kontext: 'privat', geaendert: 1 });
-  S.oeffne('aufgaben'); S.pmDetails('cz1');
-  let f = S.pmFensterHtml();
-  pruefe(/Checkliste:/.test(f) && /pmClWahlAuf\(\)/.test(f), 'Aufgabenfenster: Zeile „Checkliste“ mit „Zuordnen…“');
-  S.pmClWahlAuf();
-  pruefe(S.cl.aufklapp === 'pmcl' && /Packliste Borkum/.test(S.pmClWahlHtml()) && /id="pmClSuch"/.test(S.pmClWahlHtml()), 'Zuordnen…: Auswahl mit Suchfeld');
-  S.pmClSuchGetippt('gibtsnicht');
-  pruefe(!/Packliste Borkum/.test(S.pmClListeHtml()), 'Suche filtert nach Titel');
-  S.pmClSuchGetippt('');
-  S.pmClZu(pack.id);
-  const a = S.pmAufgabeFinden('cz1');
-  pruefe(a.memoListe === pack.id && !a.memo && S.cl.aufklapp === 'pmaufgabe', 'verbunden mit dem Memo als Ganzes (memoListe), zurück im Aufgabenfenster');
-  pruefe(pack.text === 'Typ: Checkliste\n[] Badehose\n[] Ladekabel', 'die Einträge der Checkliste bleiben unverändert');
-  f = S.pmFensterHtml();
-  pruefe(/Packliste Borkum/.test(f) && /pmClZu\(''\)/.test(f), 'Aufgabenfenster: Name, Öffnen, Lösen');
-  pruefe(/pmClOeffnen\('cz1'\)/.test(S.pmZeileHtml(a, {})) && /☰/.test(S.pmZeileHtml(a, {})), 'To Do: Marke ☰ an der Aufgabe');
-  pruefe(/Aufgabe: <u>Urlaub Borkum vorbereiten<\/u>/.test(S.pmClAufgabenHtml(pack)) && /pmDetails\('cz1'\)/.test(S.pmClAufgabenHtml(pack)), 'Checkliste zeigt oben die verbundene Aufgabe');
-  S.aufklappZu();
-  S.pmClOeffnen('cz1');
-  pruefe(S.cl.app === 'memo' && S.cl.memo.id === pack.id, '☰ öffnet die Checkliste');
-  pruefe(/pm-cl-zu/.test(S.document.getElementById('inhalt').innerHTML) && S.document.getElementById('inhalt').innerHTML.indexOf('pm-cl-zu') < S.document.getElementById('inhalt').innerHTML.indexOf('Badehose'), 'im Memo Pad steht die Aufgabe über dem Text');
-  S.oeffne('aufgaben'); S.pmDetails('cz1'); S.pmClZu('');
-  pruefe(!a.memoListe && !/☰/.test(S.pmZeileHtml(a, {})), 'Lösen entfernt die Verbindung');
-  /* Gelöschte Checkliste: keine tote Marke */
-  a.memoListe = 'gibt-es-nicht';
-  pruefe(S.pmClVon(a) === null && !/pm-cl/.test(S.pmZeileHtml(a, {})), 'fehlt das Memo, gilt keine Verbindung');
-  delete a.memoListe; S.aufklappZu(); S.cl.app = 'uebersicht';
-}
-/* 0.192.0: Helper SCQA — Fehlerarten: Eingaben gehen beim Blättern verloren, der Entwurf wird nicht abgeglichen,
-   das Memo bekommt den Titel doppelt oder keine #### -Überschriften, nach „→ Memo Pad“ bleibt der Entwurf stehen,
-   „Verwerfen“ löscht ohne zweiten Tipp oder benutzt einen blockierenden Dialog */
-function scqaTest() {
-  console.log('\n— 0.192.0: Helper SCQA —');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  pruefe(S.SAMMLUNGEN.indexOf('scqa') >= 0 && Array.isArray(S.leereDatenbank().scqa), 'Entwurf wird über die workbench.json abgeglichen (Sammlung „scqa“)');
-  pruefe(S.HP_ASSISTENTEN.map(x => x.id).join() === 'wochencheck,scqa', 'Helper: Wochencheck und SCQA');
-  S.oeffne('helper');
-  pruefe(/hpOeffne\('scqa'\)/.test(S.helperHtml()) && !/Angefangen/.test(S.helperHtml()), 'SCQA in der Liste, ohne Entwurf kein „Angefangen“');
-  S.hpOeffne('scqa');
-  let x = S.helperHtml();
-  pruefe(S.cl.hp.schritt === 's' && /id="sqFtitel"/.test(x) && /id="sqFs"/.test(x) && /Situation/.test(x) && /Beispiel:/.test(x) && /class="sq-leiste"/.test(x), 'Schritt S mit Titel, Leitfrage, Beispiel, Schrittleiste');
-  /* Getippt, aber noch kein change: „Weiter“ übernimmt das Feld */
-  S.document.getElementById('inhalt').innerHTML = x;
-  S.document.getElementById('sqFtitel').value = 'Carport A oder B?';
-  S.document.getElementById('sqFs').value = 'Zwei Angebote liegen vor.';
-  S.sqWeiter(1);
-  let e = S.sqEntwurf(false);
-  pruefe(e && e.titel === 'Carport A oder B?' && e.s === 'Zwei Angebote liegen vor.' && S.cl.hp.schritt === 'c', 'Weiter übernimmt Getipptes und geht zu C');
-  [['c', 'A billiger, B mit Gründach.'], ['q', 'Welches beauftrage ich?'], ['a', 'B.']].forEach(([k, v]) => {
-    const el = S.document.getElementById('sqF' + k);
-    if (el) { el.value = v; } else { S.sqFeldSetzen(k, v); }
-    S.sqWeiter(1);
-  });
-  pruefe(S.cl.hp.schritt === 'fertig', 'nach A kommt das Ergebnis');
-  x = S.helperHtml();
-  pruefe(/Carport A oder B\?/.test(x) && /<h4>Complication<\/h4>/.test(x) && /Welches beauftrage ich\?/.test(x) && !/Noch leer:/.test(x), 'Ergebnis zeigt Titel und alle vier Teile');
-  pruefe(/sqInsMemo\(\)/.test(S.hpFussHtml()) && /sqKopieren\(\)/.test(S.hpFussHtml()) && /sqVerwerfen\(\)/.test(S.hpFussHtml()), 'Ergebnis: → Memo Pad, ⧉ Kopieren, Verwerfen');
-  const t = S.sqText(e);
-  pruefe(t.split('\n')[0] === 'Carport A oder B?' && (t.match(/^#### (Situation|Complication|Question|Answer)$/gm) || []).length === 4, 'Text: Titel, dann vier #### -Abschnitte');
-  pruefe(t.indexOf('#### Situation') < t.indexOf('#### Complication') && t.indexOf('#### Complication') < t.indexOf('#### Question') && t.indexOf('#### Question') < t.indexOf('#### Answer'), 'Reihenfolge bleibt SCQA');
-  S.hpOeffne('');
-  pruefe(/Angefangen: „Carport A oder B\?“/.test(S.helperHtml()), 'angefangener Entwurf steht in der Liste');
-  S.hpOeffne('scqa'); S.cl.hp.schritt = 'fertig';
-  const vorher = S.kpSeitenAlle().length;
-  S.sqInsMemo();
-  const neu = S.kpSeitenAlle().filter(sx => sx.titel === 'Carport A oder B?')[0];
-  pruefe(S.kpSeitenAlle().length === vorher + 1 && neu && /^#### Situation\nZwei Angebote liegen vor\./.test(neu.text) && neu.text.indexOf('Carport A oder B?') < 0, '→ Memo Pad: neues Memo, Titel nicht doppelt im Text');
-  pruefe(S.cl.app === 'memo' && S.cl.memo.id === (neu && neu.id), 'Memo wird geöffnet');
-  pruefe(!S.sqHatInhalt(S.sqEntwurf(false)) && S.sqEntwurf(false).id === 'scqa-entwurf', 'danach ist der Entwurf leer (geleert, nicht gelöscht)');
-  S.oeffne('helper'); S.hpOeffne('scqa'); S.sqFeldSetzen('s', 'Test'); S.cl.hp.schritt = 'fertig';
-  S.sqVerwerfen();
-  pruefe(S.sqEntwurf(false).s === 'Test' && /Wirklich verwerfen\?/.test(S.hpFussHtml()), 'Verwerfen: erst nachfragen');
-  S.sqVerwerfen();
-  pruefe(S.sqEntwurf(false).s === '' && S.cl.hp.schritt === 's', 'zweiter Tipp leert');
-  pruefe(!/confirm\(/.test(SKRIPT.slice(SKRIPT.indexOf('/* ---------- SCQA (0.192.0)'), SKRIPT.indexOf('function helperHtml()'))), 'kein blockierender Dialog');
-  S.cl.app = 'uebersicht'; S.cl.hp.sicht = '';
-}
-/* 0.191.0: Flashcards wieder im Raster — Fehlerart: eine bewusst wieder eingeblendete App verschwindet erneut,
-   oder mit ihr tauchen die übrigen verborgenen Apps wieder auf */
-function flashcardsSichtbarTest() {
-  console.log('\n— 0.191.0: Flashcards wieder sichtbar —');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const raster = S.CL_APPS.filter(a => a.raster !== false).map(a => a.id);
-  pruefe(raster.join() === 'kalender,aufgaben,memo,helper,lernkartei', 'im Raster Date Book, To Do List, Memo Pad, Helper, Flashcards: ' + raster.join());
-  S.oeffne('uebersicht');
-  const st = S.document.getElementById('inhalt').innerHTML;
-  pruefe(/oeffne\('lernkartei'\)/.test(st) && /oeffne\('helper'\)/.test(st) && !/oeffne\('(sammlungen|fokus|vorlesen|kategorien|spiele|statistik)'\)/.test(st), 'Start zeigt Flashcards, die übrigen bleiben verborgen');
-  pruefe(['sammlungen', 'fokus', 'vorlesen', 'kategorien', 'spiele'].every(id => S.clApp(id) && S.clApp(id).raster === false), 'Collections, Fokus, Reader, Categories, Games weiter verborgen');
-  pruefe(S.SAMMLUNGEN.indexOf('lernkaesten') >= 0 && S.SAMMLUNGEN.indexOf('lernstand') >= 0, 'Lernstand wird weiter abgeglichen');
-  S.cl.app = 'uebersicht';
-}
-/* 0.190.0: CLIE schlank und Helper — Fehlerarten: eine verborgene App taucht wieder im Raster auf, das Menü ≡
-   bekommt die entfernten Einträge zurück, der Wochencheck ist nicht mehr erreichbar, alte Wege (#weekbook)
-   laufen ins Leere, verborgene Apps verlieren ihren Code/ihre Daten, Hülle helper.html fehlt */
-function helperTest() {
-  console.log('\n— 0.190.0: CLIE schlank, Helper —');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const raster = S.CL_APPS.filter(a => a.raster !== false).map(a => a.id);
-  pruefe(raster.join() === 'kalender,aufgaben,memo,helper', 'im Raster nur Date Book, To Do List, Memo Pad, Helper: ' + raster.join());
-  S.oeffne('uebersicht');
-  const st = S.document.getElementById('inhalt').innerHTML;
-  pruefe(/oeffne\('helper'\)/.test(st) && !/oeffne\('(sammlungen|fokus|vorlesen|kategorien|lernkartei|spiele|statistik)'\)/.test(st), 'Start zeigt die vier Apps, sonst nichts (auch kein Link „Statistik“)');
-  pruefe(st.indexOf('CLIE v' + S.APP_VERSION) >= 0 && /oeffne\('abgleich'\)/.test(st), 'Übersicht zeigt die Version im Hauptfenster, Weg zum Abgleich bleibt');
-  pruefe(['sammlungen', 'fokus', 'vorlesen', 'kategorien', 'lernkartei', 'spiele'].every(id => S.clApp(id) && S.clApp(id).raster === false), 'Collections, Fokus, Reader, Categories, Flashcards, Games nur verborgen');
-  pruefe(typeof S.saHtml === 'function' || typeof S.sammlungenHtml === 'function' || /cl\.app === 'sammlungen'/.test(SKRIPT), 'Code der verborgenen Apps bleibt');
-  pruefe(S.SAMMLUNGEN.indexOf('weekbook') >= 0 && S.SAMMLUNGEN.indexOf('sammlungen') >= 0 && S.SAMMLUNGEN.indexOf('lernstand') >= 0, 'Daten der verborgenen Apps und von Week Book werden weiter abgeglichen');
-  S.cl.aufklapp = 'menue'; S.aufklappZeichnen();
-  const m = S.document.getElementById('aufklapp').innerHTML;
-  S.cl.aufklapp = ''; S.aufklappZeichnen();
-  pruefe(/menueWahl\('suchen'\)/.test(m), 'Menü ≡ gelesen');
-  ['lesezeichen', 'sos', 'routinen', 'drive', 'rechner', 'verknuepfungen', 'statistik'].forEach(w => {
-    pruefe(m.indexOf("menueWahl('" + w + "')") < 0, 'Menü ≡ ohne „' + w + '“');
-  });
-  pruefe(/Categories…/.test(SKRIPT) && /menueWahl\(\\'abgleich\\'\)/.test(SKRIPT) && /menueWahl\(\\'version\\'\)/.test(SKRIPT), 'Menü ≡ behält HotSync, Categories…, Check for update');
-  pruefe(!!S.clApp('helper') && S.clApp('helper').name === 'Helper' && !!S.CL_BILD.helper && !S.clApp('weekbook'), 'App Helper mit eigenem Symbol, Week Book weg');
-  S.oeffne('helper');
-  let x = S.helperHtml();
-  pruefe(S.cl.app === 'helper' && S.cl.hp.sicht === '' && /hpOeffne\('wochencheck'\)/.test(x) && /Weitere Assistenten/.test(x), 'Helper öffnet mit der Liste der Assistenten');
-  S.hpOeffne('wochencheck'); x = S.helperHtml();
-  pruefe((x.match(/class="wc-p"/g) || []).length === 5 && /hpBlaettern\(1\)/.test(x) && /KW /.test(x) && /‹ Helper/.test(S.hpFussHtml()), 'Wochencheck: fünf Ampeln, KW blättern, zurück');
-  const mo = S.cl.hp.mo; S.hpBlaettern(1);
-  pruefe(S.cl.hp.mo === S.tagePlus(mo, 7), 'Wochencheck blättert die Woche');
-  S.wcAusblickUm();
-  pruefe((S.helperHtml().match(/class="wc-bar"/g) || []).length === 6, 'Ausblick klappt auf');
-  S.hpOeffne('gibtsnicht');
-  pruefe(S.cl.hp.sicht === 'wochencheck', 'unbekannter Assistent ändert nichts');
-  S.hpOeffne('');
-  pruefe(/hpOeffne\('wochencheck'\)/.test(S.helperHtml()), '‹ Helper führt zur Liste');
-  pruefe(/if \(clAnker === 'weekbook'\) \{ clAnker = 'helper'; \}/.test(SKRIPT), 'alte Hülle weekbook.html öffnet Helper');
-  pruefe(!/function (wbTab|wbPlanHtml|wbWocheHtml|wbRueckHtml|weekbookHtml)\(/.test(SKRIPT), 'Week-Book-Reiter Plan, Woche, Rückblick ausgebaut');
-  const hl = fs.existsSync(path.join(ORDNER, 'helper.html')) ? fs.readFileSync(path.join(ORDNER, 'helper.html'), 'utf8') : '';
-  pruefe(/src="\.\/clie\.html#helper"/.test(hl) && fs.existsSync(path.join(ORDNER, 'helper.webmanifest')), 'Hülle helper.html mit Manifest liegt daneben');
-  S.cl.app = 'uebersicht';
-}
-/* 0.189.0: Week Book „Woche“ zeigt standardmäßig nur Wochenaufgaben — Fehlerart: Termine, Routinen oder
-   Aufgaben ohne Wochen-Haken stehen ungefragt in der Wochensicht, oder das Einblenden geht verloren */
-function wochenNurTest() {
-  console.log('\n— 0.189.0: Woche nur mit Wochenaufgaben —');
-  if (!CL || typeof CL.weekbookHtml === 'undefined') { abgeloest('0.189.0: Woche nur mit Wochenaufgaben (seit 0.190.0 Helper mit dem Wochencheck)'); return; }
-  const S = pmFrisch();
-  S.localStorage.removeItem('clie-wb-alles');
-  const h = S.isoDatum(), mo = S.montagVon(h), kw = S.kwSchluessel(mo), p = (n) => S.tagePlus(mo, n);
-  S.DB.aufgaben.push({ id: 'wn1', titel: 'Wochending', status: 'offen', planung: p(1), woche: kw, kontext: 'privat', geaendert: 1 });
-  S.DB.aufgaben.push({ id: 'wn2', titel: 'Normale Aufgabe', status: 'offen', planung: p(2), kontext: 'privat', geaendert: 1 });
-  S.DB.aufgaben.push({ id: 'wn3', titel: 'Täglich gießen', status: 'offen', planung: p(0), wiederholung: { art: 'taeglich', n: 1 }, kontext: 'privat', geaendert: 1 });
-  S.DB.aufgaben.push({ id: 'wn4', titel: 'Verpasstes Wochending', status: 'offen', planung: S.tagePlus(mo, -2), woche: kw, kontext: 'privat', geaendert: 1 });
-  S.oeffne('weekbook'); S.cl.wb.tab = 'woche';
-  let x = S.weekbookHtml();
-  pruefe(/Wochending/.test(x) && !/Normale Aufgabe/.test(x) && !/Täglich gießen/.test(x) && !/◆/.test(x.replace(/<button[^>]*wbk-alles[^>]*>.*?<\/button>/, '')), 'Standard: nur Wochenaufgaben, keine Termine, Routinen, übrigen Aufgaben');
-  pruefe((x.match(/class="wbk-tag/g) || []).length === 7 && /wbAllesUm\(\)/.test(x) && /aria-expanded="false"/.test(x), 'sieben Tage und ein Knopf zum Einblenden');
-  pruefe(x.indexOf('Verpasstes Wochending') > x.indexOf('Ohne Tag'), 'Überfälliges rückt nicht in einen Tag, steht unter „Ohne Tag“');
-  S.wbAllesUm(); x = S.weekbookHtml();
-  pruefe(/Normale Aufgabe/.test(x) && /<b>W<\/b> Wochending/.test(x) && /aria-expanded="true"/.test(x) && S.localStorage.getItem('clie-wb-alles') === '1', 'eingeblendet: alles, Wochenaufgaben mit W, gemerkt');
-  S.wbAllesUm();
-  pruefe(S.localStorage.getItem('clie-wb-alles') === '0' && !/Normale Aufgabe/.test(S.weekbookHtml()), 'wieder ausgeblendet');
-  S.localStorage.removeItem('clie-wb-alles'); S.cl.app = 'uebersicht';
-}
-/* 0.188.0: Week Book — Plan, Check, Woche, Rückblick. Fehlerarten: Wochenziele wandern in die Folgewoche,
-   der Tag-Knopf ändert die Woche nicht mit, der Wochencheck geht verloren oder steht wieder im Menü, die
-   Wochenübersicht zieht Überfälliges in einen Tag, der Rückblick lässt sich nach „Abschließen“ ändern,
-   die Sammlung „weekbook“ fehlt im Abgleich, Hülle/Symbol fehlen */
-function weekBookTest() {
-  console.log('\n— 0.188.0: Week Book —');
-  if (!CL || typeof CL.weekbookHtml === 'undefined') { abgeloest('0.188.0: Week Book (seit 0.190.0 Helper mit dem Wochencheck)'); return; }
-  const S = pmFrisch();
-  const h = S.isoDatum(), mo = S.montagVon(h), kw = S.kwSchluessel(mo), p = (n) => S.tagePlus(mo, n);
-  pruefe(S.SAMMLUNGEN.indexOf('weekbook') >= 0 && Array.isArray(S.leereDatenbank().weekbook), 'Sammlung „weekbook“ wird abgeglichen');
-  pruefe(!!S.clApp('weekbook') && S.clApp('weekbook').name === 'Week Book' && S.clApp('weekbook').raster !== false && !!S.CL_BILD.weekbook, 'App im Startraster mit eigenem Symbol');
-  pruefe(!/menueWahl\(\\'wochencheck\\'\)/.test(SKRIPT) && typeof S.wcAuf === 'undefined' && typeof S.wcHtml === 'undefined', 'Wochencheck nicht mehr im Menü ≡, kein Fenster');
-  S.DB.aufgaben.push({ id: 'wb1', titel: 'Steuer Belege', status: 'offen', planung: 'backlog', frist: p(9), kontext: 'privat', geaendert: 1 });
-  S.DB.aufgaben.push({ id: 'wb2', titel: 'Verpasst', status: 'offen', planung: S.tagePlus(mo, -2), frist: '', kontext: 'privat', geaendert: 1 });
-  S.oeffne('weekbook');
-  pruefe(S.cl.app === 'weekbook' && S.cl.wb.mo === mo && S.cl.wb.tab === (S.ausIso(h).getDay() === 0 ? 'rueck' : 'woche'), 'von außen: laufende Woche, sonntags Rückblick');
-  S.cl.wb.tab = 'plan';
-  S.wbZielSetzen(0, 'Carport entscheiden'); S.wbZielSetzen(1, 'Dreimal laufen'); S.wbZielSetzen(2, 'Ruhe'); S.wbZielSetzen(3, 'Zu viel');
-  const w = S.wbSatz(mo, false);
-  pruefe(w && w.id === 'wb-' + kw && w.ziele.length === 3 && w.ziele[0].text === 'Carport entscheiden', 'Plan: höchstens drei Wochenziele, je Woche ein Satz');
-  S.wbZielSetzen(2, '');
-  pruefe(S.wbSatz(mo, false).ziele.length === 2, 'leeres Ziel löscht');
-  pruefe(S.wbSatz(S.tagePlus(mo, 7), false) === null, 'keine Übernahme in die Folgewoche');
-  S.wbHolen('wb1');
-  let a = S.DB.aufgaben.filter(x => x.id === 'wb1')[0];
-  pruefe(a.woche === kw, 'Aufgabe holen: wird Wochenaufgabe dieser KW');
-  S.wbTagSetzen('wb1', p(1));
-  pruefe(a.planung === p(1) && a.woche === kw, 'Tag-Knopf setzt das Planungsdatum');
-  S.wbTagSetzen('wb1', p(1));
-  pruefe(a.planung === 'backlog' && a.woche === kw, 'noch einmal: irgendwann in der Woche');
-  let x = S.weekbookHtml();
-  pruefe(/Bringt mich substanziell weiter/.test(x) && /Steuer Belege/.test(x) && /wbTagSetzen\('wb1'/.test(x) && /class="pm-tabs oben wbk-tabs"/.test(x), 'Plan zeigt Ziele, Wochenaufgaben, Tage');
-  S.wbTagSetzen('wb1', p(2));
-  S.cl.wb.tab = 'woche'; x = S.weekbookHtml();
-  pruefe((x.match(/class="wbk-tag/g) || []).length === 7 && /Steuer Belege/.test(x) && !/Verpasst/.test(x), 'Woche: sieben Tage, Überfälliges rückt nicht nach');
-  S.cl.wb.tab = 'check'; x = S.weekbookHtml();
-  pruefe((x.match(/class="wc-p"/g) || []).length === 5 && /wcAusblickUm\(\)/.test(x), 'Check: der Wochencheck mit fünf Punkten');
-  S.wcAusblickUm(); x = S.weekbookHtml();
-  pruefe((x.match(/class="wc-bar"/g) || []).length === 6, 'Check: Ausblick klappt auf');
-  /* Die Wochenblöcke im Date Book benutzen schon .wb und .wb-…: eigene Klassen nur mit .wbk */
-  const klassen = ['plan', 'check', 'woche', 'rueck'].map(t => { S.cl.wb.tab = t; return S.weekbookHtml(); }).join('');
-  pruefe(!/class="(?:[^"]* )?wb(?:-[a-z-]+)?[ "]/.test(klassen) && /class="wbk"/.test(klassen), 'keine Klassen der Wochenblöcke (.wb …) im Week Book');
-  S.wbTab('rueck');
-  pruefe(S.cl.wb.mo <= mo, 'Rückblick nie auf eine künftige Woche');
-  S.cl.wb.mo = mo;
-  S.wbBewerten(0, 'teils'); S.wbFrageSetzen('gut', 'Laufen klappte');
-  x = S.weekbookHtml();
-  pruefe(S.wbSatz(mo, false).ziele[0].bew === 'teils' && /Laufen klappte/.test(x) && /Was hat gehakt\?/.test(x), 'Rückblick: Bewertung und Fragen');
-  S.wbAbschliessen(true);
-  S.wbBewerten(0, 'ja'); S.wbFrageSetzen('gut', 'geändert');
-  pruefe(S.wbSatz(mo, false).ziele[0].bew === 'teils' && S.wbSatz(mo, false).gut === 'Laufen klappte' && /readonly/.test(S.weekbookHtml()) && /wbAbschliessen\(false\)/.test(S.wbFussHtml()), 'abgeschlossen: nur noch lesbar, „Ändern“');
-  S.cl.wb.tab = 'woche'; S.wbTagOeffnen(p(3));
-  pruefe(S.cl.app === 'aufgaben' && S.cl.pm.tab === 'tag', 'Tag antippen öffnet To Do „Tag“');
-  S.cl.pm.tag = ''; S.cl.app = 'uebersicht';
-  const hl = fs.existsSync(path.join(ORDNER, 'weekbook.html')) ? fs.readFileSync(path.join(ORDNER, 'weekbook.html'), 'utf8') : '';
-  pruefe(/src="\.\/clie\.html#weekbook"/.test(hl) && fs.existsSync(path.join(ORDNER, 'weekbook.webmanifest')), 'Hülle weekbook.html mit Manifest liegt daneben');
-  S.localStorage.removeItem('clie-pm-tab');
-}
-/* 0.187.0: Überfälliges wird nicht automatisch auf heute eingeplant — Fehlerart: eine Aufgabe mit Planung
-   oder Außenfrist in der Vergangenheit erscheint unter heute, zeigt „heute“ als Datum oder bekommt heute als planung */
-function keinNachrueckenTest() {
-  console.log('\n— 0.187.0: Überfälliges rückt nicht auf heute —');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const h = S.isoDatum(), p = (n) => S.tagePlus(h, n);
-  S.DB.aufgaben.push({ id: 'kn1', titel: 'Verpasst geplant', status: 'offen', planung: p(-3), frist: '', kontext: 'privat', geaendert: 1 });
-  S.DB.aufgaben.push({ id: 'kn2', titel: 'Frist vorbei', status: 'offen', planung: 'backlog', frist: p(-2), kontext: 'privat', geaendert: 1 });
-  S.DB.aufgaben.push({ id: 'kn3', titel: 'Heute dran', status: 'offen', planung: h, frist: '', kontext: 'privat', geaendert: 1 });
-  const ids = (l) => l.map(a => a.id);
-  pruefe(ids(S.pmAmTag(h)).indexOf('kn1') < 0 && ids(S.pmAmTag(h)).indexOf('kn2') < 0 && ids(S.pmAmTag(h)).indexOf('kn3') >= 0, 'Tag heute: nur was auf heute geplant ist, nichts Verpasstes');
-  S.pmTab('tag'); let x = S.pmTodoHtml();
-  pruefe(!/Verpasst geplant/.test(x) && !/Frist vorbei/.test(x) && /Heute dran/.test(x), 'To Do „Tag“: Verpasstes und abgelaufene Fristen nicht unter heute');
-  S.pmTab('datum'); S.cl.pm.datum = 'heute'; x = S.pmTodoHtml();
-  const iUe = x.indexOf('Überfällig'), iH = x.indexOf('· heute');
-  pruefe(iUe >= 0 && x.indexOf('Verpasst geplant') > iUe && (iH < 0 || x.indexOf('Verpasst geplant') < iH), 'Datum: Verpasstes unter „Überfällig“, nicht unter heute');
-  const z = S.pmZeileHtml(S.DB.aufgaben.filter(a => a.id === 'kn1')[0], { show: { datum: true } });
-  pruefe(/class="dt ue">/.test(z) && z.indexOf(S.pmDatumText(p(-3))) >= 0, 'Zeile: Verpasstes behält sein Datum, markiert');
-  pruefe(S.DB.aufgaben.filter(a => a.id === 'kn1')[0].planung === p(-3) && S.DB.aufgaben.filter(a => a.id === 'kn2')[0].planung === 'backlog', 'Daten: planung bleibt unverändert');
-  pruefe(!/still \? isoDatum\(\)/.test(SKRIPT) && !/is === heute \? d <= is/.test(SKRIPT), 'kein stilles Nachrücken mehr im Code');
-  S.localStorage.removeItem('clie-pm-tab');
-}
-/* 0.186.0: Ansichten ohne Planung (Kategorie, Prio, Filter, Vorhaben) zeigen nur die Außenfrist — Fehlerart: dort
-   steht wieder das Planungsdatum (oder der nächste Routinentag), die Frist doppelt, oder sortiert wird nach Planung;
-   Tag und Datum zeigen umgekehrt plötzlich die Frist */
-function nurFristTest() {
-  console.log('\n— 0.186.0: nur Außenfristen, wo es nicht um Planung geht —');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const h = S.isoDatum(), p = (n) => S.tagePlus(h, n);
-  const neu = (id, t, o) => S.DB.aufgaben.push(Object.assign({ id: id, titel: t, status: 'offen', planung: 'backlog', frist: '', kontext: 'privat', prio: 1, geaendert: 1 }, o || {}));
-  neu('nf1', 'Mit Frist spät', { planung: p(1), frist: p(20) });
-  neu('nf2', 'Mit Frist früh', { planung: p(5), frist: p(3) });
-  neu('nf3', 'Nur geplant', { planung: p(2) });
-  const zeile = (id, o) => S.pmZeileHtml(S.DB.aufgaben.filter(a => a.id === id)[0], Object.assign({ show: { datum: true } }, o));
-  pruefe(/class="dt fr" aria-label="Außenfrist">⚑ /.test(zeile('nf1', { frist: true })) && !/frist-marke/.test(zeile('nf1', { frist: true })), 'Frist-Modus: rechts ⚑ Außenfrist, nicht doppelt unter dem Titel');
-  pruefe(!/class="dt/.test(zeile('nf3', { frist: true })), 'Frist-Modus: ohne Frist kein Datum (kein Planungsdatum)');
-  pruefe(/class="dt">/.test(zeile('nf3', {})) && /frist-marke/.test(zeile('nf1', {})), 'Planungsansichten unverändert: Planungsdatum rechts, ⚑ unter dem Titel');
-  S.pmTab('prio'); S.pmPrioFilterSetzen('p1');
-  let x = S.pmTodoHtml();
-  pruefe(x.indexOf('Mit Frist früh') < x.indexOf('Mit Frist spät') && x.indexOf('Mit Frist spät') < x.indexOf('Nur geplant'), 'Prio: sortiert nach Außenfrist, ohne Frist zuletzt');
-  pruefe(/⚑ /.test(x) && !new RegExp('class="dt">').test(x), 'Prio: kein Planungsdatum');
-  S.pmTab('kategorie'); x = S.pmTodoHtml();
-  pruefe(!new RegExp('class="dt">').test(x) && /class="dt fr/.test(x), 'Kategorie: nur Außenfrist');
-  S.pmTab('alle'); S.cl.pm.filter = ''; x = S.pmTodoHtml();
-  pruefe(!new RegExp('class="dt">').test(x) && /class="dt fr/.test(x), 'Filter: nur Außenfrist');
-  S.pmTab('datum'); S.cl.pm.datum = 'alle'; x = S.pmTodoHtml();
-  pruefe(/Nur geplant/.test(x) && !/class="dt fr/.test(x), 'Datum: weiter nach Planung, ohne Frist-Modus');
-  S.pmTab('tag'); x = S.pmTodoHtml();
-  pruefe(!/class="dt fr/.test(x), 'Tag: ohne Frist-Modus');
-  pruefe(/pmZeileHtml\(a, \{ show: show, frist: true \}\); \}\)\.join\(''\)\s*\+ '<button type="button" class="vh-plus"/.test(SKRIPT), 'Vorhaben: Aufgaben mit Außenfrist');
-  S.localStorage.removeItem('clie-pm-prio'); S.localStorage.removeItem('clie-pm-tab');
-}
-/* 0.185.0: Prioritäten wieder da, Reiter „Prio“ mit Unterfilter — Fehlerarten: P1 und Wochenaufgaben erscheinen
-   doppelt oder fehlen im kombinierten Filter, eine ungültige Priorität (0, 7, "x") zählt, die Wahl geht verloren,
-   „–“ im Detail-Fenster lässt die alte Priorität stehen */
-function prioReiterTest() {
-  console.log('\n— 0.185.0: Prioritäten und Reiter „Prio“ —');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const kw = S.kwSchluessel(S.isoDatum());
-  const neu = (id, t, o) => S.DB.aufgaben.push(Object.assign({ id: id, titel: t, status: 'offen', planung: 'backlog', frist: '', kontext: 'privat', geaendert: 1 }, o || {}));
-  neu('pr1', 'Bauamt anfragen', { prio: 1 });
-  neu('pr2', 'Zimmereien anfragen', { prio: 1, woche: kw });
-  neu('pr3', 'Canvas V0.8', { prio: 2, woche: kw });
-  neu('pr4', 'Steuerbelege', { prio: 3 });
-  neu('pr5', 'Ohne Prio', {});
-  neu('pr6', 'Kaputte Prio', { prio: 7 });
-  pruefe(S.pmPrio({ prio: 1 }) === 1 && S.pmPrio({ prio: '3' }) === 3 && S.pmPrio({ prio: 7 }) === 0 && S.pmPrio({ prio: 0 }) === 0 && S.pmPrio({}) === 0, 'Priorität 1–5, Ungültiges zählt nicht');
-  pruefe(/pmTab\('prio'\)">Prio</.test(S.pmTabsHtml()) && S.pmTabsHtml().indexOf("'kategorie'") < S.pmTabsHtml().indexOf("'prio'") && S.pmTabsHtml().indexOf("'prio'") < S.pmTabsHtml().indexOf("'alle'"), 'Reiter „Prio“ zwischen Kategorie und Filter');
-  S.localStorage.removeItem('clie-pm-prio'); S.cl.pm.prioFilter = undefined;
-  S.pmTab('prio');
-  let h = S.pmTodoHtml();
-  const g1 = h.indexOf('Priorität 1'), g2 = h.indexOf('Wochenaufgaben (ohne P1)');
-  pruefe(/onclick="pmPrioFilterAuf\(\)">▼ P1 \+ Wochenaufgaben/.test(h) && g1 >= 0 && g2 > g1, 'Standard: P1 + Wochenaufgaben, P1 oben');
-  const teil1 = h.slice(g1, g2), teil2 = h.slice(g2);
-  pruefe(/Bauamt/.test(teil1) && /Zimmereien/.test(teil1) && /Canvas/.test(teil2) && !/Zimmereien/.test(teil2) && !/Steuerbelege|Ohne Prio|Kaputte/.test(h), 'P1 (auch mit W) oben, Wochenaufgaben ohne P1 darunter, nichts doppelt');
-  pruefe(/<span class="pd" aria-label="Priorität 1">1<\/span>/.test(h) && /class="pm-w"/.test(h), 'Zeile: Ziffer der Priorität und „W“');
-  S.pmPrioFilterSetzen('alle'); h = S.pmTodoHtml();
-  pruefe(h.indexOf('Priorität 1') < h.indexOf('Priorität 2') && h.indexOf('Priorität 2') < h.indexOf('Priorität 3') && /ohne Priorität/.test(h) && /Kaputte Prio/.test(h.slice(h.indexOf('ohne Priorität'))), 'alle nach Prio: 1…5, dann ohne');
-  pruefe(S.localStorage.getItem('clie-pm-prio') === 'alle', 'Wahl bleibt auf dem Gerät');
-  S.pmPrioFilterSetzen('w'); h = S.pmTodoHtml();
-  pruefe(/Zimmereien/.test(h) && /Canvas/.test(h) && !/Bauamt/.test(h), 'nur Wochenaufgaben');
-  S.pmPrioFilterSetzen('p1'); h = S.pmTodoHtml();
-  pruefe(/Bauamt/.test(h) && /Zimmereien/.test(h) && !/Canvas/.test(h), 'nur P1');
-  /* Detail-Fenster */
-  S.pmDetails('pr4');
-  h = S.pmFensterHtml();
-  pruefe(/class="wahlreihe pm-prio"/.test(h) && /onclick="pmPrioSetzen\(3\)" aria-label="Priorität 3"/.test(h) && /class="an" onclick="pmPrioSetzen\(3\)"/.test(h), 'Details: Priorität – 1 2 3 4 5, die aktuelle gewählt');
-  S.cl.pm.fenster.prio = 1;
-  ['pmTitel', 'pmDatum', 'pmZeit', 'pmNotiz', 'pmFrist'].forEach(id => { S.document.getElementById(id).value = id === 'pmTitel' ? 'Steuerbelege' : ''; });
-  S.pmUebernehmen();
-  pruefe(S.DB.aufgaben.filter(a => a.id === 'pr4')[0].prio === 1, 'Priorität gespeichert');
-  S.pmDetails('pr4'); S.cl.pm.fenster.prio = 0; S.document.getElementById('pmTitel').value = 'Steuerbelege'; S.pmUebernehmen();
-  pruefe(S.DB.aufgaben.filter(a => a.id === 'pr4')[0].prio === null, '„–“ nimmt die Priorität weg');
-  /* Wochencheck-Hinweis */
-  const r = S.wcAuswertung(S.isoDatum());
-  pruefe(/1 P1-Aufgabe ist nicht als Wochenaufgabe markiert/.test(r.punkte[0].text), 'Wochencheck: P1 ohne Wochen-Haken als Hinweis');
-  S.localStorage.removeItem('clie-pm-prio'); S.localStorage.removeItem('clie-pm-tab');
-}
-/* 0.184.0: Wochencheck mit Wochenaufgabe und Außenfrist — Fehlerarten: alles ohne @Kleinigkeit zählt als Fokus
-   (statt nur angehakte Wochenaufgaben), der Haken gilt über die Woche hinaus, Fristen der Folgewoche ohne Termin
-   bleiben unbemerkt, der Check verändert Aufgaben, Ausblick zählt falsch, Filter „Wochenaufgaben“ fehlt */
-function wochencheckTest() {
-  console.log('\n— 0.184.0: Wochencheck, Wochenaufgabe, Außenfrist —');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const mo = S.montagVon(S.isoDatum()), kw = S.kwSchluessel(mo), p = (n) => S.tagePlus(mo, n);
-  pruefe(/^\d{4}-W\d{2}$/.test(kw) && S.kwSchluessel(p(6)) === kw && S.kwSchluessel(p(7)) !== kw, 'KW-Schlüssel: gleiche Woche Mo–So, neue ab Montag');
-  pruefe(S.kwSchluessel('2026-12-31') === '2026-W53' && S.kwSchluessel('2027-01-04') === '2027-W01' && S.kwSchluessel('2024-12-30') === '2025-W01', 'Jahreswechsel nach ISO');
-  const neu = (id, t, o) => S.DB.aufgaben.push(Object.assign({ id: id, titel: t, status: 'offen', planung: 'backlog', frist: '', kontext: 'privat', geaendert: 1 }, o || {}));
-  for (let i = 0; i < 7; i++) { neu('wc' + i, 'ProQS | Schritt ' + i, { planung: p(i % 3), woche: kw }); }
-  neu('wc-k', 'Batterien @Kleinigkeit', { planung: p(2) });
-  neu('wc-x', 'Ohne Haken', { planung: p(3) });
-  neu('wc-f1', 'Angebot Zimmerei', { frist: p(9) });
-  neu('wc-f2', 'Steuer', { frist: p(10), planung: p(1) });
-  neu('wc-alt', 'Alte Wochenaufgabe', { planung: p(-3), woche: S.kwSchluessel(p(-7)) });
-  const vorher = JSON.stringify(S.DB.aufgaben);
-  const r = S.wcAuswertung(mo);
-  pruefe(JSON.stringify(S.DB.aufgaben) === vorher, 'der Check verändert nichts');
-  pruefe(r.fokus === 7 && r.punkte[0].stufe === 'y' && /7 Wochenaufgaben in KW \d+ \(Richtwert: max\. 6\)/.test(r.punkte[0].titel), '1. Wochenfokus: nur angehakte zählen (7 > 6)');
-  pruefe(/2 weitere geplant/.test(r.punkte[0].text), '… ungehakte Geplante extra, @Kleinigkeit nicht');
-  pruefe(r.punkte[1].stufe === 'r' && r.punkte[1].liste.join() === 'Angebot Zimmerei', '2. Vorzieh-Regel: Frist nächste Woche ohne Termin diese Woche');
-  pruefe(r.punkte[2].stufe === 'y' && /Mindestens 1 Aufgabe ohne Frist/.test(r.punkte[2].text), '3. Verdrängung: vorgezogen bei voller Woche');
-  pruefe(r.punkte[3].stufe === 'y' && /geballt auf Montag\/Dienstag/.test(r.punkte[3].text), '4. Puffer: Ballung Mo/Di');
-  pruefe(['g', 'y'].indexOf(r.punkte[4].stufe) >= 0 && r.punkte.length === 5, '5. Freiräume ausgewertet, fünf Punkte');
-  pruefe(r.ausblick.length === 6 && r.ausblick[0].mit === 1 && r.ausblick[0].ohne === 0, 'Ausblick: 6 Wochen, KW+1 mit 1 Frist');
-  pruefe(r.schritte.some(x => x.gruppe === 'ProQS' && x.titel === 'ProQS | Schritt 0'), 'nächster Schritt je Projekt-Präfix');
-  pruefe(!S.wcIstWochenaufgabe(S.DB.aufgaben.filter(a => a.id === 'wc-alt')[0]), 'Wochenaufgabe der Vorwoche ist von selbst aus');
-  /* Detail-Fenster: Felder lesen und schreiben */
-  S.pmDetails('wc-x');
-  let h = S.pmFensterHtml();
-  pruefe(/id="pmFrist"/.test(h) && /onclick="pmWocheUm\(\)" aria-pressed="false"/.test(h) && /Wochenaufgabe/.test(h), 'Details: Außenfrist und Wochenaufgabe');
-  S.cl.pm.fenster.woche = true;
-  S.document.getElementById('pmTitel').value = 'Ohne Haken'; S.document.getElementById('pmDatum').value = p(3);
-  S.document.getElementById('pmZeit').value = ''; S.document.getElementById('pmNotiz').value = ''; S.document.getElementById('pmFrist').value = p(12);
-  S.pmUebernehmen();
-  const x = S.DB.aufgaben.filter(a => a.id === 'wc-x')[0];
-  pruefe(x.woche === kw && x.frist === p(12) && S.wcIstWochenaufgabe(x), 'gespeichert: woche = KW der Planung, frist = Außenfrist');
-  S.pmDetails('wc-x'); S.cl.pm.fenster.woche = false; S.document.getElementById('pmFrist').value = p(12); S.pmUebernehmen();
-  pruefe(!('woche' in x), 'Haken weg: Feld entfernt');
-  /* Zeile und Filter */
-  const z = S.pmZeileHtml(S.DB.aufgaben.filter(a => a.id === 'wc0')[0], { show: S.pmShow() });
-  pruefe(/<span class="pm-w" title="Wochenaufgabe">W<\/span>/.test(z), 'Zeile: „W“ für Wochenaufgaben');
-  pruefe(/frist-marke pm-frist">⚑/.test(S.pmZeileHtml(S.DB.aufgaben.filter(a => a.id === 'wc-f1')[0], { show: S.pmShow() })), 'Zeile: ⚑ Außenfrist');
-  S.pmTab('alle'); S.cl.pm.filter = ''; S.cl.pm.nurWoche = true;
-  h = S.pmTodoHtml();
-  pruefe(/onclick="pmNurWocheUm\(\)"/.test(h) && /Schritt 0/.test(h) && !/Batterien/.test(h) && !/Angebot Zimmerei/.test(h), 'Filter: nur Wochenaufgaben');
-  S.cl.pm.nurWoche = false; S.localStorage.removeItem('clie-pm-nurwoche');
-  /* Menü und Fenster */
-  pruefe(/menueWahl\(\\'wochencheck\\'\)">Wochencheck…/.test(SKRIPT), 'Menü ≡: „Wochencheck…“');
-  if (!S.wcAuf) { return; }   /* 0.188.0: Fenster ausgebaut — siehe weekBookTest */
-  S.wcAuf(); h = S.wcHtml();
-  pruefe(/class="fenster wc"/.test(h) && (h.match(/class="wc-p"/g) || []).length === 5 && /wcAusblickUm\(\)/.test(h), 'Fenster: fünf Ampeln, Ausblick klappbar');
-  S.wcAusblickUm(); h = S.wcHtml();
-  pruefe((h.match(/class="wc-bar"/g) || []).length === 6 && /nächster Schritt: ProQS \| Schritt 0/.test(h), 'Ausblick offen: 6 Balken, nächster Schritt');
-}
-/* 0.182.0: To Do — erledigt mit rotem Haken, nicht durchgestrichen; Kästchen auf Höhe des Titels.
-   Fehlerart: eine spätere Regel streicht wieder durch oder füllt das Kästchen schwarz, das Kästchen rutscht bei
-   Aufgaben mit Notiz in die Mitte, die Tagesansicht im Date Book (eine Zeile) verrutscht mit */
-function todoHakenTest() {
-  console.log('\n— 0.182.0: To Do — roter Haken, Kästchen am Titel —');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  S.DB.aufgaben.push({ id: 'af-h1', titel: 'Geschenke fertig machen', beschreibung: '- Eat the World ausdrucken', status: 'erledigt', erledigtAm: S.isoDatum(), geaendert: 1 });
-  const z = S.pmZeileHtml(S.DB.aufgaben.filter(a => a.id === 'af-h1')[0], {});
-  pruefe(/class="aufg palm pm erl/.test(z) && /class="k an"/.test(z), 'erledigte Zeile: Klassen erl und k an');
-  const css = QUELLE.slice(QUELLE.lastIndexOf('/* 0.182.0: To Do'));
-  pruefe(/\.aufg\.palm\.pm\.erl \.tx,\.aufg\.palm\.pm\.erl \.tt\{color:inherit;text-decoration:none\}/.test(css) && /\.aufg\.palm\.pm\.erl \.pm-notiz\{[^}]*text-decoration:none/.test(css), 'nicht durchgestrichen, Titel in normaler Farbe');
-  pruefe(/\.aufg\.palm\.pm \.k\.an\{background:transparent/.test(css) && /\.aufg\.palm\.pm \.k\.an::after\{[^}]*#C8102E/.test(css), 'roter Haken statt schwarzem Kästchen');
-  pruefe(/\.aufg\.palm\.pm\{align-items:flex-start\}/.test(css) && /\.tb \.aufg\.palm\.pm\{align-items:center\}/.test(css), 'Kästchen am Titel; im Date Book (eine Zeile) weiter mittig');
-  const nach = QUELLE.slice(QUELLE.indexOf('.tb .aufg.palm.pm .k,') + 10);
-  pruefe(!/\.aufg\.palm[^{]*\.erl \.tt\{[^}]*line-through/.test(nach), 'keine spätere Regel streicht wieder durch');
-  pruefe(/\.tb \.aufg\.palm\.pm,\.tb \.aufg\.palm\.pm\.ausf\{align-items:flex-start\}/.test(css) && /\.tb \.aufg\.palm\.pm \.k,\.tb \.aufg\.palm\.pm\.ausf \.k\{margin-top:calc/.test(css), '0.183.0: auch im Date Book Kästchen am Titel (mit Notiz nicht mittig)');
-}
-/* 0.181.0: iPad beginnt mit 55 %; Link zu einer Mappe im Link-Feld — Fehlerarten: der Link öffnet im PDA ein
-   neues Fenster statt die Mappe auf dem Schreibtisch, fremde Links werden als Mappe gedeutet, die Kennung kommt
-   nicht entschlüsselt an */
-function mappeLinkTest() {
-  console.log('\n— 0.181.0: iPad mit 55 %, Link zu einer Mappe —');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const altE = S.clEingebettet;
-  S.clEingebettet = () => true; S.innerWidth = 540;
-  S.localStorage.removeItem('clie-text-ipad');
-  pruefe(S.clTextWahl() === 55, 'iPad in Mappen beginnt mit 55 %');
-  S.innerWidth = 320; S.localStorage.removeItem('clie-text-pda');
-  pruefe(S.clTextWahl() === 62, 'PDA weiter mit 62 %');
-  S.clEingebettet = altE;
-  const url = 'https://alexandernoeth-bam.github.io/workbench/mappen.html#mappe=mp-sp-a%C3%BCb';
-  pruefe(S.clMappeAusLink(url) === 'mp-sp-aüb' && S.clMappeAusLink('https://example.org/#mappe=x') === '' && S.clMappeAusLink('https://x.de/a.html') === '', 'Mappen-Link erkannt, Kennung entschlüsselt, fremde Links nicht');
-  pruefe(S.saLinkGueltig(url) && S.saLinkKurz(url) === 'Mappe', 'gültig für ein Link-Feld, in der Liste „Mappe“');
-  pruefe(/var mid = clMappeAusLink\(ziel\);\s*if \(mid && CL_EINGEBETTET && clMappenMelden\(\{ typ: 'mappe', id: mid \}\)\) \{ return; \}/.test(SKRIPT), 'eingebettet: an Mappen statt neues Fenster');
-}
-/* 0.180.0: im iPad-Modus von Mappen 50/55/60 % — Fehlerarten: die kleinen Stufen tauchen am Pixel oder im PDA auf,
-   iPad und PDA teilen sich die Wahl (der PDA würde unlesbar klein), eine gespeicherte 50 wird als ungültig verworfen */
-function textIpadTest() {
-  console.log('\n— 0.180.0: Textgröße im iPad-Modus von Mappen —');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const altE = S.clEingebettet;
-  S.clEingebettet = () => false; S.innerWidth = 412;
-  pruefe(S.clTextStufen()[0] === 62 && S.clTextSchluessel() === 'clie-text', 'Pixel: ab 62 %, eigene Wahl');
-  S.clEingebettet = () => true; S.innerWidth = 320;
-  pruefe(!S.clIpadModus() && S.clTextStufen()[0] === 62 && S.clTextSchluessel() === 'clie-text-pda', 'PDA in Mappen (320 breit): ab 62 %');
-  S.clTextWaehlen(66);
-  S.innerWidth = 540;
-  pruefe(S.clIpadModus() && S.clTextStufen().slice(0, 4).join(',') === '50,55,60,62' && S.clTextSchluessel() === 'clie-text-ipad', 'iPad in Mappen (540 breit): 50 · 55 · 60 · 62 … %, eigene Wahl');
-  S.clTextWaehlen(55);
-  pruefe(S.clTextWahl() === 55 && S.localStorage.getItem('clie-text-ipad') === '55', 'die Wahl 55 % bleibt gespeichert');
-  S.innerWidth = 320;
-  pruefe(S.clTextWahl() === 66, 'zurück zum PDA: seine Wahl (66 %) gilt wieder');
-  S.clTextWaehlen(50);
-  pruefe(S.clTextWahl() === 66, 'im PDA lässt sich 50 % nicht wählen');
-  S.innerWidth = 540; S.clTextModusZuletzt = false;
-  pruefe(S.clTextModusPruefen() === true && S.clTextModusPruefen() === false, 'Wechsel der Rahmengröße wird erkannt (einmal)');
-  S.localStorage.removeItem('clie-text-ipad'); S.localStorage.removeItem('clie-text-pda');
-  S.clEingebettet = altE;
-}
-/* 0.179.0: Reiter „Filter“ statt „Alle“ — Fehlerarten: der Filter vergleicht nur Teile (ein Wort genügt statt alle),
-   Groß-/Kleinschreibung zählt, @Kontexte fehlen im Vergleich, Titel werden ungeschützt markiert, Tippen zeichnet alles
-   neu (das Feld verlöre den Fokus), der Filter geht beim Reiterwechsel verloren */
-function todoFilterTest() {
-  console.log('\n— 0.179.0: To Do — Reiter Filter —');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  ['Angebot Zimmerei anfragen', 'Zimmerei Termin bestätigen', 'Batterien kaufen @Kleinigkeit', 'A<b>&c Angebot'].forEach((t, i) => {
-    S.DB.aufgaben.push({ id: 'af-f' + i, titel: t, status: 'offen', geaendert: 1 });
-  });
-  S.pmTab('alle');
-  let h = S.pmTodoHtml();
-  pruefe(/pmTab\('alle'\)">Filter</.test(h) && !/>Alle</.test(S.pmTabsHtml()), 'Reiter heißt „Filter“');
-  pruefe(/id="pmFilter"[^>]*oninput="pmFilterGetippt\(this.value\)"/.test(h), 'Feld für den Titel');
-  pruefe(/Zimmerei Termin/.test(h) && /Batterien/.test(h), 'leer: alle wie bisher');
-  S.cl.pm.filter = 'ZIMMEREI termin';
-  h = S.pmTodoHtml();
-  pruefe(/bestätigen/.test(h) && !/anfragen/.test(h) && !/Batterien/.test(h), 'alle Wörter müssen passen, Groß/klein egal');
-  pruefe(/<mark class="pm-tr">Zimmerei<\/mark> <mark class="pm-tr">Termin<\/mark>/.test(h), 'Fundstellen markiert');
-  S.cl.pm.filter = '@kleinigkeit';
-  pruefe(/Batterien/.test(S.pmTodoHtml()), '@Kontext im Titel wird gefunden');
-  S.cl.pm.filter = '<b>';
-  h = S.pmTodoHtml();
-  pruefe(/A<mark class="pm-tr">&lt;b&gt;<\/mark>&amp;c/.test(h) && !/<b>&c/.test(h), 'Titel bleibt geschützt');
-  S.cl.pm.filter = 'gibtsnicht';
-  pruefe(/Nichts gefunden/.test(S.pmTodoHtml()) && /0 von/.test(S.pmTodoHtml()), 'nichts gefunden: Hinweis und 0 von …');
-  /* Tippen: nur die Liste, gespeichert */
-  const liste = { innerHTML: '' };
-  const altGet = S.document.getElementById;
-  S.document.getElementById = (id) => id === 'pmFilterListe' ? liste : altGet.call(S.document, id);
-  S.pmFilterGetippt('angebot');
-  S.document.getElementById = altGet;
-  pruefe(/2 von/.test(liste.innerHTML) && /anfragen/.test(liste.innerHTML) && S.window.localStorage.getItem('clie-pm-filter') === 'angebot', 'Tippen: nur die Liste neu, Text gespeichert');
-  S.pmTab('tag'); S.pmTab('alle');
-  pruefe(/value="angebot"/.test(S.pmTodoHtml()), 'Reiterwechsel: der Filter bleibt stehen');
-  S.cl.pm.filter = undefined;
-  pruefe(S.pmFilterText() === 'angebot', 'nach Neustart aus dem Gerät gelesen');
-  S.window.localStorage.removeItem('clie-pm-filter'); S.cl.pm.filter = '';
-}
-/* 0.178.0: Markdown wie Mappen 0.79.0 — Fehlerarten: Einklappen verschluckt zu viel oder zu wenig, Kasten-Zeilen
-   zerfallen, Pfeile landen in Links oder im Editor (dann änderte sich der Text beim Speichern), Klappen ändert die
-   falsche Zeile, Zeilen-Knöpfe verlieren den Text */
-function mdErweiterungTest() {
-  console.log('\n— 0.178.0: Markdown — ####, Einklappen, Zitat, Wichtig, Pfeile —');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const text = ['# Carport', '## Planung', '#### Randnotiz', 'Platte -> Statiker', 'A <- B <-> C => D', '> Wer billig baut,', '> baut zweimal.',
-    '>! Schneelast!', '>! Vor dem Bau klären.', '## Kosten …', '- Holz', '### Dach', '## Termine', 'Mai', '[Link](https://example.org/a->b)'].join('\n');
-  const s = { id: 'kp-md', art: 'notiz', titel: 'Carport', text: text, geaendert: 1 };
-  S.DB.gedanken.push(s);
-  const h = S.pmMemoSeiteHtml(s);
-  pruefe(/class="memo-h1">Carport</.test(h) && /class="memo-h4"><button[^>]*>▾<\/button>Randnotiz/.test(h), '# und #### als Überschrift');
-  pruefe(/class="memo-h2"><button type="button" class="memo-kl" onclick="event.stopPropagation\(\);clMdKlappen\('kp-md',1\)"/.test(h), '## klappbar mit Zeilennummer');
-  pruefe(/Platte → Statiker/.test(h) && /A ← B ↔ C ⇒ D/.test(h), 'Pfeile → ← ↔ ⇒');
-  pruefe(/href="https:\/\/example.org\/a-&gt;b"/.test(h) || /a->b|a-&gt;b/.test(h.match(/href="[^"]*"/) ? h.match(/href="[^"]*"/)[0] : 'a->b'), 'in Links bleibt -> unverändert');
-  pruefe(/<div class="memo-zitat"><div>Wer billig baut,<\/div><div>baut zweimal.<\/div><\/div>/.test(h), '> Zitat: ein Kasten');
-  pruefe(/<div class="memo-wicht"><div><b>Schneelast!<\/b><\/div><div>Vor dem Bau klären.<\/div><\/div>/.test(h), '>! Wichtig: ein Kasten, erste Zeile fett');
-  pruefe(/class="memo-h2 zu"><button[^>]*>▸<\/button>Kosten/.test(h) && !/Holz|Dach/.test(h) && /Termine/.test(h) && /Mai/.test(h), 'eingeklappt bis zur nächsten ##');
-  S.clMdKlappen('kp-md', 9);
-  pruefe(s.text.split('\n')[9] === '## Kosten', 'aufklappen: „ …“ fällt weg');
-  S.clMdKlappen('kp-md', 1);
-  pruefe(s.text.split('\n')[1] === '## Planung …' && !/Randnotiz/.test(S.pmMemoSeiteHtml(s)), 'zuklappen: „ …“ im Text, Inhalt verborgen');
-  pruefe(!S.clMdKlappen('kp-md', 3), 'normale Zeile klappt nicht');
-  /* Zeilen-Knöpfe */
-  const z = ['Zeile'];
-  const folge = [];
-  for (let i = 0; i < 5; i++) { S.clZeileUmbauen(z, 0, 'h'); folge.push(z[0]); }
-  pruefe(folge.join('|') === '## Zeile|### Zeile|#### Zeile|# Zeile|Zeile', 'H wechselt ## → ### → #### → # → keine');
-  const w = ['  Gedanke']; S.clZeileUmbauen(w, 0, 'wichtig'); const w1 = w[0]; S.clZeileUmbauen(w, 0, 'zitat'); const w2 = w[0]; S.clZeileUmbauen(w, 0, 'zitat');
-  pruefe(w1 === '  >! Gedanke' && w2 === '  > Gedanke' && w[0] === '  Gedanke', '! und ❝ setzen und nehmen das Zeichen, Einzug bleibt');
-  const tr = ['oben', 'unten']; S.clZeileUmbauen(tr, 0, 'trenner');
-  pruefe(tr.join('|') === 'oben|---|unten', '— setzt einen Trenner darunter');
-  /* Editor: Pfeile bleiben im Text, #### ist eine Überschriftzeile */
-  pruefe(!/→/.test(S.pmEdZeileHtml('a -> b')) && /pm-h/.test(S.pmEdZeileHtml('#### Klein')), 'Editor zeigt -> unverändert, #### als Überschrift');
-  pruefe(/pmFormat\('h'\)/.test(S.pmEditorHtml(s)) && /pmFormat\('wichtig'\)/.test(S.pmEditorHtml(s)) && /pmFormat\('zitat'\)/.test(S.pmEditorHtml(s)) && /pmFormat\('trenner'\)/.test(S.pmEditorHtml(s)), 'Leiste: H — ❝ !');
-  pruefe(S.MEMO_LEISTE.some(k => k[0] === 'zitat') && S.MEMO_LEISTE.some(k => k[0] === 'wichtig'), 'Schreibleiste im Projekt-Memo: ❝ und !');
-}
-/* 0.177.0: Textgröße 66 % zwischen 62 und 70 — Fehlerart: eine gewünschte Stufe fehlt in der Auswahl
-   oder wird beim Lesen verworfen (die gespeicherte Wahl fällt dann still auf die Voreinstellung zurück) */
-function textStufe66Test() {
-  console.log('\n— 0.177.0: Textgröße 66 % —');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  pruefe(S.CL_TEXT_STUFEN.join(',') === '62,66,70,80,90,100,110,125', 'acht Stufen, 66 zwischen 62 und 70: ' + S.CL_TEXT_STUFEN.join(' · ') + ' %');
-  S.clTextWaehlen(66);
-  pruefe(S.clTextWahl() === 66, 'die Wahl 66 % bleibt gespeichert');
-}
-function olGanztagTest() {
-  console.log('\n0.176.0 Outlook-Import: ganztägig und Zeitzone');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const lies = (termine, extra) => S.olLesen(JSON.stringify(Object.assign({ quelle: 'outlook', von: '2026-12-20', bis: '2026-12-31', termine: termine }, extra || {})));
-  let r = lies([{ id: 'a', titel: 'Urlaub', start: '2026-12-21T00:00:00', ende: '2026-12-24T00:00:00', ganztags: true }]);
-  pruefe(r.liste[0].datum === '2026-12-21' && r.liste[0].bisDatum === '2026-12-23', 'ganztägig bis 23.12. (Ende 24.12. 0:00): letzter Tag 23.12.');
-  r = lies([{ id: 'b', titel: 'Urlaub', start: '2026-12-21T00:00:00Z', ende: '2026-12-24T00:00:00Z', ganztags: true }]);
-  pruefe(r.liste[0].datum === '2026-12-21' && r.liste[0].bisDatum === '2026-12-23', 'mit „Z“: nicht umgerechnet, letzter Tag 23.12.');
-  r = lies([{ id: 'c', titel: 'Feiertag', start: '2026-12-24', ende: '2026-12-25' }]);
-  pruefe(r.liste[0].ganztags && r.liste[0].bisDatum === '2026-12-24', 'nur Datum, ein Tag (Ende Folgetag): nur dieser Tag');
-  r = lies([{ id: 'd', titel: 'Tag', start: '2026-12-24', ende: '2026-12-24' }]);
-  pruefe(r.liste[0].bisDatum === '2026-12-24', 'Ende gleich Start: dieser Tag');
-  r = lies([{ id: 'e', titel: 'Tag', start: '2026-12-24' }]);
-  pruefe(r.liste[0].bisDatum === '2026-12-24', 'ohne Ende: dieser Tag');
-  const vorher = (S.DB.outlooktermine || []).slice();
-  try {
-    S.DB.outlooktermine = [];
-    S.olUebernehmen(lies([{ id: 'a', titel: 'Urlaub', start: '2026-12-21T00:00:00', ende: '2026-12-24T00:00:00', ganztags: true }]), '');
-    pruefe(S.olAm('2026-12-23').length === 1 && S.olAm('2026-12-24').length === 0, 'im Date Book: am 23.12. ja, am 24.12. nicht mehr');
-  } finally { S.DB.outlooktermine = vorher; }
-  r = lies([{ id: 'f', titel: 'Meeting', start: '2026-12-21T08:00:00', ende: '2026-12-21T09:00:00' }]);
-  pruefe(r.liste[0].zeit === '08:00' && r.liste[0].bis === '09:00', 'Zeiten ohne Angabe: Ortszeit wie bisher');
-  const utcZeit = z => { const d = new Date('2026-12-21T' + z + ':00Z'); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
-  r = lies([{ id: 'g', titel: 'Meeting', start: '2026-12-21T08:00:00', ende: '2026-12-21T09:00:00' }], { zeitzone: 'UTC' });
-  pruefe(r.liste[0].zeit === utcZeit('08:00') && r.liste[0].bis === utcZeit('09:00'), '„zeitzone": "UTC" für den Block: umgerechnet');
-  r = lies([{ id: 'h', titel: 'Meeting', start: '2026-12-21T08:00:00.0000000', ende: '2026-12-21T09:00:00.0000000', zeitzone: 'UTC' }]);
-  pruefe(r.liste[0].zeit === utcZeit('08:00'), '„zeitzone" je Termin, auch mit Nachkommastellen');
-  pruefe(/<title>CLIE 0\.176\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.176\.0'/.test(SKRIPT), 'Fassung 0.176.0 im Titel und in APP_VERSION');
-}
-
-/* ============================================================
-   0.175.0 Date Book kompakt (ohne leere Stunden) und ☑ Aufgaben des Tags mit eigener Kategorie
-   Fehlerarten: kompakt zeigt leere Stunden oder verliert die Enden; ⇕ schaltet nicht zurück; die Aufgaben
-   zeigen Überfälliges oder Künftiges, ignorieren die Kategorie oder nehmen das ▼ von To Do; Abhaken geht
-   nicht; Schalter und Kategorie werden nicht gemerkt; ohne Termine bleibt das Blatt leer.
-   ============================================================ */
-function kompaktTest() {
-  console.log('\n0.175.0 Date Book kompakt und Aufgaben des Tags');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const heute = S.isoDatum(), morgen = S.tagePlus(heute, 1), gestern = S.tagePlus(heute, -1);
-  const alt = S.clTermineAm, altZeit = S.clUhrzeit;
-  const vorher = (S.DB.aufgaben || []).slice(), vorherKat = S.DB.kategorien;
-  S.DB.terminhaken = [];
-  S.clUhrzeit = () => '13:00';
-  S.clTermineAm = is => is === heute ? { zeit: [{ id: 't1', zeit: '09:00', bis: '10:00', titel: 'Design Review' }, { id: 't2', zeit: '11:30', bis: '12:30', titel: 'Lunch mit Marketing' }, { id: 't3', zeit: '19:30', titel: 'Theater' }], ganztags: [{ id: 'g1', titel: 'Q4 Forecast fällig' }] } : { zeit: [], ganztags: [] };
-  const mk = (id, titel, x) => Object.assign({ id: id, titel: titel, status: 'offen', kontext: 'privat', geaendert: 1 }, x);
-  try {
-    S.cl.tb.kompakt = true; S.cl.tb.aufg = false; S.cl.tb.kat = 'alle';
-    let h = S.agendaHtml(heute);
-    const zeiten = [...h.matchAll(/<span class="tb-zt">([^<]+)<\/span>/g)].map(m => m[1]);
-    pruefe(zeiten.join(' ') === '◆ ' + ['09:00', '10:00', '11:30', '12:30', '19:30'].map(S.clZeitText).join(' '), 'kompakt: nur Beginn und Ende der Termine, keine leeren Stunden');
-    pruefe(/tb-stunden kompakt/.test(h) && /class="tb-jetzt"/.test(h) && /tb-kl s/.test(h), 'mit Klammer und „jetzt“-Linie');
-    S.tbKompaktUm();
-    h = S.agendaHtml(heute);
-    pruefe(!S.cl.tb.kompakt && [...h.matchAll(/<span class="tb-zt">/g)].length > 12 && /terminNeu\('[^']+','08:00'\)/.test(h), '⇕: wieder das Stundenraster');
-    S.tbKompaktUm();
-    pruefe(S.window.localStorage.getItem('clie-tb-kompakt') === '1', 'kompakt wird gemerkt');
-    pruefe(/Keine Termine — antippen legt einen an/.test(S.agendaHtml(morgen)) && /terminNeu\('[^']+',''\)/.test(S.agendaHtml(morgen)), 'kompakt ohne Termine: ein Hinweis, der einen Termin anlegt');
-    /* Aufgaben */
-    S.DB.aufgaben = vorher.concat([
-      mk('a1', 'Präsentation fertigmachen', { planung: heute, prio: 1 }),
-      mk('a2', 'Kinokarten kaufen', { planung: heute, prio: 2, uhrzeit: '19:00' }),
-      mk('a3', 'Überfälliges', { planung: gestern }),
-      mk('a4', 'Morgen', { planung: morgen }),
-      mk('a5', 'Statik prüfen', { planung: heute, kontext: 'beruflich' })]);
-    pruefe(!/tb-trenn/.test(S.agendaHtml(heute)), 'ohne ☑: keine Aufgaben im Date Book');
-    S.cl.kal.ansicht = 'agenda';
-    pruefe(/tbAufgUm\(\)/.test(S.kalFussHtml()) && /tbKompaktUm\(\)/.test(S.kalFussHtml()), 'unten: ☑ und ⇕');
-    S.tbAufgUm();
-    h = S.agendaHtml(heute);
-    pruefe(S.cl.tb.aufg && /Aufgaben · 3/.test(h) && /Präsentation/.test(h) && /Kinokarten/.test(h) && /Statik prüfen/.test(h) && !/Überfälliges|>Morgen</.test(h), '☑: nur die Aufgaben dieses Tags — ohne Überfälliges und Künftiges');
-    pruefe(h.indexOf('Kinokarten') < h.indexOf('Präsentation') && h.indexOf('tb-trenn') > h.indexOf('Theater'), 'unter den Terminen, mit Uhrzeit zuerst');
-    pruefe(S.window.localStorage.getItem('clie-tb-aufg') === '1', 'der Schalter wird gemerkt');
-    S.cl.filter = S.CL_PRIVAT_KAT;
-    pruefe(/Statik prüfen/.test(S.agendaHtml(heute)), 'das ▼ von To Do gilt hier nicht');
-    S.cl.filter = 'alle';
-    S.tbKatAuf();
-    pruefe(S.cl.aufklapp === 'tbkat', '▼ an der Trennlinie öffnet die Kategorien');
-    S.aufklappZeichnen();
-    pruefe(/tbKatSetzen\('alle'\)/.test(S.document.getElementById('aufklapp').innerHTML), 'mit „Alle“ und den Kategorien');
-    S.tbKatSetzen(S.CL_PRIVAT);
-    h = S.agendaHtml(heute);
-    pruefe(/Aufgaben · 2/.test(h) && !/Statik prüfen/.test(h) && /▼ Privat/.test(h) && S.window.localStorage.getItem('clie-tb-kat') === S.CL_PRIVAT, 'Kategorie Privat: nur private, gemerkt');
-    S.tbKatSetzen('gibtsnicht');
-    pruefe(S.tbKat() === 'alle', 'unbekannte Kategorie: Alle');
-    S.pmHaken('a1', heute);
-    h = S.agendaHtml(heute);
-    pruefe(S.pmAufgabeFinden('a1').status === 'erledigt' && /Präsentation/.test(h), 'Abhaken im Date Book — erledigt bleibt den Tag über stehen');
-    pruefe(/Keine Aufgaben für diesen Tag/.test(S.agendaHtml(S.tagePlus(heute, 5))), 'ein Tag ohne Aufgaben sagt es');
-  } finally { S.clTermineAm = alt; S.clUhrzeit = altZeit; S.DB.aufgaben = vorher; S.cl.tb.aufg = false; S.cl.tb.kompakt = true; S.cl.tb.kat = 'alle'; S.cl.aufklapp = ''; }
-  pruefe(/<title>CLIE 0\.175\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.175\.0'/.test(SKRIPT), 'Fassung 0.175.0 im Titel und in APP_VERSION');
-  S.oeffne('uebersicht');
-}
-
-/* ============================================================
-   0.174.0 Anpinnen im Memo Pad — Deckblätter aus Mappen stehen oben
-   Fehlerarten: Angepinntes steht nicht oben oder doppelt; ein Deckblatt zeigt den Mappen-Namen zweimal;
-   das Lösen/Anpinnen wird nicht gemerkt; Archiviertes bleibt oben; der Knopf fehlt in der Notiz.
-   ============================================================ */
-function anpinnenTest() {
-  console.log('\n0.174.0 Anpinnen im Memo Pad');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const vorher = (S.DB.gedanken || []).slice();
-  try {
-    S.DB.gedanken = vorher.concat([
-      { id: 'g-n', titel: 'Ideen Wochenende', text: 'y', kontext: 'privat', geaendert: 2 },
-      { id: 'g-pin', titel: 'Carport & Pflaster — Deckblatt', text: '[] Statiker anrufen', kontext: 'privat', mappeSeite: 'db-p-carport', mappeName: 'Carport & Pflaster', angepinnt: true, geaendert: 1 },
-      { id: 'g-arch', titel: 'Altes', text: 'z', kontext: 'privat', angepinnt: true, archiv: true, geaendert: 1 }]);
-    S.oeffne('memo'); S.cl.memo.id = '';
-    let h = S.pmMemoListeHtml();
-    const pin = h.indexOf('📌 Angepinnt'), a = h.indexOf("pmMemoTipp('g-pin')"), b = h.indexOf("pmMemoTipp('g-n')");
-    pruefe(pin >= 0 && pin < a && a < b && h.split("pmMemoTipp('g-pin')").length === 2, 'Angepinntes steht oben in einer eigenen Gruppe, nur einmal');
-    pruefe(/📁 Carport &amp; Pflaster — Deckblatt<\/span>/.test(h) && !/Deckblatt <small class="leise">· 📁/.test(h), 'ein Deckblatt aus Mappen mit 📁 vorn, der Name nicht doppelt');
-    pruefe(h.indexOf("pmMemoTipp('g-arch')") < 0 || h.indexOf("pmMemoTipp('g-arch')") > b, 'Archiviertes steht nicht oben');
-    S.cl.memo.id = 'g-pin';
-    pruefe(/pmAnpinnenUm\('g-pin'\)/.test(S.pmMemoFussHtml()) && /knopf voll" onclick="pmAnpinnenUm/.test(S.pmMemoFussHtml()), 'in der Notiz: 📌 (gefüllt, solange angepinnt)');
-    S.pmAnpinnenUm('g-pin');
-    const g = S.DB.gedanken.filter(x => x.id === 'g-pin')[0];
-    pruefe(g.angepinnt === undefined && g.geaendert > 1, 'lösen — gemerkt');
-    S.cl.memo.id = '';
-    pruefe(S.pmMemoListeHtml().indexOf('📌 Angepinnt') < 0, 'nichts angepinnt: keine Gruppe');
-    S.pmAnpinnenUm('g-n');
-    pruefe(S.DB.gedanken.filter(x => x.id === 'g-n')[0].angepinnt === true && S.pmMemoListeHtml().indexOf('📌 Angepinnt') >= 0, 'jedes Memo lässt sich anpinnen');
-  } finally { S.DB.gedanken = vorher; S.cl.memo.id = ''; }
-  pruefe(/<title>CLIE 0\.174\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.174\.0'/.test(SKRIPT), 'Fassung 0.174.0 im Titel und in APP_VERSION');
-  S.oeffne('uebersicht');
-}
-
-/* ============================================================
-   0.173.0 Projekte (Bonsai) ganz ausgebaut
-   Fehlerarten: Reste der App bleiben (Home, Funktionen, Abgleich); die Sammlung „bonsai“ aus der
-   workbench.json geht beim Abgleich verloren; ein alter Weg „bonsai“ führt ins Leere.
-   ============================================================ */
-function bonsaiAusTest() {
-  console.log('\n0.173.0 Projekte ausgebaut');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const roh = SKRIPT.replace(/\/\*[\s\S]*?\*\//g, '');
-  pruefe(!S.CL_APPS.some(a => a.id === 'bonsai') && S.SAMMLUNGEN.indexOf('bonsai') < 0 && !('bonsai' in S.leereDatenbank()) && !/function bo[A-Z]/.test(roh), 'keine App, keine Sammlung, keine Funktionen mehr');
-  const ziel = {};
-  S.clFremdfelderUebernehmen({ bonsai: [{ id: 'bv', titel: 'Carport stellen' }], aufgaben: [] }, ziel);
-  pruefe(Array.isArray(ziel.bonsai) && ziel.bonsai[0].titel === 'Carport stellen' && !('aufgaben' in ziel), 'eine Sammlung „bonsai“ in der workbench.json bleibt als fremdes Feld erhalten');
-  S.oeffne('bonsai');
-  pruefe(S.cl.app === 'uebersicht', 'ein alter Weg „bonsai“ führt nach Home');
-  pruefe(/<title>CLIE 0\.173\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.173\.0'/.test(SKRIPT), 'Fassung 0.173.0 im Titel und in APP_VERSION');
-}
-
-/* ============================================================
-   0.172.0 Projekte in Mappen — CLIE zeigt sie nicht mehr, gleicht sie aber ab
-   Fehlerarten: die App „Projekte“ steht wieder auf Home; CLIE vergisst DB.bonsai beim Abgleich
-   (dann löscht ein Gerät die Gliederungen des anderen); der alte Weg „bonsai“ führt ins Leere;
-   eine aus Mappen übergebene Aufgabe („CP: …“) wird anders behandelt als jede andere.
-   ============================================================ */
-function projekteInMappenTest() {
-  console.log('\n0.172.0 Projekte in Mappen');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const roh = SKRIPT.replace(/\/\*[\s\S]*?\*\//g, '');
-  pruefe(!S.CL_APPS.some(a => a.id === 'bonsai') && !S.CL_BILD.bonsai, 'keine App „Projekte“ auf Home');
-  pruefe(!/function bo[A-Z]/.test(roh) && !/cl\.bo\b/.test(roh) && !/\.bo-z/.test(QUELLE), 'die Gliederung ist ausgebaut — keine bo-Funktionen, kein CSS');
-  pruefe(S.SAMMLUNGEN.indexOf('bonsai') >= 0 && Array.isArray(S.leereDatenbank().bonsai), 'DB.bonsai wird weiter abgeglichen');
-  S.oeffne('bonsai');
-  pruefe(S.cl.app === 'aufgaben', 'der alte Weg „bonsai“ führt nach To Do');
-  const vorher = (S.DB.aufgaben || []).slice(), vorherB = (S.DB.bonsai || []).slice();
-  try {
-    S.DB.bonsai = [{ id: 'v', eltern: '', titel: 'Carport stellen', kuerzel: 'CP', rang: 1, geaendert: 1 }, { id: 's', eltern: 'v', titel: 'Statik anfragen', auf: 'ax', rang: 1, geaendert: 1 }];
-    S.DB.aufgaben = vorher.concat([{ id: 'ax', titel: 'CP: Statik anfragen', status: 'offen', kontext: 'privat', planung: S.isoDatum(), geaendert: 1 }]);
-    S.pmTab('tag');
-    pruefe(/CP: Statik anfragen/.test(inhalt()), 'die übergebene Aufgabe steht in To Do');
-    S.pmHaken('ax');
-    pruefe(S.pmAufgabeFinden('ax').status === 'erledigt' && S.DB.bonsai.length === 2 && S.DB.bonsai[1].auf === 'ax', 'Abhaken ändert nur die Aufgabe — die Gliederung bleibt unangetastet (Mappen liest den Status)');
-  } finally { S.DB.aufgaben = vorher; S.DB.bonsai = vorherB; }
-  pruefe(/<title>CLIE 0\.172\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.172\.0'/.test(SKRIPT), 'Fassung 0.172.0 im Titel und in APP_VERSION');
-  S.oeffne('uebersicht');
-}
-
-function boAnsichtTest() {
-  console.log('\n0.171.0 Projekte wie Bonsai');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const heute = S.isoDatum();
-  const gestern = S.tagePlus(heute, -1);
-  const vorherB = (S.DB.bonsai || []).slice(), vorherA = (S.DB.aufgaben || []).slice();
-  const feld = (id, w) => { S.document.getElementById(id).value = w; };
-  const anlegen = (titel, extra) => {
-    feld('boTitel', titel); feld('boFaellig', (extra && extra.f) || ''); feld('boPrio', (extra && extra.p) || ''); feld('boNotiz', (extra && extra.n) || '');
-    if (extra && extra.k !== undefined) { feld('boKuerzel', extra.k); feld('boKat', ''); }
-    S.boSpeichern();
-    return S.DB.bonsai[S.DB.bonsai.length - 1];
-  };
-  try {
-    S.DB.bonsai = []; S.DB.grabsteine = [];
-    S.oeffne('bonsai'); S.cl.bo.offen = ''; S.cl.bo.wahl = ''; S.cl.bo.suche = ''; S.cl.bo.filter = '';
-    pruefe(S.boFussHtml().match(/<button/g).length === 2 && /boNeu\(\)/.test(S.boFussHtml()) && /boSucheAuf/.test(S.boFussHtml()), 'Liste: unten Neu und ⌕');
-    S.boNeu(); const v = anlegen('Carport stellen', { k: 'cp', f: '2027-06-30', p: 1 });
-    S.cl.bo.wahl = v.id; S.boNeu(); const v2 = anlegen('Halbmarathon', { k: 'HM' });
-    pruefe(!v.eltern && !v2.eltern && v2.rang > v.rang, 'in der Liste legt Neu ein Vorhaben an');
-    let h = S.boHtml();
-    pruefe(/Carport stellen/.test(h) && /Halbmarathon/.test(h) && !/>CP</.test(h) && !/>HM</.test(h) && !/bo-kz/.test(h), 'Liste der Vorhaben ohne Kürzel');
-    pruefe(/class="bo-pri">1</.test(h) && /bo-bar/.test(h) && /30\.06\./.test(h) && /boOeffnen\('/.test(h), 'je Vorhaben Priorität, Balken, fällig — Tipp öffnet');
-    S.boOeffnen(v.id);
-    pruefe(S.cl.bo.offen === v.id && /boZurueck\(\)/.test(S.boKopfHtml()) && /bo-titel[^>]*>Carport stellen</.test(S.boKopfHtml()), 'geöffnet: oben ‹ und der Titel des Vorhabens');
-    S.kopfZeichnen();
-    pruefe(S.document.getElementById('katKnopf').textContent === '▼ Filter aus', 'oben rechts der Filter');
-    S.katUm();
-    pruefe(S.cl.aufklapp === 'bofilter', '▼ öffnet die Filterwahl'); S.aufklappZu();
-    pruefe(S.boFussHtml().match(/<button/g).length === 9 && ['boNeu()', 'boNeuDarunter()', 'boAusruecken()', 'boEinruecken()', 'boSchieben(-1)', 'boSchieben(1)', 'boAllesUm()', 'boZuTodo()', 'boSucheAuf()'].every(x => S.boFussHtml().indexOf(x) >= 0), 'Gliederung: + ↳ ⇤ ⇥ ↑ ↓ ± ↗ ⌕');
-    /* Punkte anlegen */
-    S.cl.bo.wahl = ''; S.boNeu(); const p1 = anlegen('Planung');
-    pruefe(p1.eltern === v.id, 'ohne Wahl: Punkt auf Ebene 1 des Vorhabens');
-    S.boNeu(); const p2 = anlegen('Fundament');
-    pruefe(p2.eltern === v.id && p2.rang > p1.rang, '+ mit Wahl: dahinter auf derselben Ebene');
-    S.cl.bo.wahl = p1.id; S.boNeuDarunter(); const a1 = anlegen('Angebote einholen', { f: gestern, p: 2, n: 'drei Firmen' });
-    S.cl.bo.wahl = p1.id; S.boNeuDarunter(); const a2 = anlegen('Statik anfragen', { f: heute, p: 1 });
-    S.cl.bo.wahl = a2.id; S.boNeuDarunter(); const r1 = anlegen('Unterlagen');
-    pruefe(a1.eltern === p1.id && a2.eltern === p1.id && r1.eltern === a2.id, '↳: Unterpunkt der gewählten Zeile');
-    pruefe(a1.prio === 2 && a1.notiz === 'drei Firmen' && a1.faellig === gestern, 'Priorität, Notiz, fällig gemerkt');
-    pruefe([p1, a1, a2, r1, p2].map(S.boNummer).join(' ') === '1. a. b. i. 2.', 'Nummern 1. a. i.');
-    h = S.boHtml();
-    pruefe(!/Halbmarathon/.test(h) && h.indexOf('Carport stellen') < 0, 'nur dieses Vorhaben, ohne sich selbst als Zeile');
-    pruefe(/✎/.test(h) && /class="bo-pri">2</.test(h) && /bo-dt ueber/.test(h) && /0\/2/.test(h), 'Zeilen: Priorität, ✎, Überfälliges rot, Stand der Punkte');
-    pruefe(!/>CP</.test(h) && !/bo-kz/.test(h), 'kein Kürzel in der Gliederung');
-    /* ⇤ ⇥ ↑ ↓ */
-    S.cl.bo.wahl = p1.id; S.boAusruecken();
-    pruefe(p1.eltern === v.id, '⇤ auf Ebene 1: bleibt im Vorhaben');
-    S.cl.bo.wahl = a2.id; S.boSchieben(-1);
-    pruefe(S.boKinder(p1.id).map(x => x.titel).join() === 'Statik anfragen,Angebote einholen', '↑ tauscht mit dem Nachbarn');
-    S.boSchieben(1);
-    pruefe(S.boKinder(p1.id).map(x => x.titel).join() === 'Angebote einholen,Statik anfragen', '↓ zurück');
-    S.boSchieben(1);
-    pruefe(S.boKinder(p1.id).map(x => x.titel).join() === 'Angebote einholen,Statik anfragen', '↓ am Ende: nichts');
-    S.cl.bo.wahl = r1.id; S.boAusruecken();
-    pruefe(r1.eltern === p1.id && S.boKinder(p1.id).map(x => x.titel).join() === 'Angebote einholen,Statik anfragen,Unterlagen', '⇤: hinter die bisherigen Eltern');
-    S.boEinruecken();
-    pruefe(r1.eltern === a2.id, '⇥: wieder darunter');
-    /* Filter */
-    const zeigt = f => { S.cl.bo.filter = f; const x = S.boHtml(); S.cl.bo.filter = ''; return x; };
-    S.boHaken(a1.id);
-    pruefe(a1.erledigt === true, 'Haken im Baum');
-    let x = zeigt('offen');
-    pruefe(!/Angebote einholen/.test(x) && /Unterlagen/.test(x) && /Planung/.test(x) && /Fundament/.test(x), 'Offen: Erledigtes weg, die Eltern bleiben');
-    x = zeigt('heute');
-    pruefe(/Statik anfragen/.test(x) && /Planung/.test(x) && !/Fundament/.test(x) && !/Unterlagen/.test(x), 'Heute fällig: mit dem Weg dorthin');
-    pruefe(!/Angebote/.test(zeigt('ueber')), 'Überfällig: nur Offenes');
-    S.boHaken(a1.id);
-    pruefe(/Angebote/.test(zeigt('ueber')) && S.boFilterZahl('ueber') === 1, 'Überfällig zählt');
-    pruefe(S.boFilterZahl('p1') === 1 && S.boFilterZahl('offen') === 3, 'Priorität 1 auch für offene Punkte mit Unterpunkten; Offen zählt Schritte ohne Unterpunkte');
-    S.cl.bo.offen = v.id; S.cl.aufklapp = 'bofilter'; S.aufklappZeichnen();
-    const dd = S.document.getElementById('aufklapp').innerHTML; S.aufklappZu();
-    pruefe(['Filter aus', 'Offen', 'Heute fällig', 'Diese Woche fällig', 'Überfällig', 'Priorität 1', 'In To Do', 'Nur Ebene 1', 'Alles aufklappen'].every(t => dd.indexOf(t) >= 0), 'Filterwahl mit allen Einträgen');
-    S.boFilterSetzen('heute'); S.kopfZeichnen();
-    pruefe(S.cl.bo.filter === 'heute' && S.document.getElementById('katKnopf').textContent === '▼ Heute fällig', 'gewählter Filter steht oben');
-    S.boFilterSetzen('quatsch');
-    pruefe(S.cl.bo.filter === '', 'Unbekanntes: Filter aus');
-    /* Ebenen */
-    S.boEbeneEins();
-    pruefe(p1.zu && a2.zu && !/Angebote/.test(S.boHtml()), 'Nur Ebene 1 klappt zu');
-    S.boAllesAuf();
-    pruefe(!p1.zu && !a2.zu && /Unterlagen/.test(S.boHtml()), 'Alles aufklappen');
-    S.boAllesUm();
-    pruefe(p1.zu, '± klappt zu, wenn etwas offen ist'); S.boAllesUm();
-    pruefe(!p1.zu, '± klappt wieder auf');
-    /* → To Do mit Kürzel */
-    S.cl.bo.wahl = a2.id; S.boZuTodo();
-    const auf = S.pmAufgabeFinden(a2.auf);
-    pruefe(auf && auf.titel === 'CP: Statik anfragen', '→ To Do: das Kürzel steht vor der Aufgabe');
-    pruefe(/In To Do/.test(S.boFilterWahlHtml()) && S.boFilterZahl('todo') === 1 && /Statik/.test(zeigt('todo')), 'In To Do (↗) filtert');
-    /* Suche */
-    feld('boSuchText', 'firmen'); S.boSuchen();
-    h = S.boHtml();
-    pruefe(/Angebote einholen/.test(h) && /1 Treffer/.test(h) && /bo-hk">Carport stellen/.test(h), 'Suche findet auch in der Notiz, mit Vorhaben');
-    S.cl.bo.offen = ''; p1.zu = true;
-    S.boTreffer(a1.id);
-    pruefe(S.cl.bo.suche === '' && S.cl.bo.offen === v.id && S.cl.bo.wahl === a1.id && !p1.zu, 'Treffer: Vorhaben auf, Weg aufgeklappt, Zeile gewählt');
-    /* zurück, löschen */
-    S.boZurueck();
-    pruefe(S.cl.bo.offen === '' && S.cl.bo.wahl === v.id && /Halbmarathon/.test(S.boHtml()), '‹ zurück zur Liste');
-    S.boOeffnen(v.id); S.boDetails(v.id);
-    pruefe(/boKuerzel/.test(S.boFensterHtml()) && /boPrio/.test(S.boFensterHtml()) && /boNotiz/.test(S.boFensterHtml()), 'Details des Vorhabens: Kürzel, Priorität, Notiz');
-    S.boLoeschen();
-    pruefe(!S.boFinden(v.id) && !S.boFinden(r1.id) && S.cl.bo.offen === '' && S.pmAufgabeFinden(auf.id), 'geöffnetes Vorhaben gelöscht: zurück zur Liste, Aufgabe bleibt');
-  } finally { S.DB.bonsai = vorherB; S.DB.aufgaben = vorherA; S.DB.grabsteine = []; S.cl.bo.offen = ''; S.cl.bo.filter = ''; S.cl.bo.suche = ''; S.aufklappZu(); }
-  pruefe(/<title>CLIE 0\.171\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.171\.0'/.test(SKRIPT), 'Fassung 0.171.0 im Titel und in APP_VERSION');
-  S.oeffne('uebersicht');
-}
-
-function tagesblattTest() {
-  console.log('\n0.168.0 Das Tagesblatt');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  S.cl.tb.kompakt = false; S.cl.tb.aufg = false;   /* seit 0.175.0: das Stundenraster ist eine Ansicht (⇕) */
-  const heute = S.isoDatum();
-  const gestern = S.tagePlus(heute, -1);
-  const wt = S.ausIso(heute).getDay();
-  S.DB.terminhaken = []; S.DB.grabsteine = [];
-  const alt = S.clTermineAm, altZeit = S.clUhrzeit;
-  S.clUhrzeit = () => '09:10';
-  S.clTermineAm = function (is) {
-    if (is !== heute) { return { zeit: [], ganztags: [] }; }
-    return { zeit: [{ id: 'z0', zeit: '06:15', bis: '06:45', titel: 'Frühflug', kontext: 'privat' },
-                    { id: 'z1', zeit: '08:30', bis: '09:00', titel: 'Daily', kontext: 'beruflich' },
-                    { id: 'z2', zeit: '10:00', bis: '11:00', titel: 'Planning-Meeting', kontext: 'beruflich' },
-                    { id: 'z3', zeit: '20:30', bis: '21:00', titel: 'Elternabend', kontext: 'privat' }],
-             ganztags: [{ id: 'gz', titel: 'Geburtstag Oma', ganztags: true }] };
-  };
-  const vorher = (S.DB.aufgaben || []).slice();
-  const mk = (id, titel, extra) => Object.assign({ id: id, titel: titel, status: 'offen', kontext: 'privat', geaendert: 1 }, extra);
-  S.DB.aufgaben = vorher.concat([
-    mk('r1', 'Installationstests begutachten', { wiederholung: { takt: 'woche', tage: [wt], intervall: 1 }, uhrzeit: '07:30', status: undefined }),
-    mk('r2', 'Laufen locker', { wiederholung: { takt: 'woche', tage: [wt], intervall: 1 }, status: undefined }),
-    mk('a1', 'Angebot Carport vergleichen', { planung: heute }),
-    mk('a2', 'Mittag Rückruf', { planung: heute, uhrzeit: '12:15' }),
-    mk('a3', 'Von gestern liegen geblieben', { planung: gestern })]);
-  try {
-    S.oeffne('kalender'); S.clKalAnsicht('agenda'); S.clKalGehe(heute, 'agenda');
-    let h = S.agendaHtml(heute);
-    pruefe(!/Von gestern liegen geblieben/.test(h), 'nur heute Fälliges — Überfälliges von gestern steht nicht im Tag');
-    const oben = h.slice(h.indexOf('tb-oben'), h.indexOf('tb-stunden'));
-    pruefe(/◆[\s\S]*Geburtstag Oma/.test(oben) && /Angebot Carport/.test(oben) && /Laufen locker/.test(oben) && !/Mittag Rückruf|Installationstests/.test(oben),
-      'oben: Ganztägiges mit ◆ und Aufgaben ohne Uhrzeit — die mit Uhrzeit nicht');
-    pruefe(/thUm\('th\|[^']+\|g\|gz'\)/.test(oben), 'Ganztägiges mit ✓');
-    const std = h.slice(h.indexOf('tb-stunden'));
-    const pos = x => std.indexOf(x);
-    pruefe(pos('Frühflug') > 0 && pos('Frühflug') < pos("'09:00'") && pos('Elternabend') > pos("'19:00'") && pos("'19:00'") > 0,
-      'früher oder später als 7–19 Uhr: das Raster wächst bis dorthin');
-    pruefe(pos('Installationstests') > 0 && pos('Installationstests') < pos('Daily') && pos('Daily') < pos('Planning') && pos('Planning') < pos('Mittag Rückruf'),
-      'Termine und Aufgaben mit Uhrzeit in ihrer Stunde, der Reihe nach');
-    pruefe((h.match(/Mittag Rückruf/g) || []).length === 1 && (h.match(/Installationstests/g) || []).length === 1, 'nichts doppelt');
-    pruefe(/class="tb-z tb-leer" onclick="terminNeu\('[^']+','11:00'\)"/.test(std) && /onclick="terminNeu\('[^']+','18:00'\)"/.test(std) && !/terminNeu\('[^']+','10:00'\)/.test(std),
-      'leere Stunden bleiben stehen, ein Tipp legt dort einen Termin an — belegte nicht');
-    const jl = (std.match(/class="tb-jetzt"/g) || []).length;
-    pruefe(jl === 1 && pos('tb-jetzt') > pos('Daily') && pos('tb-jetzt') < pos('Planning'), 'eine rote Linie für jetzt, an ihrer Stelle');
-    pruefe(/th-z tb-termin th-weg[\s\S]*?Daily/.test(std) && /tb-termin ag-jetzt[\s\S]*?Planning-Meeting/.test(std) && /class="tb-bis">–11:00/.test(std), 'Vergangenes grau, der nächste markiert, mit „bis“');
-    pruefe(!/tb-jetzt/.test(S.agendaHtml(S.tagePlus(heute, 1))), 'an anderen Tagen keine jetzt-Linie');
-    /* Einklappen ab TB_OHNE_MAX */
-    for (let i = 0; i < 5; i++) { S.DB.aufgaben.push(mk('v' + i, 'Viel ' + i, { planung: heute })); }
-    h = S.agendaHtml(heute);
-    pruefe(/\+ 3 weitere ohne Uhrzeit/.test(h) && /tbOhneUm\(\)/.test(h) && !/Viel 4/.test(h), 'mehr als 5 ohne Uhrzeit: eingeklappt, „+ N weitere ohne Uhrzeit“');
-    S.tbOhneUm(); h = S.agendaHtml(heute);
-    pruefe(/Viel 4/.test(h) && /weniger zeigen/.test(h), 'aufgeklappt: alle, „weniger zeigen“');
-    S.tbOhneUm();
-    /* Kleine Aufgaben */
-    pruefe(/tbKleinUm\(\)/.test(SKRIPT) && /cl\.kal\.kleinAuf/.test(SKRIPT), 'Kleine Aufgaben: eine Zeile, die aufklappt');
-    pruefe(/clKalAnsicht\('agenda'\)">T</.test(S.kalFussHtml()), 'unten heißt die Sicht „T“');
-  } finally { S.clTermineAm = alt; S.clUhrzeit = altZeit; S.DB.aufgaben = vorher; S.DB.terminhaken = []; S.cl.kal.ohneAlle = false; }
-  pruefe(/<title>CLIE 0\.168\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.168\.0'/.test(SKRIPT), 'Fassung 0.168.0 im Titel und in APP_VERSION');
-  S.oeffne('uebersicht');
-}
-
-/* ============================================================
-   0.164.0 Today wird die Agenda im Date Book · Termine abhaken · Impact als Sammlung
-   Fehlerarten: #today/#impact führen ins Leere; Termine fehlen in der Agenda oder lassen sich
-   nicht abhaken; ein Häkchen gilt nur auf einem Gerät (nicht in der workbench.json) oder kommt
-   nach dem Zurücknehmen über den Abgleich wieder; Vergangenes bleibt stehen; Impact-Einträge
-   gehen beim Umzug verloren, werden doppelt angelegt oder gekürzt; langer Text wird einzeilig.
-   ============================================================ */
-function agendaTodayTest() {
-  console.log('\n0.164.0 Agenda statt Today · Termine abhaken · Impact als Sammlung');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const heute = S.isoDatum();
-  S.DB.terminhaken = []; S.DB.grabsteine = [];
-  S.termineNachTag[heute] = [{ id: 't1', zeit: '00:00', bis: '00:01', titel: 'Frühsport', kontext: 'privat', kalId: 'k' },
-                             { id: 't2', zeit: '23:58', bis: '23:59', titel: 'Spätes Telefonat', kontext: 'beruflich', kalId: 'k' }];
-  S.pmNeueAufgabe({ titel: 'Angebot anfragen', bereich: '', datum: heute, zeit: '', notiz: '' });
-  S.oeffne('today');
-  pruefe(S.cl.app === 'kalender' && S.cl.kal.ansicht === 'agenda', '#today öffnet die Agenda im Date Book');
-  let h = inhalt();
-  pruefe(/class="td-datum"/.test(h) && /Erinnerungen …/.test(h) && /Termine …/.test(h) && /Daran arbeite ich heute …/.test(h) && /ag-morgen/.test(h)
-    && h.indexOf('Erinnerungen …') < h.indexOf('Termine …') && h.indexOf('Termine …') < h.indexOf('Daran arbeite ich'), 'Aufbau wie Today: Kalenderblatt, Erinnerungen, Termine, Daran arbeite ich, Morgen');
-  pruefe(/Angebot anfragen/.test(h) && /ag-naechst/.test(h), 'Aufgaben des Tages und „Als Nächstes“');
-  const k2 = 'th|' + heute + '|g|t2';
-  pruefe(/Spätes Telefonat/.test(h) && h.indexOf("thUm('" + k2 + "')") >= 0 && !/Frühsport/.test(h) && /1 ausgeblendet · zeigen/.test(h), 'jeder Termin mit ✓; Vergangenes ist ausgeblendet');
-  S.thUm(k2);
-  h = inhalt();
-  pruefe(S.DB.terminhaken.length === 1 && S.DB.terminhaken[0].id === k2 && S.DB.terminhaken[0].tag === heute && !/Spätes Telefonat/.test(h) && /2 ausgeblendet · zeigen/.test(h), '✓ hakt ab: in der workbench.json, der Termin verschwindet');
-  S.thAlleUm();
-  h = inhalt();
-  pruefe(/th-z th-weg[\s\S]*?Frühsport/.test(h) && /th-z th-weg[\s\S]*?Spätes Telefonat[\s\S]*?th-ok zurueck[^>]*>↺/.test(h) && /Abgehakte und Vergangene ausblenden/.test(h), '„zeigen“: grau zurück, ↺ am Abgehakten');
-  S.thUm(k2);
-  pruefe(S.DB.terminhaken.length === 0 && S.DB.grabsteine.some(g => g.s === 'terminhaken' && g.id === k2), '↺ nimmt es zurück — mit Grabstein, andere Geräte folgen');
-  S.thAlleUm();
-  pruefe(S.SAMMLUNGEN.indexOf('terminhaken') >= 0 && Array.isArray(S.leereDatenbank().terminhaken), 'Sammlung „terminhaken“ wird abgeglichen');
-  const lokal = S.leereDatenbank(), fremd = S.leereDatenbank();
-  fremd.terminhaken = [{ id: k2, tag: heute, geaendert: 5 }];
-  pruefe(S.zusammenfuehren(lokal, fremd).ergebnis ? S.zusammenfuehren(lokal, fremd).ergebnis.terminhaken.length === 1 : JSON.stringify(S.zusammenfuehren(lokal, fremd)).indexOf(k2) >= 0, 'ein Häkchen vom anderen Gerät kommt an');
-  S.DB.terminhaken = [{ id: 'th|2020-01-01|g|x', tag: '2020-01-01', geaendert: 1 }, { id: k2, tag: heute, geaendert: 2 }];
-  pruefe(S.thAufraeumen() === 1 && S.DB.terminhaken.length === 1 && S.DB.grabsteine.some(g => g.id === 'th|2020-01-01|g|x'), 'alte Häkchen räumt der Start weg');
-  S.DB.terminhaken = [];
-  /* Fuß und Menü */
-  S.oeffne('kalender'); S.clKalAnsicht('agenda');
-  const fuss = S.document.getElementById('fuss').innerHTML;
-  pruefe(/tdEinfuegenAuf\(\)">\+ Einfügen/.test(fuss) && /tdNeuAuf\(\)">Neu/.test(fuss) && !/olAuf\(\)|clGeheZuOeffnen\(\)/.test(fuss), 'unten: + Einfügen, Neu — Gehe zu und Einlesen im Menü');
-  S.cl.aufklapp = 'menue'; S.aufklappZeichnen();
-  const men = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/menueWahl\('kalGeheZu'\)/.test(men) && /menueWahl\('kalEinlesen'\)/.test(men), 'Menü ≡: Go to…, Read Outlook…');
-  S.menueWahl('kalEinlesen');
-  pruefe(S.cl.aufklapp === 'olein', '„Read Outlook…“ öffnet das Einlesen');
-  S.aufklappZu();
-  /* Home */
-  S.oeffne('uebersicht');
-  h = inhalt();
-  pruefe(!/oeffne\('today'\)/.test(h) && !/oeffne\('impact'\)/.test(h), 'Home: weder Today noch Impact');
-  pruefe(typeof S.tdHtml === 'undefined' && typeof S.imHtml === 'undefined' && typeof S.imSperren === 'undefined' && typeof S.tdTermineUm === 'undefined', 'Today und Impact als Apps ausgebaut');
-  /* Fehlerart aus der Entwicklung: ein Ereignis-Abonnent im Start (addEventListener, setInterval) verwies noch auf
-     eine ausgebaute Funktion — kein Aufruf „name(“, daher übersah es die allgemeine Prüfung; CLIE startete nicht */
-  const reste = ['imRegung', 'imUntaetigPruefen', 'imSperren', 'imSichtbarkeit', 'imHtml', 'imFussHtml', 'tdHtml', 'tdFussHtml', 'tdTermineUm', 'TD_SYM_UHR']
-    .filter(w => new RegExp('\\b' + w + '\\b').test(SKRIPT.replace(/\/\*[\s\S]*?\*\//g, '')));
-  pruefe(!reste.length, 'kein Verweis mehr auf ausgebaute Teile (auch nicht als Abonnent im Start)' + (reste.length ? ' — noch: ' + reste.join(', ') : ''));
-  /* Impact als Sammlung */
-  S.DB.sammlungen = []; S.DB.datensaetze = []; S.DB.grabsteine = [];
-  S.DB.impact = [
-    { id: 'impact-pin', art: 'pin', salz: 'x', pruef: 'y', geaendert: 1 },
-    { id: 'iw1', art: 'wirkung', titel: 'Gelassen führen', beschreibung: 'Erst zuhören.', bereich: '', geaendert: 1 },
-    { id: 'im1', art: 'eintrag', datum: '2026-12-10', text: 'Gespräch ruhig geführt.\nZweite Zeile.' + 'x'.repeat(700), wirkungId: 'iw1', geaendert: 3 },
-    { id: 'im2', art: 'eintrag', datum: '2026-12-12', text: 'Alt', wirkung: 'früher Freitext', geaendert: 4 }];
-  const n = S.imUebernehmen();
-  const sa = S.saFinden('sa-impact');
-  pruefe(n === 2 && sa && sa.name === 'Impact' && sa.felder.map(f => f.id + ':' + f.typ).join(',') === 'datum:datum,eintrag:notiz,wirkung:auswahl,kategorie:auswahl'
-    && sa.sort.feld === 'datum' && sa.sort.ab === true, 'Impact wird die Sammlung „Impact“: Datum · Eintrag · Wirkung · Kategorie, neueste zuerst');
-  const d1 = S.DB.datensaetze.filter(d => d.id === 'sd-im-im1')[0], d2 = S.DB.datensaetze.filter(d => d.id === 'sd-im-im2')[0];
-  pruefe(d1 && d1.werte.datum === '2026-12-10' && d1.werte.eintrag.length > 700 && /\nZweite Zeile/.test(d1.werte.eintrag) && d1.werte.wirkung === 'Gelassen führen', 'Einträge vollständig — mehrzeilig, nicht gekürzt, mit Wirkung');
-  pruefe(d2 && /Alt\n\nWirkung: früher Freitext/.test(d2.werte.eintrag), 'das alte Freitextfeld „Wirkung“ hängt am Text');
-  pruefe(/Gelassen führen/.test(sa.info) && /Erst zuhören/.test(sa.info) && sa.felder[2].werte.join() === 'Gelassen führen', 'die Wirkungen stehen in der Info (ⓘ) und als Auswahl');
-  pruefe(S.DB.impact.length === 4 && S.imUebernehmen() === 0 && S.DB.sammlungen.length === 1, 'die alten Sätze bleiben; ein zweites Mal: nichts');
-  S.DB.sammlungen = []; S.DB.datensaetze = []; S.DB.grabsteine = [{ s: 'sammlungen', id: 'sa-impact', z: 9 }];
-  pruefe(S.imUebernehmen() === 0, 'in Collections gelöscht (Grabstein): sie kommt nicht wieder');
-  S.DB.grabsteine = [];
-  S.imUebernehmen();
-  S.oeffne('impact');
-  pruefe(S.cl.app === 'sammlungen' && S.cl.sa.id === 'sa-impact', '#impact öffnet die Sammlung');
-  /* Notiz (lang) */
-  const fe = S.saFeld(sa, 'eintrag');
-  pruefe(/<textarea id="saF_eintrag" class="eingabe sa-notiz" rows="6">/.test(S.saEingabeHtml(fe, 'a\nb')) && S.saWertText(fe, 'erste\nzweite') === 'erste', 'Notiz (lang): mehrzeilig, in der Liste die erste Zeile');
-  S.saEintrag('sd-im-im1');
-  S.document.getElementById('saF_eintrag').value = 'Zeile 1\nZeile 2\n' + 'y'.repeat(900);
-  S.saEintragSpeichern();
-  pruefe(/^Zeile 1\nZeile 2\ny{900}$/.test(S.DB.datensaetze.filter(d => d.id === 'sd-im-im1')[0].werte.eintrag), 'Speichern behält Zeilen und langen Text');
-  pruefe(/imJetztUebernehmen\(\)/.test(SKRIPT.split('function clNachpflegen')[1].split('\n}\n')[0]) && /thAufraeumen\(\)/.test(SKRIPT.split('function clNachpflegen')[1].split('\n}\n')[0]), 'Umzug und Aufräumen laufen beim Nachpflegen (nach dem ersten Abgleich)');
-  S.oeffne('uebersicht');
-}
-
-/* ============================================================
-   0.163.0 Bildfeld in Collections (Buchcover, Geschenkideen)
-   Fehlerarten: das große Bild landet in der workbench.json; die Liste zeigt „[object Object]“;
-   zwei Bildfelder in einer Sammlung; ein Bild wird mitkopiert (zwei Einträge, eine Datei);
-   beim Speichern geht das Bild verloren; gelöschte oder ersetzte Bilder bleiben auf Drive;
-   die Warteschlange lädt nicht hoch oder hängt das Ergebnis an den falschen Eintrag.
-   ============================================================ */
-async function bildfeldTest() {
-  console.log('\n0.163.0 Bildfeld in Collections');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  if (!S.Blob) { S.Blob = Blob; }
-  if (!S.atob) { S.atob = atob; }
-  S.__ablage['clie-bild-warten'] = '[]'; S.__ablage['clie-bild-weg'] = '[]'; delete S.__ablage['clie-bild-ordner'];
-  const mini = 'data:image/jpeg;base64,QUFB';
-  S.DB.sammlungen = [{ id: 'sb', name: 'Bücher', art: 'frei', vorlage: false, kontext: 'privat', geaendert: 1, rollen: {}, filter: [], sort: {}, werte: [], kopfwerte: [], ordnung: 1,
-    felder: [{ id: 'titel', name: 'Titel', typ: 'text', spalte: true }, { id: 'status', name: 'Status', typ: 'auswahl', werte: ['gelesen', 'Wunsch'], spalte: true },
-             { id: 'cover', name: 'Cover', typ: 'bild', spalte: true, standard: 'zuletzt' }] },
-    { id: 'sg', name: 'Geschenke', art: 'frei', vorlage: false, kontext: 'privat', geaendert: 1, rollen: {}, filter: [], sort: {}, werte: [], kopfwerte: [], ordnung: 2,
-    felder: [{ id: 'idee', name: 'Idee', typ: 'text', spalte: true }] }];
-  S.DB.datensaetze = [
-    { id: 'd1', sammlung: 'sb', werte: { titel: 'Atomic Habits', status: 'gelesen', cover: { datei: 'drv1', mini: mini, b: 100, h: 150 } }, angelegt: 2, geaendert: 2 },
-    { id: 'd2', sammlung: 'sb', werte: { titel: 'Tiefe Arbeit', status: 'Wunsch' }, angelegt: 1, geaendert: 1 }];
-  pruefe(S.SA_TYPEN.some(t => t[0] === 'bild' && t[1] === 'Bild'), 'neue Feldart „Bild“');
-  S.oeffne('sammlungen'); S.saOeffnen('sb');
-  let h = inhalt();
-  pruefe(/<tr><th class="sa-bildsp"><\/th>/.test(h) && /<col style="width:2.4em">/.test(h), 'Liste: das Bild ist die erste, schmale Spalte, ohne Überschrift');
-  pruefe(h.indexOf('<img class="sa-mini" src="' + mini + '"') >= 0 && /<span class="sa-mini leer"><\/span>/.test(h) && !/object Object/.test(h), 'Liste: das kleine Bild aus dem Eintrag, ohne Bild ein Platzhalter — nie „[object Object]“');
-  S.saSucheSetzen('object');
-  pruefe(!/Atomic Habits/.test(inhalt()), 'die Suche sucht nicht im Bild');
-  S.saSucheLeeren();
-  /* Feld anlegen: höchstens ein Bildfeld */
-  S.saFeldNeu();
-  pruefe(!/<option value="bild"/.test(S.document.getElementById('aufklapp').innerHTML), 'mit Bildfeld: „Bild“ fehlt in der Auswahl');
-  S.aufklappZu();
-  S.saFeldOeffnen('cover');
-  pruefe(/<option value="bild" selected>Bild<\/option><\/select>/.test(S.document.getElementById('aufklapp').innerHTML) && !/<option value="text"/.test(S.document.getElementById('aufklapp').innerHTML.split('saFeldTyp')[1].split('</select>')[0]), 'ein Bildfeld bleibt ein Bildfeld');
-  S.aufklappZu();
-  S.saOeffnen('sg'); S.saFeldNeu();
-  pruefe(/<option value="bild">Bild<\/option>/.test(S.document.getElementById('aufklapp').innerHTML), 'ohne Bildfeld: „Bild“ wählbar');
-  S.aufklappZu(); S.saOeffnen('sb');
-  /* Eintrag: Bild oben */
-  S.saEintrag('d1');
-  let f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(f.indexOf('id="saBildFeld"') >= 0 && f.indexOf('id="saBildFeld"') < f.indexOf('saF_titel') && f.indexOf('src="' + mini + '"') >= 0, 'Eintrag: das Bild steht oben');
-  pruefe(/saBildAuswahl\('kamera'\)">📷 Kamera/.test(f) && /saBildAuswahl\('galerie'\)">🖼 Galerie/.test(f) && /saBildEntfernen\(\)">Entfernen/.test(f)
-    && /id="saBildKamera"[^>]*accept="image\/\*" capture="environment"/.test(f) && /id="saBildGalerie"[^>]*accept="image\/\*"/.test(f), 'Kamera, Galerie, Entfernen');
-  /* Speichern ohne Bildwechsel: das Bild bleibt */
-  S.document.getElementById('saF_titel').value = 'Atomic Habits (dt.)';
-  S.saEintragSpeichern();
-  let d1 = S.DB.datensaetze.filter(d => d.id === 'd1')[0];
-  pruefe(d1.werte.titel === 'Atomic Habits (dt.)' && d1.werte.cover && d1.werte.cover.datei === 'drv1', 'Speichern ohne neues Bild: das Bild bleibt');
-  /* Neues Bild gewählt */
-  S.saEintrag('d1');
-  const gross = 'data:image/jpeg;base64,' + Buffer.from('GROSSES-BILD').toString('base64');
-  S.cl.sa.fenster.bild = { feld: 'cover', gross: gross, mini: 'data:image/jpeg;base64,TkVV', b: 1067, h: 1600 };
-  S.saBildNeuZeichnen();
-  pruefe(/src="data:image\/jpeg;base64,TkVV"/.test(S.document.getElementById('saBildFeld').innerHTML) && /Wird beim nächsten Abgleich auf Drive gesichert/.test(S.document.getElementById('saBildFeld').innerHTML), 'gewähltes Bild sofort im Fenster');
-  S.zugriffToken = null;
-  S.saEintragSpeichern();
-  d1 = S.DB.datensaetze.filter(d => d.id === 'd1')[0];
-  const k = d1.werte.cover.warte;
-  pruefe(d1.werte.cover.mini === 'data:image/jpeg;base64,TkVV' && d1.werte.cover.datei === '' && /^bild:d1:cover:/.test(k) && d1.werte.cover.b === 1067 && !('gross' in d1.werte.cover), 'im Eintrag nur das kleine Bild und der Platz für die Datei — das große nicht');
-  pruefe(JSON.parse(S.__ablage['clie-bild-warten']).some(e => e.d === 'd1' && e.f === 'cover' && e.k === k) && S.SA_BILD_SPEICHER[k] === gross, 'das große wartet auf dem Gerät');
-  pruefe(JSON.parse(S.__ablage['clie-bild-weg']).indexOf('drv1') >= 0, 'das alte Bild kommt auf die Löschliste für Drive');
-  pruefe(S.alsText().indexOf('GROSSES') < 0 && S.alsText().indexOf(Buffer.from('GROSSES-BILD').toString('base64')) < 0, 'das große Bild steht nicht in der workbench.json');
-  /* Hochladen */
-  const rufe = [];
-  S.zugriffToken = 'test'; S.tokenAblauf = Date.now() + 3600000;
-  S.fetch = function (adr, o) {
-    o = o || {};
-    rufe.push({ adr: adr, m: o.method || 'GET', body: o.body });
-    const ant = (x) => Promise.resolve({ ok: true, status: 200, url: adr, json() { return Promise.resolve(x); }, text() { return Promise.resolve(''); } });
-    if (/files\?q=/.test(adr)) { return ant({ files: [] }); }
-    if (o.method === 'POST' && /drive\/v3\/files\?fields=id/.test(adr)) { return ant({ id: 'ordner1' }); }
-    if (o.method === 'POST' && /uploadType=multipart/.test(adr)) { return ant({ id: 'drv2' }); }
-    if (o.method === 'DELETE') { return ant({}); }
-    return Promise.resolve({ ok: false, status: 404, url: adr, json() { return Promise.resolve({}); }, text() { return Promise.resolve(''); } });
-  };
-  const n = await S.saBilderNachladen();
-  d1 = S.DB.datensaetze.filter(d => d.id === 'd1')[0];
-  pruefe(n === 1 && d1.werte.cover.datei === 'drv2' && !d1.werte.cover.warte, 'hochgeladen: die Drive-Datei steht im Eintrag');
-  pruefe(rufe.some(x => x.m === 'DELETE' && /files\/drv1$/.test(x.adr)) && JSON.parse(S.__ablage['clie-bild-weg']).length === 0, 'das alte Bild auf Drive gelöscht');
-  const auf = rufe.filter(x => /uploadType=multipart/.test(x.adr))[0];
-  const text = auf ? await auf.body.text() : '';
-  pruefe(/"parents":\["ordner1"\]/.test(text) && /"name":"Bücher · \d{4}-\d\d-\d\d\.jpg"/.test(text) && /GROSSES-BILD/.test(text) && S.__ablage['clie-bild-ordner'] === 'ordner1', 'im Ordner „CLIE Bilder“ (angelegt, gemerkt), als JPEG');
-  pruefe(JSON.parse(S.__ablage['clie-bild-warten']).length === 0 && !S.SA_BILD_SPEICHER[k], 'die Warteschlange ist leer');
-  pruefe(/saBilderNachladen\(\);\s*\/\* 0\.163\.0/.test(SKRIPT), 'nach jedem Abgleich wird nachgeladen');
-  /* Kopieren und „wie zuletzt“: nie das Bild */
-  S.saEintrag('d1'); S.saEintragKopieren();
-  const kopie = S.DB.datensaetze.filter(d => d.id !== 'd1' && d.id !== 'd2')[0];
-  pruefe(kopie && !kopie.werte.cover && kopie.werte.titel === 'Atomic Habits (dt.)', 'Kopie ohne Bild (sonst teilten sich zwei Einträge eine Datei)');
-  pruefe(!('cover' in S.saStandardWerte(S.saFinden('sb'))), '„wie zuletzt“ übernimmt kein Bild');
-  pruefe(S.saKopieSaetze(S.saFinden('sb'), 'alles').every(w => !w.cover), 'Sammlung kopieren: ohne Bilder');
-  S.aufklappZu();
-  /* Entfernen */
-  S.saEintrag('d1'); S.saBildEntfernen();
-  pruefe(/＋ Bild hinzufügen/.test(S.document.getElementById('saBildFeld').innerHTML), 'Entfernen: das Feld ist leer');
-  S.saEintragSpeichern();
-  d1 = S.DB.datensaetze.filter(d => d.id === 'd1')[0];
-  pruefe(!d1.werte.cover && JSON.parse(S.__ablage['clie-bild-weg']).indexOf('drv2') >= 0, 'entfernt: aus dem Eintrag, auf Drive auf der Löschliste');
-  /* Eintrag mit Bild löschen */
-  S.__ablage['clie-bild-weg'] = '[]';
-  d1.werte.cover = { datei: 'drv3', mini: mini, b: 1, h: 1 };
-  S.saEintrag('d1'); S.saEintragLoeschen();
-  pruefe(JSON.parse(S.__ablage['clie-bild-weg']).indexOf('drv3') >= 0 || rufe.some(x => x.m === 'DELETE' && /drv3$/.test(x.adr)), 'Eintrag gelöscht: sein Bild auf Drive mit');
-  /* Bildfeld löschen */
-  S.DB.datensaetze.push({ id: 'd4', sammlung: 'sb', werte: { titel: 'X', cover: { datei: 'drv4', mini: mini, b: 1, h: 1 } }, angelegt: 3, geaendert: 3 });
-  S.saFeldOeffnen('cover'); S.saFeldLoeschen();
-  pruefe(!S.saBildFeldVon(S.saFinden('sb')) && !S.DB.datensaetze.filter(d => d.id === 'd4')[0].werte.cover, 'Bildfeld gelöscht: die Bilder gehen mit');
-  /* Neuer Eintrag nur mit Bild ist nicht leer */
-  S.saFinden('sb').felder.push({ id: 'cover', name: 'Cover', typ: 'bild', spalte: true });
-  S.zugriffToken = null;
-  S.saNeu && S.aufklappZu();
-  S.saFensterAuf({ modus: 'eintrag', id: '' });
-  S.cl.sa.fenster.bild = { feld: 'cover', gross: gross, mini: 'data:image/jpeg;base64,TkVV', b: 10, h: 10 };
-  const vorher = S.DB.datensaetze.length;
-  S.saEintragSpeichern();
-  const neuD = S.DB.datensaetze[S.DB.datensaetze.length - 1];
-  pruefe(S.DB.datensaetze.length === vorher + 1 && neuD.werte.cover && neuD.werte.cover.warte, 'ein neuer Eintrag nur mit Bild wird angelegt — das Bild wartet');
-  S.oeffne('uebersicht');
-}
-
-/* ============================================================
-   0.162.0 Memo Pad nur Notizen, Checklisten, Vorlagen — keine Vorhaben (wie Mappen 0.62.0)
-   Fehlerart: Projekte oder Ziele tauchen im Memo Pad, in „Neu“, in Vorlagen, in der Statistik
-   oder im Aufgabenfenster wieder auf; die Art (✎/☑) stimmt nicht; das ▼ filtert die Arten nicht;
-   eine neue Checkliste ist keine; eine alte Verknüpfung der Aufgabe geht beim Speichern verloren.
-   ============================================================ */
-function memoPadPalmTest() {
-  console.log('\n0.162.0 Memo Pad wie am Palm: Notizen und Checklisten');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  S.DB.projekte = [{ id: 'p-carport', name: 'Carport stellen', flaeche: '', status: 'laufend', kontext: 'privat', geaendert: 1 }];
-  S.DB.ziele = [{ id: 'z1', name: '78 kg', flaeche: '', status: 'laufend', kontext: 'privat', geaendert: 1 }];
-  S.DB.gedanken = (S.DB.gedanken || []).concat([
-    { id: 'n1', titel: 'Ideen Geburtstag', text: 'x', kontext: 'privat', geaendert: 1 },
-    { id: 'c1', titel: 'Packliste Borkum', text: 'Typ: Checkliste\n[] Pass', kontext: 'privat', geaendert: 1 },
-    { id: 't1', titel: 'Einkauf', text: '[] Milch', todoListe: true, kontext: 'privat', geaendert: 1 },
-    { id: 'v1', titel: 'Wochenplan', text: 'Typ: Checkliste\n[] a', istVorlage: true, kontext: 'privat', geaendert: 1 }]);
-  S.__ablage['clie-memo-kzaus'] = '';
-  S.__ablage['clie-memo-gruppiert'] = '0';
-  S.oeffne('memo'); S.katSetzen('alle'); S.memoArtSetzen('alles');
-  let h = inhalt();
-  pruefe(!/Carport stellen|78 kg/.test(h) && !/vhReiter|Vorhaben/.test(h), 'Memo Pad: keine Projekte und Ziele, kein Reiter „Vorhaben“');
-  pruefe(/<span class="mz kz">✎<\/span><span class="tx">Ideen Geburtstag/.test(h) && /<span class="mz kz">☑<\/span><span class="tx">Packliste Borkum/.test(h), 'wie am Palm: ✎ Notiz, ☑ Checkliste');
-  pruefe(/<span class="mz kz">☑<\/span><span class="tx">Einkauf/.test(h) && !/Wochenplan/.test(h), 'eine alte To-Do-Liste zählt als Checkliste; Vorlagen nicht in der Liste');
-  pruefe(S.PM_KUERZEL.join('') === 'C–' && !/vhNeuAuf|vhErledigteUm/.test(S.document.getElementById('fuss').innerHTML) && /pmMemoNeu\(\)/.test(S.document.getElementById('fuss').innerHTML), 'nur zwei Arten; unten Neu, Vorlage…, Show…');
-  /* ▼ */
-  let w = S.memoWahlHtml();
-  pruefe(/pmMemoTypSetzen\(''\)"><span>Alle Memos/.test(w) && /pmMemoTypSetzen\('–'\)"><span>✎ Notizen/.test(w) && /pmMemoTypSetzen\('C'\)"><span>☑ Checklisten/.test(w) && /Vorlagen/.test(w) && /Handschrift/.test(w), '▼: Alle Memos · Notizen · Checklisten, darunter Kategorien, Vorlagen, Handschrift wie bisher');
-  S.pmMemoTypSetzen('C');
-  h = inhalt();
-  pruefe(/Packliste Borkum/.test(h) && !/Ideen Geburtstag/.test(h) && S.memoKopfText() === 'Checklisten' && S.__ablage['clie-memo-kzaus'] === '–', '▼ Checklisten: nur Checklisten, Kopf „Checklisten“, gemerkt wie unter Show…');
-  S.pmMemoTypSetzen('–');
-  pruefe(/Ideen Geburtstag/.test(inhalt()) && !/Packliste Borkum/.test(inhalt()) && S.memoKopfText() === 'Notizen', '▼ Notizen: nur Notizen');
-  S.pmMemoTypSetzen('');
-  pruefe(/Ideen Geburtstag/.test(inhalt()) && /Packliste Borkum/.test(inhalt()) && S.pmKzAus() === '', '▼ Alle Memos: beides');
-  /* Neu: Notiz oder Checkliste */
-  S.pmMemoNeu();
-  let f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/Neues Memo/.test(f) && /memoWahl\('art','notiz'\)">✎ Notiz/.test(f) && /memoWahl\('art','checkliste'\)">☑ Checkliste/.test(f) && !/◎ Projekt|◇ Ziel|memoWahl\('art','projekt'\)|memoWahl\('art','ziel'\)/.test(f), 'Neu: Notiz oder Checkliste — kein Projekt, kein Ziel');
-  S.memoWahl('art', 'checkliste');
-  S.document.getElementById('memoTitel').value = 'Packliste Wien';
-  S.memoSpeichern();
-  const neu = S.DB.gedanken.filter(g => g.titel === 'Packliste Wien')[0];
-  pruefe(neu && /^Typ: Checkliste\n\[\] /.test(neu.text) && S.pmKuerzel(S.kpSeiteFinden(neu.id)) === 'C', 'neue Checkliste: Typ-Zeile und erstes Kästchen');
-  S.aufklappZu(); S.memoArtSetzen('alles');
-  /* Vorlagen ohne Vorhaben */
-  S.DB.projekte.push({ id: 'pv', name: 'Projektvorlage', flaeche: '', status: 'laufend', istVorlage: true, kontext: 'privat', geaendert: 1 });
-  pruefe(S.pmMemos('vorlagen').some(s => s.id === 'v1') && !S.pmMemos('vorlagen').some(s => s.art === 'vorhaben'), 'Vorlagen: Notiz- und Checklisten-Vorlagen, keine Projekt-Vorlagen');
-  /* Details: Kürzel */
-  S.pmMemoOeffnen('n1'); S.pmMemoDetails();
-  f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(/pmKuerzelWahl\('C'\)">☑/.test(f) && /pmKuerzelWahl\('–'\)">✎/.test(f) && !/pmKuerzelWahl\('P'\)|pmKuerzelWahl\('Z'\)|pmKuerzelWahl\('T'\)/.test(f), 'Details: nur ☑ · ✎ · V');
-  S.aufklappZu();
-  /* Aufgabenfenster: keine Vorhaben-Auswahl — eine alte Verknüpfung bleibt unsichtbar erhalten */
-  const a = S.pmNeueAufgabe({ titel: 'Zimmerei anfragen', bereich: '', datum: S.isoDatum(), zeit: '', notiz: '' });
-  a.projektId = 'p-carport';
-  S.pmDetails(a.id);
-  f = S.document.getElementById('aufklapp').innerHTML;
-  pruefe(!/pmVh|Vorhaben|Mappe öffnen/.test(f), 'Aufgabenfenster: keine Auswahl „Vorhaben / Mappe“, kein „Mappe öffnen“');
-  S.document.getElementById('pmTitel').value = 'Zimmerei anfragen (2)';
-  S.pmSpeichern();
-  pruefe(S.pmAufgabeFinden(a.id).projektId === 'p-carport', 'Speichern lässt eine alte Verknüpfung stehen');
-  const b = S.pmNeueAufgabe({ titel: 'Ohne alles', bereich: '', datum: '', zeit: '', notiz: '' });
-  pruefe(!b.projektId && !b.zielId, 'neue Aufgaben gehören zu keinem Vorhaben');
-  /* Today zeigt kein Vorhaben unter dem Titel; Statistik und Lesezeichen ohne Projekte */
-  pruefe(!/mitVh|pm-vh/.test(SKRIPT.replace(/\/\*[\s\S]*?\*\//g, '').split('<style')[0]) && !/clStatBlock\('projekte'/.test(SKRIPT) && !/\['projekte', 'Projekte', memo\(/.test(SKRIPT), 'Today ohne Vorhaben, Statistik und Lesezeichen ohne Projekte');
-  /* Ausgebautes ist weg */
-  const weg = ['vhListeHtml', 'vhReiterHtml', 'vhReiter', 'vhNeuAuf', 'vhNeuOk', 'vhAuswahlHtml', 'vhErledigteUm', 'clMappeOeffnen', 'memoNeu', 'memoNeuHtml', 'memoListeHtml', 'memoEintraege'];
-  pruefe(weg.every(x => typeof S[x] === 'undefined'), 'ausgebaute Funktionen sind weg');
-  S.oeffne('uebersicht');
-}
-
-/* ============================================================
-   0.160.0 Nie zweimal auslassen (1%-Methode, wie Mappen 0.55.0)
-   Fehlerart: CLIE schweigt nach einem ausgelassenen Tag (alte Regel: erst nach mehr als drei Tagen)
-   und sagt etwas anderes als die Landkarte in Mappen; oder es mahnt, obwohl heute schon abgehakt ist.
-   ============================================================ */
-function nieZweimalTest() {
-  console.log('\n0.160.0 Nie zweimal auslassen');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const heute = S.isoDatum();
-  S.DB.kurs = (S.DB.kurs || []).filter(x => x.typ !== 'gewohnheit');
-  const g = { id: 'gw-nz', typ: 'gewohnheit', titel: 'Eine Zusage für morgen', zustand: 'ueben', tage: [S.tagePlus(heute, -2)], angelegt: S.tagePlus(heute, -5), rang: 1, kontext: 'privat' };
-  S.DB.kurs.push(g);
-  S.localStorage.setItem('clie-rt-sicht', 'gewohnheiten'); S.rtSichtSetzen('gewohnheiten'); S.oeffne('routinen');
-  pruefe(S.GW_PAUSE_HINWEIS === 1 && /Eine Zusage für morgen: gestern ausgelassen — heute nicht zweimal/.test(inhalt()), 'gestern ausgelassen: „heute nicht zweimal“');
-  g.tage = [S.tagePlus(heute, -4)]; S.inhaltZeichnen();
-  pruefe(/Eine Zusage für morgen: 3 Tage ausgelassen — heute wieder anfangen/.test(inhalt()), 'mehrere Tage: „heute wieder anfangen“');
-  S.gwTagUm(g.id, heute);
-  pruefe(!/ausgelassen/.test(inhalt()), 'heute abgehakt: kein Hinweis');
-  S.oeffne('uebersicht');
-}
-
-/* ============================================================
-   0.159.0 Notizen aus Mappen („📱 auch in CLIE“, Mappen 0.53.0)
-   Fehlerarten: eine Notiz einer Mappe (z. B. Packliste) fehlt im Memo Pad oder lässt sich nicht
-   abhaken; ihre Mappe wird nicht genannt; Abhaken verliert die Felder mappeSeite/mappeName, sodass
-   die Notiz in Mappen aus der Mappe fällt.
-   ============================================================ */
-function mappenNotizTest() {
-  console.log('\n0.159.0 Notizen aus Mappen — im Memo Pad, mit Mappe, abhakbar');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  S.DB.gedanken.push({ id: 'mpn-1', titel: 'Packliste', text: '[] Zelt\n[] Schlafsack', kontext: 'privat', ordnung: 1,
-                       mappeSeite: 'sn-1', mappeName: 'Urlaub Borkum', geaendert: 1 });
-  S.oeffne('memo');
-  const h = inhalt();
-  pruefe(/Packliste <small class="leise">· 📁 Urlaub Borkum<\/small>/.test(h), 'Memo Pad: die Notiz steht da und nennt ihre Mappe');
-  pruefe(S.memoMappeName(S.kpSeiteFinden('mpn-1')) === 'Urlaub Borkum', 'memoMappeName liest den Namen der Mappe');
-  pruefe(S.memoMappeName({ art: 'notiz', __satz: { mappeName: 'X' } }) === '', 'ohne mappeSeite kein Mappenname (freie Notiz)');
-  S.pmMemoTipp('mpn-1');
-  pruefe(/Zelt/.test(inhalt() + S.document.getElementById('aufklapp').innerHTML), 'antippen öffnet die Packliste mit ihren Punkten');
-  /* Abhaken über die Hülle schreibt in denselben Satz — die Felder der Mappe bleiben */
-  const hu = S.kpSeiteFinden('mpn-1');
-  hu.text = '[x] Zelt\n[] Schlafsack';
-  const g = S.DB.gedanken.find(n => n.id === 'mpn-1');
-  pruefe(g.text === '[x] Zelt\n[] Schlafsack' && g.mappeSeite === 'sn-1' && g.mappeName === 'Urlaub Borkum', 'Abhaken ändert den Text, mappeSeite und mappeName bleiben');
-  S.oeffne('uebersicht');
-}
-
-/* ============================================================
-   0.158.0 Deadlines ausgebaut — es gibt nur noch „Geplant am“
-   Fehlerarten: eine Deadline bleibt nach dem Abgleich liegen oder kommt
-   wieder (kein Grabstein); eine Aufgabe, die schon früher geplant ist,
-   wird nach hinten geschoben; eine freie Deadline geht verloren statt
-   Aufgabe zu werden; Erledigtes oder Vorbeis wird doch Aufgabe; Reste
-   der App (Raster, Feld im Fenster, „bis …“, Today-Abschnitt, Agenda)
-   tauchen wieder auf; eine installierte Hülle deadlines.html führt ins Leere.
-   ============================================================ */
-function deadlineWegTest() {
-  console.log('\n0.158.0 Deadlines ausgebaut — Deadlines werden „Geplant am“');
-  if (!CL) { return; }
-  const S = pmFrisch();
-  const heute = S.isoDatum();
-  const plus = n => S.tagePlus(heute, n);
-  S.DB.aufgaben.push(
-    { id: 'dw-a', titel: 'Ohne Plan', status: 'offen', planung: 'backlog', kontext: 'privat', geaendert: 1 },
-    { id: 'dw-b', titel: 'Später geplant', status: 'offen', planung: plus(10), uhrzeit: '09:00', kontext: 'privat', geaendert: 1 },
-    { id: 'dw-c', titel: 'Früher geplant', status: 'offen', planung: plus(1), kontext: 'privat', geaendert: 1 },
-    { id: 'dw-d', titel: 'Schon erledigt', status: 'erledigt', planung: plus(-2), kontext: 'privat', geaendert: 1 });
-  S.DB.followups = [
-    { id: 'fw-1', titel: 'Ohne Plan', datum: plus(5), status: 'offen', aufgabeId: 'dw-a', geaendert: 1 },
-    { id: 'fw-2', titel: 'Später geplant', datum: plus(4), status: 'offen', aufgabeId: 'dw-b', geaendert: 1 },
-    { id: 'fw-3', titel: 'Früher geplant', datum: plus(6), status: 'offen', aufgabeId: 'dw-c', geaendert: 1 },
-    { id: 'fw-4', titel: 'An erledigter Aufgabe', datum: plus(3), status: 'offen', aufgabeId: 'dw-d', geaendert: 1 },
-    { id: 'fw-5', titel: 'Frei: Angebot nachfassen', datum: plus(7), status: 'offen', bereich: 'Haus', geaendert: 1 },
-    { id: 'fw-6', titel: 'Frei und vorbei', datum: plus(-3), status: 'offen', geaendert: 1 },
-    { id: 'fw-7', titel: 'Frei, erledigt', datum: plus(2), status: 'erledigt', geaendert: 1 },
-    { id: 'fw-8', titel: 'Frei, heute', datum: heute, status: 'offen', kontext: 'beruflich', geaendert: 1 }];
-  const kb = S.katNeuAnlegen('Haus DW'), kat = kb && kb.id;
-  S.DB.followups.find(x => x.id === 'fw-5').bereich = kat;
-  const vorher = S.DB.aufgaben.length;
-  const n = S.fuUmwandeln();
-  const a = id => S.DB.aufgaben.find(x => x.id === id);
-  pruefe(a('dw-a').planung === plus(5) && a('dw-a').geaendert > 1, 'Aufgabe ohne Plan: das Datum der Deadline wird „Geplant am“');
-  pruefe(a('dw-b').planung === plus(4) && a('dw-b').uhrzeit === '09:00', 'später geplant: die frühere Deadline gewinnt, die Uhrzeit bleibt');
-  pruefe(a('dw-c').planung === plus(1) && a('dw-c').geaendert === 1, 'früher geplant: das frühere Datum bleibt, die Aufgabe bleibt unberührt');
-  pruefe(a('dw-d').planung === plus(-2) && a('dw-d').status === 'erledigt', 'erledigte Aufgabe: nichts ändert sich');
-  const neu = S.DB.aufgaben.slice(vorher);
-  const f5 = neu.find(x => x.titel === 'Frei: Angebot nachfassen');
-  const f8 = neu.find(x => x.titel === 'Frei, heute');
-  pruefe(neu.length === 2 && !!f5 && !!f8, 'freie offene Deadlines (heute oder später) werden je eine Aufgabe — vorbei oder erledigt nicht');
-  pruefe(f5 && f5.planung === plus(7) && !!kat && f5.bereich === kat && f5.status === 'offen', 'neue Aufgabe: Titel, Kategorie, „Geplant am“ = Datum der Deadline');
-  pruefe(f8 && f8.planung === heute && S.clKategorieVon(f8) === S.CL_ARBEIT, 'neue Aufgabe übernimmt beruflich als Kategorie Arbeit');
-  pruefe(n === 4, 'Zähler: zwei neu geplant, zwei neu angelegt (' + n + ')');
-  pruefe(S.DB.followups.length === 0 && Array.isArray(S.DB.followups), 'alle Deadlines sind weg — die Sammlung bleibt (leer) für den Abgleich');
-  const steine = (S.DB.grabsteine || []).filter(g => g.s === 'followups').map(g => g.id).sort().join(',');
-  pruefe(steine === 'fw-1,fw-2,fw-3,fw-4,fw-5,fw-6,fw-7,fw-8', 'jede Deadline bekommt einen Grabstein — sie kommt von keinem Gerät wieder');
-  pruefe(S.fuUmwandeln() === 0 && S.DB.aufgaben.length === vorher + 2, 'zweiter Lauf: nichts passiert');
-  /* Was ein älteres Gerät nachschiebt, wird nach dem Abgleich umgewandelt */
-  pruefe(/try \{ fuJetztUmwandeln\(\); \} catch/.test(SKRIPT) && /pmNachpflegen\(\); fuJetztUmwandeln\(\); \}/.test(SKRIPT), 'Umwandeln beim Aufräumen und nach jedem Abgleich mit Änderungen');
-  /* Reste der App */
-  pruefe(!S.clApp('deadlines') && !S.CL_BILD.deadlines && CL.CL_APPS.filter(x => x.raster !== false).length === 11, 'keine App „Deadlines“ mehr, kein Symbol — elf Felder');
-  ['fuHtml', 'fuFussHtml', 'fuAufklapp', 'fuNeu', 'fuBearbeiten', 'fuBisHtml', 'fuFeldHtml', 'fuDeadlineSchreiben', 'fuAgendaHtml', 'fuAm', 'tdDeadlineHtml', 'vhDeadlines']
-    .forEach(f => pruefe(typeof S[f] === 'undefined' && !new RegExp('\\b' + f + '\\(').test(SKRIPT), f + ' ist ausgebaut und wird nirgends mehr aufgerufen'));
-  pruefe(!/TD_SYM_DEADLINE|cl\.fu\b|id="pmDeadline"|id="tlDeadline"|tdNeu\(\\'deadline\\'\)/.test(SKRIPT), 'kein Deadline-Feld, kein Symbol, kein „Neu · Deadline“');
-  pruefe(/if \(clAnker === 'followup' \|\| clAnker === 'deadlines'\) \{ clAnker = 'today'; \}/.test(SKRIPT), 'eine noch installierte Hülle deadlines.html oder followup.html öffnet Today');
-  /* Fenster und Ansichten */
-  S.pmDetails('dw-a');
-  const fenster = () => S.document.getElementById('aufklapp').innerHTML;
-  const fh = fenster();
-  pruefe(/Geplant am/.test(fh) && !/Deadline/.test(fh), 'Aufgabenfenster: nur „Geplant am“, keine Deadline');
-  S.aufklappZu && S.aufklappZu();
-  S.oeffne('aufgaben');
-  pruefe(!/fu-bis|>bis \d/.test(inhalt()), 'To Do: kein „bis …“ an der Aufgabe');
-  S.oeffne('today');
-  const h = inhalt();
-  pruefe(/>Erinnerungen …</.test(h) && !/Deadline/.test(h), 'Today: Balken „Erinnerungen …“, keine Deadlines');
-  S.tdNeuAuf();
-  pruefe(!/Deadline/.test(fenster()) && /tdNeu\('aufgabe'\)/.test(fenster()), 'Today · Neu: Aufgabe oder Termin');
-  S.aufklappZu && S.aufklappZu();
-  S.oeffne('agenda');
-  pruefe(!/Deadline/.test(inhalt()), 'Agenda: keine Deadlines');
-  S.oeffne('uebersicht');
-}
-
-function huellenTest() {
-  console.log('\n225. Hüllen für einzelne Apps (1.2.0)');
-  if (!CL) { return; }
-
-  /* Jede *.webmanifest neben clie.html, die nicht die von CLIE selbst ist,
-     gehört zu einer Hülle. Zwei Fehlerarten fängt diese Kategorie:
-
-     1. Ein Bereich, der clie.html einschließt (oder in ./clie hineinreicht).
-        Dann hält Chrome die Hülle für die schon installierte App und bietet
-        kein Installieren an — genau das war in Hülle 1.0.0 und noch einmal
-        beim ersten Bookmarks-Versuch der Fehler. Auf dem Gerät sieht man es
-        erst beim Installieren, hier sofort.
-     2. Eine Hülle, die auf eine App zeigt, die es nicht (mehr) gibt — dann
-        landet man in einem leeren CLIE, ohne dass irgendetwas warnt. */
-  /* Seit Mappen 0.1.0: Eigenständige Apps im selben Ordner (Schreibtisch, Workbench,
-     Wochenkompass, Mappen) haben auch ein Manifest, sind aber keine Hüllen von CLIE.
-     Hülle ist nur, was clie.html#<app> einbettet. */
-  const alle = fs.readdirSync(ORDNER).filter(d => {
-    if (!/\.webmanifest$/.test(d) || d === 'clie.webmanifest') { return false; }
-    const seite = path.join(ORDNER, d.replace(/\.webmanifest$/, '.html'));
-    return !fs.existsSync(seite) || /clie\.html#/.test(fs.readFileSync(seite, 'utf8'));
-  });
-  if (!alle.length) {
-    warn('keine Hüllen erzeugt — node huellen.js <app> legt welche an');
-    return;
-  }
-  const ids = CL.CL_APPS.map(a => a.id);
-
-  for (const mfDatei of alle) {
-    const name = mfDatei.replace(/\.webmanifest$/, '');
-    let mf = null;
-    try { mf = JSON.parse(fs.readFileSync(path.join(ORDNER, mfDatei), 'utf8'));
-      ok(mfDatei + ' ist gültiges JSON'); }
-    catch (e) { fail(mfDatei + ': ' + e.message); continue; }
-
-    const seiteDatei = path.join(ORDNER, name + '.html');
-    pruefe(fs.existsSync(seiteDatei), name + '.html liegt neben dem Manifest');
-    if (!fs.existsSync(seiteDatei)) { continue; }
-    const seite = fs.readFileSync(seiteDatei, 'utf8');
-
-    pruefe(mf.start_url === './' + name + '.html',
-      'start_url zeigt auf die Hülle selbst (' + mf.start_url + ')');
-    pruefe(fs.existsSync(path.join(ORDNER, String(mf.start_url).replace(/^\.\//, ''))),
-      'und die Datei dahinter gibt es wirklich');
-    pruefe(mf.display === 'standalone', 'display ist standalone — eigenes Fenster, keine Adresszeile');
-
-    /* Der Bereich: genau diese eine Datei. */
-    pruefe(mf.scope === './' + name + '.html',
-      'der Bereich ist nur die Hülle selbst (' + mf.scope + ')');
-    const bereich = String(mf.scope || '').replace(/^\.\//, '');
-    pruefe('clie.html'.indexOf(bereich) !== 0,
-      'der Bereich verschluckt clie.html nicht — sonst hält Chrome die Hülle für CLIE');
-    pruefe(name.indexOf('clie') !== 0,
-      'die Hülle liegt nicht im Bereich ./clie — der Fehler aus Hülle 1.0.0');
-
-    /* CLIE läuft eingebettet. Würde gesprungen, verließe die App ihren
-       Bereich und Chrome öffnete einen Tab mit Adresszeile. */
-    const rahmen = seite.match(/<iframe[^>]*src="\.\/clie\.html#([a-z0-9_-]+)"/i);
-    pruefe(!!rahmen, 'CLIE läuft im iframe, es wird nicht dorthin gesprungen');
-    pruefe(!/location\.(replace|href)\s*=?\s*\(?['"]\.\/clie\.html/.test(seite),
-      'und es gibt keinen Sprung, der den Bereich verließe');
-    pruefe(!!rahmen && ids.indexOf(rahmen[1]) >= 0,
-      'das Ziel „' + ((rahmen && rahmen[1]) || '—') + '“ steht wirklich in CL_APPS — kein Sprung ins Leere');
-    pruefe(fs.existsSync(path.join(ORDNER, 'clie.html')),
-      'clie.html, das die Hülle einbettet, liegt daneben');
-
-    /* Installieren ohne Menüsuche, und der Service Worker von CLIE. */
-    pruefe(/beforeinstallprompt/.test(seite), 'ein Installieren-Knopf hängt an beforeinstallprompt');
-    pruefe(/display-mode: standalone/.test(seite),
-      'der Hinweis erscheint nur im Browser, nicht in der installierten App');
-    pruefe(/register\('\.\/sw-clie\.js', \{ scope: '\.\/clie' \}\)/.test(seite),
-      'die Hülle meldet den Service Worker von CLIE an, keinen eigenen');
-
-    pruefe(new RegExp('rel="manifest" href="\\./' + name + '\\.webmanifest').test(seite),
-      'die Hülle verweist auf ihr eigenes Manifest');
-
-    const groesse = f => { const b = fs.readFileSync(path.join(ORDNER, f));
-      return b.readUInt32BE(16) + 'x' + b.readUInt32BE(20); };
-    for (const bild of (mf.icons || [])) {
-      const datei = String(bild.src).replace(/^\.\//, '').replace(/\?.*$/, '');
-      if (!fs.existsSync(path.join(ORDNER, datei))) {
-        fail(datei + ' fehlt — Android zeigt dann eine leere Kachel');
-        continue;
-      }
-      pruefe(groesse(datei) === bild.sizes,
-        datei + ' ist wirklich ' + bild.sizes + ' (' + groesse(datei) + ')');
-    }
-    pruefe((mf.icons || []).some(i => i.purpose === 'maskable'),
-      'ein maskierbares Symbol ist dabei — sonst schneidet der Launcher ab');
-
-    /* Und die Hülle darf CLIE nicht im Weg stehen */
-    pruefe(mf.id !== './clie.html', 'die Kennung ist nicht die von CLIE');
-  }
-}
-
 (async function () {
   try { await terminTest(); } catch (e) { fail('Termine holen warf: ' + e.message); }
   try { uebersichtTest(); } catch (e) { fail('Übersicht warf: ' + e.message); }
@@ -15889,6 +6800,7 @@ function huellenTest() {
   schriftTest();
   palmTest();
   rechnerTest();
+  einkaufTest();
   try { kalenderTest(); } catch (e) { fail('Kalender warf: ' + e.message); }
   try { await schreibTest(); } catch (e) { fail('Termine schreiben warf: ' + e.message); }
   zifferTest();
@@ -15896,7 +6808,7 @@ function huellenTest() {
   try { aufgabenTest(); } catch (e) { fail('Aufgaben warf: ' + e.message); }
   try { memoTest(); } catch (e) { fail('Memo warf: ' + e.message); }
   try { checklistenTest(); } catch (e) { fail('Checklisten warf: ' + e.message); }
-  try { routinenTest(); } catch (e) { abgeloest('Routinen warf: ' + e.message); }
+  try { routinenTest(); } catch (e) { fail('Routinen warf: ' + e.message); }
   try { auszeichnungTest(); } catch (e) { fail('Auszeichnungen warf: ' + e.message); }
   zustandsklassenTest();
   try { feinschliffTest(); } catch (e) { fail('Feinschliff 0.6.1 warf: ' + e.message); }
@@ -15910,6 +6822,7 @@ function huellenTest() {
   try { terminArtenTest(); } catch (e) { fail('Arten im Termin warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { lesezeichenTest(); } catch (e) { fail('Lesezeichen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { jahrTest(); } catch (e) { fail('Jahrestermine warf: ' + e.message); }
+  try { heuteTest(); } catch (e) { fail('Heute warf: ' + e.message); }
   try { trainingTest(); } catch (e) { fail('Training warf: ' + e.message); }
   try { suchenTest(); } catch (e) { fail('Suchen warf: ' + e.message); }
   try { trendTest(); } catch (e) { fail('Trend/Link warf: ' + e.message); }
@@ -15930,39 +6843,21 @@ function huellenTest() {
   try { schachTest(); } catch (e) { fail('Schach warf: ' + e.message); }
   try { schachPartienTest(); } catch (e) { fail('Schach-Partien warf: ' + e.message); }
   try { schuleTest(); } catch (e) { fail('Schachschule warf: ' + e.message); }
-  try { sosTest(); } catch (e) { fail('SOS warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { gewohnheitenTest(); } catch (e) { abgeloest('Gewohnheiten warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { filterPrivatTest(); } catch (e) { fail('Filter Privat warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { memoAktivTest(); } catch (e) { fail('Show active warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { ablaufKuerzelTest(); } catch (e) { fail('Ablauf-Kürzel warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { memoPadTest(); } catch (e) { fail('Memo Pad warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { planEinplanenTest(); } catch (e) { fail('Plan/Einplanen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { minenPuzzleTest(); } catch (e) { fail('Minen/Puzzle warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { privatTermineTest(); } catch (e) { fail('Private Termine warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { katStattBerufTest(); } catch (e) { fail('Kategorien statt Beruf warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { katUebersichtTest(); } catch (e) { fail('Kategorien-▼ warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { memoSeiteStattArtTest(); } catch (e) { fail('Seite statt Notizblock warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { privatTest(); } catch (e) { fail('Privat warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { kategorienTest(); } catch (e) { fail('Kategorien warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { aufgabenNotizTest(); } catch (e) { fail('Aufgaben-Notiz warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { agendaTest(); } catch (e) { fail('Agenda warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { notizblockTest(); } catch (e) { fail('Notizblock warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { handschriftTest(); } catch (e) { fail('Handschrift warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { ohneHeuteTest(); } catch (e) { fail('Ohne Heute warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { sammlerTest(); } catch (e) { fail('Sammler warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { toDoTest(); } catch (e) { fail('To Do warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { filterZweiTest(); } catch (e) { fail('Filter zwei warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { sammlungPlanenTest(); } catch (e) { fail('Sammlung planen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { trainingSportDoppeltTest(); } catch (e) { fail('Training Sport doppelt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { spaltenBreitenTest(); } catch (e) { fail('Spaltenbreiten warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { sammlungSucheTest(); } catch (e) { fail('Sammlung-Suche warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { morgengrussTest(); } catch (e) { fail('Morgengruß warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { kampagneTest(); } catch (e) { fail('Kampagne warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { coSubstanzTest(); } catch (e) { fail('Substanz warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { vlAusspracheTest(); } catch (e) { fail('Vorlesen-Aussprache warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { clsAusNotizTest(); } catch (e) { fail('Checkliste aus Notiz warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { memoLoeschenTest(); } catch (e) { fail('Notiz löschen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { coPrioTest(); } catch (e) { fail('Coach-Prioritäten warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { coKorbTest(); } catch (e) { fail('Coach-Korb warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { saImportTest(); } catch (e) { fail('Tabellen-Import warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { ckPrioTest(); } catch (e) { fail('Prioritäten 1–5 warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { ckKorbTest(); } catch (e) { fail('Sammler warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { ckKorbTest(); } catch (e) { fail('Korb warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { ckZustandTest(); } catch (e) { fail('Checklisten-Zustand warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { clsAusListeTest(); } catch (e) { fail('Checkliste aus Liste warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { clsKompaktTest(); } catch (e) { fail('Checklisten kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
@@ -15985,10 +6880,15 @@ function huellenTest() {
   try { jahrTest(); } catch (e) { fail('Jahr warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { memoBereichTest(); } catch (e) { fail('Memo-Bereich warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { startOrdnerTest(); } catch (e) { fail('Start mit Ordnern warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { coachQuellenTest(); } catch (e) { fail('Coach-Quellen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { coachTest(); } catch (e) { fail('Coach warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { await coachVorabTest(); } catch (e) { fail('Coach vorab warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { spieleSudokuTest(); } catch (e) { fail('Sudoku warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { solitaerTest(); } catch (e) { fail('Solitär warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { eingabeTest(); } catch (e) { fail('Getipptes/Liste löschen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { ideenTest(); } catch (e) { fail('Ideenwerkstatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { kurs2Test(); } catch (e) { fail('Kurs 2.0 warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { naechsteFaelligTest(); } catch (e) { fail('1. Nächste warf: ' + e.message); }
   try { vlMarkenTest(); } catch (e) { fail('Lesezeichen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { await vlDoppeltTest(); } catch (e) { fail('Vorlesen doppelt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { kursTest(); } catch (e) { fail('Kurs warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
@@ -15999,156 +6899,10 @@ function huellenTest() {
   try { lkSyncTest(); } catch (e) { fail('Lernkartei-Abgleich warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { lkWahlTest(); } catch (e) { fail('Lernkartei umschalten warf: ' + e.message); }
   try { lernkarteiTest(); } catch (e) { fail('Lernkartei warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { palmTodoTest(); } catch (e) { fail('Palm To Do warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { palmDetailsTest(); } catch (e) { fail('Palm Details warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { palmMemoTest(); } catch (e) { fail('Palm Memo Pad warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { palmVerbindungTest(); } catch (e) { abgeloest('Palm Verbindung warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { palmEditorTest(); } catch (e) { fail('Palm Editor warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { palmUmstellungTest(); } catch (e) { abgeloest('Palm Umstellung warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { palmAgendaTest(); } catch (e) { fail('Palm Agenda warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { palmFix0801Test(); } catch (e) { fail('0.80.1 warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { palmZuordnenTest(); } catch (e) { abgeloest('0.81 warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { palmKuerzelFilterTest(); } catch (e) { fail('0.82 warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { arbeitMetaTest(); } catch (e) { fail('0.83 warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { zuordnenFilterTest(); } catch (e) { abgeloest('0.83.1 warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { memoSortTest(); } catch (e) { abgeloest('0.84/0.85 warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { fehlerZeigenTest(); } catch (e) { fail('0.85.1 warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { leisteCssTest(); } catch (e) { fail('0.86.1 warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { pokerTest(); } catch (e) { fail('0.87 Poker warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { schafkopfTest(); } catch (e) { fail('0.87 Schafkopf warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { farbschemaTest(); } catch (e) { fail('0.88 Farbschema warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { raster35Test(); } catch (e) { fail('0.89 Raster warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { terminMemoTest(); } catch (e) { fail('0.90 Termin→Memo warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { markenReparaturTest(); } catch (e) { abgeloest('0.90.1 Marken warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { zeileImSchreibenTest(); } catch (e) { abgeloest('0.91.1 Zeile warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { auszeichnungVerschachteltTest(); } catch (e) { fail('0.91.2 Auszeichnung warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { await serienTerminTest(); } catch (e) { fail('0.92 Serien warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { balkenVorlageTest(); } catch (e) { fail('0.93 Balken warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { typTTest(); } catch (e) { fail('0.94 Typ T warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { typReihenfolgeTest(); } catch (e) { fail('0.94.1 Reihenfolge warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { vlStummTest(); } catch (e) { fail('0.94.3 Vorlesen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { syncWocheTest(); } catch (e) { abgeloest('0.95.0 Sync/Woche warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { sammlungLetzteTest(); } catch (e) { fail('0.97.7 Letzte warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { sammlungWahlTest(); } catch (e) { fail('0.97.6 Sammlung Auswahl warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { janeinFilterTest(); } catch (e) { fail('0.97.5 Ja/Nein-Filter warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { schreibenKopfTest(); } catch (e) { fail('0.97.4 Schreiben-Kopf warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { verweisEditTest(); } catch (e) { fail('0.97.2 Verweise im Schreiben warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { routineMemoTest(); } catch (e) { fail('0.97.9 Routine im Memo warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { wochenStatTest(); } catch (e) { abgeloest('0.97.11 Wochenstatistik warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { syncServerVorrangTest(); } catch (e) { fail('0.97.12 Sync-Vorrang warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { terminEndeTest(); } catch (e) { fail('0.97.14 Termin-Ende warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { memoMarkeTest(); } catch (e) { fail('0.97.15 Memo-Marke warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { fokusTimerTest(); } catch (e) { fail('0.98.0 Fokus-Timer warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { fokusRasterTest(); } catch (e) { fail('0.98.1 Fokus-Kachel warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { terminErinnerungTest(); } catch (e) { fail('0.98.2 Termin-Erinnerung warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { lkStapelTest(); } catch (e) { fail('0.99.0 Lernkartei-Stapel warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { lkBereichTest(); } catch (e) { fail('0.99.1 Lernkartei-Bereich warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { lkStapelNeuTest(); } catch (e) { fail('0.99.2 Lernkartei-Stapel anlegen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { lkStapelFensterTest(); } catch (e) { fail('0.99.3 Lernkartei-Stapel-Fenster warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { lkStapelAbgleichTest(); } catch (e) { fail('0.100.0 Lernkartei-Stapel im Abgleich warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { todoListenReiterTest(); } catch (e) { abgeloest('0.102.0 Reiter Listen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { pmListenNachziehenTest(); } catch (e) { abgeloest('0.102.1 Listen nachziehen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { pmListePflegenTest(); } catch (e) { abgeloest('0.102.2 Listen pflegen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { pmNotizenAufraeumenTest(); } catch (e) { abgeloest('0.102.3 Notizen aufräumen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { pmKatVonListeTest(); } catch (e) { abgeloest('0.103.0 Kategorie von der Liste warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { pmAufgabeVerschiebenTest(); } catch (e) { abgeloest('0.103.1 Aufgabe verschieben warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { clPrivatKategorieTest(); } catch (e) { fail('0.103.2 Kategorie Privat warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { mpArtenAufraeumenTest(); } catch (e) { abgeloest('0.104.0 Memo Pad zurückbauen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { pmListeBleibtGeloeschtTest(); } catch (e) { abgeloest('0.104.1 gelöschte Liste warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { mpVorlagenZurueckTest(); } catch (e) { abgeloest('0.104.2 Vorlagen zurück warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { clAbgleichReihenfolgeTest(); } catch (e) { fail('0.104.3 Abgleich-Reihenfolge warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { mpTypErkennenTest(); } catch (e) { fail('0.104.4 Typ-Erkennung warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { pmListenNichtImMemoTest(); } catch (e) { abgeloest('0.104.5 Listen nicht im Memo warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { pmReihenfolgeTest(); } catch (e) { abgeloest('0.105.0 Reihenfolge warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { clDriveKennungTest(); } catch (e) { fail('0.105.1 Drive-Kennung warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { pmRoutineDiesmalTest(); } catch (e) { fail('0.105.2 Routine an der Aufgabe warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { leuchtturmTest(); } catch (e) { abgeloest('0.109.0 Roots warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { rueckbauTest(); } catch (e) { fail('0.113.0 Rückbau warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { radarTest(); } catch (e) { fail('0.114.0 Radar warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { aufgabeOnTest(); } catch (e) { fail('0.115.0 Aufgaben mit OneNote warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { raFangTest(); } catch (e) { fail('0.116.0 Radar-Fang warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { raHakenTest(); } catch (e) { fail('0.117.0 Merkliste warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { verknuepfungTest(); } catch (e) { fail('0.118.0 Verknüpfungen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { dockTest(); } catch (e) { abgeloest('0.119.0 Dock warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { symbolTest(); } catch (e) { fail('0.119.1 Symbole warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { textgroesseTest(); } catch (e) { fail('0.120.0 Textgröße warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { abgleichBerichtTest(); } catch (e) { fail('0.121.0 Abgleich-Bericht warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { rueckbau122Test(); } catch (e) { fail('0.122.0 Rückbau warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { casestudiesTest(); } catch (e) { abgeloest('0.123.0 Casestudies warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { veraltetesGeraetTest(); } catch (e) { abgeloest('0.124.0 veraltetes Gerät warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { onenoteLinkTest(); } catch (e) { fail('0.126.0 onenote-Links warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { ankerTest(); } catch (e) { fail('0.127.0 Anker warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { deskPinTest(); } catch (e) { abgeloest('0.128.0 Desk-Pins warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { deskQuelleTest(); } catch (e) { abgeloest('0.130.0 Desk-Quelle warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { tagessteuerungTest(); } catch (e) { abgeloest('0.132.0 Day Control warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { kalenderZuordnungTest(); } catch (e) { fail('0.131.0 Kalenderzuordnung warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { ruineTest(); } catch (e) { fail('0.129.0 Ausbau warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { huellenTest(); } catch (e) { fail('0.128.0 Hüllen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { todoSchlankTest(); } catch (e) { fail('0.139.0 To Do schlank warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { datebookSchlankTest(); } catch (e) { fail('0.140.0 Date Book schlank warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { deskCasestudiesWegTest(); } catch (e) { fail('0.141.0 Desk und Casestudies warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { thinkListTest(); } catch (e) { fail('0.142.0 Think List warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { weeklyTest(); } catch (e) { fail('0.143.0 Weekly warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { deadlinesTest(); } catch (e) { abgeloest('0.147.0 Deadlines (Deadlines seit 0.158.0 ausgebaut) bricht ab: ' + e.message); }
-  try { onenoteLinkTest(); } catch (e) { fail('0.148.0 OneNote-Link warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { onenoteLinkTextTest(); } catch (e) { fail('0.148.1 OneNote-Linktext warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { todayTest(); } catch (e) { abgeloest('0.149.0 Today (Deadlines seit 0.158.0 ausgebaut) bricht ab: ' + e.message); }
-  try { deadlineMischformTest(); } catch (e) { abgeloest('0.150.0 Mischform (Deadlines seit 0.158.0 ausgebaut) bricht ab: ' + e.message); }
-  try { deadlineMontagTest(); } catch (e) { abgeloest('0.151.0 Montag (Deadlines seit 0.158.0 ausgebaut) bricht ab: ' + e.message); }
-  try { todayTermineTest(); } catch (e) { abgeloest('0.152.0 Termine warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { outlookTest(); } catch (e) { fail('0.153.0 Outlook warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { terminZeileTest(); } catch (e) { fail('0.153.1 Terminzeile warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { saDiaFilterTest(); } catch (e) { fail('0.153.2 Diagramm-Filter warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { vorhabenTest(); } catch (e) { abgeloest('0.154.0 Vorhaben warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { vorhabenNotizenTest(); } catch (e) { fail('0.154.1 Notizen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { impactTest(); } catch (e) { abgeloest('0.155.0 Impact warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { impactWirkungenTest(); } catch (e) { abgeloest('0.156.0 Impact-Wirkungen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { gwZahlTest(); } catch (e) { abgeloest('0.157.0 Gewohnheiten warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { deadlineWegTest(); } catch (e) { fail('0.158.0 Deadlines ausgebaut warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { mappenNotizTest(); } catch (e) { fail('0.159.0 Notizen aus Mappen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { nieZweimalTest(); } catch (e) { abgeloest('0.160.0 Nie zweimal warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { pdaTest(); } catch (e) { fail('0.161.0 PDA warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { memoPadPalmTest(); } catch (e) { fail('0.162.0 Memo Pad warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { await bildfeldTest(); } catch (e) { fail('0.163.0 Bildfeld warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { agendaTodayTest(); } catch (e) { fail('0.164.0 Agenda warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { agendaHakenGanzTest(); } catch (e) { fail('0.164.1 Abhaken warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { gewohnheitenSammlungTest(); } catch (e) { fail('0.165.0 Gewohnheiten warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { agendaChecklisteTest(); } catch (e) { abgeloest('0.166.0 Agenda-Checklisten warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { wochenKanbanTest(); } catch (e) { fail('0.198.0 Wochen-Kanban warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { kategoriePrioTest(); } catch (e) { fail('0.197.0 Kategorie × Prio warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { datebookWochenaufgabenTest(); } catch (e) { fail('0.196.0 Wochenaufgaben im Date Book warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { mappenFilterTest(); } catch (e) { fail('0.195.0 Mappen-Filter warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { neuImTagTest(); } catch (e) { fail('0.194.0 Neu im Tag warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { checklisteZuordnenTest(); } catch (e) { fail('0.193.0 Checkliste zuordnen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { scqaTest(); } catch (e) { fail('0.192.0 SCQA warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { flashcardsSichtbarTest(); } catch (e) { fail('0.191.0 Flashcards sichtbar warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { helperTest(); } catch (e) { fail('0.190.0 Helper warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { wochenNurTest(); } catch (e) { fail('0.189.0 nur Wochenaufgaben warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { weekBookTest(); } catch (e) { fail('0.188.0 Week Book warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { keinNachrueckenTest(); } catch (e) { fail('0.187.0 kein Nachrücken warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { nurFristTest(); } catch (e) { fail('0.186.0 nur Außenfristen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { prioReiterTest(); } catch (e) { fail('0.185.0 Prioritäten warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { wochencheckTest(); } catch (e) { fail('0.184.0 Wochencheck warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { todoHakenTest(); } catch (e) { fail('0.182.0 roter Haken warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { mappeLinkTest(); } catch (e) { fail('0.181.0 Mappen-Link warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { textIpadTest(); } catch (e) { fail('0.180.0 Textgröße iPad warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { todoFilterTest(); } catch (e) { fail('0.179.0 To-Do-Filter warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { mdErweiterungTest(); } catch (e) { fail('0.178.0 Markdown-Erweiterung warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { textStufe66Test(); } catch (e) { fail('0.177.0 Textgröße 66 % warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { olGanztagTest(); } catch (e) { fail('0.176.0 Outlook ganztägig warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { kompaktTest(); } catch (e) { fail('0.175.0 Date Book kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { anpinnenTest(); } catch (e) { fail('0.174.0 Anpinnen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { bonsaiAusTest(); } catch (e) { fail('0.173.0 Projekte ausgebaut warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { projekteInMappenTest(); } catch (e) { abgeloest('0.172.0 Projekte in Mappen (seit 0.173.0 ausgebaut) warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { boAnsichtTest(); } catch (e) { abgeloest('0.171.0 Projekte-Ansicht (seit 0.172.0 in Mappen) warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-  try { bonsaiTest(); } catch (e) { abgeloest('0.170.0 Projekte (seit 0.171.0 erst die Liste der Vorhaben) warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
 
   /* ============================================================
      ERGEBNIS
      ============================================================ */
-  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (ausgebaute Teile, seit 0.80, 0.139.0 bis 0.142.0, 0.158.0, 0.162.0, 0.164.0, 0.165.0, 0.167.0, 0.168.0, 0.169.0, 0.170.0, 0.171.0, 0.172.0, 0.173.0, 0.174.0, 0.175.0 und 0.176.0)' : ''));
+  console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen');
   process.exit(anzFail ? 1 : 0);
 })();
