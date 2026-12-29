@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.200.0</title>
+<title>CLIE 0.201.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -609,6 +609,23 @@ span.hs-thumb{display:block}
 .auf-notiz{font:inherit;font-size:17px;resize:vertical;min-height:2.4em}
 .wc .rumpf{font-size:17px}
 .wc-kopf{display:flex;align-items:center;gap:8px;margin:0 0 6px}.wc-kopf b{font-size:1.1em}.wc-kopf span{flex:1;font-size:.85em}
+.wbl-ta{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin:2px 0 4px}
+.wbl-tag{border:2px solid var(--px);border-radius:4px;background:none;color:inherit;padding:3px 0 2px;text-align:center;font:inherit;font-size:.78em;line-height:1.2;position:relative;min-width:0}
+.wbl-tag b{display:block;font-size:1.1em}
+.wbl-tag.arbeit{background:var(--px);color:var(--lcd)}
+.wbl-tag.urlaub{border-style:dashed;opacity:.7;background:repeating-linear-gradient(135deg,rgba(0,0,0,.12) 0 3px,transparent 3px 7px)}
+.wbl-tag.heute{outline:2px solid #8a1c2b;outline-offset:1px}
+.wbl-tag.hand:before{content:"✎";position:absolute;left:2px;top:0;font-size:.8em}
+.wbl-tag.warn:after{content:"⚑";position:absolute;top:-8px;right:-3px;color:#c8102e;font-size:1.05em}
+.wbl-tag.gewaehlt{box-shadow:0 0 0 2px #e0b000}
+.wbl-bil{font-size:.85em;margin:0 0 6px}
+.wbl-wahl{border:2px solid var(--px);border-radius:6px;padding:5px 6px;margin:0 0 8px;font-size:.88em}
+.wbl-wahl div{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.wbl-wahl button{border:2px solid var(--px);border-radius:6px;background:none;color:inherit;padding:1px 7px;font:inherit}
+.wbl-wahl button.an{background:var(--px);color:var(--lcd)}
+.wbl-warn{font-size:.85em;margin:0 0 3px}
+.wbl-warn button{border:0;background:none;padding:0;font:inherit;color:inherit;text-decoration:underline;text-align:left}
+.wbl-w{width:100%;box-sizing:border-box}
 .wc-kopf button{border:2px solid var(--px);background:none;border-radius:6px;padding:0 8px;color:inherit}
 .wc-p{display:flex;gap:8px;padding:5px 0;border-bottom:1px dotted var(--px-zart);line-height:1.25}
 .wc-p small{display:block;font-size:.85em;color:var(--px-mitte)}
@@ -1497,7 +1514,7 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.200.0';
+var APP_VERSION = '0.201.0';
 
 /* ---------- Seit 0.161.0: CLIE als PDA auf dem Schreibtisch von Mappen ----------
    Mappen lädt diese Datei mit ?eingebettet=1 in einen Rahmen. Dann — und nur dann — gilt:
@@ -1533,9 +1550,13 @@ function clMappenNachricht(e) {
 /* 0.195.0: eingebettet folgt das ▼ dem Filter von Mappen — Kategorie, sonst Beruf → Arbeit, Privat → Privat.
    Nur für jetzt (nicht gemerkt), damit ein eigenständiges CLIE im selben Browser seinen Filter behält.
    Ohne Prüfung auf Gültigkeit: beim Start sind die Kategorien evtl. noch nicht geladen — clFilter() wertet erst beim Lesen aus. */
+/* 0.201.0: der Filter, den Mappen gesetzt hat — solange er gilt, zeigt CLIE alle Termine (Outlook ist beruflich und
+   verschwand seit 0.195.0 unter „Privat“); der Filter wirkt dann nur auf Aufgaben und Neues */
+var clMappenFilterWert = '';
 function clMappenFilter(filter, kat) {
   var k = String(kat || '');
   var f = /^kb-/.test(k) ? k : (filter === 'beruf' ? CL_ARBEIT : CL_PRIVAT_KAT);
+  clMappenFilterWert = f;
   if (cl.filter === f) { return; }
   cl.filter = f;
   zeichne();
@@ -1612,7 +1633,10 @@ var SAMMLUNGEN = ['aufgaben','ziele','themen','projekte','ablaeufe','durchlaeufe
                   /* seit CLIE 0.188.0: Week Book — je Woche Ziele und Rückblick (id „wb-2026-W53“) */
                   'weekbook',
                   /* seit CLIE 0.192.0: Helper SCQA — ein Entwurf (id „scqa-entwurf“) */
-                  'scqa'];
+                  'scqa',
+                  /* seit CLIE 0.201.0: Wochenblick — von Hand gesetzte Tagesarten (id „ta-JJJJ-MM-TT“)
+                     und die Urlaubswörter (id „ta-woerter“) */
+                  'tagesarten'];
 
 /* Aus der Workbench: nummerierte Zeilen */
 var NUMMER_MUSTER = /^(\d{1,3})[.)]\s+(.*)$/;
@@ -2603,6 +2627,7 @@ function leereDatenbank() {
     terminhaken:       [],
     weekbook:          [],
     scqa:              [],
+    tagesarten:        [],
     grabsteine:        [],
     einstellungen: {
       clientId:      CLIENT_ID,
@@ -3897,6 +3922,8 @@ var CL_APPS = [
   /* Seit 0.71: Notizen, Projekte, Abläufe, Checklisten und Ziele in einer App wie das Memo Pad */
   { id: 'memo',     name: 'Memo Pad',  stufe: '',    was: 'Alles Geschriebene und Geplante wie das Memo Pad am Palm — oben rechts die Art.' },
   /* Seit 0.190.0: Helper — Sammelort für Assistenten, zuerst der Wochencheck (Hülle helper.html; vorher Week Book 0.188.0) */
+  /* Seit 0.201.0: Wochenblick — die Woche auf grobem Korn, zuerst die Tagesarten (Hülle wochenblick.html) */
+  { id: 'wochenblick', name: 'Wochenblick', stufe: '', was: 'Die Woche aus der Flughöhe: Arbeitstage, freie Tage, Urlaub.' },
   { id: 'helper', name: 'Helper', stufe: '', was: 'Assistenten — zuerst der Wochencheck.' },
   { id: 'sammlungen', name: 'Collections', stufe: '', was: '', raster: false },
   /* Seit 0.98.1: Fokus steht im Raster; Öffnen startet den Fokus-Dialog */
@@ -3961,6 +3988,13 @@ var CL_BILD = {
   /* Weekly (seit 0.143.0): vier Blickrichtungen um einen Punkt */
   weekly: '<circle cx="32" cy="32" r="5" fill="#C9D3B7"/>'
     + '<path d="M32 10l5 9H27zM32 54l-5-9h10zM10 32l9-5v10zM54 32l-9 5V27z" fill="#C9D3B7"/>',
+  /* Wochenblick (seit 0.201.0): sieben Tagesfelder, fünf voll, zwei leer */
+  wochenblick: '<rect x="9" y="22" width="6" height="20" rx="1.5" fill="#C9D3B7"/><rect x="16.5" y="22" width="6" height="20" rx="1.5" fill="#C9D3B7"/>'
+    + '<rect x="24" y="22" width="6" height="20" rx="1.5" fill="#C9D3B7"/><rect x="31.5" y="22" width="6" height="20" rx="1.5" fill="#C9D3B7"/>'
+    + '<rect x="39" y="22" width="6" height="20" rx="1.5" fill="#C9D3B7"/>'
+    + '<rect x="46.5" y="22.75" width="4.5" height="18.5" rx="1.5" fill="none" stroke="#C9D3B7" stroke-width="1.5"/>'
+    + '<rect x="52.5" y="22.75" width="4.5" height="18.5" rx="1.5" fill="none" stroke="#C9D3B7" stroke-width="1.5"/>'
+    + '<path d="M12 50h40" stroke="#C9D3B7" stroke-width="3.5" stroke-linecap="round"/>',
   /* Helper (seit 0.190.0): ein Klemmbrett mit Haken */
   helper: '<rect x="16" y="13" width="32" height="40" rx="3" fill="#C9D3B7"/>'
     + '<rect x="25" y="9" width="14" height="8" rx="2" fill="#C9D3B7" stroke="#3B4433" stroke-width="2"/>'
@@ -4324,6 +4358,7 @@ function clKalLesenUm(id, name) {
 /* Termine: Coach-Termine nie, sonst nach dem ▼ (Arbeit = berufliche Kalender) */
 function clPasstTerminKontext(t) {
   if (clIstCoachTermin(t)) { return false; }
+  if (CL_EINGEBETTET && clMappenFilterWert && cl.filter === clMappenFilterWert) { return true; }
   return clPasstKontext(t.kontext);
 }
 
@@ -5045,6 +5080,11 @@ function inhaltZeichnen() {
     if (document.activeElement && /^sqF/.test(String(document.activeElement.id || '')) && el.innerHTML.indexOf('id="' + document.activeElement.id + '"') >= 0) { return; }
     el.innerHTML = helperHtml();
   }
+  /* 0.201.0: Wochenblick — beim Tippen in die Urlaubswörter nicht neu zeichnen */
+  else if (cl.app === 'wochenblick') {
+    if (document.activeElement && document.activeElement.id === 'wblWoerter' && el.innerHTML.indexOf('id="wblWoerter"') >= 0) { return; }
+    el.innerHTML = wblHtml();
+  }
   else if (cl.app === 'sos') { el.innerHTML = sosHtml(); }
   else if (cl.app === 'sammlungen') { el.innerHTML = sammlungenHtml(); }
   else if (cl.app === 'kategorien') { el.innerHTML = kategorienHtml(); }
@@ -5485,6 +5525,7 @@ function fussZeichnen() {
         : (cl.app === 'sos') ? sosFussHtml()
         : (cl.app === 'weekly') ? wkFussHtml()
         : (cl.app === 'helper') ? hpFussHtml()
+        : (cl.app === 'wochenblick') ? wblFussHtml()
         : (cl.app === 'sammlungen') ? sammlungenFussHtml()
         : (cl.app === 'kategorien') ? kategorienFussHtml()
         : (cl.app === 'suchen') ? suchenFussHtml()
@@ -5558,6 +5599,8 @@ function oeffne(id) {
   if (id === 'weekly' && cl.app !== 'weekly') { cl.wk = wkFrisch(); }
   /* Helper von außen: Liste der Assistenten, Woche = laufende (0.190.0) */
   if (id === 'helper' && cl.app !== 'helper') { hpStart(); }
+  /* Wochenblick von außen: die laufende Woche (0.201.0) */
+  if (id === 'wochenblick' && cl.app !== 'wochenblick') { wblStart(); }
   /* Fokus ist kein Blatt, sondern der Dialog (seit 0.98.1) */
   if (id === 'fokus') { fkStartenAuf(); return; }
   /* Ordner sind keine eigene Seite: ein Fenster mit ihren Apps (seit 0.35) */
@@ -26780,7 +26823,8 @@ function clTextSetzen() {
   var r = document.documentElement;
   /* 0.200.0: eingebettet kein CSS-zoom — Safari am iPad rechnet zoom im per transform skalierten Rahmen falsch
      (Schrift riesig, Zeilen überlappen). Mappen verkleinert stattdessen den ganzen Rahmen um diesen Faktor. */
-  if (clEingebettet()) {
+  /* 0.201.0: nur in Mappen (CL_EINGEBETTET) — eine Hülle (helper.html, wochenblick.html …) hat keinen, der skaliert */
+  if (CL_EINGEBETTET) {
     if (r && r.style) {
       r.style.zoom = '';
       /* --zoom bleibt: die Spalte (.geraet) soll den größeren Rahmen ganz füllen */
@@ -28955,6 +28999,163 @@ function sqVerwerfen() {
 function helperHtml() {
   var r = cl.hp.sicht === 'wochencheck' ? hpWochencheckHtml() : (cl.hp.sicht === 'scqa' ? hpScqaHtml() : hpListeHtml());
   return '<div class="hp">' + r + '</div>';
+}
+/* ============================================================
+   Wochenblick (seit 0.201.0) — die Woche auf grobem Korn. Zuerst die Tagesarten:
+   Arbeitstag (Mo–Fr), frei (Sa, So, Feiertag), Urlaub (ganztägiger Outlook-Termin mit einem
+   der Urlaubswörter im Titel). Von Hand gesetzt hat Vorrang — Sammlung „tagesarten“,
+   je Tag ein Satz { id: 'ta-JJJJ-MM-TT', datum, art, geaendert }, dazu { id: 'ta-woerter', woerter }.
+   Homeoffice und Dienstreise sind Arbeitstage; halbe Tage gibt es nicht.
+   ============================================================ */
+var WBL_S = 'tagesarten';
+var WBL_WOERTER_ID = 'ta-woerter';
+var WBL_WOERTER_STD = 'Urlaub, Abwesend, Gleittag';
+var WBL_ARTEN = [['arbeit', 'Arbeit'], ['frei', 'frei'], ['urlaub', 'Urlaub']];
+var WBL_KURZ = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+cl.wbl = { mo: '', wahl: '', woerter: false };
+function wblStart() { cl.wbl = { mo: montagVon(isoDatum()), wahl: '', woerter: false }; }
+function wblMo() { if (!pmIstDatum(cl.wbl.mo)) { cl.wbl.mo = montagVon(isoDatum()); } return cl.wbl.mo; }
+function wblBlaettern(n) { cl.wbl.mo = tagePlus(wblMo(), 7 * n); cl.wbl.wahl = ''; zeichne(); }
+function wblHeute() { cl.wbl.mo = montagVon(isoDatum()); cl.wbl.wahl = ''; zeichne(); }
+function wblSatz(id) {
+  var l = Array.isArray(DB[WBL_S]) ? DB[WBL_S] : [];
+  for (var i = 0; i < l.length; i++) { if (l[i] && l[i].id === id) { return l[i]; } }
+  return null;
+}
+/* Die Urlaubswörter: Liste, klein geschrieben, ohne Leeres */
+function wblWoerterText() {
+  var e = wblSatz(WBL_WOERTER_ID);
+  return (e && typeof e.woerter === 'string') ? e.woerter : WBL_WOERTER_STD;
+}
+function wblWoerter() {
+  return wblWoerterText().split(/[,;\n]/).map(function (w) { return w.trim().toLowerCase(); }).filter(function (w) { return !!w; });
+}
+function wblWoerterSetzen(text) {
+  var t = String(text || '').slice(0, 500);
+  var e = wblSatz(WBL_WOERTER_ID);
+  if (!e) {
+    if (!Array.isArray(DB[WBL_S])) { DB[WBL_S] = []; }
+    e = { id: WBL_WOERTER_ID };
+    DB[WBL_S].push(e);
+    grabsteinWeg(WBL_S, WBL_WOERTER_ID);
+  }
+  e.woerter = t;
+  e.geaendert = jetzt();
+  spaeterSichern();
+  return wblWoerter();
+}
+/* Ganztägiger Outlook-Termin mit einem Urlaubswort, der den Tag überspannt — sein Titel oder '' */
+function wblUrlaubOutlook(is) {
+  var w = wblWoerter();
+  if (!w.length) { return ''; }
+  var t = olAlle().filter(function (x) {
+    if (!x.ganztags) { return false; }
+    var bis = pmIstDatum(x.bisDatum) ? x.bisDatum : x.datum;
+    if (!(x.datum <= is && is <= bis)) { return false; }
+    var ti = String(x.titel || '').toLowerCase();
+    return w.some(function (y) { return ti.indexOf(y) >= 0; });
+  })[0];
+  return t ? String(t.titel || 'Urlaub') : '';
+}
+function wblWochentag(is) { var d = new Date(is + 'T12:00:00'); return (d.getDay() + 6) % 7; }
+/* Die Tagesart eines Tages: { art, grund, hand } */
+function wblTagesart(is) {
+  var h = wblSatz('ta-' + is);
+  if (h && WBL_ARTEN.some(function (a) { return a[0] === h.art; })) { return { art: h.art, grund: 'von Hand', hand: true }; }
+  var u = wblUrlaubOutlook(is);
+  if (u) { return { art: 'urlaub', grund: u, hand: false }; }
+  var f = feiertagAn(is);
+  if (f) { return { art: 'frei', grund: f, hand: false }; }
+  if (wblWochentag(is) >= 5) { return { art: 'frei', grund: 'Wochenende', hand: false }; }
+  return { art: 'arbeit', grund: 'Arbeitstag', hand: false };
+}
+/* Von Hand setzen; '' = wieder automatisch */
+function wblArtSetzen(is, art) {
+  if (!pmIstDatum(is)) { return false; }
+  var id = 'ta-' + is;
+  var e = wblSatz(id);
+  if (!art) {
+    if (e) {
+      DB[WBL_S] = DB[WBL_S].filter(function (x) { return x !== e; });
+      grabsteinSetzen(WBL_S, id);
+    }
+  } else {
+    if (!WBL_ARTEN.some(function (a) { return a[0] === art; })) { return false; }
+    if (!e) {
+      if (!Array.isArray(DB[WBL_S])) { DB[WBL_S] = []; }
+      e = { id: id, datum: is };
+      DB[WBL_S].push(e);
+      grabsteinWeg(WBL_S, id);
+    }
+    e.art = art;
+    e.geaendert = jetzt();
+  }
+  spaeterSichern();
+  cl.wbl.wahl = '';
+  zeichne();
+  return true;
+}
+function wblWahl(is) { cl.wbl.wahl = (cl.wbl.wahl === is) ? '' : is; zeichne(); }
+/* Was auf einen Urlaubstag fällt: offene Aufgaben mit Außenfrist oder Planung an dem Tag, Termine mit Uhrzeit */
+function wblKonflikte(is) {
+  var a = (DB.aufgaben || []).filter(function (x) {
+    return x && x.status !== 'erledigt' && !x.wiederholung && (x.frist === is || x.planung === is);
+  }).map(function (x) { return { typ: 'a', id: x.id, text: (x.frist === is ? 'Außenfrist' : 'geplant') + ' „' + pmTitel(x) + '“' }; });
+  var t = [];
+  try { t = clTermineAm(is).zeit.map(function (x) { return { typ: 't', id: x.id, text: (x.zeit || '') + ' „' + String(x.titel || '') + '“' }; }); } catch (e) { t = []; }
+  return a.concat(t);
+}
+/* Die Woche: sieben Tage mit Art und Konflikten, dazu die Bilanz */
+function wblWoche(mo) {
+  var tage = [], n = { arbeit: 0, frei: 0, urlaub: 0 };
+  for (var i = 0; i < 7; i++) {
+    var is = tagePlus(mo, i), ta = wblTagesart(is);
+    n[ta.art]++;
+    tage.push({ is: is, art: ta.art, grund: ta.grund, hand: ta.hand, konflikte: ta.art === 'urlaub' ? wblKonflikte(is) : [] });
+  }
+  return { tage: tage, n: n };
+}
+function wblBilanzText(n) {
+  return n.arbeit + (n.arbeit === 1 ? ' Arbeitstag' : ' Arbeitstage') + ' · ' + n.frei + ' frei' + (n.urlaub ? ' · ' + n.urlaub + ' Urlaub' : '');
+}
+function wblHtml() {
+  var mo = wblMo(), heute = isoDatum(), w = wblWoche(mo), dieser = montagVon(heute);
+  var r = '<div class="wc-kopf"><button type="button" onclick="wblBlaettern(-1)" aria-label="Woche davor">◀</button><b>KW ' + kalenderwoche(mo) + '</b><span>'
+    + wcTag(mo) + ' – ' + wcTag(tagePlus(mo, 6)) + (mo === dieser ? '' : ' · <a href="#" onclick="wblHeute();return false">heute</a>') + '</span>'
+    + '<button type="button" onclick="wblBlaettern(1)" aria-label="Woche danach">▶</button></div>';
+  r += '<div class="wbl-ta">' + w.tage.map(function (t, i) {
+    var name = { arbeit: 'Arbeit', frei: 'frei', urlaub: 'Urlaub' }[t.art];
+    return '<button type="button" class="wbl-tag ' + t.art + (t.is === heute ? ' heute' : '') + (t.hand ? ' hand' : '') + (t.konflikte.length ? ' warn' : '')
+      + (cl.wbl.wahl === t.is ? ' gewaehlt' : '') + '" onclick="wblWahl(\'' + t.is + '\')" title="' + esc(t.grund) + '"><b>' + WBL_KURZ[i] + '</b>'
+      + esc(wcTag(t.is)) + '<br>' + esc(name) + '</button>';
+  }).join('') + '</div>';
+  r += '<p class="wbl-bil"><b>' + esc(wblBilanzText(w.n)) + '</b></p>';
+  var g = w.tage.filter(function (t) { return t.is === cl.wbl.wahl; })[0];
+  if (g) {
+    var auto = wblSatz('ta-' + g.is) ? null : g.art;
+    r += '<div class="wbl-wahl">' + WBL_KURZ[wblWochentag(g.is)] + ' ' + esc(wcTag(g.is)) + ': ' + esc(g.grund) + '<div>'
+      + WBL_ARTEN.map(function (a) {
+        return '<button type="button" class="' + (g.hand && g.art === a[0] ? 'an' : '') + '" onclick="wblArtSetzen(\'' + g.is + '\',\'' + a[0] + '\')">' + esc(a[1]) + '</button>';
+      }).join('') + '<button type="button" class="' + (auto ? 'an' : '') + '" onclick="wblArtSetzen(\'' + g.is + '\',\'\')">automatisch</button></div></div>';
+  }
+  w.tage.forEach(function (t, i) {
+    t.konflikte.forEach(function (k) {
+      r += '<p class="wbl-warn">⚑ ' + WBL_KURZ[i] + ' ' + esc(wcTag(t.is)) + ' im Urlaub: '
+        + (k.typ === 'a' ? '<button type="button" onclick="pmDetails(\'' + esc(k.id) + '\')">' + esc(k.text) + '</button>'
+          : '<button type="button" onclick="terminZeigen(\'' + t.is + '\',\'' + esc(k.id) + '\')">Termin ' + esc(k.text) + '</button>') + '</p>';
+    });
+  });
+  if (cl.wbl.woerter) {
+    r += '<div class="wbl-wahl">Urlaub aus Outlook: ganztägige Termine mit einem dieser Wörter im Titel (durch Komma getrennt)'
+      + '<input id="wblWoerter" class="eingabe wbl-w" value="' + esc(wblWoerterText()) + '" onchange="wblWoerterSetzen(this.value);zeichne()"></div>';
+  }
+  r += '<p class="leise">Tag antippen: Art von Hand setzen. Mo–Fr Arbeit, Sa/So und Feiertage frei, Urlaub aus Outlook.</p>';
+  return r;
+}
+function wblWoerterAuf() { cl.wbl.woerter = !cl.wbl.woerter; zeichne(); }
+function wblFussHtml() {
+  return '<button type="button" class="knopf" onclick="wblWoerterAuf()">' + (cl.wbl.woerter ? 'Wörter ✓' : 'Urlaubswörter…') + '</button>'
+    + '<button type="button" class="knopf rechts" onclick="oeffne(\'kalender\')">Date Book</button>';
 }
 function hpFussHtml() {
   if (cl.hp.sicht === 'scqa') {

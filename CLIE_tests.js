@@ -309,7 +309,7 @@ const ABGELOEST_0190 = ["jede App im Raster hat ein Symbol als dunkle runde Sche
   /* 0.198.0: der Streifen mit Zeilen wird zum Wochen-Kanban mit Karten (siehe wochenKanbanTest) */
   "ohne Wochenaufgaben: kein Streifen, keine Zeile", "Wochenaufgabe am geplanten Tag (Dienstag)", "erledigte Wochenaufgaben stehen mit Haken da", "„Woche ohne Tag“ ganz unten",
   "Kästchen hakt ab, Titel öffnet die Aufgabe", "Abhaken im Date Book: bleibt sichtbar, als erledigt", "Arbeitswoche: fünf Spalten", "keine übrigen Aufgaben, keine andere KW, keine Routinen",
-  "Fassung 0.198.0 im Titel und in APP_VERSION", "Fassung 0.199.0 im Titel und in APP_VERSION"];
+  "Fassung 0.198.0 im Titel und in APP_VERSION", "Fassung 0.199.0 im Titel und in APP_VERSION", "Fassung 0.200.0 im Titel und in APP_VERSION"];
 const ABGELOEST_0185 = ["Alle: keine Priorität in der Zeile (0.139.0)", "Neu: Titel, Kategorie, Fällig (Kein/Heute/Morgen/Datum), Erinnerung, Wiederholung, Notiz — ohne Priorität",
   "Fenster: keine Priorität", "Reiter: Tag · Datum · Kategorie · Alle, seit 0.170.0 ohne Woche", "Zeilen: keine Priorität, keine Listen-Pfeile, kein Memo-Knopf", "Fassung 0.185.0 im Titel und in APP_VERSION",
   /* 0.186.0: im Reiter Filter (früher Alle) steht rechts nur noch die Außenfrist, sortiert wird nach ihr */
@@ -14344,8 +14344,67 @@ function rahmenSkalierungTest() {
   S.clMappenNachricht({ source: eltern, data: { quelle: 'mappen', typ: 'modus', ipad: true } });
   pruefe(post.some(x => x.typ === 'text'), 'gleicher Modus erneut gemeldet: Faktor wird trotzdem gemeldet (neuer Rahmen)');
   S.clEingebettet = altE; S.CL_EINGEBETTET = false; S.clMappenIpad = null;
-  pruefe(/if \(clEingebettet\(\)\) \{[\s\S]{0,200}r\.style\.zoom = '';/.test(SKRIPT.split('function clTextSetzen')[1].split('\nfunction ')[0]), 'clTextSetzen: eingebettet zoom leer');
+  pruefe(/if \(CL_EINGEBETTET\) \{[\s\S]{0,200}r\.style\.zoom = '';/.test(SKRIPT.split('function clTextSetzen')[1].split('\nfunction ')[0]), 'clTextSetzen: eingebettet zoom leer');
   pruefe(/<title>CLIE 0\.200\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.200\.0'/.test(SKRIPT), 'Fassung 0.200.0 im Titel und in APP_VERSION');
+}
+/* 0.201.0: Wochenblick mit Tagesarten — Fehlerarten: Feiertag/Wochenende als Arbeitstag, Urlaub aus Outlook nicht
+   erkannt (nur ein Wort, Groß/klein, mehrtägig), von Hand Gesetztes ohne Vorrang oder nicht abgeglichen,
+   Fristen im Urlaub ohne Hinweis. Dazu: Outlook-Termine verschwinden in Mappen unter „Privat“ (seit 0.195.0),
+   und eine Hülle (helper.html …) verliert die Textgröße, weil sie als „eingebettet“ gilt (0.200.0) */
+function wochenblickTest() {
+  console.log('\n— 0.201.0: Wochenblick, Tagesarten; Outlook in Mappen —');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  pruefe(S.SAMMLUNGEN.indexOf('tagesarten') >= 0 && Array.isArray(S.leereDatenbank().tagesarten), 'Sammlung „tagesarten“ wird abgeglichen');
+  const app = S.CL_APPS.filter(a => a.id === 'wochenblick')[0];
+  pruefe(app && app.raster !== false && S.CL_BILD.wochenblick, 'Wochenblick im Raster, mit Symbol');
+  S.DB.outlooktermine = [];
+  pruefe(S.wblTagesart('2027-01-05').art === 'arbeit', 'Dienstag: Arbeitstag');
+  pruefe(S.wblTagesart('2027-01-06').art === 'frei' && S.wblTagesart('2027-01-06').grund === 'Heilige Drei Könige', 'Feiertag (6.1.): frei');
+  pruefe(S.wblTagesart('2027-01-09').art === 'frei' && S.wblTagesart('2027-01-10').art === 'frei', 'Sa und So: frei');
+  S.DB.outlooktermine = [
+    { id: 'u1', titel: 'URLAUB Familie', datum: '2027-01-07', bisDatum: '2027-01-08', ganztags: true },
+    { id: 'u2', titel: 'Gleittag', datum: '2027-01-12', ganztags: true },
+    { id: 'u3', titel: 'Urlaub Kollege', datum: '2027-01-13', zeit: '09:00', ganztags: false },
+    { id: 'u4', titel: 'Messe', datum: '2027-01-14', ganztags: true }];
+  pruefe(S.wblTagesart('2027-01-07').art === 'urlaub' && S.wblTagesart('2027-01-08').art === 'urlaub', 'mehrtägiger Outlook-Urlaub, Groß/klein egal');
+  pruefe(S.wblTagesart('2027-01-12').art === 'urlaub', 'zweites Urlaubswort (Gleittag)');
+  pruefe(S.wblTagesart('2027-01-13').art === 'arbeit' && S.wblTagesart('2027-01-14').art === 'arbeit', 'nicht ganztägig oder ohne Urlaubswort: kein Urlaub');
+  S.wblWoerterSetzen('Messe');
+  pruefe(S.wblTagesart('2027-01-14').art === 'urlaub' && S.wblTagesart('2027-01-12').art === 'arbeit', 'eigene Urlaubswörter gelten');
+  S.wblWoerterSetzen('Urlaub, Abwesend, Gleittag');
+  S.wblArtSetzen('2027-01-05', 'urlaub');
+  S.wblArtSetzen('2027-01-06', 'arbeit');
+  pruefe(S.wblTagesart('2027-01-05').art === 'urlaub' && S.wblTagesart('2027-01-06').art === 'arbeit' && S.wblTagesart('2027-01-06').hand, 'von Hand hat Vorrang (auch vor dem Feiertag)');
+  const satz = S.DB.tagesarten.filter(x => x.id === 'ta-2027-01-05')[0];
+  pruefe(satz && satz.geaendert && satz.art === 'urlaub', 'von Hand: Satz mit Zeitstempel (wird abgeglichen)');
+  S.wblArtSetzen('2027-01-05', '');
+  pruefe(S.wblTagesart('2027-01-05').art === 'arbeit' && (S.DB.grabsteine || []).some(g => g.s === 'tagesarten' && g.id === 'ta-2027-01-05'), '„automatisch“ löscht den Satz mit Grabstein');
+  pruefe(S.wblArtSetzen('2027-01-05', 'quatsch') === false, 'unbekannte Art wird nicht gesetzt');
+  S.wblArtSetzen('2027-01-06', '');
+  const w = S.wblWoche('2027-01-04');
+  pruefe(S.wblBilanzText(w.n) === '2 Arbeitstage · 3 frei · 2 Urlaub', 'Bilanz der Woche');
+  S.DB.aufgaben.push({ id: 'wf1', titel: 'Frist im Urlaub', status: 'offen', frist: '2027-01-08', planung: 'backlog', kontext: 'privat', geaendert: 1 });
+  S.DB.aufgaben.push({ id: 'wf2', titel: 'Erledigt im Urlaub', status: 'erledigt', frist: '2027-01-08', planung: 'backlog', kontext: 'privat', geaendert: 1 });
+  const k = S.wblKonflikte('2027-01-08');
+  pruefe(k.length === 1 && /Außenfrist „Frist im Urlaub“/.test(k[0].text), 'offene Außenfrist im Urlaub wird gemeldet, erledigte nicht');
+  S.oeffne('wochenblick'); S.cl.wbl.mo = '2027-01-04';
+  let x = S.wblHtml();
+  pruefe((x.match(/class="wbl-tag /g) || []).length === 7 && /wbl-tag urlaub[^"]* warn/.test(x), 'sieben Tagesfelder, Urlaubstag mit ⚑');
+  pruefe(/⚑ Fr 8\.1\. im Urlaub/.test(x), 'Hinweiszeile für den Urlaubstag');
+  S.wblWahl('2027-01-05');
+  pruefe(/automatisch<\/button>/.test(S.wblHtml()), 'Tag antippen: Auswahl mit „automatisch“');
+  /* Outlook in Mappen: Filter aus Mappen blendet Termine nicht aus */
+  S.CL_EINGEBETTET = true;
+  S.clMappenFilter('privat', '');
+  pruefe(S.clPasstTerminKontext({ kontext: 'beruflich', titel: 'Jour fixe' }), 'Mappen „Privat“: berufliche Outlook-Termine bleiben sichtbar');
+  S.clPrivatKategorie(); S.cl.filter = S.CL_PRIVAT_KAT; S.clMappenFilterWert = 'kb-anders';
+  pruefe(!S.clPasstTerminKontext({ kontext: 'beruflich', titel: 'Jour fixe' }), 'eigener ▼ im CLIE filtert Termine wie bisher');
+  S.CL_EINGEBETTET = false; S.clMappenFilterWert = '';
+  pruefe(/if \(CL_EINGEBETTET\) \{\s*if \(r && r\.style\) \{\s*r\.style\.zoom = '';/.test(SKRIPT), 'Textgröße: nur in Mappen ohne zoom, Hüllen behalten zoom');
+  pruefe(fs.existsSync(path.join(ORDNER, 'wochenblick.html')) && /clie\.html#wochenblick/.test(fs.readFileSync(path.join(ORDNER, 'wochenblick.html'), 'utf8')), 'Hülle wochenblick.html öffnet #wochenblick');
+  pruefe(['wochenblick.webmanifest', 'wochenblick-192.png', 'wochenblick-512.png', 'wochenblick-maskable-512.png'].every(f => fs.existsSync(path.join(ORDNER, f))), 'Manifest und Symbole der Hülle liegen daneben');
+  pruefe(/<title>CLIE 0\.201\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.201\.0'/.test(SKRIPT), 'Fassung 0.201.0 im Titel und in APP_VERSION');
 }
 function textAutosizingTest() {
   console.log('\n— 0.199.0: kein Text-Autosizing am iPad —');
@@ -14618,7 +14677,8 @@ function flashcardsSichtbarTest() {
   if (!CL) { return; }
   const S = pmFrisch();
   const raster = S.CL_APPS.filter(a => a.raster !== false).map(a => a.id);
-  pruefe(raster.join() === 'kalender,aufgaben,memo,helper,lernkartei', 'im Raster Date Book, To Do List, Memo Pad, Helper, Flashcards: ' + raster.join());
+  /* 0.201.0: der Wochenblick steht nach Memo Pad */
+  pruefe(raster.join() === 'kalender,aufgaben,memo,wochenblick,helper,lernkartei', 'im Raster Date Book, To Do List, Memo Pad, Wochenblick, Helper, Flashcards: ' + raster.join());
   S.oeffne('uebersicht');
   const st = S.document.getElementById('inhalt').innerHTML;
   pruefe(/oeffne\('lernkartei'\)/.test(st) && /oeffne\('helper'\)/.test(st) && !/oeffne\('(sammlungen|fokus|vorlesen|kategorien|spiele|statistik)'\)/.test(st), 'Start zeigt Flashcards, die übrigen bleiben verborgen');
@@ -16155,6 +16215,7 @@ function huellenTest() {
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { wochenblickTest(); } catch (e) { fail('0.201.0 Wochenblick warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { rahmenSkalierungTest(); } catch (e) { fail('0.200.0 Rahmen-Skalierung warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { textAutosizingTest(); } catch (e) { fail('0.199.0 Text-Autosizing warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { wochenKanbanTest(); } catch (e) { fail('0.198.0 Wochen-Kanban warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
