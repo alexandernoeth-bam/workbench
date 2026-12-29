@@ -309,7 +309,7 @@ const ABGELOEST_0190 = ["jede App im Raster hat ein Symbol als dunkle runde Sche
   /* 0.198.0: der Streifen mit Zeilen wird zum Wochen-Kanban mit Karten (siehe wochenKanbanTest) */
   "ohne Wochenaufgaben: kein Streifen, keine Zeile", "Wochenaufgabe am geplanten Tag (Dienstag)", "erledigte Wochenaufgaben stehen mit Haken da", "„Woche ohne Tag“ ganz unten",
   "Kästchen hakt ab, Titel öffnet die Aufgabe", "Abhaken im Date Book: bleibt sichtbar, als erledigt", "Arbeitswoche: fünf Spalten", "keine übrigen Aufgaben, keine andere KW, keine Routinen",
-  "Fassung 0.198.0 im Titel und in APP_VERSION", "Fassung 0.199.0 im Titel und in APP_VERSION", "Fassung 0.200.0 im Titel und in APP_VERSION"];
+  "Fassung 0.198.0 im Titel und in APP_VERSION", "Fassung 0.199.0 im Titel und in APP_VERSION", "Fassung 0.200.0 im Titel und in APP_VERSION", "Fassung 0.201.0 im Titel und in APP_VERSION"];
 const ABGELOEST_0185 = ["Alle: keine Priorität in der Zeile (0.139.0)", "Neu: Titel, Kategorie, Fällig (Kein/Heute/Morgen/Datum), Erinnerung, Wiederholung, Notiz — ohne Priorität",
   "Fenster: keine Priorität", "Reiter: Tag · Datum · Kategorie · Alle, seit 0.170.0 ohne Woche", "Zeilen: keine Priorität, keine Listen-Pfeile, kein Memo-Knopf", "Fassung 0.185.0 im Titel und in APP_VERSION",
   /* 0.186.0: im Reiter Filter (früher Alle) steht rechts nur noch die Außenfrist, sortiert wird nach ihr */
@@ -14351,6 +14351,75 @@ function rahmenSkalierungTest() {
    erkannt (nur ein Wort, Groß/klein, mehrtägig), von Hand Gesetztes ohne Vorrang oder nicht abgeglichen,
    Fristen im Urlaub ohne Hinweis. Dazu: Outlook-Termine verschwinden in Mappen unter „Privat“ (seit 0.195.0),
    und eine Hülle (helper.html …) verliert die Textgröße, weil sie als „eingebettet“ gilt (0.200.0) */
+/* 0.202.0: Wochenblick-Abschnitte — Fehlerarten: Unwichtiges oben / Wichtiges eingeklappt, Fristen anderer Aufgaben
+   fehlen, ★ nicht gespeichert oder nicht abgeglichen, Stichwort greift nicht, Projekte ohne Plan nicht erkannt,
+   archivierte/abgeschlossene Projekte tauchen auf, Routinen-Punkte falsch, Fokus/Rückblick nicht je Woche;
+   dazu Klassen, die mit vorhandenen kollidieren (.k, .n, .kopf zerstörten in 0.202.0-Entwurf das Layout) */
+function wochenblickAbschnitteTest() {
+  console.log('\n— 0.202.0: Wochenblick-Abschnitte —');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  const mo = '2027-01-11', kw = S.kwSchluessel(mo);
+  const add = (o) => S.DB.aufgaben.push(Object.assign({ status: 'offen', planung: 'backlog', kontext: 'privat', geaendert: 1 }, o));
+  S.DB.projekte = [{ id: 'p1', name: 'Carport' }, { id: 'p2', name: 'Leasing' }, { id: 'p3', name: 'Ruhend', status: 'ruht' }, { id: 'p4', name: 'Archiv' }, { id: 'p5', name: 'Still' }];
+  S.DB.mappen = [{ id: 'mp-p4', archiv: { datum: '2026-12-01' } }];
+  S.DB.ziele = [{ id: 'z1', name: 'Halbmarathon' }];
+  add({ id: 'w1', titel: 'Wichtig P1', woche: kw, prio: 1, planung: '2027-01-12', projektId: 'p1' });
+  add({ id: 'w2', titel: 'Erledigt P2', woche: kw, prio: 2, status: 'erledigt', erledigtAm: mo, projektId: 'p1' });
+  add({ id: 'w3', titel: 'Nebensache', woche: kw, prio: 4 });
+  add({ id: 'w4', titel: 'Frist ohne Woche', frist: '2027-01-14', projektId: 'p2' });
+  add({ id: 'w5', titel: 'Frist später', frist: '2027-02-01' });
+  add({ id: 'w6', titel: 'Lauf', woche: kw, zielId: 'z1' });
+  add({ id: 'w7', titel: 'Später', projektId: 'p5', planung: '2027-03-01' });
+  const w = S.wblWichtig(mo);
+  pruefe(w.wichtig.map(a => a.id).join() === 'w1,w4,w2', 'Das Wichtige: Prio 1/2 der Wochenaufgaben und Fristen der Woche, Erledigtes zuletzt: ' + w.wichtig.map(a => a.id).join());
+  pruefe(w.rest.map(a => a.id).sort().join() === 'w3,w6', 'übrige Wochenaufgaben stehen unter „weitere“');
+  S.oeffne('wochenblick'); S.cl.wbl.mo = mo;
+  let x = S.wblWichtigHtml(mo);
+  pruefe(/2 von 3 offen/.test(x) && /Wichtig P1/.test(x) && !/Nebensache/.test(x), 'Kopf „2 von 3 offen“, Nebensache eingeklappt');
+  /* Feste Punkte */
+  S.DB.outlooktermine = [
+    { id: 'o1', titel: 'Management-Review', datum: '2027-01-12', zeit: '10:00', bis: '11:00', kontext: 'beruflich' },
+    { id: 'o2', titel: 'Jour fixe', datum: '2027-01-13', zeit: '09:00', bis: '09:30', kontext: 'beruflich' },
+    { id: 'o3', titel: 'Messe', datum: '2027-01-14', bisDatum: '2027-01-15', ganztags: true, kontext: 'beruflich' }];
+  let t = S.wblTermine(mo);
+  pruefe(t.length === 3 && t.filter(y => y.t.id === 'o3').length === 1, 'alle Termine der Woche, Mehrtägiges einmal');
+  pruefe(!t.some(y => y.t.jahr), 'keine Feiertage/Ferien als Termin');
+  pruefe(!t.some(y => S.wblTerminWichtig(y.t)), 'ohne ★ und ohne Wörter: nichts wichtig');
+  S.wblWichtigWoerterSetzen('review');
+  pruefe(S.wblTerminWichtig(t[0].t) && !S.wblTerminWichtig(t[1].t), 'Wichtig-Wort im Titel (Groß/klein egal)');
+  pruefe(S.wblSternUm('2027-01-13', 'o2') === true && S.wblTerminWichtig(t[1].t), '★ macht den Termin wichtig');
+  const st = S.DB.terminsterne.filter(y => y.id === 'st-o2')[0];
+  pruefe(st && st.geaendert && st.titel === 'Jour fixe' && S.SAMMLUNGEN.indexOf('terminsterne') >= 0, '★ wird als Satz gespeichert und abgeglichen');
+  S.wblSternUm('2027-01-13', 'o2');
+  pruefe(!S.wblStern('o2') && S.DB.grabsteine.some(g => g.s === 'terminsterne' && g.id === 'st-o2'), '★ wieder weg: mit Grabstein');
+  x = S.wblTermineHtml(mo);
+  pruefe(/1 Termin</.test(x) && /Management-Review/.test(x) && !/Jour fixe/.test(x), 'Feste Punkte zeigen nur Wichtiges, Rest eingeklappt');
+  /* Ziele & Projekte */
+  const v = S.wblVorhaben(mo);
+  const n = v.map(y => y.name);
+  pruefe(n.indexOf('Ruhend') < 0 && n.indexOf('Archiv') < 0, 'ruhende und archivierte Projekte fehlen');
+  const c = v.filter(y => y.name === 'Carport')[0];
+  pruefe(c && c.woche === 2 && c.erl === 1 && c.naechste && c.naechste.id === 'w1', 'Projekt: 1/2 diese Woche, nächster Schritt');
+  pruefe(v.filter(y => y.name === 'Still')[0].woche === 0 && v.filter(y => y.name === 'Leasing')[0].woche === 1, 'ohne Plan diese Woche erkannt, Frist zählt als Plan');
+  pruefe(v.filter(y => y.name === 'Halbmarathon')[0].art === 'ziel', 'Ziele stehen mit dabei');
+  pruefe(v.findIndex(y => y.name === 'Still') === v.length - 1, 'Vorhaben ohne Plan stehen unten');
+  /* Routinen */
+  add({ id: 'r1', titel: 'Morgen', wiederholung: { takt: 'woche', tage: [1, 3, 5], intervall: 1 }, erledigtTage: ['2027-01-11'] });
+  const r = S.wblRoutinen(mo).filter(y => y.a.id === 'r1')[0];
+  pruefe(r && r.tage.join('') === 'jnononn' && r.faellig === 3 && r.erledigt === 1, 'Routine: erledigt, fällig offen, nicht fällig je Tag: ' + (r && r.tage.join('')));
+  /* Fokus und Rückblick je Woche */
+  S.wblTextSetzen('fokus', 'Carport');
+  S.wblTextSetzen('rueckblick', 'gut gelaufen');
+  pruefe(S.wblFokusText(mo) === 'Carport' && S.DB.weekbook.some(e => e.id === 'wb-' + kw && e.rueckblick === 'gut gelaufen' && e.geaendert), 'Fokus und Rückblick im Satz der Woche (Sammlung weekbook)');
+  pruefe(S.wblFokusText('2027-01-18') === '', 'nächste Woche hat eigenen Fokus');
+  x = S.wblHtml();
+  pruefe(['Das Wichtige', 'Feste Punkte', 'Ziele &amp; Projekte', 'Routinen', 'Rückblick'].every(k => x.indexOf(k) >= 0), 'alle Abschnitte da');
+  pruefe(!/wblRueck/.test(x), 'Rückblick startet eingeklappt');
+  const blk = SKRIPT.slice(SKRIPT.indexOf('0.202.0: die Abschnitte des Wochenblicks'), SKRIPT.indexOf('function wblWoerterAuf'));
+  pruefe(!/class="(k|n|w|p|t|q|st|d [^"]*)"|wbl-rt kopf/.test(blk), 'keine kurzen Klassennamen, die mit vorhandenen kollidieren');
+  pruefe(/<title>CLIE 0\.202\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.202\.0'/.test(SKRIPT), 'Fassung 0.202.0 im Titel und in APP_VERSION');
+}
 function wochenblickTest() {
   console.log('\n— 0.201.0: Wochenblick, Tagesarten; Outlook in Mappen —');
   if (!CL) { return; }
@@ -16215,6 +16284,7 @@ function huellenTest() {
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { wochenblickAbschnitteTest(); } catch (e) { fail('0.202.0 Wochenblick-Abschnitte warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { wochenblickTest(); } catch (e) { fail('0.201.0 Wochenblick warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { rahmenSkalierungTest(); } catch (e) { fail('0.200.0 Rahmen-Skalierung warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { textAutosizingTest(); } catch (e) { fail('0.199.0 Text-Autosizing warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
