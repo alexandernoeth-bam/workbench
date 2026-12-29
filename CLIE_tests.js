@@ -311,7 +311,7 @@ const ABGELOEST_0190 = ["jede App im Raster hat ein Symbol als dunkle runde Sche
   "Kästchen hakt ab, Titel öffnet die Aufgabe", "Abhaken im Date Book: bleibt sichtbar, als erledigt", "Arbeitswoche: fünf Spalten", "keine übrigen Aufgaben, keine andere KW, keine Routinen",
   "Fassung 0.198.0 im Titel und in APP_VERSION", "Fassung 0.199.0 im Titel und in APP_VERSION", "Fassung 0.200.0 im Titel und in APP_VERSION", "Fassung 0.201.0 im Titel und in APP_VERSION", "Fassung 0.202.0 im Titel und in APP_VERSION", "Fassung 0.203.0 im Titel und in APP_VERSION", "Fassung 0.204.0 im Titel und in APP_VERSION",
   /* 0.205.0: Ganztägiges mit ★ wird zum Band; Abschnitte heißen „Wochenaufgaben & Prio 1“ und „Wichtige Termine“ */
-  "Ansicht: Ganztägiges mit ★ als fester Punkt, ohne Uhrzeit", "Ansicht: Vorgenommen, Feste Punkte, Ziele & Projekte, Routinen", "Fassung 0.205.0 im Titel und in APP_VERSION", "Fassung 0.206.0 im Titel und in APP_VERSION"];
+  "Ansicht: Ganztägiges mit ★ als fester Punkt, ohne Uhrzeit", "Ansicht: Vorgenommen, Feste Punkte, Ziele & Projekte, Routinen", "Fassung 0.205.0 im Titel und in APP_VERSION", "Fassung 0.206.0 im Titel und in APP_VERSION", "Fassung 0.207.0 im Titel und in APP_VERSION"];
 const ABGELOEST_0185 = ["Alle: keine Priorität in der Zeile (0.139.0)", "Neu: Titel, Kategorie, Fällig (Kein/Heute/Morgen/Datum), Erinnerung, Wiederholung, Notiz — ohne Priorität",
   "Fenster: keine Priorität", "Reiter: Tag · Datum · Kategorie · Alle, seit 0.170.0 ohne Woche", "Zeilen: keine Priorität, keine Listen-Pfeile, kein Memo-Knopf", "Fassung 0.185.0 im Titel und in APP_VERSION",
   /* 0.186.0: im Reiter Filter (früher Alle) steht rechts nur noch die Außenfrist, sortiert wird nach ihr */
@@ -14426,6 +14426,39 @@ function wochenblickAbschnitteTest() {
    Feiertage/Ferien landen doch darin; Kästchen-Zähler falsch ([-] mitgezählt, Checkliste statt Notiz verwechselt) */
 /* 0.207.0: Fehlerart: ★ hängt an der Kennung — wechselt der ▼ (Arbeit → Alle), kommt derselbe Termin aus einer
    anderen Quelle (Jahrestermin statt Kalender) mit anderer Kennung, und Band/Wichtigkeit verschwinden */
+/* 0.208.0: Fehlerart: Erledigtes füllt die Wochensicht — es muss ausgeblendet sein und über „✓ Erledigte“
+   bewusst einblendbar; der Zähler im Kopf zählt trotzdem alles */
+function wochenblickErledigteTest() {
+  console.log('\n— 0.208.0: Wochenblick Erledigte aus- und einblenden —');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  const mo = '2027-01-11', kw = S.kwSchluessel(mo);
+  try { S.localStorage.removeItem('clie-wbl-erledigt'); } catch (e) { /* egal */ }
+  const add = (o) => S.DB.aufgaben.push(Object.assign({ status: 'offen', planung: 'backlog', kontext: 'privat', geaendert: 1, woche: kw }, o));
+  add({ id: 'e1', titel: 'Offen A' });
+  add({ id: 'e2', titel: 'Fertig B', status: 'erledigt', erledigtAm: mo });
+  S.DB.outlooktermine = [
+    { id: 't1', titel: 'Review Eins', datum: '2027-01-12', zeit: '09:00', bis: '10:00', kontext: 'beruflich' },
+    { id: 't2', titel: 'Review Zwei', datum: '2027-01-12', zeit: '11:00', bis: '12:00', kontext: 'beruflich', outlook: true }];
+  S.wblWichtigWoerterSetzen('review');
+  S.DB.terminhaken = [{ id: S.thSchluessel('2027-01-12', S.wblTermine(mo).filter(x => x.t.id === 't2')[0].t), geaendert: 1 }];
+  S.oeffne('wochenblick'); S.cl.wbl.mo = mo; S.wblModusSetzen('ansicht');
+  pruefe(!S.wblErledigteZeigen(), 'Vorgabe: Erledigtes ausgeblendet');
+  let h = S.wblVorgenommenHtml(mo);
+  pruefe(/Offen A/.test(h) && !/Fertig B/.test(h) && /1\/2 erledigt/.test(h), 'erledigte Aufgabe ausgeblendet, Zähler zählt alles');
+  h = S.wblTermineHtml(mo);
+  pruefe(/Review Eins/.test(h) && !/Review Zwei/.test(h), 'abgehakter Termin ausgeblendet');
+  pruefe(/wblErledigteUm\(\)/.test(S.wblFussHtml()) && /aria-pressed="false"/.test(S.wblFussHtml()), 'Knopf „✓ Erledigte“ neben Ansicht/Planen');
+  pruefe(S.wblErledigteUm() === true, 'Knopf schaltet ein');
+  pruefe(/Fertig B/.test(S.wblVorgenommenHtml(mo)) && /Review Zwei/.test(S.wblTermineHtml(mo)) && /aria-pressed="true"/.test(S.wblFussHtml()), 'eingeblendet: Erledigtes wieder da');
+  S.wblModusSetzen('planen');
+  pruefe(/wblErledigteUm\(\)/.test(S.wblFussHtml()) && /Fertig B/.test(S.wblVorgenommenHtml(mo)), 'gilt auch beim Planen');
+  S.wblErledigteUm();
+  S.DB.aufgaben.filter(a => a.id === 'e1')[0].status = 'erledigt';
+  S.wblModusSetzen('ansicht');
+  pruefe(/Alles erledigt/.test(S.wblVorgenommenHtml(mo)), 'alles erledigt und ausgeblendet: Hinweis statt leer');
+  pruefe(/<title>CLIE 0\.208\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.208\.0'/.test(SKRIPT), 'Fassung 0.208.0 im Titel und in APP_VERSION');
+}
 function wochenblickSternTitelTest() {
   console.log('\n— 0.207.0: ★ übersteht den Wechsel der Quelle —');
   if (!CL) { return; }
@@ -16494,6 +16527,7 @@ function huellenTest() {
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { wochenblickErledigteTest(); } catch (e) { fail('0.208.0 Erledigte warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { wochenblickSternTitelTest(); } catch (e) { fail('0.207.0 Stern über Titel warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { wochenblickKaestenTest(); } catch (e) { fail('0.206.0 Wochenblick Kästchen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { wochenblickBaenderTest(); } catch (e) { fail('0.205.0 Wochenblick Bänder warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }

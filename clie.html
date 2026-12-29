@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.207.0</title>
+<title>CLIE 0.208.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -676,8 +676,10 @@ span.hs-thumb{display:block}
 .wbl-cb{display:flex;gap:6px;align-items:center;padding:1px 0 1px 3px;font-size:.9em}
 .wbl-cb.aus{opacity:.55}
 .wbl-tag.urlaub .wbl-last i{opacity:.5}
+.knopf.wbl-erl{margin-left:0;min-width:2.2em}
+.knopf.wbl-erl.an{background:var(--px);color:var(--lcd)}
 .wbl-seg{display:inline-flex;border:2px solid var(--px);border-radius:7px;overflow:hidden}
-.wbl-seg button{border:0;background:none;color:inherit;font:inherit;padding:1px 9px}
+.wbl-seg button{border:0;background:none;color:inherit;font:inherit;padding:1px 7px}
 .wbl-seg button.an{background:var(--px);color:var(--lcd)}
 .wc-kopf button{border:2px solid var(--px);background:none;border-radius:6px;padding:0 8px;color:inherit}
 .wc-p{display:flex;gap:8px;padding:5px 0;border-bottom:1px dotted var(--px-zart);line-height:1.25}
@@ -1567,7 +1569,7 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.207.0';
+var APP_VERSION = '0.208.0';
 
 /* ---------- Seit 0.161.0: CLIE als PDA auf dem Schreibtisch von Mappen ----------
    Mappen lädt diese Datei mit ?eingebettet=1 in einen Rahmen. Dann — und nur dann — gilt:
@@ -29294,7 +29296,10 @@ function wblVorgenommenHtml(mo) {
   var l = wblVorgenommen(mo), plan = wblPlanen();
   var erl = l.filter(function (a) { return a.status === 'erledigt'; }).length;
   var kw = kwSchluessel(mo);
-  var inhalt = l.length ? l.map(function (a) { return wblAufgabeZeile(a, mo, plan && a.status !== 'erledigt' && a.woche === kw ? 'x' : ''); }).join('')
+  /* 0.208.0: Erledigtes nur, wenn „✓“ unten eingeschaltet ist */
+  var sicht = wblErledigteZeigen() ? l : l.filter(function (a) { return a.status !== 'erledigt'; });
+  var inhalt = sicht.length ? sicht.map(function (a) { return wblAufgabeZeile(a, mo, plan && a.status !== 'erledigt' && a.woche === kw ? 'x' : ''); }).join('')
+    : l.length ? '<p class="wbl-leer">Alles erledigt ✓</p>'
     : '<p class="wbl-leer">Noch keine Wochenaufgabe' + (plan ? ' — unten vorschlagen lassen oder im Aufgabenfenster „Wochenaufgabe“ anhaken.' : '.') + '</p>';
   if (plan) {
     var v = wblVorschlaege(mo);
@@ -29419,8 +29424,22 @@ function wblTerminZeile(x, plan) {
     + (plan ? '<button type="button" class="wbl-st" aria-pressed="' + (st ? 'true' : 'false') + '" title="' + (st ? 'kein fester Punkt mehr' : 'fester Punkt') + '" onclick="wblSternUm(\'' + esc(x.is) + '\',\'' + esc(x.t.id) + '\')">' + (st ? '★' : '☆') + '</button>' : '')
     + '</div>';
 }
+/* 0.208.0: Erledigtes (Aufgaben, im Date Book abgehakte Termine) aus- und bewusst einblenden — merkt sich das Gerät */
+var WBL_ERL_KEY = 'clie-wbl-erledigt';
+function wblErledigteZeigen() {
+  var v = '';
+  try { v = window.localStorage.getItem(WBL_ERL_KEY) || ''; } catch (e) { v = ''; }
+  return v === '1';
+}
+function wblErledigteUm() {
+  try { window.localStorage.setItem(WBL_ERL_KEY, wblErledigteZeigen() ? '' : '1'); } catch (e) { /* nur für jetzt */ }
+  zeichne();
+  return wblErledigteZeigen();
+}
+function wblTerminErledigt(x) { try { return !!thAbgehakt(x.is, x.t); } catch (e) { return false; } }
 function wblTermineHtml(mo) {
   var alle = wblTermine(mo, true);
+  if (!wblErledigteZeigen()) { alle = alle.filter(function (x) { return !wblTerminErledigt(x); }); }
   if (wblPlanen()) {
     var w = alle.filter(wblFesterPunkt).length;
     return wblSektion('Termine', '★ = wichtig, ganztägig als Band' + (w ? ' · ' + w : ''), alle.length ? alle.map(function (x) { return wblTerminZeile(x, true); }).join('') : '<p class="wbl-leer">Keine Termine.</p>');
@@ -29715,6 +29734,8 @@ function wblFussHtml() {
   var plan = wblPlanen();
   return '<span class="wbl-seg"><button type="button" class="' + (plan ? '' : 'an') + '" onclick="wblModusSetzen(\'ansicht\')">Ansicht</button>'
     + '<button type="button" class="' + (plan ? 'an' : '') + '" onclick="wblModusSetzen(\'planen\')">Planen</button></span>'
+    + '<button type="button" class="knopf wbl-erl' + (wblErledigteZeigen() ? ' an' : '') + '" aria-pressed="' + (wblErledigteZeigen() ? 'true' : 'false') + '"'
+    + ' title="Erledigte Aufgaben und abgehakte Termine ' + (wblErledigteZeigen() ? 'ausblenden' : 'einblenden') + '" onclick="wblErledigteUm()">✓</button>'
     + (plan ? '<button type="button" class="knopf rechts" onclick="wblWoerterAuf()">' + (cl.wbl.woerter ? 'Wörter ✓' : 'Wörter…') + '</button>'
       : '<button type="button" class="knopf rechts" onclick="oeffne(\'kalender\')">Date Book</button>');
 }
