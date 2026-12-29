@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.205.0</title>
+<title>CLIE 0.206.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -637,6 +637,8 @@ span.hs-thumb{display:block}
 .wbl-zt{flex:1;min-width:0;border:0;background:none;padding:1px 0;font:inherit;color:inherit;text-align:left}
 .wbl-z.erl .wbl-zt{text-decoration:line-through;opacity:.6}
 .wbl-st{flex:none;border:0;background:none;padding:0 3px;font:inherit;color:inherit;font-size:1.15em;line-height:1}
+.wbl-kz{flex:none;font-size:.78em;border:1.5px solid var(--px);border-radius:8px;padding:0 5px;opacity:.85}
+.wbl-kz.voll{background:var(--px);color:var(--lcd)}
 .wbl-x{flex:none;border:1.5px solid var(--px);border-radius:4px;background:none;color:inherit;font:inherit;font-size:.78em;padding:0 5px;line-height:1.3}
 .wbl-grp{font-size:.78em;opacity:.75;margin:5px 0 1px 3px}
 .wbl-leer{font-size:.85em;opacity:.7;margin:2px 0 2px 3px}
@@ -1565,7 +1567,7 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.205.0';
+var APP_VERSION = '0.206.0';
 
 /* ---------- Seit 0.161.0: CLIE als PDA auf dem Schreibtisch von Mappen ----------
    Mappen lädt diese Datei mit ?eingebettet=1 in einen Rahmen. Dann — und nur dann — gilt:
@@ -29262,13 +29264,29 @@ function wblVornehmen(id, an) {
   zeichne();
   return true;
 }
+/* 0.206.0: Kästchen einer Aufgabe — aus der verbundenen Memo-Checkliste (a.memoListe), sonst aus der eigenen Notiz.
+   [-] (nicht relevant) zählt nicht mit. Ergebnis { fertig, alle } oder null ohne Kästchen. */
+function wblKaesten(a) {
+  var s = pmClVon(a);
+  var text = s ? String(s.text || '') : String((a && a.beschreibung) || '');
+  var f = 0, n = 0;
+  text.split('\n').forEach(function (z) {
+    var k = kpAufgabe(z);
+    if (!k || k.nichtRelevant) { return; }
+    n++;
+    if (k.erledigt) { f++; }
+  });
+  return n ? { fertig: f, alle: n } : null;
+}
 function wblAufgabeZeile(a, mo, knopf) {
   var erl = a.status === 'erledigt';
+  var kz = wblKaesten(a);
   var tag = (pmIstDatum(a.planung) && wblInWoche(a.planung, mo)) ? wblWt(a.planung) : '—';
   var fr = (!erl && pmIstDatum(a.frist) && knopf === '+') ? '⚑' + (wblInWoche(a.frist, mo) ? wblWt(a.frist) : '') : '';
   if (knopf === '+' && !fr && pmPrio(a) === 1) { fr = 'P1'; }
   return '<div class="wbl-z' + (erl ? ' erl' : '') + '"><span class="wbl-zw">' + esc(fr || tag) + '</span>'
     + '<button type="button" class="wbl-zt" onclick="pmDetails(\'' + esc(a.id) + '\')">' + esc(pmTitel(a)) + '</button>'
+    + (kz ? '<span class="wbl-kz' + (kz.fertig === kz.alle ? ' voll' : '') + '" title="Kästchen erledigt von gesamt">' + kz.fertig + '/' + kz.alle + '</span>' : '')
     + (knopf ? '<button type="button" class="wbl-x" onclick="wblVornehmen(\'' + esc(a.id) + '\',' + (knopf === '+' ? 'true' : 'false') + ')" aria-label="'
       + (knopf === '+' ? 'für die Woche vornehmen' : 'aus der Woche nehmen') + '">' + (knopf === '+' ? '＋' : '✕') + '</button>' : '') + '</div>';
 }
@@ -29322,7 +29340,7 @@ function wblSternUm(is, tid) {
   } else {
     if (!Array.isArray(DB.terminsterne)) { DB.terminsterne = []; }
     var t = null;
-    try { t = clTerminFinden(is, tid); } catch (x) { t = null; }
+    try { t = clTerminFinden(is, tid) || clTermineAm(is).ganztags.filter(function (g) { return g && g.id === tid; })[0] || null; } catch (x) { t = null; }
     DB.terminsterne.push({ id: id, tid: String(tid), datum: is, titel: String((t && (t.rohTitel || t.titel)) || ''), geaendert: jetzt() });
     grabsteinWeg('terminsterne', id);
   }
@@ -29342,7 +29360,8 @@ function wblTermine(mo, ganz) {
   for (var i = 0; i < 7; i++) {
     var is = tagePlus(mo, i), tm = clTermineAm(is);
     if (ganz) {
-      tm.ganztags.filter(function (x) { return x && x.id && !x.jahr && !gesehen[x.id]; }).forEach(function (x) { gesehen[x.id] = true; aus.push({ is: is, t: x, ganz: true }); });
+      /* 0.206.0: eigene Jahrestermine (Workbench) gehören dazu — nur Feiertage und Ferien nicht */
+      tm.ganztags.filter(function (x) { return x && x.id && (!x.jahr || x.jahr === 'jahrestermin') && !gesehen[x.id]; }).forEach(function (x) { gesehen[x.id] = true; aus.push({ is: is, t: x, ganz: true }); });
     }
     tm.zeit.filter(function (x) { return x && x.id; }).forEach(function (x) { aus.push({ is: is, t: x, ganz: false }); });
   }
@@ -29374,7 +29393,8 @@ function wblStundenText(min) {
 function wblTerminZeile(x, plan) {
   var st = !!wblStern(x.t.id);
   return '<div class="wbl-z"><span class="wbl-zw">' + esc(wblWt(x.is)) + '</span>'
-    + '<button type="button" class="wbl-zt" onclick="terminZeigen(\'' + esc(x.is) + '\',\'' + esc(x.t.id) + '\')">' + (x.ganz ? '' : esc(clZeitText(x.t.zeit || '')) + ' ') + esc(x.t.titel || '') + '</button>'
+    + (x.t.jahr ? '<span class="wbl-zt">' + esc(x.t.titel || '') + '</span>'   /* Jahrestermin der Workbench: kein Terminfenster */
+      : '<button type="button" class="wbl-zt" onclick="terminZeigen(\'' + esc(x.is) + '\',\'' + esc(x.t.id) + '\')">' + (x.ganz ? '' : esc(clZeitText(x.t.zeit || '')) + ' ') + esc(x.t.titel || '') + '</button>')
     + (plan ? '<button type="button" class="wbl-st" aria-pressed="' + (st ? 'true' : 'false') + '" title="' + (st ? 'kein fester Punkt mehr' : 'fester Punkt') + '" onclick="wblSternUm(\'' + esc(x.is) + '\',\'' + esc(x.t.id) + '\')">' + (st ? '★' : '☆') + '</button>' : '')
     + '</div>';
 }
@@ -29491,7 +29511,7 @@ function wblBaender(mo) {
   for (var i = 0; i < 7; i++) {
     var is = tagePlus(mo, i);
     clTermineAm(is).ganztags.forEach(function (x) {
-      if (!x || !x.id || x.jahr || !wblStern(x.id)) { return; }
+      if (!x || !x.id || (x.jahr && x.jahr !== 'jahrestermin') || !wblStern(x.id)) { return; }
       if (!tg[x.id]) { tg[x.id] = { von: is, bis: is, text: String(x.titel || ''), id: x.id, is: is, termin: true }; reihe.push(tg[x.id]); }
       tg[x.id].bis = is;
     });
@@ -29504,7 +29524,7 @@ function wblBaenderHtml(mo) {
   if (!l.length) { return ''; }
   return '<div class="wbl-baender">' + l.map(function (b) {
     var a = wblWochentag(b.von) + 1, n = wblWochentag(b.bis) - wblWochentag(b.von) + 1;
-    var klick = b.termin ? ' onclick="terminZeigen(\'' + esc(b.is) + '\',\'' + esc(b.id) + '\')"' : '';
+    var klick = (b.termin && !/^jt-/.test(String(b.id))) ? ' onclick="terminZeigen(\'' + esc(b.is) + '\',\'' + esc(b.id) + '\')"' : '';
     return '<span class="wbl-band' + (b.termin ? ' termin' : '') + '" style="grid-column:' + a + ' / span ' + n + '" title="' + esc(b.text) + '">'
       + (b.termin ? '<button type="button"' + klick + '>' + esc(b.text) + '</button>' : esc(b.text))
       + (plan && !b.termin ? '<button type="button" class="wbl-bx" onclick="wblBandWeg(\'' + esc(b.id) + '\')" aria-label="Band löschen">✕</button>' : '') + '</span>';
