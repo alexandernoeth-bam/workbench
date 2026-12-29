@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.204.0</title>
+<title>CLIE 0.205.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -631,7 +631,7 @@ span.hs-thumb{display:block}
 .wbl-fokus b{font-weight:600}
 .wbl-sek{border-top:2px solid var(--px);padding:4px 0 5px}
 .wbl-sk{display:flex;align-items:baseline;font-weight:700;font-size:.8em;text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}
-.wbl-sk em{font-style:normal;font-weight:400;text-transform:none;letter-spacing:0;margin-left:auto;opacity:.75}
+.wbl-sk em{font-style:normal;font-weight:400;text-transform:none;letter-spacing:0;margin-left:auto;padding-left:6px;opacity:.75;white-space:nowrap}
 .wbl-z{display:flex;gap:6px;align-items:baseline;padding:1px 0 1px 3px;font-size:.92em}
 .wbl-zw{flex:none;width:2.1em;opacity:.7;font-size:.85em}
 .wbl-zt{flex:1;min-width:0;border:0;background:none;padding:1px 0;font:inherit;color:inherit;text-align:left}
@@ -661,6 +661,19 @@ span.hs-thumb{display:block}
 .wbl-last i.voll{background:#c8102e}
 .wbl-std{display:block;font-size:.85em;padding:1px 0 2px;background:var(--lcd);color:var(--px)}
 .wbl-tag.urlaub .wbl-last,.wbl-tag.urlaub .wbl-std{background:transparent}
+.wbl-baender{display:grid;grid-template-columns:repeat(7,1fr);grid-auto-flow:row dense;gap:3px;margin:2px 0 3px}
+.wbl-band{display:flex;align-items:center;min-width:0;border:1.5px solid var(--px);border-radius:9px;padding:0 6px;font-size:.78em;line-height:1.5;white-space:nowrap;overflow:hidden}
+.wbl-band.termin{background:rgba(160,130,60,.18)}
+.wbl-band button{border:0;background:none;padding:0;font:inherit;color:inherit;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:left;flex:1}
+.wbl-band .wbl-bx{flex:none;margin-left:4px;font-size:.9em}
+.wbl-bandneu,.wbl-neu{border:2px dashed var(--px);border-radius:6px;padding:5px 6px;margin:2px 0 8px;font-size:.85em}
+.wbl-neu{margin:2px 0 4px 3px}
+.wbl-bt{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin:4px 0}
+.wbl-bt button{border:1.5px solid var(--px);border-radius:4px;background:none;color:inherit;font:inherit;padding:0}
+.wbl-bt button.an{background:var(--px);color:var(--lcd)}
+.wbl-cb{display:flex;gap:6px;align-items:center;padding:1px 0 1px 3px;font-size:.9em}
+.wbl-cb.aus{opacity:.55}
+.wbl-tag.urlaub .wbl-last i{opacity:.5}
 .wbl-seg{display:inline-flex;border:2px solid var(--px);border-radius:7px;overflow:hidden}
 .wbl-seg button{border:0;background:none;color:inherit;font:inherit;padding:1px 9px}
 .wbl-seg button.an{background:var(--px);color:var(--lcd)}
@@ -1552,7 +1565,7 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.204.0';
+var APP_VERSION = '0.205.0';
 
 /* ---------- Seit 0.161.0: CLIE als PDA auf dem Schreibtisch von Mappen ----------
    Mappen lädt diese Datei mit ?eingebettet=1 in einen Rahmen. Dann — und nur dann — gilt:
@@ -5124,7 +5137,7 @@ function inhaltZeichnen() {
   /* 0.201.0: Wochenblick — beim Tippen in die Urlaubswörter nicht neu zeichnen */
   else if (cl.app === 'wochenblick') {
     var wblAkt = document.activeElement ? String(document.activeElement.id || '') : '';
-    if (['wblWoerter', 'wblWichtigWoerter', 'wblFokus', 'wblRueck'].indexOf(wblAkt) >= 0 && el.innerHTML.indexOf('id="' + wblAkt + '"') >= 0) { return; }
+    if (['wblWoerter', 'wblWichtigWoerter', 'wblFokus', 'wblRueck', 'wblNeuTitel', 'wblBandText'].indexOf(wblAkt) >= 0 && el.innerHTML.indexOf('id="' + wblAkt + '"') >= 0) { return; }
     el.innerHTML = wblHtml();
   }
   else if (cl.app === 'sos') { el.innerHTML = sosHtml(); }
@@ -29054,8 +29067,8 @@ var WBL_WOERTER_ID = 'ta-woerter';
 var WBL_WOERTER_STD = 'Urlaub, Abwesend, Gleittag';
 var WBL_ARTEN = [['arbeit', 'Arbeit'], ['frei', 'frei'], ['urlaub', 'Urlaub']];
 var WBL_KURZ = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
-cl.wbl = { mo: '', wahl: '', woerter: false };
-function wblStart() { cl.wbl = { mo: montagVon(isoDatum()), wahl: '', woerter: false }; }
+cl.wbl = { mo: '', wahl: '', woerter: false, neuFuer: '', bandTage: [], bandText: '' };
+function wblStart() { cl.wbl = { mo: montagVon(isoDatum()), wahl: '', woerter: false, neuFuer: '', bandTage: [], bandText: '' }; }
 function wblMo() { if (!pmIstDatum(cl.wbl.mo)) { cl.wbl.mo = montagVon(isoDatum()); } return cl.wbl.mo; }
 function wblBlaettern(n) { cl.wbl.mo = tagePlus(wblMo(), 7 * n); cl.wbl.wahl = ''; zeichne(); }
 function wblHeute() { cl.wbl.mo = montagVon(isoDatum()); cl.wbl.wahl = ''; zeichne(); }
@@ -29269,7 +29282,7 @@ function wblVorgenommenHtml(mo) {
     var v = wblVorschlaege(mo);
     if (v.length) { inhalt += '<p class="wbl-grp">Vorschläge: Frist diese Woche oder P1, noch nicht vorgenommen</p>' + v.map(function (a) { return wblAufgabeZeile(a, mo, '+'); }).join(''); }
   }
-  return wblSektion('Vorgenommen', plan ? 'Wochenaufgaben' : (l.length ? erl + ' von ' + l.length + ' erledigt' : ''), inhalt);
+  return wblSektion('Wochenaufgaben & Prio 1', plan ? '' : (l.length ? erl + '/' + l.length + ' erledigt' : ''), inhalt);
 }
 
 /* Feste Punkte: Termine mit ★ (von Hand, Sammlung „terminsterne“) oder mit einem der Wichtig-Wörter im Titel */
@@ -29369,11 +29382,12 @@ function wblTermineHtml(mo) {
   var alle = wblTermine(mo, true);
   if (wblPlanen()) {
     var w = alle.filter(wblFesterPunkt).length;
-    return wblSektion('Termine', '★ = fester Punkt' + (w ? ' · ' + w : ''), alle.length ? alle.map(function (x) { return wblTerminZeile(x, true); }).join('') : '<p class="wbl-leer">Keine Termine.</p>');
+    return wblSektion('Termine', '★ = wichtig, ganztägig als Band' + (w ? ' · ' + w : ''), alle.length ? alle.map(function (x) { return wblTerminZeile(x, true); }).join('') : '<p class="wbl-leer">Keine Termine.</p>');
   }
-  var wichtig = alle.filter(wblFesterPunkt);
-  return wblSektion('Feste Punkte', wichtig.length ? String(wichtig.length) : '', wichtig.length ? wichtig.map(function (x) { return wblTerminZeile(x, false); }).join('')
-    : '<p class="wbl-leer">Keine festen Punkte — beim Planen mit ★ setzen.</p>');
+  /* 0.205.0: Ganztägiges mit ★ steht als Band über den Tagen, nicht hier */
+  var wichtig = alle.filter(function (x) { return !x.ganz && wblFesterPunkt(x); });
+  return wblSektion('Wichtige Termine', wichtig.length ? String(wichtig.length) : '', wichtig.length ? wichtig.map(function (x) { return wblTerminZeile(x, false); }).join('')
+    : '<p class="wbl-leer">Keine wichtigen Termine — beim Planen mit ★ setzen.</p>');
 }
 
 /* Ziele & Projekte: laufende Projekte und Ziele mit ihren Aufgaben dieser Woche — Balken, nächster Schritt;
@@ -29422,12 +29436,156 @@ function wblVorhabenHtml(mo) {
   /* 0.204.0: nur, was sich bewegt — ruhige Vorhaben werden nicht aufgezählt */
   var aktiv = l.filter(function (x) { return x.woche > 0; });
   var inhalt = aktiv.length ? aktiv.map(function (x) { return wblVorhabenZeile(x, mo); }).join('') : '<p class="wbl-leer">Für kein Projekt und kein Ziel ist diese Woche etwas geplant.</p>';
-  return wblSektion('Ziele & Projekte', aktiv.length ? aktiv.length + ' bewegt' : '', inhalt);
+  /* 0.205.0: ohne Bewegung fällt der Abschnitt in der Ansicht weg */
+  if (!aktiv.length) { return ''; }
+  return wblSektion('Ziele & Projekte', aktiv.length + ' bewegt', inhalt);
+}
+/* Beim Planen: alle laufenden Vorhaben; ＋ legt eine Wochenaufgabe zum Vorhaben an */
+function wblVorhabenPlanHtml(mo) {
+  var l = wblVorhaben(mo).slice().sort(function (x, y) { return x.name.localeCompare(y.name, 'de'); });
+  var inhalt = l.length ? l.map(function (x) {
+    var key = (x.art === 'ziel' ? 'z:' : 'p:') + x.v.id;
+    var offen = cl.wbl.neuFuer === key;
+    return '<div class="wbl-z"><span class="wbl-zt">' + (x.art === 'ziel' ? '◎ ' : '') + esc(x.name) + (x.woche ? ' <small>(' + x.erl + '/' + x.woche + ')</small>' : '') + '</span>'
+      + '<button type="button" class="wbl-x" onclick="wblNeuFuer(\'' + esc(key) + '\')" aria-label="Aufgabe für diese Woche anlegen">' + (offen ? '–' : '＋') + '</button></div>'
+      + (offen ? '<div class="wbl-neu"><input id="wblNeuTitel" class="eingabe wbl-w" maxlength="300" placeholder="Neue Aufgabe für diese Woche" onkeydown="wblNeuTaste(event)">'
+        + '<button type="button" class="knopf" onclick="wblNeuAnlegen()">Anlegen</button></div>' : '');
+  }).join('') : '<p class="wbl-leer">Keine laufenden Projekte oder Ziele.</p>';
+  return wblSektion('Ziele & Projekte', '＋ Aufgabe diese Woche', inhalt);
+}
+function wblNeuFuer(key) { cl.wbl.neuFuer = (cl.wbl.neuFuer === key) ? '' : String(key || ''); zeichne(); var el = document.getElementById('wblNeuTitel'); if (el && el.focus) { el.focus(); } }
+function wblNeuTaste(e) { if (e && e.key === 'Enter') { wblNeuAnlegen(); } }
+function wblNeuAnlegen(titel) {
+  var el = document.getElementById('wblNeuTitel');
+  var t = String(titel !== undefined ? titel : (el ? el.value : '')).trim();
+  var m = String(cl.wbl.neuFuer || '').match(/^([pz]):(.+)$/);
+  if (!t || !m) { return null; }
+  var v = (m[1] === 'p' ? (DB.projekte || []) : (DB.ziele || [])).filter(function (x) { return x && x.id === m[2]; })[0];
+  if (!v) { return null; }
+  var a = pmNeueAufgabe({ titel: t, bereich: v.bereich || '', kontext: v.kontext || '' });
+  if (m[1] === 'p') { a.projektId = v.id; } else { a.zielId = v.id; }
+  a.woche = kwSchluessel(wblMo());
+  a.geaendert = jetzt();
+  cl.wbl.neuFuer = '';
+  if (el && el.blur) { el.blur(); }  /* sonst hält zeichne() das Eingabefeld fest und zeichnet nicht neu */
+  spaeterSichern();
+  zeichne();
+  melde('„' + pmTitel(a) + '“ für diese Woche angelegt', null);
+  return a;
+}
+
+/* ---------- 0.205.0: Bänder über den Tagen ----------
+   Eigene Bänder in „tagesarten“ (id „band-…“, { text, von, bis }), dazu ganztägige Termine mit ★.
+   Jedes Band steht in den Spalten seiner Tage; überlappende rutschen in die nächste Zeile. */
+function wblEigeneBaender() {
+  return (Array.isArray(DB[WBL_S]) ? DB[WBL_S] : []).filter(function (e) { return e && /^band-/.test(String(e.id)) && pmIstDatum(e.von) && pmIstDatum(e.bis) && e.text; });
+}
+function wblBaender(mo) {
+  var so = tagePlus(mo, 6), aus = [];
+  wblEigeneBaender().forEach(function (e) {
+    if (e.bis < mo || e.von > so) { return; }
+    aus.push({ von: e.von < mo ? mo : e.von, bis: e.bis > so ? so : e.bis, text: String(e.text), id: e.id, termin: false });
+  });
+  /* Ganztägiges mit ★: die Tage, an denen der Termin in dieser Woche vorkommt (Mehrtägiges kommt je Tag) */
+  var tg = {}, reihe = [];
+  for (var i = 0; i < 7; i++) {
+    var is = tagePlus(mo, i);
+    clTermineAm(is).ganztags.forEach(function (x) {
+      if (!x || !x.id || x.jahr || !wblStern(x.id)) { return; }
+      if (!tg[x.id]) { tg[x.id] = { von: is, bis: is, text: String(x.titel || ''), id: x.id, is: is, termin: true }; reihe.push(tg[x.id]); }
+      tg[x.id].bis = is;
+    });
+  }
+  aus = aus.concat(reihe);
+  return aus.sort(function (x, y) { return x.von.localeCompare(y.von) || y.bis.localeCompare(x.bis); });
+}
+function wblBaenderHtml(mo) {
+  var l = wblBaender(mo), plan = wblPlanen();
+  if (!l.length) { return ''; }
+  return '<div class="wbl-baender">' + l.map(function (b) {
+    var a = wblWochentag(b.von) + 1, n = wblWochentag(b.bis) - wblWochentag(b.von) + 1;
+    var klick = b.termin ? ' onclick="terminZeigen(\'' + esc(b.is) + '\',\'' + esc(b.id) + '\')"' : '';
+    return '<span class="wbl-band' + (b.termin ? ' termin' : '') + '" style="grid-column:' + a + ' / span ' + n + '" title="' + esc(b.text) + '">'
+      + (b.termin ? '<button type="button"' + klick + '>' + esc(b.text) + '</button>' : esc(b.text))
+      + (plan && !b.termin ? '<button type="button" class="wbl-bx" onclick="wblBandWeg(\'' + esc(b.id) + '\')" aria-label="Band löschen">✕</button>' : '') + '</span>';
+  }).join('') + '</div>';
+}
+function wblBandTag(i) {
+  var l = Array.isArray(cl.wbl.bandTage) ? cl.wbl.bandTage : [];
+  var k = l.indexOf(i);
+  if (k >= 0) { l.splice(k, 1); } else { l.push(i); }
+  cl.wbl.bandTage = l;
+  var el = document.getElementById('wblBandText');
+  cl.wbl.bandText = el ? el.value : (cl.wbl.bandText || '');
+  if (el && el.blur) { el.blur(); }
+  zeichne();
+}
+function wblBandNeuHtml() {
+  var l = Array.isArray(cl.wbl.bandTage) ? cl.wbl.bandTage : [];
+  return '<div class="wbl-bandneu">＋ Band über Tage: <input id="wblBandText" class="eingabe wbl-w" maxlength="60" placeholder="z. B. Kinder da" value="' + esc(cl.wbl.bandText || '') + '">'
+    + '<div class="wbl-bt">' + WBL_KURZ.map(function (d, i) {
+      return '<button type="button" class="' + (l.indexOf(i) >= 0 ? 'an' : '') + '" onclick="wblBandTag(' + i + ')">' + d + '</button>';
+    }).join('') + '</div><button type="button" class="knopf" onclick="wblBandAnlegen()">Band anlegen</button></div>';
+}
+function wblBandAnlegen(text, tage) {
+  var el = document.getElementById('wblBandText');
+  var t = String(text !== undefined ? text : (el ? el.value : (cl.wbl.bandText || ''))).trim().slice(0, 60);
+  var l = (tage || cl.wbl.bandTage || []).filter(function (i) { return i >= 0 && i <= 6; }).sort();
+  if (!t || !l.length) { melde('Text und mindestens einen Tag wählen.', null); return null; }
+  var mo = wblMo();
+  var e = { id: 'band-' + neueKennung(), text: t, von: tagePlus(mo, l[0]), bis: tagePlus(mo, l[l.length - 1]), geaendert: jetzt() };
+  if (!Array.isArray(DB[WBL_S])) { DB[WBL_S] = []; }
+  DB[WBL_S].push(e);
+  cl.wbl.bandTage = [];
+  cl.wbl.bandText = '';
+  if (el && el.blur) { el.blur(); }
+  spaeterSichern();
+  zeichne();
+  return e;
+}
+function wblBandWeg(id) {
+  var e = wblSatz(id);
+  if (!e || !/^band-/.test(String(id))) { return false; }
+  DB[WBL_S] = DB[WBL_S].filter(function (x) { return x !== e; });
+  grabsteinSetzen(WBL_S, id);
+  spaeterSichern();
+  zeichne();
+  return true;
 }
 
 /* Routinen: je Tag ● erledigt, ○ fällig und offen, gepunktet nicht fällig */
+/* 0.205.0: Auswahl, welche Routinen der Wochenblick zeigt — Satz „ta-routinen“ { aus: [Aufgaben-Kennungen] }; neue sind an */
+var WBL_ROUTINEN_ID = 'ta-routinen';
+function wblRoutineAus(id) { var e = wblSatz(WBL_ROUTINEN_ID); return !!(e && Array.isArray(e.aus) && e.aus.indexOf(id) >= 0); }
+function wblRoutineUm(id) {
+  var e = wblSatz(WBL_ROUTINEN_ID);
+  if (!e) {
+    if (!Array.isArray(DB[WBL_S])) { DB[WBL_S] = []; }
+    e = { id: WBL_ROUTINEN_ID, aus: [] };
+    DB[WBL_S].push(e);
+    grabsteinWeg(WBL_S, WBL_ROUTINEN_ID);
+  }
+  if (!Array.isArray(e.aus)) { e.aus = []; }
+  var k = e.aus.indexOf(id);
+  if (k >= 0) { e.aus.splice(k, 1); } else { e.aus.push(id); }
+  e.geaendert = jetzt();
+  spaeterSichern();
+  zeichne();
+  return k < 0 ? false : true;
+}
+function wblRoutinenAlle() {
+  return rtAlle().filter(function (a) { return a && a.id && !a.pausiert && !prPrivatVerborgen(null, a); })
+    .sort(function (x, y) { return String(x.titel || '').localeCompare(String(y.titel || ''), 'de'); });
+}
+function wblRoutinenWahlHtml() {
+  var l = wblRoutinenAlle();
+  return wblSektion('Routinen', 'im Wochenblick zeigen', l.length ? l.map(function (a) {
+    var an = !wblRoutineAus(a.id);
+    return '<label class="wbl-cb' + (an ? '' : ' aus') + '"><input type="checkbox"' + (an ? ' checked' : '') + ' onchange="wblRoutineUm(\'' + esc(a.id) + '\')"> ' + esc(a.titel || 'Routine') + '</label>';
+  }).join('') : '<p class="wbl-leer">Keine Routinen.</p>');
+}
 function wblRoutinen(mo) {
-  return rtAlle().filter(function (a) { return !a.pausiert && !prPrivatVerborgen(null, a); }).map(function (a) {
+  return rtAlle().filter(function (a) { return !a.pausiert && !prPrivatVerborgen(null, a) && !wblRoutineAus(a.id); }).map(function (a) {
     var tage = [], f = 0, j = 0;
     for (var i = 0; i < 7; i++) {
       var is = tagePlus(mo, i), fae = false, erl = false;
@@ -29473,15 +29631,16 @@ function wblHtml() {
     + wcTag(mo) + ' – ' + wcTag(tagePlus(mo, 6)) + (mo === dieser ? '' : ' · <a href="#" onclick="wblHeute();return false">heute</a>') + '</span>'
     + '<button type="button" onclick="wblBlaettern(1)" aria-label="Woche danach">▶</button></div>';
   var summe = 0;
+  r += wblBaenderHtml(mo);
   r += '<div class="wbl-ta">' + w.tage.map(function (t, i) {
     var name = { arbeit: 'Arbeit', frei: 'frei', urlaub: 'Urlaub' }[t.art];
-    var min = t.art === 'urlaub' ? 0 : wblLastMinuten(t.is);
+    var min = wblLastMinuten(t.is);
     summe += min;
     var hoch = Math.min(100, Math.round(100 * min / 480));
     return '<button type="button" class="wbl-tag ' + t.art + (t.is === heute ? ' heute' : '') + (t.hand ? ' hand' : '') + (t.konflikte.length ? ' warn' : '')
       + (plan && cl.wbl.wahl === t.is ? ' gewaehlt' : '') + '" onclick="wblTagAuf(\'' + t.is + '\')" title="' + esc(name + ' · ' + t.grund) + '"><b>' + WBL_KURZ[i] + '</b>'
       + esc(wcTag(t.is)) + '<span class="wbl-last">' + (min ? '<i class="' + (min > 360 ? 'voll' : '') + '" style="height:' + Math.max(6, hoch) + '%"></i>' : '') + '</span>'
-      + '<span class="wbl-std">' + (t.art === 'urlaub' ? 'Urlaub' : wblStundenText(min)) + '</span></button>';
+      + '<span class="wbl-std">' + (t.art === 'urlaub' ? (min ? wblStundenText(min) : 'Urlaub') : wblStundenText(min)) + '</span></button>';
   }).join('') + '</div>';
   r += '<p class="wbl-bil"><b>' + esc(wblBilanzText(w.n)) + '</b>' + (summe ? ' · ' + esc(wblStundenText(summe)) + ' Termine' : '') + '</p>';
   var g = plan ? w.tage.filter(function (t) { return t.is === cl.wbl.wahl; })[0] : null;
@@ -29501,11 +29660,12 @@ function wblHtml() {
   if (plan && cl.wbl.woerter) {
     r += '<div class="wbl-wahl">Urlaub aus Outlook: ganztägige Termine mit einem dieser Wörter im Titel (durch Komma getrennt)'
       + '<input id="wblWoerter" class="eingabe wbl-w" value="' + esc(wblWoerterText()) + '" onchange="wblWoerterSetzen(this.value);zeichne()">'
-      + 'Feste Punkte: Wörter im Titel, die einen Termin von selbst wichtig machen'
+      + 'Wichtige Termine: Wörter im Titel, die einen Termin von selbst wichtig machen'
       + '<input id="wblWichtigWoerter" class="eingabe wbl-w" value="' + esc(wblWichtigWoerterText()) + '" placeholder="z. B. Audit, Review" onchange="wblWichtigWoerterSetzen(this.value);zeichne()"></div>';
   }
+  if (plan) { r += wblBandNeuHtml(); }
   r += wblFokusHtml(mo) + wblVorgenommenHtml(mo) + wblTermineHtml(mo);
-  if (!plan) { r += wblVorhabenHtml(mo) + wblRoutinenHtml(mo); }
+  r += plan ? wblVorhabenPlanHtml(mo) + wblRoutinenWahlHtml() : wblVorhabenHtml(mo) + wblRoutinenHtml(mo);
   r += wblRueckblickHtml(mo);
   return r;
 }
