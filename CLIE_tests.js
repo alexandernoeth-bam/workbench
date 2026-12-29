@@ -311,7 +311,7 @@ const ABGELOEST_0190 = ["jede App im Raster hat ein Symbol als dunkle runde Sche
   "Kästchen hakt ab, Titel öffnet die Aufgabe", "Abhaken im Date Book: bleibt sichtbar, als erledigt", "Arbeitswoche: fünf Spalten", "keine übrigen Aufgaben, keine andere KW, keine Routinen",
   "Fassung 0.198.0 im Titel und in APP_VERSION", "Fassung 0.199.0 im Titel und in APP_VERSION", "Fassung 0.200.0 im Titel und in APP_VERSION", "Fassung 0.201.0 im Titel und in APP_VERSION", "Fassung 0.202.0 im Titel und in APP_VERSION", "Fassung 0.203.0 im Titel und in APP_VERSION", "Fassung 0.204.0 im Titel und in APP_VERSION",
   /* 0.205.0: Ganztägiges mit ★ wird zum Band; Abschnitte heißen „Wochenaufgaben & Prio 1“ und „Wichtige Termine“ */
-  "Ansicht: Ganztägiges mit ★ als fester Punkt, ohne Uhrzeit", "Ansicht: Vorgenommen, Feste Punkte, Ziele & Projekte, Routinen", "Fassung 0.205.0 im Titel und in APP_VERSION"];
+  "Ansicht: Ganztägiges mit ★ als fester Punkt, ohne Uhrzeit", "Ansicht: Vorgenommen, Feste Punkte, Ziele & Projekte, Routinen", "Fassung 0.205.0 im Titel und in APP_VERSION", "Fassung 0.206.0 im Titel und in APP_VERSION"];
 const ABGELOEST_0185 = ["Alle: keine Priorität in der Zeile (0.139.0)", "Neu: Titel, Kategorie, Fällig (Kein/Heute/Morgen/Datum), Erinnerung, Wiederholung, Notiz — ohne Priorität",
   "Fenster: keine Priorität", "Reiter: Tag · Datum · Kategorie · Alle, seit 0.170.0 ohne Woche", "Zeilen: keine Priorität, keine Listen-Pfeile, kein Memo-Knopf", "Fassung 0.185.0 im Titel und in APP_VERSION",
   /* 0.186.0: im Reiter Filter (früher Alle) steht rechts nur noch die Außenfrist, sortiert wird nach ihr */
@@ -14424,6 +14424,34 @@ function wochenblickAbschnitteTest() {
    Ziele & Projekte in der Ansicht, Eingabe mit Fokus verhindert das Neuzeichnen */
 /* 0.206.0: Fehlerarten: eigene ganztägige Jahrestermine fehlen in der Terminauswahl (nur Outlook/Google kamen),
    Feiertage/Ferien landen doch darin; Kästchen-Zähler falsch ([-] mitgezählt, Checkliste statt Notiz verwechselt) */
+/* 0.207.0: Fehlerart: ★ hängt an der Kennung — wechselt der ▼ (Arbeit → Alle), kommt derselbe Termin aus einer
+   anderen Quelle (Jahrestermin statt Kalender) mit anderer Kennung, und Band/Wichtigkeit verschwinden */
+function wochenblickSternTitelTest() {
+  console.log('\n— 0.207.0: ★ übersteht den Wechsel der Quelle —');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  const mo = '2026-12-28';
+  S.DB.jahrestermine = [];
+  S.DB.outlooktermine = [{ id: 'q1', titel: 'Gardasee - Silvester', datum: '2026-12-31', bisDatum: '2027-01-03', ganztags: true, kontext: 'privat' }];
+  S.oeffne('wochenblick'); S.cl.wbl.mo = mo;
+  S.wblSternUm('2026-12-31', 'q1');
+  pruefe(S.wblBaender(mo).some(b => b.text === 'Gardasee - Silvester'), 'Band aus der ersten Quelle');
+  /* jetzt kommt derselbe Termin mit anderer Kennung (andere Quelle) */
+  S.DB.outlooktermine = [];
+  S.DB.jahrestermine = [{ id: 'gs', titel: 'Gardasee - Silvester', von: '2026-12-31', bis: '2027-01-03' }];
+  const b = S.wblBaender(mo).filter(x => x.text === 'Gardasee - Silvester')[0];
+  pruefe(b && b.von === '2026-12-31' && b.bis === '2027-01-03', 'gleicher Titel, andere Kennung: Band bleibt');
+  S.wblModusSetzen('planen');
+  pruefe(/★<\/button>[^]*?|Gardasee - Silvester[^]*?★/.test(S.wblTermineHtml(mo)) && /aria-pressed="true"/.test(S.wblTermineHtml(mo)), 'Planen: als ★ angezeigt');
+  const jtId = S.wblTermine(mo, true).filter(x => x.ganz && x.t.titel === 'Gardasee - Silvester')[0].t.id;
+  S.wblSternUm('2026-12-31', jtId);
+  pruefe(!S.DB.terminsterne.length && !S.wblBaender(mo).length, '☆ über die andere Kennung nimmt den Stern weg');
+  S.DB.terminsterne = [{ id: 'st-alt', tid: 'alt', datum: '2026-10-01', titel: 'Gardasee - Silvester', geaendert: 1 }];
+  pruefe(!S.wblBaender(mo).length, 'Stern mit gleichem Titel, aber über 31 Tage entfernt, zählt nicht');
+  S.DB.terminsterne = [];
+  S.wblModusSetzen('ansicht');
+  pruefe(/<title>CLIE 0\.207\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.207\.0'/.test(SKRIPT), 'Fassung 0.207.0 im Titel und in APP_VERSION');
+}
 function wochenblickKaestenTest() {
   console.log('\n— 0.206.0: Wochenblick Jahrestermine und Kästchen —');
   if (!CL) { return; }
@@ -16466,6 +16494,7 @@ function huellenTest() {
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { wochenblickSternTitelTest(); } catch (e) { fail('0.207.0 Stern über Titel warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { wochenblickKaestenTest(); } catch (e) { fail('0.206.0 Wochenblick Kästchen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { wochenblickBaenderTest(); } catch (e) { fail('0.205.0 Wochenblick Bänder warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { wochenblickFeinTest(); } catch (e) { fail('0.204.0 Wochenblick fein warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }

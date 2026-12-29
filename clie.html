@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.206.0</title>
+<title>CLIE 0.207.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -1567,7 +1567,7 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.206.0';
+var APP_VERSION = '0.207.0';
 
 /* ---------- Seit 0.161.0: CLIE als PDA auf dem Schreibtisch von Mappen ----------
    Mappen lädt diese Datei mit ?eingebettet=1 in einen Rahmen. Dann — und nur dann — gilt:
@@ -29331,9 +29331,30 @@ function wblStern(tid) {
   for (var i = 0; i < l.length; i++) { if (l[i] && l[i].id === id) { return l[i]; } }
   return null;
 }
+/* 0.207.0: ★ auch über den Titel finden. Derselbe Termin kann je nach ▼ aus einer anderen Quelle kommen
+   (eigener Jahrestermin oder Google-Kalender — bei „Alle“ bleibt nur einer übrig, mit anderer Kennung).
+   Gleicher Titel und der ★ liegt höchstens 31 Tage entfernt: derselbe Termin. */
+function wblSternTitel(t) { return String((t && (t.rohTitel || t.titel)) || '').trim().toLowerCase(); }
+function wblSternFuer(t, is) {
+  if (!t) { return null; }
+  var e = wblStern(t.id);
+  if (e) { return e; }
+  var ti = wblSternTitel(t);
+  if (!ti || !pmIstDatum(is)) { return null; }
+  var l = Array.isArray(DB.terminsterne) ? DB.terminsterne : [];
+  for (var i = 0; i < l.length; i++) {
+    var x = l[i];
+    if (!x || String(x.titel || '').trim().toLowerCase() !== ti || !pmIstDatum(x.datum)) { continue; }
+    var tage = Math.abs((new Date(x.datum + 'T12:00:00') - new Date(is + 'T12:00:00')) / 864e5);
+    if (tage <= 31) { return x; }
+  }
+  return null;
+}
 function wblSternUm(is, tid) {
   if (!tid) { return false; }
-  var e = wblStern(tid), id = 'st-' + tid;
+  var t0 = null;
+  try { t0 = clTerminFinden(is, tid) || clTermineAm(is).ganztags.concat(clTermineAm(is).zeit).filter(function (g) { return g && g.id === tid; })[0] || null; } catch (x) { t0 = null; }
+  var e = wblSternFuer(t0 || { id: tid }, is), id = e ? e.id : 'st-' + tid;
   if (e) {
     DB.terminsterne = DB.terminsterne.filter(function (x) { return x !== e; });
     grabsteinSetzen('terminsterne', id);
@@ -29348,8 +29369,8 @@ function wblSternUm(is, tid) {
   zeichne();
   return !e;
 }
-function wblTerminWichtig(t) {
-  if (wblStern(t.id)) { return true; }
+function wblTerminWichtig(t, is) {
+  if (wblSternFuer(t, is)) { return true; }
   var ti = String(t.rohTitel || t.titel || '').toLowerCase();
   return wblWichtigWoerter().some(function (w) { return ti.indexOf(w) >= 0; });
 }
@@ -29368,7 +29389,7 @@ function wblTermine(mo, ganz) {
   return aus;
 }
 /* Fester Punkt: ★, bei Terminen mit Uhrzeit auch ein Wichtig-Wort; Ganztägiges nur mit ★ */
-function wblFesterPunkt(x) { return x.ganz ? !!wblStern(x.t.id) : wblTerminWichtig(x.t); }
+function wblFesterPunkt(x) { return x.ganz ? !!wblSternFuer(x.t, x.is) : wblTerminWichtig(x.t, x.is); }
 /* Auslastung: Minuten mit Terminen an einem Tag (Überschneidungen einmal; ohne Ende zählt eine Stunde) */
 function wblLastMinuten(is) {
   var iv = clTermineAm(is).zeit.map(function (x) {
@@ -29391,7 +29412,7 @@ function wblStundenText(min) {
   return String(h).replace('.', ',') + ' h';
 }
 function wblTerminZeile(x, plan) {
-  var st = !!wblStern(x.t.id);
+  var st = !!wblSternFuer(x.t, x.is);
   return '<div class="wbl-z"><span class="wbl-zw">' + esc(wblWt(x.is)) + '</span>'
     + (x.t.jahr ? '<span class="wbl-zt">' + esc(x.t.titel || '') + '</span>'   /* Jahrestermin der Workbench: kein Terminfenster */
       : '<button type="button" class="wbl-zt" onclick="terminZeigen(\'' + esc(x.is) + '\',\'' + esc(x.t.id) + '\')">' + (x.ganz ? '' : esc(clZeitText(x.t.zeit || '')) + ' ') + esc(x.t.titel || '') + '</button>')
@@ -29511,7 +29532,7 @@ function wblBaender(mo) {
   for (var i = 0; i < 7; i++) {
     var is = tagePlus(mo, i);
     clTermineAm(is).ganztags.forEach(function (x) {
-      if (!x || !x.id || (x.jahr && x.jahr !== 'jahrestermin') || !wblStern(x.id)) { return; }
+      if (!x || !x.id || (x.jahr && x.jahr !== 'jahrestermin') || !wblSternFuer(x, is)) { return; }
       if (!tg[x.id]) { tg[x.id] = { von: is, bis: is, text: String(x.titel || ''), id: x.id, is: is, termin: true }; reihe.push(tg[x.id]); }
       tg[x.id].bis = is;
     });
