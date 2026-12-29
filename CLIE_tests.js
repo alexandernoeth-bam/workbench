@@ -311,7 +311,9 @@ const ABGELOEST_0190 = ["jede App im Raster hat ein Symbol als dunkle runde Sche
   "Kästchen hakt ab, Titel öffnet die Aufgabe", "Abhaken im Date Book: bleibt sichtbar, als erledigt", "Arbeitswoche: fünf Spalten", "keine übrigen Aufgaben, keine andere KW, keine Routinen",
   "Fassung 0.198.0 im Titel und in APP_VERSION", "Fassung 0.199.0 im Titel und in APP_VERSION", "Fassung 0.200.0 im Titel und in APP_VERSION", "Fassung 0.201.0 im Titel und in APP_VERSION", "Fassung 0.202.0 im Titel und in APP_VERSION", "Fassung 0.203.0 im Titel und in APP_VERSION", "Fassung 0.204.0 im Titel und in APP_VERSION",
   /* 0.205.0: Ganztägiges mit ★ wird zum Band; Abschnitte heißen „Wochenaufgaben & Prio 1“ und „Wichtige Termine“ */
-  "Ansicht: Ganztägiges mit ★ als fester Punkt, ohne Uhrzeit", "Ansicht: Vorgenommen, Feste Punkte, Ziele & Projekte, Routinen", "Fassung 0.205.0 im Titel und in APP_VERSION", "Fassung 0.206.0 im Titel und in APP_VERSION", "Fassung 0.207.0 im Titel und in APP_VERSION"];
+  "Ansicht: Ganztägiges mit ★ als fester Punkt, ohne Uhrzeit", "Ansicht: Vorgenommen, Feste Punkte, Ziele & Projekte, Routinen", "Fassung 0.205.0 im Titel und in APP_VERSION", "Fassung 0.206.0 im Titel und in APP_VERSION", "Fassung 0.207.0 im Titel und in APP_VERSION", "Fassung 0.208.0 im Titel und in APP_VERSION",
+  /* 0.209.0: statt ☰ steht der Kästchen-Zähler (☰ nur noch bei Checklisten ohne Kästchen) */
+  "To Do: Marke ☰ an der Aufgabe"];
 const ABGELOEST_0185 = ["Alle: keine Priorität in der Zeile (0.139.0)", "Neu: Titel, Kategorie, Fällig (Kein/Heute/Morgen/Datum), Erinnerung, Wiederholung, Notiz — ohne Priorität",
   "Fenster: keine Priorität", "Reiter: Tag · Datum · Kategorie · Alle, seit 0.170.0 ohne Woche", "Zeilen: keine Priorität, keine Listen-Pfeile, kein Memo-Knopf", "Fassung 0.185.0 im Titel und in APP_VERSION",
   /* 0.186.0: im Reiter Filter (früher Alle) steht rechts nur noch die Außenfrist, sortiert wird nach ihr */
@@ -14428,6 +14430,36 @@ function wochenblickAbschnitteTest() {
    anderen Quelle (Jahrestermin statt Kalender) mit anderer Kennung, und Band/Wichtigkeit verschwinden */
 /* 0.208.0: Fehlerart: Erledigtes füllt die Wochensicht — es muss ausgeblendet sein und über „✓ Erledigte“
    bewusst einblendbar; der Zähler im Kopf zählt trotzdem alles */
+/* 0.209.0: Fehlerart: der Kästchen-Zähler fehlt außerhalb des Wochenblicks (To Do, Date Book, Kanban, Memo Pad),
+   oder ☰ öffnet die Checkliste nicht mehr, wenn der Zähler an seiner Stelle steht */
+function kaestenUeberallTest() {
+  console.log('\n— 0.209.0: Kästchen-Zähler in To Do, Date Book und Memo Pad —');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  pruefe(JSON.stringify(S.kaestenZaehlen('[x] a\n[ ] b\n[-] c')) === '{"fertig":1,"alle":2}' && S.kaestenZaehlen('Text') === null, 'kaestenZaehlen: [-] zählt nicht, ohne Kästchen null');
+  const a = { id: 'kx1', titel: 'Packen', status: 'offen', planung: S.isoDatum(), kontext: 'privat', beschreibung: '[x] Pass\n[ ] Schuhe', geaendert: 1 };
+  const b = { id: 'kx2', titel: 'Fertig', status: 'offen', planung: S.isoDatum(), kontext: 'privat', beschreibung: '[x] a\n[x] b', geaendert: 1 };
+  const c = { id: 'kx3', titel: 'Ohne', status: 'offen', planung: S.isoDatum(), kontext: 'privat', geaendert: 1 };
+  S.DB.aufgaben.push(a, b, c);
+  let h = S.pmZeileHtml(a, {});
+  pruefe(/class="kz-zahl"[^>]*>1\/2</.test(h), 'To Do (und Date Book T): Zeile zeigt 1/2');
+  pruefe(/kz-zahl voll"[^>]*>2\/2</.test(S.pmZeileHtml(b, {})), 'alles erledigt: Zähler dunkel');
+  pruefe(!/kz-zahl/.test(S.pmZeileHtml(c, {})), 'ohne Kästchen kein Zähler');
+  const altCl = S.pmClVon;
+  S.pmClVon = (x) => x.id === 'kx3' ? { id: 'm1', text: '[x] 1\n[ ] 2\n[ ] 3' } : null;
+  h = S.pmZeileHtml(c, {});
+  pruefe(/<button[^>]*kz-zahl[^>]*onclick="pmClOeffnen\('kx3'\)"[^>]*>1\/3</.test(h) && !/☰/.test(h), 'mit Checkliste: Zähler statt ☰, Tipp öffnet die Checkliste');
+  S.pmClVon = (x) => x.id === 'kx3' ? { id: 'm2', text: 'keine Kästchen' } : null;
+  pruefe(/☰/.test(S.pmZeileHtml(c, {})), 'Checkliste ohne Kästchen: weiter ☰');
+  S.pmClVon = altCl;
+  pruefe(/kz-zahl kan-kz"[^>]*>1\/2</.test(S.wkKarteHtml(a)), 'Kanban-Karte zeigt den Zähler');
+  pruefe(/kaestenHtml\(kaestenZaehlen\(s\.text\), 'kz-zahl memo-kz'\)/.test(SKRIPT), 'Memo-Pad-Liste zeigt den Zähler je Memo');
+  S.DB.gedanken = (S.DB.gedanken || []).concat([{ id: 'gk1', titel: 'Packliste Test', text: '[ ] A\n[x] B', geaendert: 1 }]);
+  S.oeffne('memo');
+  const ml = S.pmMemoListeHtml();
+  pruefe(/Packliste Test[^]*?memo-kz"[^>]*>1\/2</.test(ml), 'Memo „Packliste Test“ mit 1/2 in der Liste');
+  pruefe(/<title>CLIE 0\.209\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.209\.0'/.test(SKRIPT), 'Fassung 0.209.0 im Titel und in APP_VERSION');
+}
 function wochenblickErledigteTest() {
   console.log('\n— 0.208.0: Wochenblick Erledigte aus- und einblenden —');
   if (!CL) { return; }
@@ -14505,11 +14537,11 @@ function wochenblickKaestenTest() {
   const add = (o) => S.DB.aufgaben.push(Object.assign({ status: 'offen', planung: 'backlog', kontext: 'privat', geaendert: 1, woche: kw }, o));
   add({ id: 'c1', titel: 'Mit Notiz', beschreibung: '[x] a\n[ ] b\n[-] c\n[X] d\nText' });
   add({ id: 'c2', titel: 'Ohne Kästchen', beschreibung: 'nur Text' });
-  pruefe(JSON.stringify(S.wblKaesten(S.pmAufgabeFinden('c1'))) === '{"fertig":2,"alle":3}', 'Notiz: 2/3, [-] zählt nicht');
-  pruefe(S.wblKaesten(S.pmAufgabeFinden('c2')) === null, 'ohne Kästchen kein Zähler');
+  pruefe(JSON.stringify(S.aufgabeKaesten(S.pmAufgabeFinden('c1'))) === '{"fertig":2,"alle":3}', 'Notiz: 2/3, [-] zählt nicht');
+  pruefe(S.aufgabeKaesten(S.pmAufgabeFinden('c2')) === null, 'ohne Kästchen kein Zähler');
   const altCl = S.pmClVon;
   S.pmClVon = (a) => a.id === 'c2' ? { text: '[x] 1\n[x] 2' } : null;
-  pruefe(JSON.stringify(S.wblKaesten(S.pmAufgabeFinden('c2'))) === '{"fertig":2,"alle":2}', 'verbundene Memo-Checkliste zählt');
+  pruefe(JSON.stringify(S.aufgabeKaesten(S.pmAufgabeFinden('c2'))) === '{"fertig":2,"alle":2}', 'verbundene Memo-Checkliste zählt');
   const h = S.wblVorgenommenHtml(mo);
   S.pmClVon = altCl;
   pruefe(/wbl-kz"[^>]*>2\/3</.test(h) && /wbl-kz voll"[^>]*>2\/2</.test(h), 'Zeile zeigt x/y, voll erledigt hervorgehoben');
@@ -16527,6 +16559,7 @@ function huellenTest() {
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { kaestenUeberallTest(); } catch (e) { fail('0.209.0 Kästchen überall warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { wochenblickErledigteTest(); } catch (e) { fail('0.208.0 Erledigte warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { wochenblickSternTitelTest(); } catch (e) { fail('0.207.0 Stern über Titel warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { wochenblickKaestenTest(); } catch (e) { fail('0.206.0 Wochenblick Kästchen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
