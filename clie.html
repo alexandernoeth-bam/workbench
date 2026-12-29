@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.203.0</title>
+<title>CLIE 0.204.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -640,7 +640,6 @@ span.hs-thumb{display:block}
 .wbl-x{flex:none;border:1.5px solid var(--px);border-radius:4px;background:none;color:inherit;font:inherit;font-size:.78em;padding:0 5px;line-height:1.3}
 .wbl-grp{font-size:.78em;opacity:.75;margin:5px 0 1px 3px}
 .wbl-leer{font-size:.85em;opacity:.7;margin:2px 0 2px 3px}
-.wbl-ruhig{font-size:.85em;color:#9a6400;margin:3px 0 0 3px}
 .wbl-rb{font-size:.9em;margin:2px 0 0 3px;white-space:pre-wrap}
 .wbl-pj{padding:3px 0 4px 3px;font-size:.92em}
 .wbl-pk{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
@@ -1553,7 +1552,7 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.203.0';
+var APP_VERSION = '0.204.0';
 
 /* ---------- Seit 0.161.0: CLIE als PDA auf dem Schreibtisch von Mappen ----------
    Mappen lädt diese Datei mit ?eingebettet=1 in einen Rahmen. Dann — und nur dann — gilt:
@@ -29144,9 +29143,8 @@ function wblKonflikte(is) {
   var a = (DB.aufgaben || []).filter(function (x) {
     return x && x.status !== 'erledigt' && !x.wiederholung && (x.frist === is || x.planung === is);
   }).map(function (x) { return { typ: 'a', id: x.id, text: (x.frist === is ? 'Außenfrist' : 'geplant') + ' „' + pmTitel(x) + '“' }; });
-  var t = [];
-  try { t = clTermineAm(is).zeit.map(function (x) { return { typ: 't', id: x.id, text: (x.zeit || '') + ' „' + String(x.titel || '') + '“' }; }); } catch (e) { t = []; }
-  return a.concat(t);
+  /* 0.204.0: Termine im Urlaub sind kein Konflikt (Restaurant, Spiel …) — nur offene Aufgaben */
+  return a;
 }
 /* Die Woche: sieben Tage mit Art und Konflikten, dazu die Bilanz */
 function wblWoche(mo) {
@@ -29221,10 +29219,15 @@ function wblFokusHtml(mo) {
 
 /* Vorgenommen (0.203.0, vorher „Das Wichtige“): nur die Wochenaufgaben, alle Prios, nach Tag.
    Beim Planen dazu Vorschläge: offene Aufgaben mit Außenfrist in der Woche oder P1, die keine Wochenaufgabe sind. */
+/* 0.204.0: dazu P1-Aufgaben, die in der Woche auf einem Tag eingeplant sind */
 function wblVorgenommen(mo) {
   var tage = [];
   for (var i = 0; i < 7; i++) { tage.push(tagePlus(mo, i)); }
-  return kalWochenaufgaben(tage).slice().sort(function (x, y) {
+  var l = kalWochenaufgaben(tage);
+  (DB.aufgaben || []).forEach(function (a) {
+    if (a && a.id && !a.wiederholung && pmPrio(a) === 1 && wblInWoche(a.planung, mo) && l.indexOf(a) < 0 && clPasst(a) && !prPrivatVerborgen(null, a)) { l.push(a); }
+  });
+  return l.sort(function (x, y) {
     var dx = (pmIstDatum(x.planung) && wblInWoche(x.planung, mo)) ? x.planung : '9', dy = (pmIstDatum(y.planung) && wblInWoche(y.planung, mo)) ? y.planung : '9';
     return dx.localeCompare(dy) || ((pmPrio(x) || 9) - (pmPrio(y) || 9)) || pmTitel(x).localeCompare(pmTitel(y), 'de');
   });
@@ -29233,7 +29236,7 @@ function wblVorschlaege(mo) {
   var kw = kwSchluessel(mo);
   return (DB.aufgaben || []).filter(function (a) {
     return a && a.id && !a.wiederholung && a.status !== 'erledigt' && a.woche !== kw && clPasst(a) && !prPrivatVerborgen(null, a)
-      && (wblInWoche(a.frist, mo) || pmPrio(a) === 1);
+      && (wblInWoche(a.frist, mo) || pmPrio(a) === 1) && !(pmPrio(a) === 1 && wblInWoche(a.planung, mo));
   }).sort(function (x, y) { return String(x.frist || '9').localeCompare(String(y.frist || '9')) || pmTitel(x).localeCompare(pmTitel(y), 'de'); });
 }
 /* ＋ nimmt eine Aufgabe für die Woche vor, ✕ nimmt sie heraus (die Planung bleibt) */
@@ -29259,7 +29262,8 @@ function wblAufgabeZeile(a, mo, knopf) {
 function wblVorgenommenHtml(mo) {
   var l = wblVorgenommen(mo), plan = wblPlanen();
   var erl = l.filter(function (a) { return a.status === 'erledigt'; }).length;
-  var inhalt = l.length ? l.map(function (a) { return wblAufgabeZeile(a, mo, plan && a.status !== 'erledigt' ? 'x' : ''); }).join('')
+  var kw = kwSchluessel(mo);
+  var inhalt = l.length ? l.map(function (a) { return wblAufgabeZeile(a, mo, plan && a.status !== 'erledigt' && a.woche === kw ? 'x' : ''); }).join('')
     : '<p class="wbl-leer">Noch keine Wochenaufgabe' + (plan ? ' — unten vorschlagen lassen oder im Aufgabenfenster „Wochenaufgabe“ anhaken.' : '.') + '</p>';
   if (plan) {
     var v = wblVorschlaege(mo);
@@ -29319,14 +29323,20 @@ function wblTerminWichtig(t) {
   return wblWichtigWoerter().some(function (w) { return ti.indexOf(w) >= 0; });
 }
 /* Alle Termine der Woche mit Uhrzeit (0.203.0: Ganztägiges fällt weg — es kommt oft aus abonnierten Kalendern, z. B. Sport) */
-function wblTermine(mo) {
-  var aus = [];
+/* 0.204.0: mit ganz = true auch Ganztägiges (ohne Feiertage, Ferien, Jahrestermine; Mehrtägiges einmal) — zum Auswählen mit ★ */
+function wblTermine(mo, ganz) {
+  var aus = [], gesehen = {};
   for (var i = 0; i < 7; i++) {
-    var is = tagePlus(mo, i);
-    clTermineAm(is).zeit.filter(function (x) { return x && x.id; }).forEach(function (x) { aus.push({ is: is, t: x }); });
+    var is = tagePlus(mo, i), tm = clTermineAm(is);
+    if (ganz) {
+      tm.ganztags.filter(function (x) { return x && x.id && !x.jahr && !gesehen[x.id]; }).forEach(function (x) { gesehen[x.id] = true; aus.push({ is: is, t: x, ganz: true }); });
+    }
+    tm.zeit.filter(function (x) { return x && x.id; }).forEach(function (x) { aus.push({ is: is, t: x, ganz: false }); });
   }
   return aus;
 }
+/* Fester Punkt: ★, bei Terminen mit Uhrzeit auch ein Wichtig-Wort; Ganztägiges nur mit ★ */
+function wblFesterPunkt(x) { return x.ganz ? !!wblStern(x.t.id) : wblTerminWichtig(x.t); }
 /* Auslastung: Minuten mit Terminen an einem Tag (Überschneidungen einmal; ohne Ende zählt eine Stunde) */
 function wblLastMinuten(is) {
   var iv = clTermineAm(is).zeit.map(function (x) {
@@ -29351,17 +29361,17 @@ function wblStundenText(min) {
 function wblTerminZeile(x, plan) {
   var st = !!wblStern(x.t.id);
   return '<div class="wbl-z"><span class="wbl-zw">' + esc(wblWt(x.is)) + '</span>'
-    + '<button type="button" class="wbl-zt" onclick="terminZeigen(\'' + esc(x.is) + '\',\'' + esc(x.t.id) + '\')">' + esc(clZeitText(x.t.zeit || '')) + ' ' + esc(x.t.titel || '') + '</button>'
+    + '<button type="button" class="wbl-zt" onclick="terminZeigen(\'' + esc(x.is) + '\',\'' + esc(x.t.id) + '\')">' + (x.ganz ? '' : esc(clZeitText(x.t.zeit || '')) + ' ') + esc(x.t.titel || '') + '</button>'
     + (plan ? '<button type="button" class="wbl-st" aria-pressed="' + (st ? 'true' : 'false') + '" title="' + (st ? 'kein fester Punkt mehr' : 'fester Punkt') + '" onclick="wblSternUm(\'' + esc(x.is) + '\',\'' + esc(x.t.id) + '\')">' + (st ? '★' : '☆') + '</button>' : '')
     + '</div>';
 }
 function wblTermineHtml(mo) {
-  var alle = wblTermine(mo);
+  var alle = wblTermine(mo, true);
   if (wblPlanen()) {
-    var w = alle.filter(function (x) { return wblTerminWichtig(x.t); }).length;
-    return wblSektion('Termine', '★ = fester Punkt' + (w ? ' · ' + w : ''), alle.length ? alle.map(function (x) { return wblTerminZeile(x, true); }).join('') : '<p class="wbl-leer">Keine Termine mit Uhrzeit.</p>');
+    var w = alle.filter(wblFesterPunkt).length;
+    return wblSektion('Termine', '★ = fester Punkt' + (w ? ' · ' + w : ''), alle.length ? alle.map(function (x) { return wblTerminZeile(x, true); }).join('') : '<p class="wbl-leer">Keine Termine.</p>');
   }
-  var wichtig = alle.filter(function (x) { return wblTerminWichtig(x.t); });
+  var wichtig = alle.filter(wblFesterPunkt);
   return wblSektion('Feste Punkte', wichtig.length ? String(wichtig.length) : '', wichtig.length ? wichtig.map(function (x) { return wblTerminZeile(x, false); }).join('')
     : '<p class="wbl-leer">Keine festen Punkte — beim Planen mit ★ setzen.</p>');
 }
@@ -29409,9 +29419,9 @@ function wblVorhabenZeile(x, mo) {
 }
 function wblVorhabenHtml(mo) {
   var l = wblVorhaben(mo);
-  var aktiv = l.filter(function (x) { return x.woche > 0; }), still = l.filter(function (x) { return !x.woche; });
-  var inhalt = (aktiv.length ? aktiv.map(function (x) { return wblVorhabenZeile(x, mo); }).join('') : '<p class="wbl-leer">Für kein Projekt und kein Ziel ist diese Woche etwas geplant.</p>')
-    + (still.length ? '<p class="wbl-ruhig">Diese Woche ruhig: ' + still.map(function (x) { return esc((x.art === 'ziel' ? '◎ ' : '') + x.name); }).join(' · ') + '</p>' : '');
+  /* 0.204.0: nur, was sich bewegt — ruhige Vorhaben werden nicht aufgezählt */
+  var aktiv = l.filter(function (x) { return x.woche > 0; });
+  var inhalt = aktiv.length ? aktiv.map(function (x) { return wblVorhabenZeile(x, mo); }).join('') : '<p class="wbl-leer">Für kein Projekt und kein Ziel ist diese Woche etwas geplant.</p>';
   return wblSektion('Ziele & Projekte', aktiv.length ? aktiv.length + ' bewegt' : '', inhalt);
 }
 
@@ -29485,8 +29495,7 @@ function wblHtml() {
   w.tage.forEach(function (t, i) {
     t.konflikte.forEach(function (k) {
       r += '<p class="wbl-warn">⚑ ' + WBL_KURZ[i] + ' ' + esc(wcTag(t.is)) + ' im Urlaub: '
-        + (k.typ === 'a' ? '<button type="button" onclick="pmDetails(\'' + esc(k.id) + '\')">' + esc(k.text) + '</button>'
-          : '<button type="button" onclick="terminZeigen(\'' + t.is + '\',\'' + esc(k.id) + '\')">Termin ' + esc(k.text) + '</button>') + '</p>';
+        + '<button type="button" onclick="pmDetails(\'' + esc(k.id) + '\')">' + esc(k.text) + '</button></p>';
     });
   });
   if (plan && cl.wbl.woerter) {

@@ -309,7 +309,7 @@ const ABGELOEST_0190 = ["jede App im Raster hat ein Symbol als dunkle runde Sche
   /* 0.198.0: der Streifen mit Zeilen wird zum Wochen-Kanban mit Karten (siehe wochenKanbanTest) */
   "ohne Wochenaufgaben: kein Streifen, keine Zeile", "Wochenaufgabe am geplanten Tag (Dienstag)", "erledigte Wochenaufgaben stehen mit Haken da", "„Woche ohne Tag“ ganz unten",
   "Kästchen hakt ab, Titel öffnet die Aufgabe", "Abhaken im Date Book: bleibt sichtbar, als erledigt", "Arbeitswoche: fünf Spalten", "keine übrigen Aufgaben, keine andere KW, keine Routinen",
-  "Fassung 0.198.0 im Titel und in APP_VERSION", "Fassung 0.199.0 im Titel und in APP_VERSION", "Fassung 0.200.0 im Titel und in APP_VERSION", "Fassung 0.201.0 im Titel und in APP_VERSION", "Fassung 0.202.0 im Titel und in APP_VERSION"];
+  "Fassung 0.198.0 im Titel und in APP_VERSION", "Fassung 0.199.0 im Titel und in APP_VERSION", "Fassung 0.200.0 im Titel und in APP_VERSION", "Fassung 0.201.0 im Titel und in APP_VERSION", "Fassung 0.202.0 im Titel und in APP_VERSION", "Fassung 0.203.0 im Titel und in APP_VERSION"];
 const ABGELOEST_0185 = ["Alle: keine Priorität in der Zeile (0.139.0)", "Neu: Titel, Kategorie, Fällig (Kein/Heute/Morgen/Datum), Erinnerung, Wiederholung, Notiz — ohne Priorität",
   "Fenster: keine Priorität", "Reiter: Tag · Datum · Kategorie · Alle, seit 0.170.0 ohne Woche", "Zeilen: keine Priorität, keine Listen-Pfeile, kein Memo-Knopf", "Fassung 0.185.0 im Titel und in APP_VERSION",
   /* 0.186.0: im Reiter Filter (früher Alle) steht rechts nur noch die Außenfrist, sortiert wird nach ihr */
@@ -14414,6 +14414,49 @@ function wochenblickAbschnitteTest() {
 /* 0.203.0: Wochenblick mit Ansicht und Planen — Fehlerarten: Bearbeitungselemente (★, ✕, ＋, Eingaben) in der Ansicht,
    „Vorgenommen“ enthält Nicht-Wochenaufgaben oder lässt niedrige Prios weg, Vorschläge falsch, ＋/✕ ändert die Woche nicht,
    Auslastung zählt Überschneidungen doppelt oder Ganztägiges mit, Sportkalender (ganztägig) erscheint */
+/* 0.204.0: Fehlerarten: eingeplante P1 fehlen in „Vorgenommen“ oder stehen doppelt als Vorschlag, Termine im Urlaub
+   als ⚑-Konflikt, Ganztägiges nicht auswählbar oder ohne ★ in den festen Punkten, ruhige Vorhaben aufgezählt */
+function wochenblickFeinTest() {
+  console.log('\n— 0.204.0: Wochenblick fein —');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  const mo = '2027-01-11', kw = S.kwSchluessel(mo);
+  const add = (o) => S.DB.aufgaben.push(Object.assign({ status: 'offen', planung: 'backlog', kontext: 'privat', geaendert: 1 }, o));
+  add({ id: 'f1', titel: 'Woche Mi', woche: kw, prio: 3, planung: '2027-01-13' });
+  add({ id: 'f2', titel: 'P1 Di eingeplant', prio: 1, planung: '2027-01-12' });
+  add({ id: 'f3', titel: 'P1 ohne Tag', prio: 1 });
+  add({ id: 'f4', titel: 'P2 Di eingeplant', prio: 2, planung: '2027-01-12' });
+  pruefe(S.wblVorgenommen(mo).map(a => a.id).join() === 'f2,f1', 'Vorgenommen: eingeplante P1 dabei, nach Tag sortiert');
+  pruefe(S.wblVorschlaege(mo).map(a => a.id).join() === 'f3', 'eingeplante P1 nicht nochmal als Vorschlag');
+  S.oeffne('wochenblick'); S.cl.wbl.mo = mo; S.wblModusSetzen('planen');
+  const h = S.wblVorgenommenHtml(mo);
+  pruefe(/wblVornehmen\('f1',false\)/.test(h) && !/wblVornehmen\('f2',false\)/.test(h), '✕ nur bei echten Wochenaufgaben');
+  S.DB.outlooktermine = [
+    { id: 'u1', titel: 'Urlaub', datum: '2027-01-15', ganztags: true, kontext: 'beruflich' },
+    { id: 'u2', titel: 'Restaurant', datum: '2027-01-15', zeit: '19:30', bis: '22:00', kontext: 'privat' },
+    { id: 'g1', titel: 'Messe Nürnberg', datum: '2027-01-13', bisDatum: '2027-01-14', ganztags: true, kontext: 'beruflich' }];
+  add({ id: 'f5', titel: 'Frist im Urlaub', frist: '2027-01-15' });
+  const k = S.wblKonflikte('2027-01-15');
+  pruefe(k.length === 1 && k[0].id === 'f5', 'Urlaub: nur offene Aufgaben als ⚑, keine Termine');
+  const t = S.wblTermine(mo, true);
+  pruefe(t.filter(x => x.t.id === 'g1').length === 1 && t.filter(x => x.t.id === 'g1')[0].ganz, 'Ganztägiges zum Auswählen (Mehrtägiges einmal)');
+  pruefe(!S.wblTermine(mo).some(x => x.ganz), 'ohne „ganz“ kein Ganztägiges (Auslastung)');
+  let x = S.wblTermineHtml(mo);
+  pruefe(/Messe Nürnberg/.test(x) && /wblSternUm\('2027-01-13','g1'\)/.test(x), 'Planen: Ganztägiges mit ☆ in der Liste');
+  S.wblModusSetzen('ansicht');
+  pruefe(!/Messe Nürnberg/.test(S.wblTermineHtml(mo)), 'Ansicht: Ganztägiges ohne ★ nicht bei den festen Punkten');
+  S.wblSternUm('2027-01-13', 'g1');
+  x = S.wblTermineHtml(mo);
+  pruefe(/Messe Nürnberg/.test(x) && !/\d:\d\d Messe/.test(x), 'Ansicht: Ganztägiges mit ★ als fester Punkt, ohne Uhrzeit');
+  S.wblWichtigWoerterSetzen('messe');
+  S.wblSternUm('2027-01-13', 'g1');
+  pruefe(!/Messe Nürnberg/.test(S.wblTermineHtml(mo)), 'Ganztägiges nur mit ★, nicht über Wörter');
+  S.DB.projekte = [{ id: 'q1', name: 'Bewegt' }, { id: 'q2', name: 'Ruhig' }];
+  add({ id: 'f6', titel: 'Schritt', woche: kw, projektId: 'q1' });
+  x = S.wblVorhabenHtml(mo);
+  pruefe(/Bewegt/.test(x) && !/Ruhig/.test(x) && !/ruhig:/.test(x), 'Ziele & Projekte: ruhige Vorhaben nicht aufgezählt');
+  pruefe(/<title>CLIE 0\.204\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.204\.0'/.test(SKRIPT), 'Fassung 0.204.0 im Titel und in APP_VERSION');
+}
 function wochenblickModiTest() {
   console.log('\n— 0.203.0: Wochenblick Ansicht und Planen —');
   if (!CL) { return; }
@@ -16324,6 +16367,7 @@ function huellenTest() {
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { wochenblickFeinTest(); } catch (e) { fail('0.204.0 Wochenblick fein warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { wochenblickModiTest(); } catch (e) { fail('0.203.0 Wochenblick-Modi warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { wochenblickAbschnitteTest(); } catch (e) { fail('0.202.0 Wochenblick-Abschnitte warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { wochenblickTest(); } catch (e) { fail('0.201.0 Wochenblick warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
