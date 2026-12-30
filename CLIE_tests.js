@@ -313,7 +313,9 @@ const ABGELOEST_0190 = ["jede App im Raster hat ein Symbol als dunkle runde Sche
   /* 0.205.0: Ganztägiges mit ★ wird zum Band; Abschnitte heißen „Wochenaufgaben & Prio 1“ und „Wichtige Termine“ */
   "Ansicht: Ganztägiges mit ★ als fester Punkt, ohne Uhrzeit", "Ansicht: Vorgenommen, Feste Punkte, Ziele & Projekte, Routinen", "Fassung 0.205.0 im Titel und in APP_VERSION", "Fassung 0.206.0 im Titel und in APP_VERSION", "Fassung 0.207.0 im Titel und in APP_VERSION", "Fassung 0.208.0 im Titel und in APP_VERSION",
   /* 0.209.0: statt ☰ steht der Kästchen-Zähler (☰ nur noch bei Checklisten ohne Kästchen) */
-  "To Do: Marke ☰ an der Aufgabe", "Fassung 0.209.0 im Titel und in APP_VERSION", "Fassung 0.210.0 im Titel und in APP_VERSION", "Fassung 0.211.0 im Titel und in APP_VERSION"];
+  "To Do: Marke ☰ an der Aufgabe", "Fassung 0.209.0 im Titel und in APP_VERSION", "Fassung 0.210.0 im Titel und in APP_VERSION", "Fassung 0.211.0 im Titel und in APP_VERSION", "Fassung 0.212.0 im Titel und in APP_VERSION",
+  /* 0.213.0: Beschriftung „an Urlaubstagen aussetzen“ */
+  "Fenster zeigt „im Urlaub aussetzen“ und Zeiträume", "Liste: „ausgesetzt bis …“ und „im Urlaub aus“"];
 const ABGELOEST_0185 = ["Alle: keine Priorität in der Zeile (0.139.0)", "Neu: Titel, Kategorie, Fällig (Kein/Heute/Morgen/Datum), Erinnerung, Wiederholung, Notiz — ohne Priorität",
   "Fenster: keine Priorität", "Reiter: Tag · Datum · Kategorie · Alle, seit 0.170.0 ohne Woche", "Zeilen: keine Priorität, keine Listen-Pfeile, kein Memo-Knopf", "Fassung 0.185.0 im Titel und in APP_VERSION",
   /* 0.186.0: im Reiter Filter (früher Alle) steht rechts nur noch die Außenfrist, sortiert wird nach ihr */
@@ -14438,6 +14440,33 @@ function wochenblickAbschnitteTest() {
    oder werden falsch markiert (bei 0/n, bei n/n, oder wenn die Aufgabe selbst erledigt ist) */
 /* 0.212.0: Fehlerarten: Routine läuft im Urlaub oder in einem Aussetz-Zeitraum weiter, läuft danach nicht wieder an,
    „im Urlaub aussetzen“ greift ohne Häkchen, abgelaufene Zeiträume bleiben stehen, falsche Zeiträume angenommen */
+/* 0.213.0: Fehlerart: Zeitraum eingetippt, aber nicht mit „＋ Zeitraum“ übernommen — beim OK ging er verloren */
+function aussetzenOffenTest() {
+  console.log('\n— 0.213.0: eingetippter Aussetz-Zeitraum geht beim OK nicht verloren —');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  const a = { id: 'ao1', titel: 'AzDO', status: 'offen', kontext: 'beruflich', wiederholung: { takt: 'woche', intervall: 1, tage: [1], tag: 1 }, ab: '2027-01-01', geaendert: 1 };
+  S.DB.aufgaben.push(a);
+  const feld = (id, v) => { const e = S.document.getElementById(id); if (e) { e.value = v; } };
+  const oeffnen = () => { S.rtDetails('ao1'); S.cl.aufklapp = 'routine'; S.aufklappZeichnen(); feld('rtName', 'AzDO'); feld('rtIntervall', '1'); feld('rtZeit', ''); feld('rtAb', '2027-01-01'); feld('rtBis', ''); };
+  oeffnen(); feld('rtAusVon', '2099-01-02'); feld('rtAusBis', '2099-01-10');
+  S.rtSpeichern();
+  pruefe(a.aussetzen && a.aussetzen.length === 1 && a.aussetzen[0].von === '2099-01-02' && a.aussetzen[0].bis === '2099-01-10', 'OK übernimmt den eingetippten Zeitraum');
+  oeffnen();
+  pruefe(S.cl.rt.fenster.aussetzen.length === 1 && /02\.01\. – 10\.01\./.test(S.rtFensterHtml()), 'beim Wiederöffnen steht der Zeitraum da');
+  feld('rtAusVon', '2099-02-05'); feld('rtAusBis', '');
+  S.rtSpeichern();
+  pruefe(a.aussetzen.length === 2 && a.aussetzen[1].bis === '2099-02-05', 'nur „von“ eingetippt: ein Tag');
+  oeffnen(); feld('rtAusVon', '2099-03-10'); feld('rtAusBis', '2099-03-01');
+  S.rtSpeichern();
+  pruefe(a.aussetzen.length === 2, 'Ende vor Anfang: nicht gespeichert');
+  feld('rtAusVon', ''); feld('rtAusBis', '');
+  oeffnen(); S.rtSpeichern();
+  pruefe(a.aussetzen.length === 2, 'leere Felder ändern nichts');
+  S.cl.aufklapp = '';
+  pruefe(/an Urlaubstagen aussetzen/.test(SKRIPT) && /aus dem Wochenblick/.test(SKRIPT), 'Häkchen erklärt: Urlaubstage kommen aus dem Wochenblick');
+  pruefe(/<title>CLIE 0\.213\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.213\.0'/.test(SKRIPT), 'Fassung 0.213.0 im Titel und in APP_VERSION');
+}
 function aussetzenTest() {
   console.log('\n— 0.212.0: Routinen aussetzen (Zeiträume, Urlaub) —');
   if (!CL) { return; }
@@ -16678,6 +16707,7 @@ function huellenTest() {
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { aussetzenOffenTest(); } catch (e) { fail('0.213.0 Aussetzen offen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { aussetzenTest(); } catch (e) { fail('0.212.0 Aussetzen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { laeuftTest(); } catch (e) { fail('0.211.0 läuft warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { pcIpadEnddatumTest(); } catch (e) { fail('0.210.0 iPad-Format/Enddatum warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }

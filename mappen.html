@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.94.0</title>
+<title>Mappen 0.95.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -993,7 +993,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.94.0';
+var APP_VERSION = '0.95.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -9033,7 +9033,8 @@ function routineFensterHtml() {
     + '<label>Nur diese Ausführung:</label><div class="fzeile"><span class="leise">' + (dt ? esc(WT_KURZ[ausIso(dt).getDay()] + ' ' + kurzDatum(dt)) : 'keine offene') + '</span>'
     + (dt ? '<button type="button" class="knopf" onclick="routineDiesmal()">Auslassen / Verlegen…</button>' : '') + '</div>'
     + '<div class="wahlreihe"><button type="button"' + (f.pausiert ? ' class="an"' : '') + ' onclick="routineWahl(\'pausiert\',\'\')">' + (f.pausiert ? '■' : '▢') + ' pausiert</button></div>'
-    + '<div class="wahlreihe"><button type="button"' + (f.urlaubAus ? ' class="an"' : '') + ' onclick="routineWahl(\'urlaubAus\',\'\')">' + (f.urlaubAus ? '■' : '▢') + ' im Urlaub aussetzen</button></div>'
+    + '<div class="wahlreihe"><button type="button"' + (f.urlaubAus ? ' class="an"' : '') + ' onclick="routineWahl(\'urlaubAus\',\'\')">' + (f.urlaubAus ? '■' : '▢') + ' an Urlaubstagen aussetzen</button></div>'
+    + '<p class="leise">Urlaubstage kommen von selbst aus dem Wochenblick von CLIE: Outlook-Termin „Urlaub“ oder von Hand gesetzt. Eigene Zeiträume darunter.</p>'
     + '<label>Aussetzen (Zeiträume):</label>'
     + (f.aussetzen || []).map(function (z, i) {
       return '<div class="fzeile"><span>' + esc(kurzDatum(z.von) + ' – ' + kurzDatum(z.bis)) + '</span><button type="button" class="knopf" onclick="routineAussetzenWeg(' + i + ')" aria-label="Zeitraum löschen">✕</button></div>';
@@ -9056,6 +9057,16 @@ function routineUebernehmen() {
   if (f.ab && !istDatum(f.ab)) { melde('Das Startdatum ist ungültig.', 'warn'); return null; }
   if (f.bis && !istDatum(f.bis)) { melde('Das Enddatum ist ungültig.', 'warn'); return null; }
   if (f.bis && f.ab && f.bis < f.ab) { melde('Das Enddatum liegt vor dem Start.', 'warn'); return null; }
+  /* 0.95.0: eingetippten, nicht mit „＋ Zeitraum“ übernommenen Zeitraum beim OK mitnehmen */
+  var ev = document.getElementById('rtAusVon'), eb = document.getElementById('rtAusBis');
+  var av = ev && typeof ev.value === 'string' ? ev.value : '', ab2 = eb && typeof eb.value === 'string' ? eb.value : '';
+  if (!istDatum(av)) { av = ab2; }
+  if (!istDatum(ab2)) { ab2 = av; }
+  if (istDatum(av)) {
+    if (ab2 < av) { melde('Beim Aussetzen liegt das Ende vor dem Anfang.', 'warn'); return null; }
+    if (!Array.isArray(f.aussetzen)) { f.aussetzen = []; }
+    if (!f.aussetzen.some(function (z) { return z.von === av && z.bis === ab2; })) { f.aussetzen.push({ von: av, bis: ab2 }); }
+  }
   var a = finde('aufgaben', f.id);
   if (!a) { return null; }
   a.titel = titel.slice(0, 200);

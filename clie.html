@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.212.0</title>
+<title>CLIE 0.213.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -1578,7 +1578,7 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.212.0';
+var APP_VERSION = '0.213.0';
 
 /* ---------- Seit 0.161.0: CLIE als PDA auf dem Schreibtisch von Mappen ----------
    Mappen lädt diese Datei mit ?eingebettet=1 in einen Rahmen. Dann — und nur dann — gilt:
@@ -16920,6 +16920,21 @@ function rtFensterLesen() {
   katPrivatLesen('rt', f);
   return f;
 }
+/* 0.213.0: eingetippter, aber nicht mit „＋ Zeitraum“ übernommener Zeitraum — beim OK mitnehmen (sonst ging er verloren).
+   true = übernommen oder nichts eingetippt, false = ungültig (Meldung) */
+function rtAussetzenOffenUebernehmen(f) {
+  var ev = document.getElementById('rtAusVon'), eb = document.getElementById('rtAusBis');
+  var v = ev && typeof ev.value === 'string' ? ev.value : '', b = eb && typeof eb.value === 'string' ? eb.value : '';
+  if (!v && !b) { return true; }
+  if (!pmIstDatum(v)) { v = b; }
+  if (!pmIstDatum(b)) { b = v; }
+  if (!pmIstDatum(v)) { return true; }
+  if (b < v) { melde('Beim Aussetzen liegt das Ende vor dem Anfang.', 'warn'); return false; }
+  if (!Array.isArray(f.aussetzen)) { f.aussetzen = []; }
+  if (!f.aussetzen.some(function (z) { return z.von === v && z.bis === b; })) { f.aussetzen.push({ von: v, bis: b }); }
+  ev.value = ''; if (eb) { eb.value = ''; }
+  return true;
+}
 
 function rtWahl(feld, wert) {
   var f = rtFensterLesen();
@@ -16988,7 +17003,8 @@ function rtFensterHtml() {
      + katPrivatHtml('rt', f.bereich || '', false, true)
      + '<div class="wahlreihe"><button type="button"' + (f.pausiert ? ' class="an"' : '') + ' onclick="rtWahl(\'pausiert\',\'\')">' + (f.pausiert ? '■' : '▢') + ' pausiert</button></div>'
      /* 0.212.0: Aussetzen — an Urlaubstagen und in eigenen Zeiträumen */
-     + '<div class="wahlreihe"><button type="button"' + (f.urlaubAus ? ' class="an"' : '') + ' onclick="rtWahl(\'urlaubAus\',\'\')">' + (f.urlaubAus ? '■' : '▢') + ' im Urlaub aussetzen</button></div>'
+     + '<div class="wahlreihe"><button type="button"' + (f.urlaubAus ? ' class="an"' : '') + ' onclick="rtWahl(\'urlaubAus\',\'\')">' + (f.urlaubAus ? '■' : '▢') + ' an Urlaubstagen aussetzen</button></div>'
+     + '<p class="leise">Urlaubstage kommen von selbst aus dem Wochenblick: Outlook-Termin „Urlaub“ oder von Hand gesetzt. Eigene Zeiträume darunter.</p>'
      + rtAussetzenHtml(f)
      + '<div class="knoepfe"><button type="button" class="knopf voll" onclick="rtSpeichern()">OK</button>'
      + '<button type="button" class="knopf" onclick="aufklappZu()">Abbrechen</button>'
@@ -17043,6 +17059,7 @@ function rtSpeichern() {
   if (f.ab && !/^\d{4}-\d{2}-\d{2}$/.test(f.ab)) { melde('Das Startdatum ist ungültig.', 'warn'); return; }
   if (f.bis && !/^\d{4}-\d{2}-\d{2}$/.test(f.bis)) { melde('Das Enddatum ist ungültig.', 'warn'); return; }
   if (f.bis && f.ab && f.bis < f.ab) { melde('Das Enddatum liegt vor dem Start.', 'warn'); return; }
+  if (!rtAussetzenOffenUebernehmen(f)) { return; }
   var a = f.id ? rtFinden(f.id) : null;
   if (!a) {
     /* Dieselbe Gestalt wie eine neue Routine in der Workbench */
@@ -28708,7 +28725,7 @@ function pmWdhHtml() {
     /* 0.212.0: ausgesetzt */
     var zr = rtAussetzZeitraum(a, heute);
     ab += zr ? ' · ausgesetzt bis ' + clKurzDatum(zr.bis) : '';
-    ab += a.urlaubAus ? ' · im Urlaub aus' : '';
+    ab += a.urlaubAus ? ' · an Urlaubstagen aus' : '';
     return '<button type="button" class="rt-zeile' + (cl.pm.wahl === a.id ? ' gewaehlt' : '') + (a.pausiert || rtBeendet(a) ? ' pause' : '')
       + '" onclick="pmWdhTippen(\'' + esc(a.id) + '\')"><span class="tx">' + esc(a.titel || 'Routine') + '<small>' + esc(rhythmus + ab) + '</small></span></button>';
   };
