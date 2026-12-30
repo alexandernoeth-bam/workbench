@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.92.0</title>
+<title>Mappen 0.93.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -993,7 +993,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.92.0';
+var APP_VERSION = '0.93.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -8942,7 +8942,7 @@ function routineFenster(aid, tag) {
   if (!a || !a.wiederholung) { fensterZu(); return; }
   var w = a.wiederholung;
   mp.rt = { id: a.id, tag: istDatum(tag) ? tag : '', titel: a.titel || '', takt: w.takt === 'monat' ? 'monat' : 'woche', intervall: Math.max(1, Number(w.intervall) || 1),
-            tage: Array.isArray(w.tage) ? w.tage.slice() : [], monatTag: Number(w.tag) || 1, uhrzeit: a.uhrzeit || '', ab: a.ab || '',
+            tage: Array.isArray(w.tage) ? w.tage.slice() : [], monatTag: Number(w.tag) || 1, uhrzeit: a.uhrzeit || '', ab: a.ab || '', bis: a.bis || '',
             pausiert: !!a.pausiert, bereich: a.bereich || '', projekt: aufgabeMappeWert(a),
             verweise: verweiseVon(a).map(function (v) { return { art: v.art, id: v.id }; }), vsicht: 0, vwahl: '', vsuche: '' };
   mp.vw = 'rt';
@@ -8958,6 +8958,7 @@ function routineFensterLesen() {
   x = w('rtTag'); if (x !== null) { f.monatTag = x; }
   x = w('rtZeit'); if (x !== null) { f.uhrzeit = x; }
   x = w('rtAb'); if (x !== null) { f.ab = x; }
+  x = w('rtBis'); if (x !== null) { f.bis = x; }
   x = w('fBereich'); if (x !== null) { f.bereich = x; }
   x = w('fProjekt'); if (x !== null) { f.projekt = x; }
   return f;
@@ -9002,6 +9003,7 @@ function routineFensterHtml() {
   var dt = a ? routineDiesmalTag(a, f.tag) : '';
   h += '<label for="rtZeit">Uhrzeit (frei lassen = ohne):</label><input id="rtZeit" type="time" value="' + esc(f.uhrzeit) + '">'
     + '<label for="rtAb">Ab:</label><input id="rtAb" type="date" value="' + esc(f.ab) + '">'
+    + '<label for="rtBis">Bis (frei lassen = ohne Ende):</label><input id="rtBis" type="date" value="' + esc(f.bis || '') + '">'
     + '<label for="fBereich">Kategorie:</label>' + bereichAuswahl('fBereich', f.bereich)
     + '<label for="fProjekt">Mappe:</label>' + projektAuswahl('fProjekt', f.projekt)
     + '<label>Nur diese Ausführung:</label><div class="fzeile"><span class="leise">' + (dt ? esc(WT_KURZ[ausIso(dt).getDay()] + ' ' + kurzDatum(dt)) : 'keine offene') + '</span>'
@@ -9021,6 +9023,8 @@ function routineUebernehmen() {
   if (f.takt === 'monat' && !(tag >= 1 && tag <= 31)) { melde('Der Tag im Monat muss zwischen 1 und 31 liegen.', 'warn'); return null; }
   if (f.uhrzeit && !/^([01]\d|2[0-3]):[0-5]\d$/.test(f.uhrzeit)) { melde('Die Uhrzeit ist ungültig.', 'warn'); return null; }
   if (f.ab && !istDatum(f.ab)) { melde('Das Startdatum ist ungültig.', 'warn'); return null; }
+  if (f.bis && !istDatum(f.bis)) { melde('Das Enddatum ist ungültig.', 'warn'); return null; }
+  if (f.bis && f.ab && f.bis < f.ab) { melde('Das Enddatum liegt vor dem Start.', 'warn'); return null; }
   var a = finde('aufgaben', f.id);
   if (!a) { return null; }
   a.titel = titel.slice(0, 200);
@@ -9028,6 +9032,7 @@ function routineUebernehmen() {
                      tag: f.takt === 'monat' ? tag : ((a.wiederholung && a.wiederholung.tag) || Number(isoDatum().slice(8, 10))) };
   a.uhrzeit = f.uhrzeit || '';
   a.ab = f.ab || '';
+  if (f.bis) { a.bis = f.bis; } else { delete a.bis; }   /* 0.93.0: Enddatum wie in CLIE 0.210.0 */
   aufgabeMappeSchreiben(a, f.projekt);
   var p = a.projektId ? finde('projekte', a.projektId) : null;
   bereichSchreiben(a, f.bereich || '');
@@ -9154,6 +9159,7 @@ function faelligAn(regel, is) {
 function aufgabeFaelligAn(a, is) {
   if (!a || !a.wiederholung || a.pausiert) { return false; }
   if (a.ab && is < a.ab) { return false; }
+  if (a.bis && is > a.bis) { return false; }   /* 0.93.0: Enddatum */
   if ((a.zusatzTage || []).indexOf(is) >= 0) { return true; }
   if ((a.ausfallTage || []).indexOf(is) >= 0) { return false; }
   return faelligAn(a.wiederholung, is);

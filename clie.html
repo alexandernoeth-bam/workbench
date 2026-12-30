@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.209.0</title>
+<title>CLIE 0.210.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -579,6 +579,7 @@ span.hs-thumb{display:block}
 /* Am PC beim Schreiben breiter (seit 0.38) */
 /* Seit 0.120.0 teilt der Maßstab mit: bei 80 % soll die Spalte nicht mitschrumpfen,
    sondern gleich breit bleiben und nur mehr hineinpassen. */
+.geraet.ipadformat{max-width:calc(820px / var(--zoom, 1))}
 .geraet.schreibbreit{max-width:calc(900px / var(--zoom, 1))}
 /* Lesezeichen (seit 0.38) */
 .lz-zeile{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border-bottom:2px dotted var(--px-zart);padding:8px 2px;font-size:20px}
@@ -1573,7 +1574,7 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.209.0';
+var APP_VERSION = '0.210.0';
 
 /* ---------- Seit 0.161.0: CLIE als PDA auf dem Schreibtisch von Mappen ----------
    Mappen lädt diese Datei mit ?eingebettet=1 in einen Rahmen. Dann — und nur dann — gilt:
@@ -3127,10 +3128,13 @@ function aufgabeFaelligAn(a, is) {
   /* Seit v6.0.0: Eine Routine hat einen Start und lässt sich pausieren. */
   if (a.pausiert) { return false; }
   if (a.ab && is < a.ab) { return false; }
+  /* 0.210.0: Enddatum — nach a.bis ist die Routine nicht mehr fällig (auch nicht verlegt) */
+  if (a.bis && is > a.bis) { return false; }
   if ((a.zusatzTage || []).indexOf(is) >= 0) { return true; }
   if ((a.ausfallTage || []).indexOf(is) >= 0) { return false; }
   return faelligAn(a.wiederholung, is);
 }
+function rtBeendet(a) { return !!(a && a.bis && a.bis < isoDatum()); }
 
 function istErledigtAn(a, is) {
   if (a.wiederholung) {
@@ -5570,6 +5574,8 @@ function aufklappZeichnen() {
       + '<button type="button" onclick="menueWahl(\'farben\')">Colors: ' + CL_SCHEMA_NAME[clSchemaWahl()] + '</button>'
       /* Seit 0.120.0: der Maßstab der Oberfläche, je Gerät */
       + '<button type="button" onclick="menueWahl(\'text\')">Text: ' + clTextWahl() + ' %</button>'
+      /* 0.210.0: am PC (breites Fenster, nicht in Mappen) */
+      + (clPcIpadMoeglich() ? '<button type="button" onclick="menueWahl(\'pcipad\')">' + (clPcIpad() ? '■' : '▢') + ' iPad-Format</button>' : '')
       + '<button type="button" onclick="menueWahl(\'info\')">Info</button></div>';
   } else {
     el.innerHTML = '';
@@ -5615,6 +5621,8 @@ function clBreiteSetzen() {
   var g = document.querySelector('.geraet');
   if (!g || !g.classList) { return; }
   if (cl.app === 'memo' && cl.memo.schreiben) { g.classList.add('schreibbreit'); } else { g.classList.remove('schreibbreit'); }
+  /* 0.210.0: iPad-Format am PC */
+  if (clPcIpad()) { g.classList.add('ipadformat'); } else { g.classList.remove('ipadformat'); }
 }
 
 function zeichne() {
@@ -5776,6 +5784,7 @@ function menueWahl(was) {
   if (was === 'statistik') { oeffne('statistik'); return; }
   if (was === 'farben') { aufklappZeichnen(); clSchemaUm(); return; }
   if (was === 'text') { clTextWahlAuf(); return; }
+  if (was === 'pcipad') { clPcIpadUm(); return; }
   if (was === 'anzeigen') { aufAnzeigenAuf(); return; }
   if (was === 'pjDetails') { pjDetails(); return; }
   if (was === 'alsVorlage') { memoAlsVorlage(); return; }
@@ -16869,7 +16878,7 @@ function rtDetails(id) {
   cl.rt.wahl = id;
   cl.rt.fenster = { modus: 'details', id: a.id, titel: a.titel || '', takt: (w.takt === 'monat') ? 'monat' : 'woche',
                     intervall: Math.max(1, Number(w.intervall) || 1), tage: Array.isArray(w.tage) ? w.tage.slice() : [],
-                    tag: Number(w.tag) || 1, uhrzeit: a.uhrzeit || '', ab: a.ab || '', pausiert: !!a.pausiert,
+                    tag: Number(w.tag) || 1, uhrzeit: a.uhrzeit || '', ab: a.ab || '', bis: a.bis || '', pausiert: !!a.pausiert,
                     kontext: a.kontext === 'beruflich' ? 'beruflich' : 'privat', bereich: clKategorieVon(a) };
   cl.aufklapp = 'routine';
   aufklappNeu();
@@ -16884,6 +16893,7 @@ function rtFensterLesen() {
   var d = wert('rtTag'); if (d !== null) { f.tag = d; }
   var z = wert('rtZeit'); if (z !== null) { f.uhrzeit = z; }
   var ab = wert('rtAb'); if (ab !== null) { f.ab = ab; }
+  var bis = wert('rtBis'); if (bis !== null) { f.bis = bis; }
   katPrivatLesen('rt', f);
   return f;
 }
@@ -16950,6 +16960,7 @@ function rtFensterHtml() {
   }
   h += '<label for="rtZeit">Uhrzeit (frei lassen = ohne):</label><input id="rtZeit" class="eingabe zeitfeld" type="time" value="' + esc(f.uhrzeit) + '">'
      + '<label for="rtAb">Ab:</label><input id="rtAb" class="eingabe" type="date" value="' + esc(f.ab) + '">'
+     + '<label for="rtBis">Bis (frei lassen = ohne Ende):</label><input id="rtBis" class="eingabe" type="date" value="' + esc(f.bis || '') + '">'
      + katPrivatHtml('rt', f.bereich || '', false, true)
      + '<div class="wahlreihe"><button type="button"' + (f.pausiert ? ' class="an"' : '') + ' onclick="rtWahl(\'pausiert\',\'\')">' + (f.pausiert ? '■' : '▢') + ' pausiert</button></div>'
      + '<div class="knoepfe"><button type="button" class="knopf voll" onclick="rtSpeichern()">OK</button>'
@@ -16970,6 +16981,8 @@ function rtSpeichern() {
   if (f.takt === 'monat' && !(tag >= 1 && tag <= 31)) { melde('Der Tag im Monat muss zwischen 1 und 31 liegen.', 'warn'); return; }
   if (f.uhrzeit && !/^([01]\d|2[0-3]):[0-5]\d$/.test(f.uhrzeit)) { melde('Die Uhrzeit ist ungültig.', 'warn'); return; }
   if (f.ab && !/^\d{4}-\d{2}-\d{2}$/.test(f.ab)) { melde('Das Startdatum ist ungültig.', 'warn'); return; }
+  if (f.bis && !/^\d{4}-\d{2}-\d{2}$/.test(f.bis)) { melde('Das Enddatum ist ungültig.', 'warn'); return; }
+  if (f.bis && f.ab && f.bis < f.ab) { melde('Das Enddatum liegt vor dem Start.', 'warn'); return; }
   var a = f.id ? rtFinden(f.id) : null;
   if (!a) {
     /* Dieselbe Gestalt wie eine neue Routine in der Workbench */
@@ -16986,6 +16999,7 @@ function rtSpeichern() {
                      tag: (f.takt === 'monat') ? tag : ((a.wiederholung && a.wiederholung.tag) || Number(isoDatum().slice(8, 10))) };
   a.uhrzeit = f.uhrzeit || '';
   a.ab = f.ab || '';
+  if (f.bis) { a.bis = f.bis; } else { delete a.bis; }
   a.kontext = f.kontext;
   katPrivatSchreiben(a, { bereich: f.bereich || '' });
   if (f.pausiert) { a.pausiert = true; } else { delete a.pausiert; }
@@ -26861,12 +26875,27 @@ var CL_TEXT_IPAD = 55;
 /* 0.200.0: Mappen meldet den Modus (der Rahmen ist wegen der Textgröße größer als der Schirm); ohne Meldung die Breite */
 var clMappenIpad = null;
 function clIpadModus() { return clEingebettet() && (clMappenIpad !== null ? clMappenIpad : (Number(window.innerWidth) || 0) >= 480); }
-function clTextStufen() { return clIpadModus() ? CL_TEXT_STUFEN_IPAD.concat(CL_TEXT_STUFEN) : CL_TEXT_STUFEN; }
-function clTextSchluessel() { return clIpadModus() ? CL_TEXT_KEY_IPAD : (clEingebettet() ? CL_TEXT_KEY_PDA : CL_TEXT_KEY); }
+/* 0.210.0: am PC außerhalb von Mappen das „iPad-Format“ (Menü ≡) — Spalte 820 statt 480 Pixel breit,
+   mit eigener Textgröße (Stufen 50/55/60 dazu, Vorgabe 100 %). Gilt je Gerät und Browser; nur in breiten Fenstern. */
+var CL_PCIPAD_KEY = 'clie-pc-ipad', CL_TEXT_KEY_PCIPAD = 'clie-text-pcipad', CL_PCIPAD_MINBREITE = 700;
+function clPcIpadMoeglich() { return !CL_EINGEBETTET && (Number(window.innerWidth) || 0) >= CL_PCIPAD_MINBREITE; }
+function clPcIpad() {
+  if (!clPcIpadMoeglich()) { return false; }
+  try { return window.localStorage.getItem(CL_PCIPAD_KEY) === '1'; } catch (e) { return false; }
+}
+function clPcIpadUm() {
+  var an = !clPcIpad();
+  try { window.localStorage.setItem(CL_PCIPAD_KEY, an ? '1' : ''); } catch (e) { /* nur für jetzt */ }
+  if (!clTextModusPruefen()) { clTextSetzen(); }
+  zeichne();
+  return an;
+}
+function clTextStufen() { return (clPcIpad() || clIpadModus()) ? CL_TEXT_STUFEN_IPAD.concat(CL_TEXT_STUFEN) : CL_TEXT_STUFEN; }
+function clTextSchluessel() { return clPcIpad() ? CL_TEXT_KEY_PCIPAD : (clIpadModus() ? CL_TEXT_KEY_IPAD : (clEingebettet() ? CL_TEXT_KEY_PDA : CL_TEXT_KEY)); }
 /* Wechsel PDA ↔ iPad (die Rahmengröße ändert sich): die passende Wahl anwenden */
 var clTextModusZuletzt = null;
 function clTextModusPruefen() {
-  var m = clIpadModus();
+  var m = String(clIpadModus()) + '|' + String(clPcIpad());   /* 0.210.0: auch das iPad-Format am PC */
   if (clTextModusZuletzt === m) { return false; }
   var erstes = clTextModusZuletzt === null;
   clTextModusZuletzt = m;
@@ -26879,7 +26908,7 @@ function clTextWahl() {
   var n = 0;
   try { n = Number(window.localStorage.getItem(clTextSchluessel()) || 0); } catch (e) { n = 0; }
   /* 0.181.0: das iPad in Mappen beginnt mit 55 % */
-  return (clTextStufen().indexOf(n) >= 0) ? n : (clIpadModus() ? CL_TEXT_IPAD : (clEingebettet() ? CL_TEXT_PDA : 100));
+  return (clTextStufen().indexOf(n) >= 0) ? n : (clPcIpad() ? 100 : (clIpadModus() ? CL_TEXT_IPAD : (clEingebettet() ? CL_TEXT_PDA : 100)));
 }
 
 function clTextSetzen() {
@@ -26947,7 +26976,7 @@ function clSchemaUm() {
 function start() {
   try { clSchemaSetzen(); } catch (e) { /* Farben sind kein Grund, nicht zu starten */ }
   try { clTextSetzen(); clTextModusPruefen(); } catch (e) { /* und der Maßstab auch nicht */ }
-  window.addEventListener('resize', function () { try { clTextModusPruefen(); } catch (e) { /* egal */ } });
+  window.addEventListener('resize', function () { try { clTextModusPruefen(); clBreiteSetzen(); } catch (e) { /* egal */ } });
   /* Seit 0.85.1: unerwartete Fehler zeigen statt still eine leere Seite zu lassen */
   window.addEventListener('error', function (ev) { clFehlerZeigen(ev && (ev.error || ev.message), 'Skript'); });
   window.addEventListener('unhandledrejection', function (ev) { clFehlerZeigen(ev && ev.reason, 'Ablauf'); });
@@ -28609,14 +28638,19 @@ function pmWdhHtml() {
   var zeile = function (a) {
     var rhythmus = kpFrequenz(a.wiederholung) + (a.uhrzeit ? ' · ' + clZeitText(a.uhrzeit) : '');
     var ab = (a.ab && a.ab > heute) ? ' · ab ' + clKurzDatum(a.ab) : '';
-    return '<button type="button" class="rt-zeile' + (cl.pm.wahl === a.id ? ' gewaehlt' : '') + (a.pausiert ? ' pause' : '')
+    /* 0.210.0: Enddatum */
+    ab += a.bis ? (a.bis < heute ? ' · beendet' : ' · bis ' + clKurzDatum(a.bis)) : '';
+    return '<button type="button" class="rt-zeile' + (cl.pm.wahl === a.id ? ' gewaehlt' : '') + (a.pausiert || rtBeendet(a) ? ' pause' : '')
       + '" onclick="pmWdhTippen(\'' + esc(a.id) + '\')"><span class="tx">' + esc(a.titel || 'Routine') + '<small>' + esc(rhythmus + ab) + '</small></span></button>';
   };
-  var laufend = alle.filter(function (a) { return !a.pausiert; });
-  var pausiert = alle.filter(function (a) { return a.pausiert; });
+  var laufend = alle.filter(function (a) { return !a.pausiert && !rtBeendet(a); });
+  var pausiert = alle.filter(function (a) { return a.pausiert && !rtBeendet(a); });
+  var beendet = alle.filter(rtBeendet);
   var h = '<div class="pm-bal">↻ Wiederkehrend<small>' + laufend.length + '</small></div>'
     + (laufend.length ? laufend.map(zeile).join('') : '<p class="leise">Keine wiederkehrende Aufgabe.</p>');
   if (pausiert.length) { h += '<div class="pm-bal">Pausiert<small>' + pausiert.length + '</small></div>' + pausiert.map(zeile).join(''); }
+  /* 0.210.0: abgelaufene Routinen (Enddatum vorbei) */
+  if (beendet.length) { h += '<div class="pm-bal">Beendet<small>' + beendet.length + '</small></div>' + beendet.map(zeile).join(''); }
   return h;
 }
 

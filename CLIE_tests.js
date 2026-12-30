@@ -313,7 +313,7 @@ const ABGELOEST_0190 = ["jede App im Raster hat ein Symbol als dunkle runde Sche
   /* 0.205.0: Ganztägiges mit ★ wird zum Band; Abschnitte heißen „Wochenaufgaben & Prio 1“ und „Wichtige Termine“ */
   "Ansicht: Ganztägiges mit ★ als fester Punkt, ohne Uhrzeit", "Ansicht: Vorgenommen, Feste Punkte, Ziele & Projekte, Routinen", "Fassung 0.205.0 im Titel und in APP_VERSION", "Fassung 0.206.0 im Titel und in APP_VERSION", "Fassung 0.207.0 im Titel und in APP_VERSION", "Fassung 0.208.0 im Titel und in APP_VERSION",
   /* 0.209.0: statt ☰ steht der Kästchen-Zähler (☰ nur noch bei Checklisten ohne Kästchen) */
-  "To Do: Marke ☰ an der Aufgabe"];
+  "To Do: Marke ☰ an der Aufgabe", "Fassung 0.209.0 im Titel und in APP_VERSION"];
 const ABGELOEST_0185 = ["Alle: keine Priorität in der Zeile (0.139.0)", "Neu: Titel, Kategorie, Fällig (Kein/Heute/Morgen/Datum), Erinnerung, Wiederholung, Notiz — ohne Priorität",
   "Fenster: keine Priorität", "Reiter: Tag · Datum · Kategorie · Alle, seit 0.170.0 ohne Woche", "Zeilen: keine Priorität, keine Listen-Pfeile, kein Memo-Knopf", "Fassung 0.185.0 im Titel und in APP_VERSION",
   /* 0.186.0: im Reiter Filter (früher Alle) steht rechts nur noch die Außenfrist, sortiert wird nach ihr */
@@ -14432,6 +14432,58 @@ function wochenblickAbschnitteTest() {
    bewusst einblendbar; der Zähler im Kopf zählt trotzdem alles */
 /* 0.209.0: Fehlerart: der Kästchen-Zähler fehlt außerhalb des Wochenblicks (To Do, Date Book, Kanban, Memo Pad),
    oder ☰ öffnet die Checkliste nicht mehr, wenn der Zähler an seiner Stelle steht */
+/* 0.210.0: Fehlerarten: iPad-Format am PC fehlt, gilt auch in Mappen oder am schmalen Bildschirm, teilt die Textgröße
+   mit dem Pixel/Mappen-iPad; Routine läuft über ihr Enddatum hinaus, Enddatum vor Start wird angenommen */
+function pcIpadEnddatumTest() {
+  console.log('\n— 0.210.0: iPad-Format am PC, Routinen mit Enddatum —');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  const altB = S.innerWidth, altE = S.CL_EINGEBETTET;
+  try { S.localStorage.removeItem('clie-pc-ipad'); } catch (e) { /* egal */ }
+  S.innerWidth = 1280; S.CL_EINGEBETTET = false;
+  pruefe(S.clPcIpadMoeglich() && !S.clPcIpad(), 'breites Fenster: Schalter möglich, Vorgabe aus');
+  S.cl.aufklapp = 'menue'; S.aufklappZeichnen();
+  pruefe(/menueWahl\('pcipad'\)[^]*?iPad-Format/.test(S.document.getElementById('aufklapp') ? S.document.getElementById('aufklapp').innerHTML : SKRIPT), 'Menü ≡ zeigt „iPad-Format“');
+  S.cl.aufklapp = '';
+  pruefe(S.clPcIpadUm() === true && S.clPcIpad(), 'Schalter ein');
+  pruefe(S.clTextSchluessel() === 'clie-text-pcipad' && S.clTextStufen().indexOf(55) >= 0 && S.clTextWahl() === 100, 'eigene Textgröße, Stufen 50–60 dazu, Vorgabe 100 %');
+  pruefe(/\.geraet\.ipadformat\{max-width:calc\(820px/.test(QUELLE) && /classList\.add\('ipadformat'\)/.test(SKRIPT), 'Spalte 820 Pixel breit');
+  S.innerWidth = 600;
+  pruefe(!S.clPcIpad() && !S.clPcIpadMoeglich(), 'schmales Fenster: kein iPad-Format');
+  S.innerWidth = 1280; S.CL_EINGEBETTET = true;
+  pruefe(!S.clPcIpad() && S.clTextSchluessel() !== 'clie-text-pcipad', 'in Mappen nie (dort skaliert Mappen)');
+  S.CL_EINGEBETTET = false;
+  S.clPcIpadUm();
+  pruefe(!S.clPcIpad(), 'Schalter wieder aus');
+  S.innerWidth = altB; S.CL_EINGEBETTET = altE;
+  /* Enddatum */
+  const a = { id: 'rb1', titel: 'Kur', status: 'offen', kontext: 'privat', wiederholung: { takt: 'woche', intervall: 1, tage: [1, 2, 3, 4, 5], tag: 1 }, ab: '2027-01-04', bis: '2027-01-15', geaendert: 1 };
+  pruefe(S.aufgabeFaelligAn(a, '2027-01-15') && !S.aufgabeFaelligAn(a, '2027-01-18'), 'fällig bis zum Enddatum, danach nicht');
+  a.zusatzTage = ['2027-01-20'];
+  pruefe(!S.aufgabeFaelligAn(a, '2027-01-20'), 'auch verlegte Ausführung nach dem Ende nicht');
+  delete a.zusatzTage;
+  S.DB.aufgaben.push(a);
+  /* das Fenster liest seine Felder aus dem DOM — dort die Werte setzen */
+  const feld = (id, v) => { const e = S.document.getElementById(id); if (e) { e.value = v; } };
+  const fenster = (ab, bis) => {
+    S.cl.rt.fenster = { modus: 'details', id: 'rb1', titel: 'Kur', takt: 'woche', intervall: 1, tage: [1], tag: 1, uhrzeit: '', ab: ab, bis: bis, pausiert: false, kontext: 'privat', bereich: '' };
+    S.cl.aufklapp = 'routine'; S.aufklappZeichnen();
+    feld('rtName', 'Kur'); feld('rtIntervall', '1'); feld('rtZeit', ''); feld('rtAb', ab); feld('rtBis', bis);
+  };
+  fenster('2027-01-10', '2027-01-05');
+  S.rtSpeichern();
+  pruefe(a.bis === '2027-01-15', 'Enddatum vor dem Start wird abgelehnt');
+  fenster('2027-01-04', '');
+  S.rtSpeichern();
+  S.cl.aufklapp = '';
+  pruefe(!('bis' in a), 'leeres Bis entfernt das Enddatum');
+  pruefe(/id="rtBis"/.test(SKRIPT) && /var bis = wert\('rtBis'\)/.test(SKRIPT), 'Routinen-Fenster hat das Feld „Bis“');
+  a.bis = '2020-01-01';
+  pruefe(S.rtBeendet(a) && /Beendet<small>/.test(S.pmWdhHtml()) && /· beendet/.test(S.pmWdhHtml()), 'abgelaufene Routine unter „Beendet“');
+  a.bis = '2099-03-31';
+  pruefe(/· bis 31\.03\.|· bis 31\.3\./.test(S.pmWdhHtml()), 'laufende Routine zeigt „· bis …“');
+  pruefe(/<title>CLIE 0\.210\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.210\.0'/.test(SKRIPT), 'Fassung 0.210.0 im Titel und in APP_VERSION');
+}
 function kaestenUeberallTest() {
   console.log('\n— 0.209.0: Kästchen-Zähler in To Do, Date Book und Memo Pad —');
   if (!CL) { return; }
@@ -16559,6 +16611,7 @@ function huellenTest() {
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { pcIpadEnddatumTest(); } catch (e) { fail('0.210.0 iPad-Format/Enddatum warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { kaestenUeberallTest(); } catch (e) { fail('0.209.0 Kästchen überall warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { wochenblickErledigteTest(); } catch (e) { fail('0.208.0 Erledigte warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { wochenblickSternTitelTest(); } catch (e) { fail('0.207.0 Stern über Titel warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
