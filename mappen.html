@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mappen 0.93.0</title>
+<title>Mappen 0.94.0</title>
 <link rel="manifest" href="./mappen.webmanifest">
 <link rel="apple-touch-icon" href="./mappen-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -993,7 +993,7 @@ body.quer .kacheln{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
      Grabstein. Alles andere in der Datei bleibt, wie es ist.
    ============================================================ */
 
-var APP_VERSION = '0.93.0';
+var APP_VERSION = '0.94.0';
 var CLIENT_ID = '347268246401-9ktgd8q5caq6v5nma36i3e38u9c37bre.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.file';
 /* Seit 0.2.0: Inhalt einer Ablage auflisten — nur Namen und Eckdaten lesen */
@@ -8944,6 +8944,7 @@ function routineFenster(aid, tag) {
   mp.rt = { id: a.id, tag: istDatum(tag) ? tag : '', titel: a.titel || '', takt: w.takt === 'monat' ? 'monat' : 'woche', intervall: Math.max(1, Number(w.intervall) || 1),
             tage: Array.isArray(w.tage) ? w.tage.slice() : [], monatTag: Number(w.tag) || 1, uhrzeit: a.uhrzeit || '', ab: a.ab || '', bis: a.bis || '',
             pausiert: !!a.pausiert, bereich: a.bereich || '', projekt: aufgabeMappeWert(a),
+            aussetzen: Array.isArray(a.aussetzen) ? a.aussetzen.map(function (z) { return { von: z.von, bis: z.bis }; }) : [], urlaubAus: !!a.urlaubAus,
             verweise: verweiseVon(a).map(function (v) { return { art: v.art, id: v.id }; }), vsicht: 0, vwahl: '', vsuche: '' };
   mp.vw = 'rt';
   fensterAuf(routineFensterHtml());
@@ -8968,6 +8969,7 @@ function routineWahl(feld, wert) {
   if (!f) { return; }
   if (feld === 'takt' && (wert === 'woche' || wert === 'monat')) { f.takt = wert; }
   else if (feld === 'pausiert') { f.pausiert = !f.pausiert; }
+  else if (feld === 'urlaubAus') { f.urlaubAus = !f.urlaubAus; }
   else if (feld === 'tag') {
     var t = Number(wert);
     if (t >= 0 && t <= 6) {
@@ -8976,6 +8978,28 @@ function routineWahl(feld, wert) {
     }
   } else { return; }
   fensterAuf(routineFensterHtml());
+}
+/* 0.94.0: Zeiträume zum Aussetzen */
+function routineAussetzenDazu(von, bis) {
+  var f = routineFensterLesen();
+  if (!f) { return false; }
+  var ev = document.getElementById('rtAusVon'), eb = document.getElementById('rtAusBis');
+  var v = String(von !== undefined ? von : (ev ? ev.value : '')), b = String(bis !== undefined ? bis : (eb ? eb.value : ''));
+  if (!istDatum(v)) { melde('Bitte ein Startdatum für den Zeitraum wählen.', 'warn'); return false; }
+  if (!istDatum(b)) { b = v; }
+  if (b < v) { melde('Das Ende liegt vor dem Anfang.', 'warn'); return false; }
+  if (!Array.isArray(f.aussetzen)) { f.aussetzen = []; }
+  f.aussetzen.push({ von: v, bis: b });
+  f.aussetzen.sort(function (x, y) { return x.von.localeCompare(y.von); });
+  fensterAuf(routineFensterHtml());
+  return true;
+}
+function routineAussetzenWeg(i) {
+  var f = routineFensterLesen();
+  if (!f || !Array.isArray(f.aussetzen) || !f.aussetzen[i]) { return false; }
+  f.aussetzen.splice(i, 1);
+  fensterAuf(routineFensterHtml());
+  return true;
 }
 function routineDiesmalTag(a, tag) {
   if (istDatum(tag) && aufgabeFaelligAn(a, tag) && !istErledigtAn(a, tag)) { return tag; }
@@ -9008,7 +9032,14 @@ function routineFensterHtml() {
     + '<label for="fProjekt">Mappe:</label>' + projektAuswahl('fProjekt', f.projekt)
     + '<label>Nur diese Ausführung:</label><div class="fzeile"><span class="leise">' + (dt ? esc(WT_KURZ[ausIso(dt).getDay()] + ' ' + kurzDatum(dt)) : 'keine offene') + '</span>'
     + (dt ? '<button type="button" class="knopf" onclick="routineDiesmal()">Auslassen / Verlegen…</button>' : '') + '</div>'
-    + '<div class="wahlreihe"><button type="button"' + (f.pausiert ? ' class="an"' : '') + ' onclick="routineWahl(\'pausiert\',\'\')">' + (f.pausiert ? '■' : '▢') + ' pausiert</button></div>';
+    + '<div class="wahlreihe"><button type="button"' + (f.pausiert ? ' class="an"' : '') + ' onclick="routineWahl(\'pausiert\',\'\')">' + (f.pausiert ? '■' : '▢') + ' pausiert</button></div>'
+    + '<div class="wahlreihe"><button type="button"' + (f.urlaubAus ? ' class="an"' : '') + ' onclick="routineWahl(\'urlaubAus\',\'\')">' + (f.urlaubAus ? '■' : '▢') + ' im Urlaub aussetzen</button></div>'
+    + '<label>Aussetzen (Zeiträume):</label>'
+    + (f.aussetzen || []).map(function (z, i) {
+      return '<div class="fzeile"><span>' + esc(kurzDatum(z.von) + ' – ' + kurzDatum(z.bis)) + '</span><button type="button" class="knopf" onclick="routineAussetzenWeg(' + i + ')" aria-label="Zeitraum löschen">✕</button></div>';
+    }).join('')
+    + '<div class="fzeile"><input id="rtAusVon" type="date" aria-label="von"><span>–</span><input id="rtAusBis" type="date" aria-label="bis"></div>'
+    + '<div class="fzeile"><button type="button" class="knopf" onclick="routineAussetzenDazu()">＋ Zeitraum</button></div>';
   return h + verweisFeldHtml(f) + knopfreihe('routineOk()', '<button type="button" class="knopf" onclick="aufgabeLoeschenFrage(\'' + esc(f.id) + '\')">Löschen…</button>')
     + (seite ? '</div><div class="afr">' + seite + '</div></div>' : '');
 }
@@ -9037,6 +9068,11 @@ function routineUebernehmen() {
   var p = a.projektId ? finde('projekte', a.projektId) : null;
   bereichSchreiben(a, f.bereich || '');
   if (f.pausiert) { a.pausiert = true; } else { delete a.pausiert; }
+  /* 0.94.0: Aussetzen — abgelaufene Zeiträume fallen weg */
+  var heuteA = isoDatum();
+  var aus = (f.aussetzen || []).filter(function (z) { return z && istDatum(z.von) && istDatum(z.bis) && z.bis >= heuteA; });
+  if (aus.length) { a.aussetzen = aus; } else { delete a.aussetzen; }
+  if (f.urlaubAus) { a.urlaubAus = true; } else { delete a.urlaubAus; }
   var vw = (f.verweise || []).filter(function (v) { return v && VERWEIS_ARTEN.indexOf(v.art) >= 0 && v.id; }).slice(0, VERWEISE_MAX);
   if (vw.length) { a.verweise = vw.map(function (v) { return { art: v.art, id: String(v.id) }; }); } else { delete a.verweise; }
   merken('aufgaben', a);
@@ -9162,7 +9198,39 @@ function aufgabeFaelligAn(a, is) {
   if (a.bis && is > a.bis) { return false; }   /* 0.93.0: Enddatum */
   if ((a.zusatzTage || []).indexOf(is) >= 0) { return true; }
   if ((a.ausfallTage || []).indexOf(is) >= 0) { return false; }
+  if (routineAusgesetztAn(a, is)) { return false; }   /* 0.94.0: wie CLIE 0.212.0 */
   return faelligAn(a.wiederholung, is);
+}
+/* 0.94.0: Aussetzen — eigene Zeiträume (a.aussetzen) und, wenn angehakt (a.urlaubAus), Urlaubstage.
+   Urlaub wie im Wochenblick von CLIE: von Hand gesetzt (Sammlung „tagesarten“, „ta-JJJJ-MM-TT“) hat Vorrang,
+   sonst ein ganztägiger Outlook-Termin mit einem der Urlaubswörter („ta-woerter“) im Titel. */
+var URLAUB_WOERTER_STD = 'Urlaub, Abwesend, Gleittag';
+function routineAussetzZeitraum(a, is) {
+  var l = Array.isArray(a && a.aussetzen) ? a.aussetzen : [];
+  for (var i = 0; i < l.length; i++) {
+    var z = l[i];
+    if (z && istDatum(z.von) && istDatum(z.bis) && z.von <= is && is <= z.bis) { return z; }
+  }
+  return null;
+}
+function urlaubAn(is) {
+  var h = finde('tagesarten', 'ta-' + is);
+  if (h && ['arbeit', 'frei', 'urlaub'].indexOf(h.art) >= 0) { return h.art === 'urlaub'; }
+  var we = finde('tagesarten', 'ta-woerter');
+  var woerter = String((we && typeof we.woerter === 'string') ? we.woerter : URLAUB_WOERTER_STD).split(/[,;\n]/)
+    .map(function (w) { return w.trim().toLowerCase(); }).filter(function (w) { return !!w; });
+  if (!woerter.length) { return false; }
+  return liste('outlooktermine').some(function (t) {
+    if (!t || !t.ganztags || !istDatum(t.datum)) { return false; }
+    var bis = istDatum(t.bisDatum) ? t.bisDatum : t.datum;
+    if (!(t.datum <= is && is <= bis)) { return false; }
+    var ti = String(t.titel || '').toLowerCase();
+    return woerter.some(function (w) { return ti.indexOf(w) >= 0; });
+  });
+}
+function routineAusgesetztAn(a, is) {
+  if (routineAussetzZeitraum(a, is)) { return true; }
+  return !!(a && a.urlaubAus && urlaubAn(is));
 }
 function istErledigtAn(a, is) {
   if (a.wiederholung) { return a.zuletztErledigt === is || (Array.isArray(a.erledigtTage) && a.erledigtTage.indexOf(is) >= 0); }

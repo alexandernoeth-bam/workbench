@@ -313,7 +313,7 @@ const ABGELOEST_0190 = ["jede App im Raster hat ein Symbol als dunkle runde Sche
   /* 0.205.0: Ganztägiges mit ★ wird zum Band; Abschnitte heißen „Wochenaufgaben & Prio 1“ und „Wichtige Termine“ */
   "Ansicht: Ganztägiges mit ★ als fester Punkt, ohne Uhrzeit", "Ansicht: Vorgenommen, Feste Punkte, Ziele & Projekte, Routinen", "Fassung 0.205.0 im Titel und in APP_VERSION", "Fassung 0.206.0 im Titel und in APP_VERSION", "Fassung 0.207.0 im Titel und in APP_VERSION", "Fassung 0.208.0 im Titel und in APP_VERSION",
   /* 0.209.0: statt ☰ steht der Kästchen-Zähler (☰ nur noch bei Checklisten ohne Kästchen) */
-  "To Do: Marke ☰ an der Aufgabe", "Fassung 0.209.0 im Titel und in APP_VERSION", "Fassung 0.210.0 im Titel und in APP_VERSION"];
+  "To Do: Marke ☰ an der Aufgabe", "Fassung 0.209.0 im Titel und in APP_VERSION", "Fassung 0.210.0 im Titel und in APP_VERSION", "Fassung 0.211.0 im Titel und in APP_VERSION"];
 const ABGELOEST_0185 = ["Alle: keine Priorität in der Zeile (0.139.0)", "Neu: Titel, Kategorie, Fällig (Kein/Heute/Morgen/Datum), Erinnerung, Wiederholung, Notiz — ohne Priorität",
   "Fenster: keine Priorität", "Reiter: Tag · Datum · Kategorie · Alle, seit 0.170.0 ohne Woche", "Zeilen: keine Priorität, keine Listen-Pfeile, kein Memo-Knopf", "Fassung 0.185.0 im Titel und in APP_VERSION",
   /* 0.186.0: im Reiter Filter (früher Alle) steht rechts nur noch die Außenfrist, sortiert wird nach ihr */
@@ -14436,6 +14436,53 @@ function wochenblickAbschnitteTest() {
    mit dem Pixel/Mappen-iPad; Routine läuft über ihr Enddatum hinaus, Enddatum vor Start wird angenommen */
 /* 0.211.0: Fehlerart: laufende Aufgaben (Checkliste angefangen, nicht fertig) sind nicht zu erkennen —
    oder werden falsch markiert (bei 0/n, bei n/n, oder wenn die Aufgabe selbst erledigt ist) */
+/* 0.212.0: Fehlerarten: Routine läuft im Urlaub oder in einem Aussetz-Zeitraum weiter, läuft danach nicht wieder an,
+   „im Urlaub aussetzen“ greift ohne Häkchen, abgelaufene Zeiträume bleiben stehen, falsche Zeiträume angenommen */
+function aussetzenTest() {
+  console.log('\n— 0.212.0: Routinen aussetzen (Zeiträume, Urlaub) —');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  const a = { id: 'au1', titel: 'AzDO prüfen', status: 'offen', kontext: 'beruflich', wiederholung: { takt: 'woche', intervall: 1, tage: [1, 2, 3, 4, 5], tag: 1 }, ab: '2027-01-01', geaendert: 1 };
+  a.aussetzen = [{ von: '2027-01-11', bis: '2027-01-13' }];
+  pruefe(!S.aufgabeFaelligAn(a, '2027-01-12') && S.aufgabeFaelligAn(a, '2027-01-14') && S.aufgabeFaelligAn(a, '2027-01-08'), 'Zeitraum: ausgesetzt, davor und danach fällig');
+  delete a.aussetzen;
+  S.DB.outlooktermine = [{ id: 'ur', titel: 'Urlaub', datum: '2027-01-18', bisDatum: '2027-01-19', ganztags: true, kontext: 'beruflich' }];
+  pruefe(S.aufgabeFaelligAn(a, '2027-01-18'), 'ohne Häkchen: im Urlaub fällig');
+  a.urlaubAus = true;
+  pruefe(!S.aufgabeFaelligAn(a, '2027-01-18') && !S.aufgabeFaelligAn(a, '2027-01-19') && S.aufgabeFaelligAn(a, '2027-01-20'), 'mit Häkchen: an Urlaubstagen ausgesetzt, danach wieder fällig');
+  S.wblArtSetzen('2027-01-21', 'urlaub');
+  pruefe(!S.aufgabeFaelligAn(a, '2027-01-21'), 'von Hand gesetzter Urlaubstag zählt');
+  S.wblArtSetzen('2027-01-18', 'arbeit');
+  pruefe(S.aufgabeFaelligAn(a, '2027-01-18'), 'von Hand auf Arbeit: wieder fällig');
+  S.wblArtSetzen('2027-01-18', ''); S.wblArtSetzen('2027-01-21', '');
+  a.zusatzTage = ['2027-01-19'];
+  pruefe(S.aufgabeFaelligAn(a, '2027-01-19'), 'bewusst verlegte Ausführung bleibt');
+  delete a.zusatzTage;
+  /* Fenster */
+  S.DB.aufgaben.push(a);
+  S.rtDetails('au1');
+  const f = S.cl.rt.fenster;
+  pruefe(f.urlaubAus === true && Array.isArray(f.aussetzen), 'Fenster übernimmt Urlaub-Häkchen und Zeiträume');
+  pruefe(S.rtAussetzenDazu('2099-02-01', '2099-02-10') && f.aussetzen.length === 1, 'Zeitraum hinzufügen');
+  pruefe(!S.rtAussetzenDazu('2099-03-10', '2099-03-01') && f.aussetzen.length === 1, 'Ende vor Anfang abgelehnt');
+  S.rtAussetzenDazu('2020-01-01', '2020-01-05');
+  pruefe(f.aussetzen.length === 2 && S.rtAussetzenWeg(5) === false, 'falscher Index ändert nichts');
+  pruefe(/im Urlaub aussetzen/.test(S.rtFensterHtml()) && /rtAussetzenDazu\(\)/.test(S.rtFensterHtml()), 'Fenster zeigt „im Urlaub aussetzen“ und Zeiträume');
+  const feld = (id, v) => { const e = S.document.getElementById(id); if (e) { e.value = v; } };
+  S.cl.aufklapp = 'routine'; S.aufklappZeichnen();
+  feld('rtName', 'AzDO prüfen'); feld('rtIntervall', '1'); feld('rtZeit', ''); feld('rtAb', '2027-01-01'); feld('rtBis', '');
+  S.rtSpeichern();
+  pruefe(a.urlaubAus === true && a.aussetzen && a.aussetzen.length === 1 && a.aussetzen[0].von === '2099-02-01', 'gespeichert, abgelaufener Zeitraum fällt weg');
+  S.rtDetails('au1'); S.rtWahl('urlaubAus', '');
+  S.cl.aufklapp = 'routine'; S.aufklappZeichnen();
+  feld('rtName', 'AzDO prüfen'); feld('rtIntervall', '1'); feld('rtZeit', ''); feld('rtAb', '2027-01-01'); feld('rtBis', '');
+  S.rtSpeichern();
+  pruefe(!('urlaubAus' in a), 'Häkchen weg: Feld entfernt');
+  S.cl.aufklapp = '';
+  a.aussetzen = [{ von: S.isoDatum(), bis: '2099-01-01' }]; a.urlaubAus = true;
+  pruefe(/ausgesetzt bis 01\.01\.|ausgesetzt bis 1\.1\./.test(S.pmWdhHtml()) && /im Urlaub aus/.test(S.pmWdhHtml()), 'Liste: „ausgesetzt bis …“ und „im Urlaub aus“');
+  pruefe(/<title>CLIE 0\.212\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.212\.0'/.test(SKRIPT), 'Fassung 0.212.0 im Titel und in APP_VERSION');
+}
 function laeuftTest() {
   console.log('\n— 0.211.0: laufende Aufgaben kennzeichnen —');
   if (!CL) { return; }
@@ -16631,6 +16678,7 @@ function huellenTest() {
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { aussetzenTest(); } catch (e) { fail('0.212.0 Aussetzen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { laeuftTest(); } catch (e) { fail('0.211.0 läuft warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { pcIpadEnddatumTest(); } catch (e) { fail('0.210.0 iPad-Format/Enddatum warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { kaestenUeberallTest(); } catch (e) { fail('0.209.0 Kästchen überall warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }

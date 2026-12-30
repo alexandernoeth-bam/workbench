@@ -155,7 +155,7 @@ const ABGELOEST_072 = new Set(['nach links wischen auf „Mappen“: bleibt (let
 /* Seit 0.73.0 ist auch die kleine Pinnwand am Schreibtisch eingeteilt (class "pinnwand wand klein"). Kategorie 96 prüft das. */
 const ABGELOEST_073 = new Set(['Pinnwand mit fünf Farben', 'gezeichnet: die Pinnwand über die ganze Höhe', 'Fassung 0.72.0 im Titel und in APP_VERSION', 'Fassung 0.73.0 im Titel und in APP_VERSION']);
 /* Seit 0.75.0 lassen sich auch die festen Mappen (12-Monats-Plan, Private Ziele, Lebensweise) löschen. Kategorie 98 prüft das. */
-const ABGELOEST_075 = new Set(['12-Monats-Plan: kein Löschen', 'Ziel-Mappe weg, Ziele bleiben und stehen wieder bei Private Ziele', 'der 12-Monats-Plan: kein Löschen', 'Fassung 0.74.0 im Titel und in APP_VERSION', 'Fassung 0.75.0 im Titel und in APP_VERSION', 'Fassung 0.76.0 im Titel und in APP_VERSION', 'Fassung 0.77.0 im Titel und in APP_VERSION', 'Fassung 0.78.0 im Titel und in APP_VERSION', 'Überschriften # ## ###', 'Fassung 0.79.0 im Titel und in APP_VERSION', 'Fassung 0.80.0 im Titel und in APP_VERSION', 'Fassung 0.81.0 im Titel und in APP_VERSION', 'Fassung 0.82.0 im Titel und in APP_VERSION', 'Schreibblock: alle freien Notizen, antippen öffnet, „+ Notiz“ legt an', 'Fassung 0.83.0 im Titel und in APP_VERSION', 'Deckblatt zeigt die Schilder mit „+ Neues Fach“', 'Schild: Nummer, Name, Status', 'Fassung 0.84.0 im Titel und in APP_VERSION', 'Fassung 0.85.0 im Titel und in APP_VERSION', 'Fassung 0.86.0 im Titel und in APP_VERSION', 'Fassung 0.87.0 im Titel und in APP_VERSION', 'Knopf schickt „oeffne weekbook“ an CLIE', 'Knopf „Week Book“ neben dem PDA', 'Fassung 0.88.0 im Titel und in APP_VERSION', 'Fassung 0.89.0 im Titel und in APP_VERSION', 'Fassung 0.90.0 im Titel und in APP_VERSION', 'Fassung 0.91.0 im Titel und in APP_VERSION', 'Fassung 0.92.0 im Titel und in APP_VERSION']);
+const ABGELOEST_075 = new Set(['12-Monats-Plan: kein Löschen', 'Ziel-Mappe weg, Ziele bleiben und stehen wieder bei Private Ziele', 'der 12-Monats-Plan: kein Löschen', 'Fassung 0.74.0 im Titel und in APP_VERSION', 'Fassung 0.75.0 im Titel und in APP_VERSION', 'Fassung 0.76.0 im Titel und in APP_VERSION', 'Fassung 0.77.0 im Titel und in APP_VERSION', 'Fassung 0.78.0 im Titel und in APP_VERSION', 'Überschriften # ## ###', 'Fassung 0.79.0 im Titel und in APP_VERSION', 'Fassung 0.80.0 im Titel und in APP_VERSION', 'Fassung 0.81.0 im Titel und in APP_VERSION', 'Fassung 0.82.0 im Titel und in APP_VERSION', 'Schreibblock: alle freien Notizen, antippen öffnet, „+ Notiz“ legt an', 'Fassung 0.83.0 im Titel und in APP_VERSION', 'Deckblatt zeigt die Schilder mit „+ Neues Fach“', 'Schild: Nummer, Name, Status', 'Fassung 0.84.0 im Titel und in APP_VERSION', 'Fassung 0.85.0 im Titel und in APP_VERSION', 'Fassung 0.86.0 im Titel und in APP_VERSION', 'Fassung 0.87.0 im Titel und in APP_VERSION', 'Knopf schickt „oeffne weekbook“ an CLIE', 'Knopf „Week Book“ neben dem PDA', 'Fassung 0.88.0 im Titel und in APP_VERSION', 'Fassung 0.89.0 im Titel und in APP_VERSION', 'Fassung 0.90.0 im Titel und in APP_VERSION', 'Fassung 0.91.0 im Titel und in APP_VERSION', 'Fassung 0.92.0 im Titel und in APP_VERSION', 'Fassung 0.93.0 im Titel und in APP_VERSION']);
 const ABGELOEST_062_ANFANG = ['eine Linie je Lebensbereich mit Mappen (', 'Landkarte in der Größe ihres Felds gezeichnet ('];
 function pruefe(b, t) { if (b) { ok(t); } else if (ABGELOEST_061.has(t) || ABGELOEST_062.has(t) || ABGELOEST_064.has(t) || ABGELOEST_069.has(t) || ABGELOEST_070.has(t) || ABGELOEST_071.has(t) || ABGELOEST_072.has(t) || ABGELOEST_073.has(t) || ABGELOEST_075.has(t) || ABGELOEST_062_ANFANG.some(a => t.indexOf(a) === 0)) { anzAbgeloest++; console.log('  abgelöst ' + t); } else { fail(t); } }
 
@@ -5413,6 +5413,26 @@ async function fertig(p) { const r = await p; for (let i = 0; i < 5; i++) { awai
     pruefe(/id="rtBis"/.test(SKRIPT) && /w\('rtBis'\)/.test(SKRIPT), 'Routinen-Fenster hat das Feld „Bis“');
     pruefe(/f\.bis && f\.ab && f\.bis < f\.ab/.test(SKRIPT) && /if \(f\.bis\) \{ a\.bis = f\.bis; \} else \{ delete a\.bis; \}/.test(SKRIPT), 'Enddatum vor Start abgelehnt, leer entfernt es');
     pruefe(/<title>Mappen 0\.93\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.93\.0'/.test(SKRIPT), 'Fassung 0.93.0 im Titel und in APP_VERSION');
+  }
+
+  /* ============================================================ */
+  console.log('\n117. Routinen aussetzen — Zeiträume und Urlaub (0.94.0, wie CLIE 0.212.0)');
+  {
+    /* Fehlerart: Mappen zeigt eine Routine fällig, die CLIE im Urlaub/Zeitraum aussetzt */
+    const sb = mitBestand(bestand()), S = sb.S;
+    const a = { id: 'aum', titel: 'AzDO', wiederholung: { takt: 'woche', intervall: 1, tage: [1, 2, 3, 4, 5], tag: 1 }, status: 'offen', aussetzen: [{ von: '2027-01-11', bis: '2027-01-13' }] };
+    pruefe(!S.aufgabeFaelligAn(a, '2027-01-12') && S.aufgabeFaelligAn(a, '2027-01-14'), 'Zeitraum: ausgesetzt, danach fällig');
+    delete a.aussetzen;
+    S.ROH.outlooktermine = [{ id: 'u', titel: 'Urlaub Familie', datum: '2027-01-18', bisDatum: '2027-01-19', ganztags: true }];
+    S.ROH.tagesarten = [{ id: 'ta-2027-01-21', art: 'urlaub' }, { id: 'ta-2027-01-19', art: 'arbeit' }];
+    pruefe(S.aufgabeFaelligAn(a, '2027-01-18'), 'ohne Häkchen im Urlaub fällig');
+    a.urlaubAus = true;
+    pruefe(!S.aufgabeFaelligAn(a, '2027-01-18') && !S.aufgabeFaelligAn(a, '2027-01-21'), 'mit Häkchen: Outlook-Urlaub und von Hand gesetzter Urlaub ausgesetzt');
+    pruefe(S.aufgabeFaelligAn(a, '2027-01-19') && S.aufgabeFaelligAn(a, '2027-01-20'), 'von Hand „Arbeit“ hat Vorrang; nach dem Urlaub wieder fällig');
+    S.ROH.tagesarten.push({ id: 'ta-woerter', woerter: 'Messe' });
+    pruefe(S.aufgabeFaelligAn(a, '2027-01-18'), 'eigene Urlaubswörter aus CLIE gelten');
+    pruefe(/im Urlaub aussetzen/.test(SKRIPT) && /routineAussetzenDazu\(\)/.test(SKRIPT) && /z\.bis >= heuteA/.test(SKRIPT), 'Fenster mit Häkchen und Zeiträumen, Abgelaufenes fällt beim Speichern weg');
+    pruefe(/<title>Mappen 0\.94\.0<\/title>/.test(QUELLE) && /var APP_VERSION = '0\.94\.0'/.test(SKRIPT), 'Fassung 0.94.0 im Titel und in APP_VERSION');
   }
 
   console.log('\nERGEBNIS: ' + anzOk + ' ok, ' + anzFail + ' fehlgeschlagen, ' + anzWarn + ' Warnungen' + (anzAbgeloest ? ', ' + anzAbgeloest + ' abgelöst (Today/To-Do seit 0.61.0 im PDA; Meilensteine, Aufgaben-Reiter, Ende, Zeitstrahl seit 0.62.0; Gewohnheiten der Lebensweise seit 0.64.0; „Worum es geht“ seit 0.70.0 im Deckblatt; Deckblatt nur Titel und Notiz seit 0.71.0)' : ''));

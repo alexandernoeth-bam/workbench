@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.211.0</title>
+<title>CLIE 0.212.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -1578,7 +1578,7 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.211.0';
+var APP_VERSION = '0.212.0';
 
 /* ---------- Seit 0.161.0: CLIE als PDA auf dem Schreibtisch von Mappen ----------
    Mappen lädt diese Datei mit ?eingebettet=1 in einen Rahmen. Dann — und nur dann — gilt:
@@ -3136,7 +3136,22 @@ function aufgabeFaelligAn(a, is) {
   if (a.bis && is > a.bis) { return false; }
   if ((a.zusatzTage || []).indexOf(is) >= 0) { return true; }
   if ((a.ausfallTage || []).indexOf(is) >= 0) { return false; }
+  /* 0.212.0: ausgesetzt — in eigenen Zeiträumen (a.aussetzen) und, wenn angehakt, an Urlaubstagen des Wochenblicks */
+  if (rtAusgesetztAn(a, is)) { return false; }
   return faelligAn(a.wiederholung, is);
+}
+function rtAussetzZeitraum(a, is) {
+  var l = Array.isArray(a && a.aussetzen) ? a.aussetzen : [];
+  for (var i = 0; i < l.length; i++) {
+    var z = l[i];
+    if (z && pmIstDatum(z.von) && pmIstDatum(z.bis) && z.von <= is && is <= z.bis) { return z; }
+  }
+  return null;
+}
+function rtAusgesetztAn(a, is) {
+  if (rtAussetzZeitraum(a, is)) { return true; }
+  if (a && a.urlaubAus) { try { return wblTagesart(is).art === 'urlaub'; } catch (e) { return false; } }
+  return false;
 }
 function rtBeendet(a) { return !!(a && a.bis && a.bis < isoDatum()); }
 
@@ -16886,6 +16901,7 @@ function rtDetails(id) {
   cl.rt.fenster = { modus: 'details', id: a.id, titel: a.titel || '', takt: (w.takt === 'monat') ? 'monat' : 'woche',
                     intervall: Math.max(1, Number(w.intervall) || 1), tage: Array.isArray(w.tage) ? w.tage.slice() : [],
                     tag: Number(w.tag) || 1, uhrzeit: a.uhrzeit || '', ab: a.ab || '', bis: a.bis || '', pausiert: !!a.pausiert,
+                    aussetzen: Array.isArray(a.aussetzen) ? a.aussetzen.map(function (z) { return { von: z.von, bis: z.bis }; }) : [], urlaubAus: !!a.urlaubAus,
                     kontext: a.kontext === 'beruflich' ? 'beruflich' : 'privat', bereich: clKategorieVon(a) };
   cl.aufklapp = 'routine';
   aufklappNeu();
@@ -16911,6 +16927,7 @@ function rtWahl(feld, wert) {
   if (feld === 'takt' && (wert === 'woche' || wert === 'monat')) { f.takt = wert; }
   else if (feld === 'kontext' && (wert === 'beruflich' || wert === 'privat')) { f.kontext = wert; }
   else if (feld === 'pausiert') { f.pausiert = !f.pausiert; }
+  else if (feld === 'urlaubAus') { f.urlaubAus = !f.urlaubAus; }
   else if (feld === 'tag') {
     var t = Number(wert);
     if (t >= 0 && t <= 6) {
@@ -16970,10 +16987,46 @@ function rtFensterHtml() {
      + '<label for="rtBis">Bis (frei lassen = ohne Ende):</label><input id="rtBis" class="eingabe" type="date" value="' + esc(f.bis || '') + '">'
      + katPrivatHtml('rt', f.bereich || '', false, true)
      + '<div class="wahlreihe"><button type="button"' + (f.pausiert ? ' class="an"' : '') + ' onclick="rtWahl(\'pausiert\',\'\')">' + (f.pausiert ? '■' : '▢') + ' pausiert</button></div>'
+     /* 0.212.0: Aussetzen — an Urlaubstagen und in eigenen Zeiträumen */
+     + '<div class="wahlreihe"><button type="button"' + (f.urlaubAus ? ' class="an"' : '') + ' onclick="rtWahl(\'urlaubAus\',\'\')">' + (f.urlaubAus ? '■' : '▢') + ' im Urlaub aussetzen</button></div>'
+     + rtAussetzenHtml(f)
      + '<div class="knoepfe"><button type="button" class="knopf voll" onclick="rtSpeichern()">OK</button>'
      + '<button type="button" class="knopf" onclick="aufklappZu()">Abbrechen</button>'
      + (a ? '<button type="button" class="knopf" onclick="rtLoeschenFragen()">Löschen…</button>' : '') + '</div></div></div>';
   return h;
+}
+
+/* 0.212.0: Zeiträume zum Aussetzen im Routinen-Fenster */
+function rtAussetzenHtml(f) {
+  var l = Array.isArray(f.aussetzen) ? f.aussetzen : [];
+  return '<label>Aussetzen (Zeiträume):</label>'
+    + l.map(function (z, i) {
+      return '<div class="zeitpaar"><span>' + esc(clKurzDatum(z.von) + ' – ' + clKurzDatum(z.bis)) + '</span>'
+        + '<button type="button" class="knopf" onclick="rtAussetzenWeg(' + i + ')" aria-label="Zeitraum löschen">✕</button></div>';
+    }).join('')
+    + '<div class="zeitpaar"><input id="rtAusVon" class="eingabe" type="date" aria-label="von"><span>–</span><input id="rtAusBis" class="eingabe" type="date" aria-label="bis"></div>'
+    + '<div class="knoepfe"><button type="button" class="knopf" onclick="rtAussetzenDazu()">＋ Zeitraum</button></div>';
+}
+function rtAussetzenDazu(von, bis) {
+  var f = rtFensterLesen();
+  if (!f) { return false; }
+  var ev = document.getElementById('rtAusVon'), eb = document.getElementById('rtAusBis');
+  var v = String(von !== undefined ? von : (ev ? ev.value : '')), b = String(bis !== undefined ? bis : (eb ? eb.value : ''));
+  if (!pmIstDatum(v)) { melde('Bitte ein Startdatum für den Zeitraum wählen.', 'warn'); return false; }
+  if (!pmIstDatum(b)) { b = v; }
+  if (b < v) { melde('Das Ende liegt vor dem Anfang.', 'warn'); return false; }
+  if (!Array.isArray(f.aussetzen)) { f.aussetzen = []; }
+  f.aussetzen.push({ von: v, bis: b });
+  f.aussetzen.sort(function (x, y) { return x.von.localeCompare(y.von); });
+  aufklappNeu();
+  return true;
+}
+function rtAussetzenWeg(i) {
+  var f = rtFensterLesen();
+  if (!f || !Array.isArray(f.aussetzen) || !f.aussetzen[i]) { return false; }
+  f.aussetzen.splice(i, 1);
+  aufklappNeu();
+  return true;
 }
 
 function rtSpeichern() {
@@ -17010,6 +17063,11 @@ function rtSpeichern() {
   a.kontext = f.kontext;
   katPrivatSchreiben(a, { bereich: f.bereich || '' });
   if (f.pausiert) { a.pausiert = true; } else { delete a.pausiert; }
+  /* 0.212.0: Aussetzen speichern — abgelaufene Zeiträume fallen weg */
+  var heuteA = isoDatum();
+  var aus = (Array.isArray(f.aussetzen) ? f.aussetzen : []).filter(function (z) { return z && pmIstDatum(z.von) && pmIstDatum(z.bis) && z.bis >= heuteA; });
+  if (aus.length) { a.aussetzen = aus; } else { delete a.aussetzen; }
+  if (f.urlaubAus) { a.urlaubAus = true; } else { delete a.urlaubAus; }
   a.geaendert = jetzt();
   cl.rt.wahl = a.id;
   spaeterSichern();
@@ -28623,7 +28681,7 @@ function pmNurWdh(an) {
 function rtNeu() {
   var heute = isoDatum();
   cl.rt.fenster = { modus: 'neu', id: '', titel: '', takt: 'woche', intervall: 1, tage: [ausIso(heute).getDay()],
-                    tag: Number(heute.slice(8, 10)), uhrzeit: '', ab: heute, pausiert: false,
+                    tag: Number(heute.slice(8, 10)), uhrzeit: '', ab: heute, pausiert: false, aussetzen: [], urlaubAus: false,
                     kontext: clNeuKontext(), bereich: clNeuBereich() };
   cl.aufklapp = 'routine';
   aufklappNeu();
@@ -28647,6 +28705,10 @@ function pmWdhHtml() {
     var ab = (a.ab && a.ab > heute) ? ' · ab ' + clKurzDatum(a.ab) : '';
     /* 0.210.0: Enddatum */
     ab += a.bis ? (a.bis < heute ? ' · beendet' : ' · bis ' + clKurzDatum(a.bis)) : '';
+    /* 0.212.0: ausgesetzt */
+    var zr = rtAussetzZeitraum(a, heute);
+    ab += zr ? ' · ausgesetzt bis ' + clKurzDatum(zr.bis) : '';
+    ab += a.urlaubAus ? ' · im Urlaub aus' : '';
     return '<button type="button" class="rt-zeile' + (cl.pm.wahl === a.id ? ' gewaehlt' : '') + (a.pausiert || rtBeendet(a) ? ' pause' : '')
       + '" onclick="pmWdhTippen(\'' + esc(a.id) + '\')"><span class="tx">' + esc(a.titel || 'Routine') + '<small>' + esc(rhythmus + ab) + '</small></span></button>';
   };
