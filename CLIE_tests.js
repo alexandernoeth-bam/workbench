@@ -313,7 +313,7 @@ const ABGELOEST_0190 = ["jede App im Raster hat ein Symbol als dunkle runde Sche
   /* 0.205.0: Ganztägiges mit ★ wird zum Band; Abschnitte heißen „Wochenaufgaben & Prio 1“ und „Wichtige Termine“ */
   "Ansicht: Ganztägiges mit ★ als fester Punkt, ohne Uhrzeit", "Ansicht: Vorgenommen, Feste Punkte, Ziele & Projekte, Routinen", "Fassung 0.205.0 im Titel und in APP_VERSION", "Fassung 0.206.0 im Titel und in APP_VERSION", "Fassung 0.207.0 im Titel und in APP_VERSION", "Fassung 0.208.0 im Titel und in APP_VERSION",
   /* 0.209.0: statt ☰ steht der Kästchen-Zähler (☰ nur noch bei Checklisten ohne Kästchen) */
-  "To Do: Marke ☰ an der Aufgabe", "Fassung 0.209.0 im Titel und in APP_VERSION"];
+  "To Do: Marke ☰ an der Aufgabe", "Fassung 0.209.0 im Titel und in APP_VERSION", "Fassung 0.210.0 im Titel und in APP_VERSION"];
 const ABGELOEST_0185 = ["Alle: keine Priorität in der Zeile (0.139.0)", "Neu: Titel, Kategorie, Fällig (Kein/Heute/Morgen/Datum), Erinnerung, Wiederholung, Notiz — ohne Priorität",
   "Fenster: keine Priorität", "Reiter: Tag · Datum · Kategorie · Alle, seit 0.170.0 ohne Woche", "Zeilen: keine Priorität, keine Listen-Pfeile, kein Memo-Knopf", "Fassung 0.185.0 im Titel und in APP_VERSION",
   /* 0.186.0: im Reiter Filter (früher Alle) steht rechts nur noch die Außenfrist, sortiert wird nach ihr */
@@ -14434,6 +14434,26 @@ function wochenblickAbschnitteTest() {
    oder ☰ öffnet die Checkliste nicht mehr, wenn der Zähler an seiner Stelle steht */
 /* 0.210.0: Fehlerarten: iPad-Format am PC fehlt, gilt auch in Mappen oder am schmalen Bildschirm, teilt die Textgröße
    mit dem Pixel/Mappen-iPad; Routine läuft über ihr Enddatum hinaus, Enddatum vor Start wird angenommen */
+/* 0.211.0: Fehlerart: laufende Aufgaben (Checkliste angefangen, nicht fertig) sind nicht zu erkennen —
+   oder werden falsch markiert (bei 0/n, bei n/n, oder wenn die Aufgabe selbst erledigt ist) */
+function laeuftTest() {
+  console.log('\n— 0.211.0: laufende Aufgaben kennzeichnen —');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  pruefe(!S.kaestenLaeuft({ fertig: 0, alle: 3 }) && S.kaestenLaeuft({ fertig: 1, alle: 3 }) && !S.kaestenLaeuft({ fertig: 3, alle: 3 }) && !S.kaestenLaeuft(null), 'läuft nur bei 0 < erledigt < gesamt');
+  const kw = S.kwSchluessel(S.montagVon(S.isoDatum()));
+  const mk = (id, b, st) => ({ id: id, titel: 'T ' + id, status: st || 'offen', planung: S.isoDatum(), woche: kw, kontext: 'privat', beschreibung: b, geaendert: 1 });
+  const a = mk('lf1', '[x] a\n[ ] b'), n = mk('lf2', '[ ] a\n[ ] b'), v = mk('lf3', '[x] a\n[x] b'), e = mk('lf4', '[x] a\n[ ] b', 'erledigt');
+  S.DB.aufgaben.push(a, n, v, e);
+  pruefe(/class="k teil"/.test(S.pmZeileHtml(a, {})) && /läuft/.test(S.pmZeileHtml(a, {})), 'To Do/Date Book: halb gefülltes Kästchen');
+  pruefe(!/k teil/.test(S.pmZeileHtml(n, {})) && !/k teil/.test(S.pmZeileHtml(v, {})) && !/k teil/.test(S.pmZeileHtml(e, {})), 'kein halbes Kästchen bei 0/n, n/n oder erledigter Aufgabe');
+  pruefe(/kz-zahl teil"[^>]*>1\/2</.test(S.pmZeileHtml(a, {})) && /kz-zahl"[^>]*>0\/2</.test(S.pmZeileHtml(n, {})) && /kz-zahl voll"[^>]*>2\/2</.test(S.pmZeileHtml(v, {})), 'Zähler in drei Stufen: hell, läuft, voll');
+  pruefe(/laeuft-m[^]*?◐/.test(S.wkKarteHtml(a)) && !/◐/.test(S.wkKarteHtml(n)) && !/◐/.test(S.wkKarteHtml(e)), 'Kanban-Karte: ◐ bei laufender Aufgabe');
+  S.oeffne('wochenblick'); S.cl.wbl.mo = S.montagVon(S.isoDatum());
+  pruefe(/◐/.test(S.wblAufgabeZeile(a, S.cl.wbl.mo, '')) && /wbl-kz teil/.test(S.wblAufgabeZeile(a, S.cl.wbl.mo, '')), 'Wochenblick: ◐ und Zähler „läuft“');
+  pruefe(/\.k\.teil\{/.test(QUELLE), 'CSS für das halbe Kästchen');
+  pruefe(/<title>CLIE 0\.211\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.211\.0'/.test(SKRIPT), 'Fassung 0.211.0 im Titel und in APP_VERSION');
+}
 function pcIpadEnddatumTest() {
   console.log('\n— 0.210.0: iPad-Format am PC, Routinen mit Enddatum —');
   if (!CL) { return; }
@@ -14494,7 +14514,7 @@ function kaestenUeberallTest() {
   const c = { id: 'kx3', titel: 'Ohne', status: 'offen', planung: S.isoDatum(), kontext: 'privat', geaendert: 1 };
   S.DB.aufgaben.push(a, b, c);
   let h = S.pmZeileHtml(a, {});
-  pruefe(/class="kz-zahl"[^>]*>1\/2</.test(h), 'To Do (und Date Book T): Zeile zeigt 1/2');
+  pruefe(/class="kz-zahl( teil)?"[^>]*>1\/2</.test(h), 'To Do (und Date Book T): Zeile zeigt 1/2');
   pruefe(/kz-zahl voll"[^>]*>2\/2</.test(S.pmZeileHtml(b, {})), 'alles erledigt: Zähler dunkel');
   pruefe(!/kz-zahl/.test(S.pmZeileHtml(c, {})), 'ohne Kästchen kein Zähler');
   const altCl = S.pmClVon;
@@ -14504,12 +14524,12 @@ function kaestenUeberallTest() {
   S.pmClVon = (x) => x.id === 'kx3' ? { id: 'm2', text: 'keine Kästchen' } : null;
   pruefe(/☰/.test(S.pmZeileHtml(c, {})), 'Checkliste ohne Kästchen: weiter ☰');
   S.pmClVon = altCl;
-  pruefe(/kz-zahl kan-kz"[^>]*>1\/2</.test(S.wkKarteHtml(a)), 'Kanban-Karte zeigt den Zähler');
+  pruefe(/kz-zahl kan-kz( teil)?"[^>]*>1\/2</.test(S.wkKarteHtml(a)), 'Kanban-Karte zeigt den Zähler');
   pruefe(/kaestenHtml\(kaestenZaehlen\(s\.text\), 'kz-zahl memo-kz'\)/.test(SKRIPT), 'Memo-Pad-Liste zeigt den Zähler je Memo');
   S.DB.gedanken = (S.DB.gedanken || []).concat([{ id: 'gk1', titel: 'Packliste Test', text: '[ ] A\n[x] B', geaendert: 1 }]);
   S.oeffne('memo');
   const ml = S.pmMemoListeHtml();
-  pruefe(/Packliste Test[^]*?memo-kz"[^>]*>1\/2</.test(ml), 'Memo „Packliste Test“ mit 1/2 in der Liste');
+  pruefe(/Packliste Test[^]*?memo-kz( teil)?"[^>]*>1\/2</.test(ml), 'Memo „Packliste Test“ mit 1/2 in der Liste');
   pruefe(/<title>CLIE 0\.209\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.209\.0'/.test(SKRIPT), 'Fassung 0.209.0 im Titel und in APP_VERSION');
 }
 function wochenblickErledigteTest() {
@@ -14596,7 +14616,7 @@ function wochenblickKaestenTest() {
   pruefe(JSON.stringify(S.aufgabeKaesten(S.pmAufgabeFinden('c2'))) === '{"fertig":2,"alle":2}', 'verbundene Memo-Checkliste zählt');
   const h = S.wblVorgenommenHtml(mo);
   S.pmClVon = altCl;
-  pruefe(/wbl-kz"[^>]*>2\/3</.test(h) && /wbl-kz voll"[^>]*>2\/2</.test(h), 'Zeile zeigt x/y, voll erledigt hervorgehoben');
+  pruefe(/wbl-kz( teil)?"[^>]*>2\/3</.test(h) && /wbl-kz voll"[^>]*>2\/2</.test(h), 'Zeile zeigt x/y, voll erledigt hervorgehoben');
   S.wblModusSetzen('ansicht');
   pruefe(/<title>CLIE 0\.206\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.206\.0'/.test(SKRIPT), 'Fassung 0.206.0 im Titel und in APP_VERSION');
 }
@@ -16611,6 +16631,7 @@ function huellenTest() {
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { laeuftTest(); } catch (e) { fail('0.211.0 läuft warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { pcIpadEnddatumTest(); } catch (e) { fail('0.210.0 iPad-Format/Enddatum warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { kaestenUeberallTest(); } catch (e) { fail('0.209.0 Kästchen überall warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { wochenblickErledigteTest(); } catch (e) { fail('0.208.0 Erledigte warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }

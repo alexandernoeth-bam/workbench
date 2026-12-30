@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.210.0</title>
+<title>CLIE 0.211.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -1026,6 +1026,10 @@ button.sa-pkt.heute{width:1.05em;height:1.05em;outline:2px solid #2a7a3a;outline
 .pm-on-link .knopf{flex:0 0 auto}
 .kz-zahl{flex:0 0 auto;font-size:.72em;line-height:1.35;border:1.5px solid var(--px);border-radius:8px;padding:0 5px;margin-left:4px;background:none;color:var(--px);font-family:inherit;white-space:nowrap}
 .kz-zahl.voll{background:var(--px);color:var(--lcd)}
+/* 0.211.0: läuft — halb gefülltes Kästchen, Zähler und ◐ in Rot */
+.k.teil{background:linear-gradient(135deg,transparent 50%,var(--px) 50%)}
+.kz-zahl.teil,.wbl-kz.teil{border-color:#8a1c2b;color:#8a1c2b;background:rgba(138,28,43,.12)}
+.laeuft-m{color:#8a1c2b}
 .kan-kz{position:absolute;right:2px;bottom:2px;font-size:.85em;padding:0 3px;margin:0;background:var(--lcd)}
 .memo-kz{margin-left:auto}
 .pm-on{font:inherit;font-size:15.5px;background:none;color:var(--px);border:1px solid var(--px);border-radius:4px;padding:0 4px;margin-left:4px;flex:0 0 auto}
@@ -1574,7 +1578,7 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.210.0';
+var APP_VERSION = '0.211.0';
 
 /* ---------- Seit 0.161.0: CLIE als PDA auf dem Schreibtisch von Mappen ----------
    Mappen lädt diese Datei mit ?eingebettet=1 in einen Rahmen. Dann — und nur dann — gilt:
@@ -6030,8 +6034,10 @@ function clVorbei(is, ende) {
 
 /* Seit 0.16: eingeplante Checklisten-Punkte zeigen, woher sie kommen */
 
-function clKastenHtml(an, aufruf) {
-  return '<button type="button" class="k' + (an ? ' an' : '') + '" onclick="' + aufruf + '" aria-label="abhaken"></button>';
+/* 0.211.0: teil = die Aufgabe läuft (Kästchen ihrer Checkliste angefangen) — halb gefülltes Kästchen */
+function clKastenHtml(an, aufruf, teil) {
+  return '<button type="button" class="k' + (an ? ' an' : (teil ? ' teil' : '')) + '" onclick="' + aufruf + '" aria-label="abhaken'
+    + (!an && teil ? ' (läuft)' : '') + '"></button>';
 }
 
 
@@ -6203,11 +6209,12 @@ function wkTaste(e, id) { if (e && (e.key === 'Enter' || e.key === ' ')) { pmDet
 function wkHatTag(a) { return pmIstDatum(a.planung) && kwSchluessel(a.planung) === a.woche; }
 function wkKarteHtml(a) {
   var erl = a.status === 'erledigt';
+  var kz = aufgabeKaesten(a), laeuft = !erl && kaestenLaeuft(kz);
   return '<div class="kan-karte' + (erl ? ' erl' : '') + '" data-id="' + esc(a.id) + '" role="button" tabindex="0"'
-    + ' onkeydown="wkTaste(event,\'' + esc(a.id) + '\')" aria-label="' + esc(pmTitel(a)) + (erl ? ' (erledigt)' : '') + '">'
-    + '<span class="kan-t">' + (pmPrio(a) ? '<b class="kan-p">' + pmPrio(a) + '</b>' : '') + esc(pmTitel(a))
+    + ' onkeydown="wkTaste(event,\'' + esc(a.id) + '\')" aria-label="' + esc(pmTitel(a)) + (erl ? ' (erledigt)' : (laeuft ? ' (läuft)' : '')) + '">'
+    + '<span class="kan-t">' + (pmPrio(a) ? '<b class="kan-p">' + pmPrio(a) + '</b>' : '') + (laeuft ? '<span class="laeuft-m" title="läuft">◐</span> ' : '') + esc(pmTitel(a))
     + (!erl && pmIstDatum(a.frist) ? ' <small class="kan-f">⚑ ' + esc(wcTag(a.frist)) + '</small>' : '') + '</span>'
-    + kaestenHtml(aufgabeKaesten(a), 'kz-zahl kan-kz') + '</div>';
+    + kaestenHtml(kz, 'kz-zahl kan-kz') + '</div>';
 }
 function kalKanbanHtml(tage) {
   var l = kalWochenaufgaben(tage);
@@ -28422,7 +28429,7 @@ function pmZeileHtml(a, opt) {
   /* Mit einem @Kontext im ▼ steht rechts die Kategorie (seit 0.170.0) */
   if (cl.pm.kontext && !show.kat && clKategorieVon(a)) { datum += '<span class="kt">' + esc(pmKatName(clKategorieVon(a))) + '</span>'; }
   var html = '<div class="aufg palm pm' + (erl ? ' erl' : '') + (gew ? ' gewaehlt' : '') + (lang ? ' ausf' : '') + '" id="pmA' + id + '">'
-    + clKastenHtml(erl, 'pmHaken(\'' + id + '\'' + (tag ? ',\'' + esc(tag) + '\'' : '') + ')')
+    + clKastenHtml(erl, 'pmHaken(\'' + id + '\'' + (tag ? ',\'' + esc(tag) + '\'' : '') + ')', kaestenLaeuft(kzA))
     + (pmPrio(a) ? '<span class="pd" aria-label="Priorität ' + pmPrio(a) + '">' + pmPrio(a) + '</span>' : '')
     + '<button type="button" class="tx' + (lang ? ' lang' : '') + '" onclick="' + (tag ? 'pmDetails' : 'pmTippen') + '(\'' + id + '\')"><span class="tt">'
     + (wcIstWochenaufgabe(a) && !erl ? '<span class="pm-w" title="Wochenaufgabe">W</span> ' : '')
@@ -29324,10 +29331,12 @@ function aufgabeKaesten(a) {
   var s = pmClVon(a);
   return kaestenZaehlen(s ? s.text : (a && a.beschreibung));
 }
-/* Der Zähler als Marke; mit klick als Knopf (öffnet die Checkliste) */
+/* 0.211.0: läuft = angefangen, aber noch nicht fertig (0 < erledigt < gesamt) */
+function kaestenLaeuft(kz) { return !!(kz && kz.fertig > 0 && kz.fertig < kz.alle); }
+/* Der Zähler als Marke; mit klick als Knopf (öffnet die Checkliste). Drei Stufen: hell, läuft (teil), dunkel (voll) */
 function kaestenHtml(kz, klasse, klick) {
   if (!kz) { return ''; }
-  var k = (klasse || 'kz-zahl') + (kz.fertig === kz.alle ? ' voll' : '');
+  var k = (klasse || 'kz-zahl') + (kz.fertig === kz.alle ? ' voll' : (kaestenLaeuft(kz) ? ' teil' : ''));
   var t = 'Kästchen erledigt von gesamt';
   return klick ? '<button type="button" class="' + k + '" onclick="' + klick + '" title="' + t + ' — Checkliste öffnen">' + kz.fertig + '/' + kz.alle + '</button>'
     : '<span class="' + k + '" title="' + t + '">' + kz.fertig + '/' + kz.alle + '</span>';
@@ -29339,7 +29348,7 @@ function wblAufgabeZeile(a, mo, knopf) {
   var fr = (!erl && pmIstDatum(a.frist) && knopf === '+') ? '⚑' + (wblInWoche(a.frist, mo) ? wblWt(a.frist) : '') : '';
   if (knopf === '+' && !fr && pmPrio(a) === 1) { fr = 'P1'; }
   return '<div class="wbl-z' + (erl ? ' erl' : '') + '"><span class="wbl-zw">' + esc(fr || tag) + '</span>'
-    + '<button type="button" class="wbl-zt" onclick="pmDetails(\'' + esc(a.id) + '\')">' + esc(pmTitel(a)) + '</button>'
+    + '<button type="button" class="wbl-zt" onclick="pmDetails(\'' + esc(a.id) + '\')">' + (!erl && kaestenLaeuft(kz) ? '<span class="laeuft-m" title="läuft">◐</span> ' : '') + esc(pmTitel(a)) + '</button>'
     + kaestenHtml(kz, 'wbl-kz')
     + (knopf ? '<button type="button" class="wbl-x" onclick="wblVornehmen(\'' + esc(a.id) + '\',' + (knopf === '+' ? 'true' : 'false') + ')" aria-label="'
       + (knopf === '+' ? 'für die Woche vornehmen' : 'aus der Woche nehmen') + '">' + (knopf === '+' ? '＋' : '✕') + '</button>' : '') + '</div>';
