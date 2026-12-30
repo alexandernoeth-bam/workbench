@@ -315,7 +315,9 @@ const ABGELOEST_0190 = ["jede App im Raster hat ein Symbol als dunkle runde Sche
   /* 0.209.0: statt ☰ steht der Kästchen-Zähler (☰ nur noch bei Checklisten ohne Kästchen) */
   "To Do: Marke ☰ an der Aufgabe", "Fassung 0.209.0 im Titel und in APP_VERSION", "Fassung 0.210.0 im Titel und in APP_VERSION", "Fassung 0.211.0 im Titel und in APP_VERSION", "Fassung 0.212.0 im Titel und in APP_VERSION",
   /* 0.213.0: Beschriftung „an Urlaubstagen aussetzen“ */
-  "Fenster zeigt „im Urlaub aussetzen“ und Zeiträume", "Liste: „ausgesetzt bis …“ und „im Urlaub aus“"];
+  "Fenster zeigt „im Urlaub aussetzen“ und Zeiträume", "Liste: „ausgesetzt bis …“ und „im Urlaub aus“", "Fassung 0.213.0 im Titel und in APP_VERSION",
+  /* 0.214.0: unten Home · Wochenblick · To Do · Menu */
+  "unten: Home · Kalender · To Do · Menu"];
 const ABGELOEST_0185 = ["Alle: keine Priorität in der Zeile (0.139.0)", "Neu: Titel, Kategorie, Fällig (Kein/Heute/Morgen/Datum), Erinnerung, Wiederholung, Notiz — ohne Priorität",
   "Fenster: keine Priorität", "Reiter: Tag · Datum · Kategorie · Alle, seit 0.170.0 ohne Woche", "Zeilen: keine Priorität, keine Listen-Pfeile, kein Memo-Knopf", "Fassung 0.185.0 im Titel und in APP_VERSION",
   /* 0.186.0: im Reiter Filter (früher Alle) steht rechts nur noch die Außenfrist, sortiert wird nach ihr */
@@ -14172,7 +14174,7 @@ function palmBlattTest() {
   const silk = QUELLE.slice(QUELLE.indexOf('<nav class="silk"'), QUELLE.indexOf('</nav>', QUELLE.indexOf('<nav class="silk"')));
   pruefe(!/<\/b>[A-Za-zÄÖÜäöü]/.test(silk) && (silk.match(/<button[^>]*aria-label="/g) || []).length === 4, 'unten nur Symbole (mit Namen für Vorlesen und Tooltip)');
   S.oeffne('aufgaben'); S.kopfZeichnen();
-  pruefe(/\ban\b/.test(S.document.getElementById('silkAufgaben').className) && !/\ban\b/.test(S.document.getElementById('silkKalender').className), 'die App, in der man ist, ist markiert');
+  pruefe(/\ban\b/.test(S.document.getElementById('silkAufgaben').className) && !/\ban\b/.test(S.document.getElementById('silkWoche').className), 'die App, in der man ist, ist markiert');
   /* To Do */
   const td = inhalt();
   pruefe(td.indexOf('pm-tabs oben') >= 0 && td.indexOf('pm-tabs oben') < (td.indexOf('pm-gr') < 0 ? 1e9 : td.indexOf('pm-gr')) && !/pm-tabs/.test(S.pmTodoFussHtml()), 'To Do: die Reiter oben, unten nur Neu · Details… · Show…');
@@ -14441,6 +14443,18 @@ function wochenblickAbschnitteTest() {
 /* 0.212.0: Fehlerarten: Routine läuft im Urlaub oder in einem Aussetz-Zeitraum weiter, läuft danach nicht wieder an,
    „im Urlaub aussetzen“ greift ohne Häkchen, abgelaufene Zeiträume bleiben stehen, falsche Zeiträume angenommen */
 /* 0.213.0: Fehlerart: Zeitraum eingetippt, aber nicht mit „＋ Zeitraum“ übernommen — beim OK ging er verloren */
+/* 0.214.0: Fehlerart: die Taste unten öffnet noch das Date Book statt des Wochenblicks, oder die Markierung stimmt nicht */
+function silkWocheTest() {
+  console.log('\n— 0.214.0: Taste ▥ in der Fußleiste öffnet den Wochenblick —');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  pruefe(/id="silkWoche" onclick="oeffne\('wochenblick'\)"/.test(QUELLE) && !/id="silkKalender"/.test(QUELLE), 'Fußleiste: Wochenblick statt Kalender');
+  S.oeffne('wochenblick');
+  pruefe(/\ban\b/.test(S.document.getElementById('silkWoche').className), 'im Wochenblick ist die Taste markiert');
+  S.oeffne('kalender');
+  pruefe(!/\ban\b/.test(S.document.getElementById('silkWoche').className), 'im Date Book nicht');
+  pruefe(/<title>CLIE 0\.214\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.214\.0'/.test(SKRIPT), 'Fassung 0.214.0 im Titel und in APP_VERSION');
+}
 function aussetzenOffenTest() {
   console.log('\n— 0.213.0: eingetippter Aussetz-Zeitraum geht beim OK nicht verloren —');
   if (!CL) { return; }
@@ -16707,6 +16721,7 @@ function huellenTest() {
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { silkWocheTest(); } catch (e) { fail('0.214.0 Taste Woche warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { aussetzenOffenTest(); } catch (e) { fail('0.213.0 Aussetzen offen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { aussetzenTest(); } catch (e) { fail('0.212.0 Aussetzen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { laeuftTest(); } catch (e) { fail('0.211.0 läuft warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
