@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CLIE 0.214.0</title>
+<title>CLIE 0.215.0</title>
 <meta name="theme-color" content="#1C2116">
 <link rel="manifest" href="./clie.webmanifest">
 <link rel="icon" href="./clie-192.png?v=0491" sizes="192x192" type="image/png">
@@ -1579,7 +1579,7 @@ html.schema-wb .so-k.rot,html.schema-wb .sd-gitter button.x{color:#8A0B22}
    lokal nicht in die Quere; zusammen kommen sie über Google Drive.
    ============================================================ */
 
-var APP_VERSION = '0.214.0';
+var APP_VERSION = '0.215.0';
 
 /* ---------- Seit 0.161.0: CLIE als PDA auf dem Schreibtisch von Mappen ----------
    Mappen lädt diese Datei mit ?eingebettet=1 in einen Rahmen. Dann — und nur dann — gilt:
@@ -29577,7 +29577,26 @@ function wblErledigteUm() {
   zeichne();
   return wblErledigteZeigen();
 }
-function wblTerminErledigt(x) { try { return !!thAbgehakt(x.is, x.t); } catch (e) { return false; } }
+/* 0.215.0: erledigt = abgehakt oder vorbei (Tag vorbei; heute: Ende erreicht, ohne Ende eine Stunde nach Beginn;
+   ganztägig: letzter Tag vorbei) */
+function wblTerminVorbei(x, jetztIso, jetztMin) {
+  var heute = jetztIso || isoDatum();
+  var nun = (typeof jetztMin === 'number') ? jetztMin : (function () { var d = new Date(); return d.getHours() * 60 + d.getMinutes(); })();
+  if (x.ganz) {
+    var letzter = pmIstDatum(x.t.bisDatum) ? x.t.bisDatum : (pmIstDatum(x.t.bis) ? x.t.bis : x.is);
+    return letzter < heute;
+  }
+  if (x.is < heute) { return true; }
+  if (x.is > heute) { return false; }
+  var a = clMinuten(x.t.zeit), b = clMinuten(x.t.bis);
+  if (a < 0) { return false; }
+  if (b <= a) { b = a + 60; }
+  return nun >= b;
+}
+function wblTerminErledigt(x) {
+  try { if (thAbgehakt(x.is, x.t)) { return true; } } catch (e) { /* weiter */ }
+  return wblTerminVorbei(x);
+}
 function wblTermineHtml(mo) {
   var alle = wblTermine(mo, true);
   if (!wblErledigteZeigen()) { alle = alle.filter(function (x) { return !wblTerminErledigt(x); }); }
@@ -29876,7 +29895,7 @@ function wblFussHtml() {
   return '<span class="wbl-seg"><button type="button" class="' + (plan ? '' : 'an') + '" onclick="wblModusSetzen(\'ansicht\')">Ansicht</button>'
     + '<button type="button" class="' + (plan ? 'an' : '') + '" onclick="wblModusSetzen(\'planen\')">Planen</button></span>'
     + '<button type="button" class="knopf wbl-erl' + (wblErledigteZeigen() ? ' an' : '') + '" aria-pressed="' + (wblErledigteZeigen() ? 'true' : 'false') + '"'
-    + ' title="Erledigte Aufgaben und abgehakte Termine ' + (wblErledigteZeigen() ? 'ausblenden' : 'einblenden') + '" onclick="wblErledigteUm()">✓</button>'
+    + ' title="Erledigte Aufgaben sowie abgehakte und vergangene Termine ' + (wblErledigteZeigen() ? 'ausblenden' : 'einblenden') + '" onclick="wblErledigteUm()">✓</button>'
     + (plan ? '<button type="button" class="knopf rechts" onclick="wblWoerterAuf()">' + (cl.wbl.woerter ? 'Wörter ✓' : 'Wörter…') + '</button>'
       : '<button type="button" class="knopf rechts" onclick="oeffne(\'kalender\')">Date Book</button>');
 }

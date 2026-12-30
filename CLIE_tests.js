@@ -317,7 +317,7 @@ const ABGELOEST_0190 = ["jede App im Raster hat ein Symbol als dunkle runde Sche
   /* 0.213.0: Beschriftung „an Urlaubstagen aussetzen“ */
   "Fenster zeigt „im Urlaub aussetzen“ und Zeiträume", "Liste: „ausgesetzt bis …“ und „im Urlaub aus“", "Fassung 0.213.0 im Titel und in APP_VERSION",
   /* 0.214.0: unten Home · Wochenblick · To Do · Menu */
-  "unten: Home · Kalender · To Do · Menu"];
+  "unten: Home · Kalender · To Do · Menu", "Fassung 0.214.0 im Titel und in APP_VERSION"];
 const ABGELOEST_0185 = ["Alle: keine Priorität in der Zeile (0.139.0)", "Neu: Titel, Kategorie, Fällig (Kein/Heute/Morgen/Datum), Erinnerung, Wiederholung, Notiz — ohne Priorität",
   "Fenster: keine Priorität", "Reiter: Tag · Datum · Kategorie · Alle, seit 0.170.0 ohne Woche", "Zeilen: keine Priorität, keine Listen-Pfeile, kein Memo-Knopf", "Fassung 0.185.0 im Titel und in APP_VERSION",
   /* 0.186.0: im Reiter Filter (früher Alle) steht rechts nur noch die Außenfrist, sortiert wird nach ihr */
@@ -14444,6 +14444,35 @@ function wochenblickAbschnitteTest() {
    „im Urlaub aussetzen“ greift ohne Häkchen, abgelaufene Zeiträume bleiben stehen, falsche Zeiträume angenommen */
 /* 0.213.0: Fehlerart: Zeitraum eingetippt, aber nicht mit „＋ Zeitraum“ übernommen — beim OK ging er verloren */
 /* 0.214.0: Fehlerart: die Taste unten öffnet noch das Date Book statt des Wochenblicks, oder die Markierung stimmt nicht */
+/* 0.215.0: Fehlerart: vergangene (nicht abgehakte) Termine bleiben im Wochenblick stehen */
+function wblVorbeiTest() {
+  console.log('\n— 0.215.0: vergangene Termine im Wochenblick ausgeblendet —');
+  if (!CL) { return; }
+  const S = pmFrisch();
+  const h = '2027-01-13';
+  const T = (is, zeit, bis, ganz, bisDatum) => ({ is: is, ganz: !!ganz, t: { id: 'x', titel: 'X', zeit: zeit, bis: bis, bisDatum: bisDatum } });
+  pruefe(S.wblTerminVorbei(T('2027-01-12', '10:00', '11:00'), h, 600), 'gestern: vorbei');
+  pruefe(!S.wblTerminVorbei(T('2027-01-14', '10:00', '11:00'), h, 600), 'morgen: nicht vorbei');
+  pruefe(S.wblTerminVorbei(T(h, '09:00', '10:00'), h, 600) && !S.wblTerminVorbei(T(h, '09:00', '10:30'), h, 600), 'heute: vorbei, wenn das Ende erreicht ist');
+  pruefe(!S.wblTerminVorbei(T(h, '09:30', ''), h, 600) && S.wblTerminVorbei(T(h, '09:00', ''), h, 600), 'ohne Ende: eine Stunde nach Beginn');
+  pruefe(!S.wblTerminVorbei(T('2027-01-11', '', '', true, '2027-01-15'), h, 600) && S.wblTerminVorbei(T('2027-01-11', '', '', true, '2027-01-12'), h, 600), 'ganztägig: erst nach dem letzten Tag');
+  /* im Wochenblick: gestern ausgeblendet, mit ✓ wieder da */
+  try { S.localStorage.removeItem('clie-wbl-erledigt'); } catch (e) { /* egal */ }
+  const mo = S.montagVon(S.isoDatum()), gestern = S.tagePlus(S.isoDatum(), -1), morgen = S.tagePlus(S.isoDatum(), 1);
+  S.DB.outlooktermine = [
+    { id: 'v1', titel: 'Review Alt', datum: gestern, zeit: '09:00', bis: '10:00', kontext: 'beruflich' },
+    { id: 'v2', titel: 'Review Neu', datum: morgen, zeit: '09:00', bis: '10:00', kontext: 'beruflich' }];
+  S.wblWichtigWoerterSetzen('review');
+  S.oeffne('wochenblick'); S.cl.wbl.mo = mo; S.wblModusSetzen('ansicht');
+  const wo = (is) => S.montagVon(is) === mo;
+  let x = S.wblTermineHtml(mo);
+  pruefe((!wo(gestern) || !/Review Alt/.test(x)) && (!wo(morgen) || /Review Neu/.test(x)), 'Ansicht: vergangener Termin ausgeblendet, kommender da');
+  S.wblErledigteUm();
+  x = S.wblTermineHtml(mo);
+  pruefe(!wo(gestern) || /Review Alt/.test(x), 'mit ✓: vergangener Termin wieder sichtbar');
+  S.wblErledigteUm();
+  pruefe(/<title>CLIE 0\.215\.0<\/title>/.test(QUELLE) && /APP_VERSION = '0\.215\.0'/.test(SKRIPT), 'Fassung 0.215.0 im Titel und in APP_VERSION');
+}
 function silkWocheTest() {
   console.log('\n— 0.214.0: Taste ▥ in der Fußleiste öffnet den Wochenblick —');
   if (!CL) { return; }
@@ -16721,6 +16750,7 @@ function huellenTest() {
   try { agendaKompaktTest(); } catch (e) { fail('0.167.0 Agenda kompakt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { tagesblattTest(); } catch (e) { abgeloest('0.168.0 Tagesblatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { palmBlattTest(); } catch (e) { fail('0.169.0 Palm-Blatt warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  try { wblVorbeiTest(); } catch (e) { fail('0.215.0 vergangene Termine warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { silkWocheTest(); } catch (e) { fail('0.214.0 Taste Woche warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { aussetzenOffenTest(); } catch (e) { fail('0.213.0 Aussetzen offen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
   try { aussetzenTest(); } catch (e) { fail('0.212.0 Aussetzen warf: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
